@@ -4,6 +4,9 @@ Uso:
     python -m eval.voice_compare
     python -m eval.voice_compare --audios eval/voz/audios --models gemini-3.5-flash-lite,gemini-4-hydrogen
     python -m eval.voice_compare --ids L01,S01,M01 --pausa 5
+    python -m eval.voice_compare --models openai/gpt-audio-mini   # modelo do OpenRouter (id com '/')
+
+Cada modelo é medido isoladamente, sem fallback. Ids com '/' usam o OpenRouter; os demais, o Gemini.
 
 Roda cada áudio `<ID>.wav` nos modelos selecionados e mede:
 - WER (taxa de erro de palavras, usando a normalização de eval/text_metrics.py);
@@ -25,7 +28,7 @@ import unicodedata
 
 from eval.text_metrics import normalize
 from src.config import PROJECT_ROOT
-from src.voice import VoiceProviderError, ouvir_pergunta
+from src.voice import VoiceProviderError, get_voice_provider, ouvir_pergunta
 
 DEFAULT_GABARITO = PROJECT_ROOT / "eval" / "voz" / "gabarito_voz.jsonl"
 DEFAULT_AUDIOS = PROJECT_ROOT / "eval" / "voz" / "audios"
@@ -96,11 +99,17 @@ def load_gabarito(path: Path = DEFAULT_GABARITO) -> list[dict]:
     ]
 
 
+def provider_for_model(model: str):
+    """Ids no formato `empresa/modelo` são do OpenRouter; os demais são modelos do Gemini."""
+    return get_voice_provider("openrouter" if "/" in model else "gemini")
+
+
 def _call_with_retry(audio: bytes, model: str, max_retries: int = 3, base_backoff: float = 10.0):
     last_err: Exception | None = None
+    provider = provider_for_model(model)
     for attempt in range(max_retries + 1):
         try:
-            return ouvir_pergunta(audio, "audio/wav", model=model)
+            return ouvir_pergunta(audio, "audio/wav", model=model, provider=provider)
         except VoiceProviderError as exc:
             last_err = exc
             msg = str(exc).lower()
@@ -175,7 +184,7 @@ def write_markdown_report(models: list[str], results_by_model: dict[str, list[di
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Compara modelos Gemini na entrada multimodal por voz.")
+    ap = argparse.ArgumentParser(description="Compara modelos (Gemini ou OpenRouter) na entrada multimodal por voz.")
     ap.add_argument("--gabarito", type=Path, default=DEFAULT_GABARITO)
     ap.add_argument("--audios", type=Path, default=DEFAULT_AUDIOS)
     ap.add_argument("--models", default=",".join(DEFAULT_MODELS), help="Modelos separados por vírgula.")

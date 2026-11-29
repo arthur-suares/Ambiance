@@ -125,6 +125,9 @@ class ResultadoVoz:
     tipo: str | None = None
     modelo: str = ""
     segundos: float = 0.0
+    provedor: str = ""
+    # Preenchido apenas quando o resultado veio do provedor de fallback: motivo da falha do principal.
+    fallback_motivo: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -135,6 +138,8 @@ class ResultadoVoz:
             "tipo": self.tipo,
             "modelo": self.modelo,
             "segundos": self.segundos,
+            "provedor": self.provedor,
+            "fallback_motivo": self.fallback_motivo,
             "seletores": seletores_para_resultado(self),
         }
 
@@ -158,12 +163,20 @@ def max_audio_bytes(max_seconds: int | None = None) -> int:
     return secs * 32_000 + 65_536
 
 
-def voice_available() -> bool:
-    """Indica se o provedor de voz configurado possui credencial disponível."""
-    provider = (config_mod.VOICE_PROVIDER or "gemini").strip().lower()
-    if provider == "gemini":
+def provider_has_credentials(provider_name: str | None) -> bool:
+    """Indica se o provedor informado é suportado e possui chave configurada."""
+    name = (provider_name or "").strip().lower()
+    if name == "gemini":
         return bool((config_mod.GEMINI_API_KEY or "").strip())
+    if name == "openrouter":
+        return bool((config_mod.OPENROUTER_API_KEY or "").strip())
     return False
+
+
+def voice_available() -> bool:
+    """Indica se há ao menos um provedor de entrada por voz (principal ou fallback) com credencial."""
+    primary = (config_mod.VOICE_PROVIDER or "gemini").strip().lower()
+    return provider_has_credentials(primary) or provider_has_credentials(config_mod.VOICE_FALLBACK_PROVIDER)
 
 
 def _normalize_mime(mime: str) -> str:
@@ -183,7 +196,14 @@ def validar_payload_voz(raw: Any, *, modelo: str = "", segundos: float = 0.0) ->
         try:
             raw = json.loads(text)
         except json.JSONDecodeError as exc:
-            raise VoiceProviderError(f"Resposta do modelo não é um JSON válido: {exc}") from exc
+            # Modelos sem modo JSON nativo às vezes cercam o objeto com texto; tenta o primeiro bloco {...}.
+            block = re.search(r"\{.*\}", text, re.DOTALL)
+            try:
+                raw = json.loads(block.group(0)) if block else None
+            except json.JSONDecodeError:
+                raw = None
+            if raw is None:
+                raise VoiceProviderError(f"Resposta do modelo não é um JSON válido: {exc}") from exc
 
     if not isinstance(raw, dict):
         raise VoiceProviderError("Resposta do modelo fora do formato JSON esperado.")
@@ -236,17 +256,35 @@ def validar_payload_voz(raw: Any, *, modelo: str = "", segundos: float = 0.0) ->
 
 
 class VoiceProvider(Protocol):
-    """Interface de provedor multimodal de voz (pronta para adicionar OpenRouter no futuro)."""
+    """Interface de provedor multimodal de voz (Gemini como principal, OpenRouter como fallback)."""
 
     def transcribe_and_extract(self, audio: bytes, mime: str, model: str) -> str | dict[str, Any]:
         ...
 
 
+def tts_timeout_for_text(text: str, base: float | None = None) -> float:
+    """Limite de espera do Gemini TTS: base fixa + tempo extra proporcional ao tamanho do texto.
+
+    O Gemini não faz streaming do áudio (entrega tudo no final), então não dá para distinguir "travou"
+    de "texto longo"; respostas longas ganham mais tempo antes de acionar o fallback. 0 desliga o limite.
+    """
+    base_s = float(base if base is not None else config_mod.VOICE_TTS_TIMEOUT)
+    if base_s <= 0:
+        return 0.0
+    extra = float(config_mod.VOICE_TTS_TIMEOUT_PER_1000_CHARS) * len(text or "") / 1000.0
+    return base_s + max(0.0, extra)
+
+
 class GeminiVoiceProvider:
     """Provedor usando o SDK oficial `google-genai` direto no Google AI Studio."""
 
-    def __init__(self, api_key: str | None = None):
+    name = "gemini"
+
+    def __init__(self, api_key: str | None = None, timeout: float | None = None, tts_timeout: float | None = None):
         self.api_key = (api_key if api_key is not None else config_mod.GEMINI_API_KEY).strip()
+        # Sem timeout, uma chamada travada nunca devolve erro e o fallback não seria acionado.
+        self.timeout = float(timeout if timeout is not None else config_mod.VOICE_PRIMARY_TIMEOUT)
+        self.tts_timeout = float(tts_timeout if tts_timeout is not None else config_mod.VOICE_TTS_TIMEOUT)
 
     def transcribe_and_extract(self, audio: bytes, mime: str, model: str) -> str:
         if not self.api_key:
@@ -261,7 +299,10 @@ class GeminiVoiceProvider:
 
         try:
             # speech_config requer api_version="v1beta" no google-genai >= 3.x (o padrão v1 recusa speechConfig).
-            client = genai.Client(api_key=self.api_key, http_options={"api_version": "v1beta"})
+            http_options: dict[str, Any] = {"api_version": "v1beta"}
+            if self.timeout > 0:
+                http_options["timeout"] = int(self.timeout * 1000)  # milissegundos
+            client = genai.Client(api_key=self.api_key, http_options=http_options)
             response = client.models.generate_content(
                 model=model,
                 contents=[
@@ -303,7 +344,11 @@ class GeminiVoiceProvider:
         )
         try:
             # speech_config requer api_version="v1beta" no google-genai >= 3.x (o padrão v1 recusa speechConfig).
-            client = genai.Client(api_key=self.api_key, http_options={"api_version": "v1beta"})
+            http_options: dict[str, Any] = {"api_version": "v1beta"}
+            timeout_s = tts_timeout_for_text(text, self.tts_timeout)
+            if timeout_s > 0:
+                http_options["timeout"] = int(timeout_s * 1000)  # milissegundos
+            client = genai.Client(api_key=self.api_key, http_options=http_options)
             response = client.models.generate_content(
                 model=model,
                 contents=prompt,
@@ -348,6 +393,121 @@ class GeminiVoiceProvider:
         return pcm_to_wav(raw_audio, sample_rate=sample_rate)
 
 
+# Os modelos de áudio da OpenAI no OpenRouter (ex.: gpt-audio-mini) recusam `response_format`
+# (json_schema e json_object), então o formato é pedido no prompt e validado por `validar_payload_voz`.
+OPENROUTER_JSON_INSTRUCTION = (
+    "\n\nFormato da resposta: devolva SOMENTE um objeto JSON, sem texto antes ou depois e sem bloco de código, "
+    'com exatamente estas chaves: "transcricao" (string), "local" (string ou null), '
+    '"commodity" ("soja", "carne", "ambas" ou null), "ano" (inteiro ou null) e '
+    '"tipo" ("dados", "leis", "misto" ou "fora_escopo").'
+)
+
+
+def _http_post_json(url: str, body: dict, *, headers: dict[str, str], timeout: float) -> tuple[int, bytes]:
+    """POST JSON com a biblioteca padrão; devolve (status HTTP, corpo bruto da resposta)."""
+    import urllib.error
+    import urllib.request
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", **headers},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def _openrouter_error_message(raw: bytes) -> str:
+    text = raw.decode("utf-8", errors="replace")
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return text[:300]
+    err = data.get("error") if isinstance(data, dict) else None
+    return str(err.get("message")) if isinstance(err, dict) else text[:300]
+
+
+class OpenRouterVoiceProvider:
+    """Provedor via OpenRouter (endpoint compatível com OpenAI) para modelos que aceitam áudio de entrada.
+
+    Usado como fallback do Gemini: o modelo também ouve o áudio diretamente (continua multimodal).
+    """
+
+    name = "openrouter"
+
+    def __init__(self, api_key: str | None = None, timeout: float | None = None, url: str | None = None):
+        self.api_key = (api_key if api_key is not None else config_mod.OPENROUTER_API_KEY).strip()
+        self.timeout = float(timeout if timeout is not None else config_mod.VOICE_FALLBACK_TIMEOUT)
+        self.url = url or config_mod.OPENROUTER_CHAT_URL
+
+    def transcribe_and_extract(self, audio: bytes, mime: str, model: str) -> str:
+        if not self.api_key:
+            raise VoiceUnavailableError("OPENROUTER_API_KEY não configurada no ambiente.")
+        import base64
+
+        body = {
+            "model": model,
+            "temperature": 0,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": VOICE_PROMPT + OPENROUTER_JSON_INSTRUCTION},
+                        {
+                            "type": "input_audio",
+                            "input_audio": {"data": base64.b64encode(audio).decode("ascii"), "format": "wav"},
+                        },
+                    ],
+                }
+            ],
+        }
+        try:
+            status, raw = _http_post_json(
+                self.url, body, headers={"Authorization": f"Bearer {self.api_key}"}, timeout=self.timeout
+            )
+        except Exception as exc:
+            raise VoiceProviderError(f"Falha ao chamar OpenRouter ({model}): {type(exc).__name__}: {exc}") from exc
+
+        if status != 200:
+            raise VoiceProviderError(f"OpenRouter ({model}) respondeu HTTP {status}: {_openrouter_error_message(raw)}")
+        try:
+            data = json.loads(raw.decode("utf-8", errors="replace"))
+        except ValueError:
+            data = {}
+
+        try:
+            text = data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError):
+            text = None
+        if not isinstance(text, str) or not text.strip():
+            raise VoiceProviderError(f"O OpenRouter ({model}) devolveu resposta vazia para o áudio.")
+        return text
+
+    def synthesize_speech(self, text: str, model: str, voice_name: str) -> bytes:
+        """Gera áudio MP3 a partir do texto pelo endpoint de fala do OpenRouter (ex.: Kokoro, voz pf_dora)."""
+        if not self.api_key:
+            raise VoiceUnavailableError("OPENROUTER_API_KEY não configurada no ambiente.")
+        body = {"model": model, "input": text, "voice": voice_name, "response_format": "mp3"}
+        try:
+            status, raw = _http_post_json(
+                config_mod.OPENROUTER_SPEECH_URL,
+                body,
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                timeout=float(config_mod.VOICE_TTS_FALLBACK_TIMEOUT),
+            )
+        except Exception as exc:
+            raise VoiceProviderError(f"Falha ao gerar áudio no OpenRouter ({model}): {type(exc).__name__}: {exc}") from exc
+        if status != 200:
+            raise VoiceProviderError(f"OpenRouter TTS ({model}) respondeu HTTP {status}: {_openrouter_error_message(raw)}")
+        if not raw:
+            raise VoiceProviderError(f"O OpenRouter TTS ({model}) não retornou dados de áudio.")
+        return raw
+
+
 def pcm_to_wav(
     pcm: bytes,
     *,
@@ -378,12 +538,91 @@ def limpar_texto_para_fala(texto: str, max_chars: int | None = None) -> str:
         clean = re.sub(r"\*\*(.+?)\*\*", r"\1", clean)
         clean = re.sub(r"`([^`]+)`", r"\1", clean)
         clean = re.sub(r"\s+", " ", clean).strip()
+        # Citações removidas deixam espaço antes da pontuação ("hectares ." -> "hectares.").
+        clean = re.sub(r"\s+([.,;:!?])", r"\1", clean)
         if clean:
             kept.append(clean)
-    joined = ". ".join(kept)
+    # Só acrescenta ponto entre linhas que ainda não terminam em pontuação (evita "texto.. Próxima").
+    joined = " ".join(k if re.search(r"[.!?:;]$", k) else k + "." for k in kept)
     if len(joined) > limit:
         joined = joined[:limit].rsplit(" ", 1)[0].rstrip(".,;:") + "."
     return joined
+
+
+@dataclass
+class FalaGerada:
+    audio: bytes
+    mime: str
+    provedor: str = ""
+    modelo: str = ""
+    fallback_motivo: str | None = None
+
+
+def audio_mime_type(data: bytes) -> str:
+    """WAV começa com RIFF (Gemini); o fallback do OpenRouter devolve MP3."""
+    return "audio/wav" if data[:4] == b"RIFF" else "audio/mpeg"
+
+
+def tts_available() -> bool:
+    """Indica se há ao menos um provedor de leitura em voz (Gemini ou fallback) com credencial."""
+    return provider_has_credentials("gemini") or provider_has_credentials(config_mod.VOICE_TTS_FALLBACK_PROVIDER)
+
+
+def _sintetizar(provider: Any, texto: str, model: str, voice: str) -> FalaGerada:
+    if not hasattr(provider, "synthesize_speech"):
+        raise VoiceUnavailableError("Provedor de voz configurado não suporta síntese de fala (TTS).")
+    audio = provider.synthesize_speech(texto, model, voice)
+    return FalaGerada(audio=audio, mime=audio_mime_type(audio), provedor=str(getattr(provider, "name", "") or ""), modelo=model)
+
+
+def sintetizar_fala(
+    texto: str,
+    *,
+    model: str | None = None,
+    voice_name: str | None = None,
+    provider: Any = None,
+    fallback_provider: Any = None,
+) -> FalaGerada:
+    """Converte a resposta do agente em áudio: Gemini TTS e, se falhar, o fallback do OpenRouter.
+
+    Sem `provider` explícito, o fallback vem do `.env` (VOICE_TTS_FALLBACK_PROVIDER). Se ambos falharem,
+    o erro sobe e a interface usa a voz do navegador.
+    """
+    clean = limpar_texto_para_fala(texto)
+    if not clean:
+        raise VoiceBadRequestError("Texto vazio para leitura em voz.")
+
+    active_model = (model or config_mod.VOICE_TTS_MODEL or "gemini-2.5-flash-preview-tts").strip()
+    active_voice = (voice_name or config_mod.VOICE_TTS_VOICE or "Kore").strip()
+    fb_model = config_mod.VOICE_TTS_FALLBACK_MODEL
+    fb_voice = config_mod.VOICE_TTS_FALLBACK_VOICE
+
+    if provider is None:
+        fb_name = (config_mod.VOICE_TTS_FALLBACK_PROVIDER or "").strip().lower()
+        if fallback_provider is None and fb_name and provider_has_credentials(fb_name):
+            fallback_provider = get_voice_provider(fb_name)
+        try:
+            provider = get_voice_provider("gemini")
+        except VoiceUnavailableError:
+            if fallback_provider is None:
+                raise
+            fala = _sintetizar(fallback_provider, clean, fb_model, fb_voice)
+            fala.fallback_motivo = "Gemini TTS indisponível"
+            return fala
+
+    try:
+        return _sintetizar(provider, clean, active_model, active_voice)
+    except (VoiceProviderError, VoiceUnavailableError) as primary_exc:
+        if fallback_provider is None:
+            raise
+        try:
+            fala = _sintetizar(fallback_provider, clean, fb_model, fb_voice)
+        except VoiceError as fb_exc:
+            raise VoiceProviderError(
+                f"Principal e fallback de leitura falharam. Principal: {primary_exc} | Fallback: {fb_exc}"
+            ) from fb_exc
+        fala.fallback_motivo = str(primary_exc)[:300]
+        return fala
 
 
 def falar_resposta(
@@ -392,19 +631,12 @@ def falar_resposta(
     model: str | None = None,
     voice_name: str | None = None,
     provider: Any = None,
+    fallback_provider: Any = None,
 ) -> bytes:
-    """Converte a resposta do agente em áudio WAV usando o Gemini TTS (nível gratuito)."""
-    clean = limpar_texto_para_fala(texto)
-    if not clean:
-        raise VoiceBadRequestError("Texto vazio para leitura em voz.")
-
-    active_provider = provider if provider is not None else get_voice_provider()
-    if not hasattr(active_provider, "synthesize_speech"):
-        raise VoiceUnavailableError("Provedor de voz configurado não suporta síntese de fala (TTS).")
-
-    active_model = (model or config_mod.VOICE_TTS_MODEL or "gemini-2.5-flash-preview-tts").strip()
-    active_voice = (voice_name or config_mod.VOICE_TTS_VOICE or "Kore").strip()
-    return active_provider.synthesize_speech(clean, active_model, active_voice)
+    """Atalho de `sintetizar_fala` que devolve só os bytes do áudio (WAV do Gemini ou MP3 do fallback)."""
+    return sintetizar_fala(
+        texto, model=model, voice_name=voice_name, provider=provider, fallback_provider=fallback_provider
+    ).audio
 
 
 def get_voice_provider(provider_name: str | None = None) -> VoiceProvider:
@@ -413,7 +645,20 @@ def get_voice_provider(provider_name: str | None = None) -> VoiceProvider:
         if not (config_mod.GEMINI_API_KEY or "").strip():
             raise VoiceUnavailableError("GEMINI_API_KEY não configurada no ambiente.")
         return GeminiVoiceProvider()
+    if name == "openrouter":
+        if not (config_mod.OPENROUTER_API_KEY or "").strip():
+            raise VoiceUnavailableError("OPENROUTER_API_KEY não configurada no ambiente.")
+        return OpenRouterVoiceProvider()
     raise VoiceUnavailableError(f"Provedor de voz não suportado nesta versão: {name!r}.")
+
+
+def _chamar_provedor(provider: Any, audio: bytes, model: str) -> ResultadoVoz:
+    start = time.perf_counter()
+    raw_output = provider.transcribe_and_extract(audio, "audio/wav", model)
+    elapsed = time.perf_counter() - start
+    res = validar_payload_voz(raw_output, modelo=model, segundos=elapsed)
+    res.provedor = str(getattr(provider, "name", "") or "")
+    return res
 
 
 def ouvir_pergunta(
@@ -422,8 +667,16 @@ def ouvir_pergunta(
     *,
     model: str | None = None,
     provider: VoiceProvider | None = None,
+    fallback_provider: VoiceProvider | None = None,
+    fallback_model: str | None = None,
 ) -> ResultadoVoz:
-    """Recebe áudio WAV em memória, envia ao modelo multimodal e devolve transcrição + extração."""
+    """Recebe áudio WAV em memória, envia ao modelo multimodal e devolve transcrição + extração.
+
+    Se o provedor principal falhar (erro da API, timeout, resposta inválida ou chave ausente), tenta o
+    fallback. Sem `provider` explícito, o fallback vem do `.env` (VOICE_FALLBACK_PROVIDER); com `provider`
+    explícito (testes, avaliação), só há fallback se `fallback_provider` for passado.
+    Erros do próprio áudio (vazio, formato, tamanho) não acionam o fallback.
+    """
     norm_mime = _normalize_mime(mime)
     if norm_mime not in ALLOWED_WAV_MIMES:
         raise VoiceUnsupportedMediaError(
@@ -437,10 +690,33 @@ def ouvir_pergunta(
             f"Áudio excede o limite de {config_mod.VOICE_MAX_SECONDS}s ({len(audio)} bytes > {limit} bytes)."
         )
 
-    active_provider = provider if provider is not None else get_voice_provider()
     active_model = (model or config_mod.VOICE_MODEL or "gemini-3.5-flash-lite").strip()
+    fb_model = (fallback_model or config_mod.VOICE_FALLBACK_MODEL or "openai/gpt-audio-mini").strip()
 
-    start = time.perf_counter()
-    raw_output = active_provider.transcribe_and_extract(audio, "audio/wav", active_model)
-    elapsed = time.perf_counter() - start
-    return validar_payload_voz(raw_output, modelo=active_model, segundos=elapsed)
+    if provider is None:
+        primary_name = (config_mod.VOICE_PROVIDER or "gemini").strip().lower()
+        fb_name = (config_mod.VOICE_FALLBACK_PROVIDER or "").strip().lower()
+        if fallback_provider is None and fb_name and fb_name != primary_name and provider_has_credentials(fb_name):
+            fallback_provider = get_voice_provider(fb_name)
+        try:
+            provider = get_voice_provider(primary_name)
+        except VoiceUnavailableError:
+            if fallback_provider is None:
+                raise
+            res = _chamar_provedor(fallback_provider, audio, fb_model)
+            res.fallback_motivo = f"provedor principal ({primary_name}) indisponível"
+            return res
+
+    try:
+        return _chamar_provedor(provider, audio, active_model)
+    except (VoiceProviderError, VoiceUnavailableError) as primary_exc:
+        if fallback_provider is None:
+            raise
+        try:
+            res = _chamar_provedor(fallback_provider, audio, fb_model)
+        except VoiceError as fb_exc:
+            raise VoiceProviderError(
+                f"Principal e fallback falharam. Principal: {primary_exc} | Fallback: {fb_exc}"
+            ) from fb_exc
+        res.fallback_motivo = str(primary_exc)[:300]
+        return res

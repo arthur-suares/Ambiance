@@ -556,6 +556,8 @@ Na primeira execução, o modelo de embedding é baixado do Hugging Face.
 | `FTS_CONFIG` | `portuguese` | Configuração do full-text do Postgres |
 | `OPENROUTER_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | —, `https://openrouter.ai/api`, `anthropic/claude-haiku-5.5` | LLM |
 | `GEMINI_API_KEY`, `VOICE_PROVIDER`, `VOICE_MODEL`, `VOICE_MAX_SECONDS`, `VOICE_RECORD_DIR` | —, `gemini`, `gemini-3.5-flash-lite`, `60`, — | Entrada multimodal por voz (`src/voice.py`) e modo de gravação para avaliação |
+| `VOICE_PRIMARY_TIMEOUT`, `VOICE_FALLBACK_PROVIDER`, `VOICE_FALLBACK_MODEL`, `VOICE_FALLBACK_TIMEOUT` | `20`, — (desligado), `openai/gpt-audio-mini`, `30` | Fallback da entrada por voz via OpenRouter quando o Gemini falha |
+| `VOICE_TTS_TIMEOUT`, `VOICE_TTS_TIMEOUT_PER_1000_CHARS`, `VOICE_TTS_FALLBACK_PROVIDER`, `VOICE_TTS_FALLBACK_MODEL`, `VOICE_TTS_FALLBACK_VOICE`, `VOICE_TTS_FALLBACK_TIMEOUT` | `15`, `30`, — (desligado), `hexgrad/kokoro-82m`, `pf_dora`, `30` | Fallback da leitura da resposta em voz via OpenRouter quando o Gemini TTS falha |
 
 Trocar `EMBEDDING_MODEL` para um modelo de outra dimensão exige ajustar `EMBEDDING_DIM`, recriar as tabelas (`init-vector-db --reset`) e rodar `ingest-laws --force`.
 
@@ -563,7 +565,7 @@ Trocar `EMBEDDING_MODEL` para um modelo de outra dimensão exige ajustar `EMBEDD
 
 ## 13. Entrada multimodal por voz
 
-O chatbot web suporta perguntas faladas (`POST /api/voice` em [src/web.py](src/web.py), módulo [src/voice.py](src/voice.py)). O navegador grava áudio **WAV mono 16 kHz** (até 60 s), envia ao **Gemini** (`google-genai`), que ouve o áudio diretamente, devolve a transcrição editável no campo de pergunta e extrai `local`, `commodity`, `ano` e `tipo` para ajustar automaticamente os seletores de **Modo** e **Domínio**. Após a resposta, o botão **Ouvir resposta** lê o texto em voz alta pelo navegador (`speechSynthesis`, pulando tabelas e citações).
+O chatbot web suporta perguntas faladas (`POST /api/voice` em [src/web.py](src/web.py), módulo [src/voice.py](src/voice.py)). O navegador grava áudio **WAV mono 16 kHz** (até 60 s), envia ao **Gemini** (`google-genai`), que ouve o áudio diretamente, devolve a transcrição editável no campo de pergunta e extrai `local`, `commodity`, `ano` e `tipo` para ajustar automaticamente os seletores de **Modo** e **Domínio**. Após a resposta, o botão **Ouvir resposta** lê o texto em voz alta (`POST /api/voice/speak`, pulando tabelas e citações) na ordem **Gemini TTS → Kokoro via OpenRouter → voz do navegador** (`speechSynthesis`).
 
 ### Por que o sistema é multimodal
 
@@ -586,6 +588,40 @@ O chatbot web suporta perguntas faladas (`POST /api/voice` em [src/web.py](src/w
 
 > **Aviso de privacidade (nível gratuito):** o servidor não armazena os áudios enviados no uso normal (eles ficam apenas em memória durante a requisição). Entretanto, no nível gratuito da API do Google AI Studio, o Google pode utilizar o conteúdo enviado (incluindo os áudios) para aprimorar seus produtos — não envie informações confidenciais ou sensíveis.
 
+### Fallback via OpenRouter
+
+Se o Gemini falhar (erro da API como 503 por alta demanda, queda de conexão, mais de `VOICE_PRIMARY_TIMEOUT` segundos sem resposta, JSON inválido ou chave ausente), a mesma pergunta é reenviada ao **`openai/gpt-audio-mini` via OpenRouter**, usando a `OPENROUTER_API_KEY` já configurada. Esse modelo também ouve o áudio diretamente, então o fallback continua multimodal. Erros do próprio áudio (vazio, formato ou tamanho) não acionam o fallback.
+
+```env
+VOICE_PRIMARY_TIMEOUT=20
+VOICE_FALLBACK_PROVIDER=openrouter   # vazio = desligado
+VOICE_FALLBACK_MODEL=openai/gpt-audio-mini
+VOICE_FALLBACK_TIMEOUT=30
+```
+
+Quando o fallback é usado, a resposta de `/api/voice` traz `provedor` e `fallback_motivo`, a interface indica "(via fallback)" e o servidor registra o motivo no log `[voice]`. O fallback só é cobrado quando é acionado (cerca de US$ 0,0005 por pergunta nos testes). Os modelos de áudio da OpenAI não aceitam `response_format`, por isso o formato JSON é pedido no prompt e validado por `validar_payload_voz`.
+
+> **Privacidade no fallback:** quando acionado, o áudio é enviado ao OpenRouter e à OpenAI, que processa o modelo.
+
+### Fallback da leitura em voz (TTS)
+
+Se o Gemini TTS falhar ou passar do tempo limite, o texto já limpo é enviado ao **`hexgrad/kokoro-82m` com a voz pt-BR `pf_dora`** pelo endpoint `/api/v1/audio/speech` do OpenRouter. Se o fallback também falhar, o navegador lê a resposta com `speechSynthesis`.
+
+O Gemini TTS não faz streaming: ele entrega o áudio inteiro de uma vez, no final. Por isso o tempo limite cresce com o tamanho do texto, para que respostas longas não caiam no fallback só por demorarem: **`VOICE_TTS_TIMEOUT` (15 s) + `VOICE_TTS_TIMEOUT_PER_1000_CHARS` (30 s) a cada 1.000 caracteres**. Em respostas reais, o Gemini levou cerca de 26 s a cada 1.000 caracteres (85 s para uma resposta de 3.200 caracteres). Uma resposta de 300 caracteres espera ~24 s, e uma de 4.000 (o limite), 135 s.
+
+```env
+VOICE_TTS_TIMEOUT=15
+VOICE_TTS_TIMEOUT_PER_1000_CHARS=30
+VOICE_TTS_FALLBACK_PROVIDER=openrouter   # vazio = desligado (vai direto para a voz do navegador)
+VOICE_TTS_FALLBACK_MODEL=hexgrad/kokoro-82m
+VOICE_TTS_FALLBACK_VOICE=pf_dora
+VOICE_TTS_FALLBACK_TIMEOUT=30
+```
+
+O Gemini devolve WAV e o Kokoro devolve MP3; o endpoint envia o `Content-Type` correto e o cabeçalho `X-Voice-Provider`, e o botão mostra "Parar leitura (fallback)" quando o Kokoro é usado. O Kokoro custa US$ 0,99 por milhão de caracteres (cerca de US$ 0,004 no limite de 4.000 caracteres) e só é cobrado quando acionado. Alternativas com mais vozes pt-BR nativas: `microsoft/mai-voice-2.1-flash` (vozes `pt-BR-Luana`, `pt-BR-Caio`, entre outras; US$ 15 por milhão de caracteres).
+
+> **Privacidade no fallback de leitura:** quando acionado, o texto da resposta é enviado ao OpenRouter e ao provedor que roda o Kokoro.
+
 ### Modo de gravação e comparação de modelos (avaliação)
 
 Para gravar os áudios do gabarito ([eval/voz/gabarito_voz.jsonl](eval/voz/gabarito_voz.jsonl)) diretamente pelo navegador e comparar `gemini-3.5-flash-lite` vs `gemini-4-hydrogen`:
@@ -597,6 +633,9 @@ python -m src.cli serve
 
 # 3. Compare WER, acerto de entidades, campos extraídos e latência:
 python -m eval.voice_compare
+
+# Modelos do OpenRouter (ids com '/') também podem ser medidos, sempre sem fallback:
+python -m eval.voice_compare --models openai/gpt-audio-mini,gemini-3.5-flash-lite
 ```
 
 ---

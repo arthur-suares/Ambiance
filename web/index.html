@@ -450,7 +450,8 @@ function formatVoiceSummary(data) {
   if (data.commodity) parts.push(data.commodity);
   if (data.ano) parts.push(String(data.ano));
   if (data.tipo) parts.push(data.tipo);
-  return parts.length ? `Entendi: ${parts.join(" · ")}` : "Entendi a transcrição (nenhum filtro específico identificado).";
+  const base = parts.length ? `Entendi: ${parts.join(" · ")}` : "Entendi a transcrição (nenhum filtro específico identificado).";
+  return data.fallback_motivo ? `${base} (via fallback: ${data.modelo})` : base;
 }
 
 function textForSpeech(markdown) {
@@ -465,10 +466,11 @@ function textForSpeech(markdown) {
       .replace(/\*\*(.+?)\*\*/g, "$1")
       .replace(/`([^`]+)`/g, "$1")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim()
+      .replace(/\s+([.,;:!?])/g, "$1"); // citações removidas deixam espaço antes da pontuação
     if (clean) kept.push(clean);
   }
-  return kept.join(". ");
+  return kept.map((k) => (/[.!?:;]$/.test(k) ? k : `${k}.`)).join(" ");
 }
 
 function stopSpeaking() {
@@ -523,17 +525,18 @@ $("speak-btn").addEventListener("click", async () => {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = await res.blob();
+    const ttsLabel = res.headers.get("X-Voice-Provider") === "openrouter" ? "fallback" : "Gemini";
     activeAudioUrl = URL.createObjectURL(blob);
     activeAudio = new Audio(activeAudioUrl);
     activeAudio.onended = () => stopSpeaking();
     activeAudio.onerror = () => stopSpeaking();
     $("speak-btn").disabled = false;
-    $("speak-btn").textContent = "⏹ Parar leitura (Gemini)";
+    $("speak-btn").textContent = `⏹ Parar leitura (${ttsLabel})`;
     await activeAudio.play();
   } catch (err) {
     stopSpeaking();
-    // Fallback gratuito automático para a voz do navegador se a cota do Gemini TTS estiver esgotada
-    $("status").textContent = `Gemini TTS indisponível (${err.message}); usando voz do navegador.`;
+    // Último recurso gratuito: voz do navegador se o Gemini TTS e o fallback do OpenRouter falharem
+    $("status").textContent = `Leitura em voz indisponível (${err.message}); usando voz do navegador.`;
     speakWithBrowser(lastAnswerText);
   }
 });

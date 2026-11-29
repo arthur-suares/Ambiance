@@ -32,9 +32,10 @@ from src.rag import AGENT_DOMAINS, answer, build_context, resolve_domain
 from src.voice import (
     ALLOWED_WAV_MIMES,
     VoiceError,
-    falar_resposta,
     max_audio_bytes,
     ouvir_pergunta,
+    sintetizar_fala,
+    tts_available,
     voice_available,
 )
 
@@ -218,10 +219,13 @@ class Handler(BaseHTTPRequestHandler):
         if audio is None:
             return
         if not voice_available():
-            return self._json(503, {"error": "Entrada por voz indisponível (GEMINI_API_KEY não configurada)."})
+            return self._json(503, {"error": "Entrada por voz indisponível (configure GEMINI_API_KEY ou o fallback do OpenRouter)."})
         try:
             result = ouvir_pergunta(audio, content_type)
-            print(f"[voice] {result.segundos:.2f}s | {result.transcricao}")
+            via = f"{result.provedor}/{result.modelo}" if result.provedor else result.modelo
+            if result.fallback_motivo:
+                print(f"[voice] fallback acionado ({result.fallback_motivo})")
+            print(f"[voice] {result.segundos:.2f}s | {via} | {result.transcricao}")
             return self._json(200, result.to_dict())
         except VoiceError as exc:
             return self._json(exc.http_status, {"error": str(exc)})
@@ -229,8 +233,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(502, {"error": f"Falha ao processar áudio: {type(exc).__name__}: {exc}"})
 
     def _handle_voice_speak(self):
-        if not voice_available():
-            return self._json(503, {"error": "Leitura por Gemini TTS indisponível (GEMINI_API_KEY não configurada)."})
+        if not tts_available():
+            return self._json(503, {"error": "Leitura em voz indisponível (configure GEMINI_API_KEY ou o fallback do OpenRouter)."})
         try:
             raw_len = int(self.headers.get("Content-Length", 0) or 0)
             body = json.loads(self.rfile.read(raw_len) or b"{}") if raw_len > 0 else {}
@@ -245,10 +249,12 @@ class Handler(BaseHTTPRequestHandler):
 
         start = time.perf_counter()
         try:
-            wav_bytes = falar_resposta(text)
+            fala = sintetizar_fala(text)
             elapsed = round(time.perf_counter() - start, 2)
-            print(f"[voice-tts] {elapsed:.2f}s | {len(wav_bytes)} bytes")
-            return self._send(200, "audio/wav", wav_bytes)
+            if fala.fallback_motivo:
+                print(f"[voice-tts] fallback acionado ({fala.fallback_motivo})")
+            print(f"[voice-tts] {elapsed:.2f}s | {fala.provedor}/{fala.modelo} | {len(fala.audio)} bytes")
+            return self._send(200, fala.mime, fala.audio, extra_headers={"X-Voice-Provider": fala.provedor})
         except VoiceError as exc:
             return self._json(exc.http_status, {"error": str(exc)})
         except Exception as exc:
@@ -379,10 +385,12 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status, data):
         self._send(status, "application/json; charset=utf-8", json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
-    def _send(self, status, content_type, payload: bytes):
+    def _send(self, status, content_type, payload: bytes, extra_headers: dict[str, str] | None = None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
+        for key, value in (extra_headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(payload)
 

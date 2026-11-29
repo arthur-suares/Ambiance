@@ -10,8 +10,10 @@ import pytest
 
 from eval.voice_compare import entity_hit_rate, field_matches, word_error_rate
 import src.config as config_mod
+import src.voice as voice_mod
 from src.voice import (
     ResultadoVoz,
+    VoiceBadRequestError,
     VoiceProviderError,
     falar_resposta,
     limpar_texto_para_fala,
@@ -144,6 +146,7 @@ def test_seletores_mapping_table(tipo, commodity, expected_mode, expected_domain
 def test_api_voice_http_errors_and_health_without_key(monkeypatch):
     monkeypatch.setattr(config_mod, "GEMINI_API_KEY", "")
     monkeypatch.setattr(config_mod, "VOICE_PROVIDER", "gemini")
+    monkeypatch.setattr(config_mod, "VOICE_FALLBACK_PROVIDER", "")
     monkeypatch.setattr(config_mod, "VOICE_RECORD_DIR", None)
 
     st, _, body = _http_call("GET", "/api/health")
@@ -263,8 +266,9 @@ def test_falar_resposta_and_api_voice_speak_endpoint(monkeypatch):
     assert len(prov.calls) == 1
     assert "[D1]" not in prov.calls[0][0]
 
-    # Sem chave -> 503
+    # Sem chave e sem fallback -> 503
     monkeypatch.setattr(config_mod, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(config_mod, "VOICE_TTS_FALLBACK_PROVIDER", "")
     st503, _, _ = _http_call(
         "POST", "/api/voice/speak",
         json.dumps({"text": "Olá"}).encode("utf-8"),
@@ -281,7 +285,10 @@ def test_falar_resposta_and_api_voice_speak_endpoint(monkeypatch):
     )
     assert st400 == 400
 
-    monkeypatch.setattr(web_mod, "falar_resposta", lambda text: pcm_to_wav(b"\x00\x00" * 64))
+    monkeypatch.setattr(
+        web_mod, "sintetizar_fala",
+        lambda text: voice_mod.FalaGerada(audio=pcm_to_wav(b"\x00\x00" * 64), mime="audio/wav", provedor="gemini"),
+    )
     st200, headers200, body200 = _http_call(
         "POST", "/api/voice/speak",
         json.dumps({"text": "A multa é de R$ 5.000 por hectare."}).encode("utf-8"),
@@ -294,7 +301,7 @@ def test_falar_resposta_and_api_voice_speak_endpoint(monkeypatch):
     def _boom(text):
         raise VoiceProviderError("Cota atingida")
 
-    monkeypatch.setattr(web_mod, "falar_resposta", _boom)
+    monkeypatch.setattr(web_mod, "sintetizar_fala", _boom)
     st502, _, _ = _http_call(
         "POST", "/api/voice/speak",
         json.dumps({"text": "Teste erro"}).encode("utf-8"),
@@ -302,3 +309,178 @@ def test_falar_resposta_and_api_voice_speak_endpoint(monkeypatch):
     )
     assert st502 == 502
 
+
+
+# --- Fallback da entrada por voz (Gemini -> OpenRouter) ---
+
+_OK_JSON = json.dumps({
+    "transcricao": "Qual município teve a maior exposição ao desmatamento ligada à soja em 2022?",
+    "local": None,
+    "commodity": "soja",
+    "ano": 2022,
+    "tipo": "dados",
+})
+
+
+def test_fallback_acionado_quando_principal_falha():
+    primary = _FakeProvider(VoiceProviderError("503 UNAVAILABLE"))
+    fallback = _FakeProvider(_OK_JSON)
+    res = ouvir_pergunta(_fake_wav(), provider=primary, fallback_provider=fallback, fallback_model="openai/gpt-audio-mini")
+    assert res.commodity == "soja" and res.ano == 2022
+    assert res.modelo == "openai/gpt-audio-mini"
+    assert "503" in (res.fallback_motivo or "")
+    assert len(primary.calls) == 1 and len(fallback.calls) == 1
+
+
+def test_fallback_acionado_quando_principal_devolve_json_invalido():
+    primary = _FakeProvider("isto não é json")
+    fallback = _FakeProvider(_OK_JSON)
+    res = ouvir_pergunta(_fake_wav(), provider=primary, fallback_provider=fallback)
+    assert res.tipo == "dados"
+    assert res.fallback_motivo
+
+
+def test_fallback_nao_chamado_quando_principal_funciona():
+    primary = _FakeProvider(_OK_JSON)
+    fallback = _FakeProvider(_OK_JSON)
+    res = ouvir_pergunta(_fake_wav(), provider=primary, fallback_provider=fallback)
+    assert res.fallback_motivo is None
+    assert len(fallback.calls) == 0
+
+
+def test_fallback_nao_chamado_para_erro_do_proprio_audio():
+    primary = _FakeProvider(_OK_JSON)
+    fallback = _FakeProvider(_OK_JSON)
+    with pytest.raises(VoiceBadRequestError):
+        ouvir_pergunta(b"", provider=primary, fallback_provider=fallback)
+    assert len(primary.calls) == 0 and len(fallback.calls) == 0
+
+
+def test_principal_e_fallback_falham_mostra_os_dois_motivos():
+    primary = _FakeProvider(VoiceProviderError("503 UNAVAILABLE"))
+    fallback = _FakeProvider(VoiceProviderError("HTTP 402 sem créditos"))
+    with pytest.raises(VoiceProviderError) as exc:
+        ouvir_pergunta(_fake_wav(), provider=primary, fallback_provider=fallback)
+    assert "503" in str(exc.value) and "402" in str(exc.value)
+
+
+def test_sem_fallback_configurado_erro_do_principal_propaga():
+    primary = _FakeProvider(VoiceProviderError("503 UNAVAILABLE"))
+    with pytest.raises(VoiceProviderError):
+        ouvir_pergunta(_fake_wav(), provider=primary)
+
+
+def test_fallback_pelo_env_quando_gemini_sem_chave(monkeypatch):
+    monkeypatch.setattr(config_mod, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(config_mod, "OPENROUTER_API_KEY", "fake-or-key")
+    monkeypatch.setattr(config_mod, "VOICE_PROVIDER", "gemini")
+    monkeypatch.setattr(config_mod, "VOICE_FALLBACK_PROVIDER", "openrouter")
+    assert voice_mod.voice_available() is True
+
+    fake = _FakeProvider(_OK_JSON)
+    monkeypatch.setattr(voice_mod, "OpenRouterVoiceProvider", lambda: fake)
+    res = ouvir_pergunta(_fake_wav())
+    assert res.commodity == "soja"
+    assert "indisponível" in (res.fallback_motivo or "")
+
+
+def test_openrouter_provider_monta_requisicao_e_trata_erro_http(monkeypatch):
+    captured = {}
+
+    def _fake_post(url, body, *, headers, timeout):
+        captured.update(url=url, body=body, headers=headers, timeout=timeout)
+        content = "```json\n" + _OK_JSON + "\n```"
+        return 200, json.dumps({"choices": [{"message": {"content": content}}]}).encode("utf-8")
+
+    monkeypatch.setattr(voice_mod, "_http_post_json", _fake_post)
+    prov = voice_mod.OpenRouterVoiceProvider(api_key="k", timeout=5, url="https://exemplo/chat")
+    res = ouvir_pergunta(_fake_wav(), provider=prov, model="openai/gpt-audio-mini")
+    assert res.ano == 2022 and res.provedor == "openrouter"
+    parts = captured["body"]["messages"][0]["content"]
+    assert parts[1]["type"] == "input_audio" and parts[1]["input_audio"]["format"] == "wav"
+    assert "response_format" not in captured["body"]
+    assert captured["headers"]["Authorization"] == "Bearer k"
+    assert captured["timeout"] == 5
+
+    monkeypatch.setattr(voice_mod, "_http_post_json", lambda *a, **k: (400, json.dumps({"error": {"message": "bad"}}).encode("utf-8")))
+    with pytest.raises(VoiceProviderError, match="HTTP 400"):
+        prov.transcribe_and_extract(_fake_wav(), "audio/wav", "openai/gpt-audio-mini")
+
+
+# --- Fallback da leitura em voz (Gemini TTS -> OpenRouter/Kokoro) ---
+
+class _FakeTts:
+    def __init__(self, response, name=""):
+        self.response = response
+        self.name = name
+        self.calls: list[tuple[str, str, str]] = []
+
+    def synthesize_speech(self, text: str, model: str, voice_name: str) -> bytes:
+        self.calls.append((text, model, voice_name))
+        if isinstance(self.response, Exception):
+            raise self.response
+        return self.response
+
+
+def test_tts_fallback_acionado_quando_gemini_falha(monkeypatch):
+    monkeypatch.setattr(config_mod, "VOICE_TTS_FALLBACK_MODEL", "hexgrad/kokoro-82m")
+    monkeypatch.setattr(config_mod, "VOICE_TTS_FALLBACK_VOICE", "pf_dora")
+    gemini = _FakeTts(VoiceProviderError("timeout"), name="gemini")
+    kokoro = _FakeTts(b"ID3fake-mp3", name="openrouter")
+    fala = voice_mod.sintetizar_fala("Resposta curta.", provider=gemini, fallback_provider=kokoro)
+    assert fala.mime == "audio/mpeg" and fala.provedor == "openrouter"
+    assert "timeout" in (fala.fallback_motivo or "")
+    assert kokoro.calls[0][1:] == ("hexgrad/kokoro-82m", "pf_dora")
+
+
+def test_tts_fallback_nao_chamado_quando_gemini_funciona():
+    gemini = _FakeTts(pcm_to_wav(b"\x00\x00" * 10), name="gemini")
+    kokoro = _FakeTts(b"ID3", name="openrouter")
+    fala = voice_mod.sintetizar_fala("Olá.", provider=gemini, fallback_provider=kokoro)
+    assert fala.mime == "audio/wav" and fala.fallback_motivo is None
+    assert kokoro.calls == []
+
+
+def test_tts_os_dois_falham_erro_com_os_dois_motivos():
+    gemini = _FakeTts(VoiceProviderError("cota"), name="gemini")
+    kokoro = _FakeTts(VoiceProviderError("HTTP 402"), name="openrouter")
+    with pytest.raises(VoiceProviderError) as exc:
+        voice_mod.sintetizar_fala("Olá.", provider=gemini, fallback_provider=kokoro)
+    assert "cota" in str(exc.value) and "402" in str(exc.value)
+
+
+def test_tts_fallback_pelo_env_sem_chave_gemini(monkeypatch):
+    monkeypatch.setattr(config_mod, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(config_mod, "OPENROUTER_API_KEY", "k")
+    monkeypatch.setattr(config_mod, "VOICE_TTS_FALLBACK_PROVIDER", "openrouter")
+    assert voice_mod.tts_available() is True
+    captured = {}
+
+    def _fake_post(url, body, *, headers, timeout):
+        captured.update(url=url, body=body)
+        return 200, b"ID3fake-mp3"
+
+    monkeypatch.setattr(voice_mod, "_http_post_json", _fake_post)
+    fala = voice_mod.sintetizar_fala("A multa é de R$ 5.000 por hectare [L1].")
+    assert fala.audio == b"ID3fake-mp3" and fala.mime == "audio/mpeg"
+    assert captured["url"] == config_mod.OPENROUTER_SPEECH_URL
+    assert captured["body"]["voice"] == config_mod.VOICE_TTS_FALLBACK_VOICE
+    assert "[L1]" not in captured["body"]["input"]
+
+
+def test_limpeza_nao_deixa_pontuacao_duplicada():
+    md = "Título\nCerca de 12,4 mil hectares [D1].\nManter 80% de Reserva Legal [L1, art. 12].\nO CAR é obrigatório"
+    assert voice_mod.limpar_texto_para_fala(md) == (
+        "Título. Cerca de 12,4 mil hectares. Manter 80% de Reserva Legal. O CAR é obrigatório."
+    )
+
+
+def test_tts_timeout_cresce_com_tamanho_do_texto(monkeypatch):
+    monkeypatch.setattr(config_mod, "VOICE_TTS_TIMEOUT", 15.0)
+    monkeypatch.setattr(config_mod, "VOICE_TTS_TIMEOUT_PER_1000_CHARS", 30.0)
+    assert voice_mod.tts_timeout_for_text("") == 15.0
+    assert voice_mod.tts_timeout_for_text("a" * 500) == pytest.approx(30.0)
+    # Resposta real M01 (3.192 caracteres) levou 84,7 s no Gemini TTS: precisa caber no limite.
+    assert voice_mod.tts_timeout_for_text("a" * 3192) > 84.7
+    assert voice_mod.tts_timeout_for_text("a" * 4000) == pytest.approx(135.0)
+    assert voice_mod.tts_timeout_for_text("a" * 4000, base=0) == 0.0
