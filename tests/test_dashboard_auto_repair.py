@@ -115,3 +115,20 @@ def test_minisserie_com_dois_pontos_nao_e_desenhada():
     from src.dashboard.renderer import _sparkline_svg
     assert _sparkline_svg([1.0, 2.0], "u", "x") == ""
     assert _sparkline_svg([1.0, 2.0, 3.0], "u", "x").startswith('<svg class="spark"')
+
+
+def test_linhas_ano_sem_dado_vira_buraco_e_rotulos_nao_se_sobrepoem():
+    from src.dashboard.renderer import _build_line_figure
+    rows = []
+    for pais, base in (("China", 100.0), ("Israel", 13.7), ("Hong Kong", 5.6), ("Singapura", 2.0), ("Indonésia", 0.3)):
+        for ano in (2016, 2017, 2019, 2020):  # sem 2018
+            rows.append({"ano": ano, "pais": pais, "volume_t": base})
+    w = WidgetSpec(id="l", kind="line", title="x", dataset_id="D1", unit="t", source="Trase [D1]",
+                   x="ano", y=["volume_t"], color="pais")
+    fig = _build_line_figure(w, pd.DataFrame(rows))
+    china = next(t for t in fig.data if t.name == "China")
+    assert list(china.x) == [2016, 2017, 2018, 2019, 2020] and pd.isna(list(china.y)[2])  # buraco em 2018
+    assert {t.line.dash for t in fig.data} == {"solid"}
+    ends = [a for a in fig.layout.annotations if a.xanchor == "left"]
+    px = sorted((a.y * (296 / (100 * 1.06)) + (a.yshift or 0)) for a in ends)
+    assert all(b - a >= 14.9 for a, b in zip(px, px[1:]))  # sem rótulos encavalados

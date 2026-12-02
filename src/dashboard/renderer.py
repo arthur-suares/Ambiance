@@ -960,11 +960,28 @@ def _build_line_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
     unit = f" {w.unit}" if w.unit else ""
 
     series: list[tuple[str, pd.Series, pd.Series, str]] = []
+    # Anos sem dado viram buraco na linha (antes 2017 ligava direto em 2019 como se 2018 existisse).
+    all_years = None
+    if _is_time(x_col):
+        yrs = pd.to_numeric(work[x_col], errors="coerce").dropna()
+        if not yrs.empty and (yrs == yrs.round()).all() and yrs.max() - yrs.min() <= 80:
+            all_years = list(range(int(yrs.min()), int(yrs.max()) + 1))
+
+    n_series = (work[w.color].nunique(dropna=False) if (w.color and len(w.y) == 1 and w.color in work.columns)
+                else len(w.y))
 
     def _add(name, sub, y_col, color):
-        xs = sub[x_col]
-        ys = pd.to_numeric(sub[y_col], errors="coerce")
-        dash = LINE_DASHES[len(series) % len(LINE_DASHES)]
+        if all_years is not None and not stacked:
+            vals = pd.to_numeric(sub[y_col], errors="coerce")
+            by_year = dict(zip(pd.to_numeric(sub[x_col], errors="coerce").astype("Int64"), vals))
+            xs = pd.Series(all_years)
+            ys = pd.Series([by_year.get(y, float("nan")) for y in all_years], dtype=float)
+        else:
+            xs = sub[x_col]
+            ys = pd.to_numeric(sub[y_col], errors="coerce")
+        # Até 2 linhas: traço diferente além da cor (acessibilidade). Com 3+, todas contínuas: com 6
+        # tracejados o gráfico ficava ilegível; o nome escrito no fim de cada linha identifica a série.
+        dash = LINE_DASHES[len(series) % len(LINE_DASHES)] if n_series <= 2 else "solid"
         tr = go.Scatter(
             name=name, x=xs, y=ys,
             mode="lines+markers" if (w.markers and not is_area) else "lines",
@@ -989,6 +1006,14 @@ def _build_line_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
     else:
         for idx, y_col in enumerate(w.y):
             _add(_label(w, y_col), work, y_col, PALETTE[idx % len(PALETTE)])
+
+    # As 2 séries maiores (pelo último valor) em destaque; as demais mais finas e claras.
+    if len(series) >= 3 and not is_area:
+        last = [ys.dropna().iloc[-1] if ys.notna().any() else float("-inf") for _n, _x, ys, _c in series]
+        top = set(sorted(range(len(series)), key=lambda i: last[i], reverse=True)[:2])
+        for i, tr in enumerate(fig.data):
+            if i not in top:
+                tr.update(line={"width": 1.5}, opacity=0.7, marker={"size": 6})
 
     direct = not stacked and 1 <= len(series) <= 6
     _direct_line_labels(fig, series, w, single=len(series) == 1)
@@ -1031,15 +1056,30 @@ def _direct_line_labels(fig: go.Figure, series, w: WidgetSpec, *, single: bool) 
     anota também o ponto máximo. Poucos pontos (até 8): valor escrito em cada ponto (C4)."""
     if not series or len(series) > 6 or w.stacked:
         return
+    ends = []
     for name, xs, ys, color in series:
         valid = ys.notna()
         if not valid.any():
             continue
-        x_last, y_last = xs[valid].iloc[-1], ys[valid].iloc[-1]
+        ends.append((name, xs[valid].iloc[-1], float(ys[valid].iloc[-1]), color))
+    # Rótulos do fim não se sobrepõem: distância mínima de ~15 px na vertical (área útil ~296 px).
+    all_vals = [float(v) for _n, _x, ys, _c in series for v in ys.dropna().tolist()]
+    lo = min(0.0, min(all_vals, default=0.0))
+    hi = max(all_vals, default=1.0) * 1.06 or 1.0
+    px_per_unit = 296 / ((hi - lo) or 1.0)
+    shifts, prev_px = {}, None
+    for name, _x, y_last, _c in sorted(ends, key=lambda e: e[2]):
+        px = (y_last - lo) * px_per_unit
+        if prev_px is not None and px < prev_px + 15:
+            shifts[name] = (prev_px + 15) - px
+            px = prev_px + 15
+        prev_px = px
+    for name, x_last, y_last, color in ends:
         txt = format_compact_br(y_last, w.unit, with_unit=False)
         short = name if len(name) <= 24 else name[:23].rstrip() + "…"  # nome inteiro continua na dica (hover)
         fig.add_annotation(x=x_last, y=y_last, text=txt if single else f"{html.escape(short)} · {txt}",
-                           showarrow=False, xanchor="left", xshift=8, font={"size": 11.5, "color": color})
+                           showarrow=False, xanchor="left", xshift=8, yshift=shifts.get(name, 0),
+                           font={"size": 11.5, "color": color})
     if not single:
         return
     name, xs, ys, color = series[0]
