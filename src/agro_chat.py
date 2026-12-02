@@ -362,6 +362,10 @@ def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, 
     return spec
 
 
+def _asks_for_map(question: str) -> bool:
+    return bool(re.search(r"\bmapa\b|\bno mapa\b|\bmostre onde\b", _fold(question)))
+
+
 def law_sources_only(law_sources, tables, temporal) -> bool:
     """Pergunta só de lei (sem dados): não ganha mapa automático."""
     return bool(law_sources) and not tables and not temporal
@@ -457,6 +461,30 @@ def _strip_leaked_tool_calls(text: str) -> str:
     return cleaned
 
 
+def _synthesis_prompt(question: str, messages: list[dict[str, Any]], limit: int = 14000) -> str:
+    """Pergunta + resultados das ferramentas em texto corrido, para a resposta final sem ferramentas."""
+    results = []
+    for message in messages:
+        content = message.get("content")
+        if message.get("role") != "user" or not isinstance(content, list):
+            continue
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "tool_result":
+                text = block.get("content")
+                if isinstance(text, str) and text.strip() and text != "MapSpec atualizado no Canvas.":
+                    results.append(text.strip())
+    evidence = "\n\n".join(results)
+    if len(evidence) > limit:
+        evidence = evidence[:limit] + "\n[...]"
+    return (
+        f"Pergunta do usuário:\n{question}\n\n"
+        f"Resultados já consultados (não há mais ferramentas disponíveis):\n{evidence or '(sem resultados)'}\n\n"
+        "Responda agora em português, em texto corrido e curto para um público leigo: 2 a 4 parágrafos, "
+        "com os números principais arredondados e as referências [T1]/[D1]/[L1] quando usar um dado. "
+        "Não escreva SQL, código, nomes de colunas nem chamadas de ferramenta."
+    )
+
+
 def _answer_value(value: Any) -> str:
     if value is None:
         return "sem dados"
@@ -468,6 +496,50 @@ def _answer_value(value: Any) -> str:
         fmt = ",.0f" if value == int(value) else ",.2f"
         return format(value, fmt).translate(str.maketrans(",.", ".,"))
     return str(value)
+
+
+_UNIT_BY_SUFFIX = (("_usd", "US$"), ("_tco2e", "tCO₂e"), ("_ha", "ha"), ("_km2", "km²"), ("_cab", "cabeças"), ("_t", "t"))
+
+
+def _table_highlight(table: dict[str, Any]) -> str:
+    """Uma frase com os 3 primeiros itens da tabela (nome — valor), em vez de despejar as linhas."""
+    rows, columns = table["rows"], table["columns"]
+    purpose = str(table.get("purpose") or "Dados consultados").rstrip(". ")
+    ref = f'[{table["label"]}]'
+
+    def is_code(col: str) -> bool:
+        return col == "ano" or col.startswith(("codigo", "cod_", "id_")) or col.endswith(("_ibge", "_id"))
+
+    label_col = next((c for c in columns if not is_code(c) and isinstance(rows[0].get(c), str)), None)
+    numeric = [c for c in columns if not is_code(c) and isinstance(rows[0].get(c), Real)
+               and not isinstance(rows[0].get(c), bool)]
+    # Prefere a coluna com unidade (volume, área, valor) a contagens como "municipios_origem".
+    value_col = next((c for c in numeric if c.endswith(tuple(suffix for suffix, _ in _UNIT_BY_SUFFIX))
+                      and not c.endswith("_usd")), numeric[0] if numeric else None)
+    def unit_of(col: str) -> str:
+        return next((u for suffix, u in _UNIT_BY_SUFFIX if col.endswith(suffix)), "")
+
+    def fmt_value(value: Any, unit: str) -> str:
+        text = _answer_value(round(value) if isinstance(value, Real) and abs(value) >= 100 else value)
+        return f"US$ {text}" if unit == "US$" else f"{text} {unit}".strip()
+
+    if len(rows) == 1 and numeric:
+        # Uma linha só: o próprio número é a resposta.
+        parts = [fmt_value(rows[0][c], unit_of(c)) if len(numeric) == 1
+                 else f'{c.replace("_", " ")}: {fmt_value(rows[0][c], unit_of(c))}' for c in numeric[:3]]
+        return f'{purpose} {ref}: {" · ".join(parts)}.'
+    if not label_col or not value_col or len({row.get(label_col) for row in rows}) < len(rows):
+        # Série por ano ou tabela sem nome claro: só o assunto, os números ficam na aba Dados.
+        return f"{purpose} {ref}. Os números completos estão na aba Dados."
+    unit = unit_of(value_col)
+
+    def fmt(value: Any) -> str:
+        return fmt_value(value, unit)
+
+    items = [f'{str(row.get(label_col)).title() if str(row.get(label_col)).isupper() else row.get(label_col)} ({fmt(row.get(value_col))})'
+             for row in rows[:3]]
+    more = " Os demais estão na aba Dados." if len(rows) > 3 else ""
+    return f'{purpose} {ref}: {", ".join(items)}.{more}'
 
 
 def _answer_from_evidence(temporal, tables, law_sources, tool_log, has_map, charts) -> str:
@@ -488,13 +560,7 @@ def _answer_from_evidence(temporal, tables, law_sources, tool_log, has_map, char
         else:
             paragraphs.append(f"{heading}. A série consultada não contém valores para o período [T1].")
     for table in [item for item in tables if item["rows"]][:2]:
-        lines = [
-            " · ".join(f'{col.replace("_", " ")}: {_answer_value(row.get(col))}' for col in table["columns"][:8])
-            for row in table["rows"][:6]
-        ]
-        paragraphs.append(f'{table["purpose"]} [{table["label"]}].\n\n' + "\n".join(f"- {line}" for line in lines))
-        if len(table["rows"]) > len(lines):
-            paragraphs.append("Veja as demais linhas na aba Dados.")
+        paragraphs.append(_table_highlight(table))
     if law_sources:
         paragraphs.append(f'A busca jurídica encontrou {len(law_sources)} trechos. A aba de legislação abre os textos consultados, incluindo {law_sources[0]["title"]} [L1].')
     if paragraphs:
@@ -720,18 +786,10 @@ def ask_agro(
         messages.append({"role": "user", "content": tool_results})
 
     if not final_text and (tables or temporal or law_sources or map_spec or charts):
-        note = {
-            "type": "text",
-            "text": "Agora responda em português à pergunta original, em texto. Resuma os achados das ferramentas com dados e referências, informe os limites do recorte e encerre sem pedir novas ferramentas.",
-        }
-        if messages[-1]["role"] == "assistant" and not messages[-1]["content"]:
-            messages.pop()
-        if messages[-1]["role"] == "user":
-            previous = messages[-1]["content"]
-            blocks = previous if isinstance(previous, list) else [{"type": "text", "text": previous}]
-            messages[-1]["content"] = [*blocks, note]
-        else:
-            messages.append({"role": "user", "content": [note]})
+        # A síntese recebe só a pergunta e os resultados em texto, sem o histórico de chamadas de
+        # ferramenta: com ele, o modelo continuava "pedindo consultas" dentro do texto (<｜DSML｜…>)
+        # e a resposta caía no resumo cru das tabelas.
+        messages = [{"role": "user", "content": _synthesis_prompt(user_content, messages)}]
         try:
             with llm_stage("agro_chat.synthesis_fallback"):
                 response = client.with_options(timeout=12, max_retries=0).messages.create(
@@ -801,8 +859,13 @@ def ask_agro(
         if dashboard:
             if temporal:
                 temporal["milestones"] = [f["id"] for f in temporal["facts"][:6]]
-                final_map = None
-                available_views = [v for v in available_views if v["key"] not in {"map", "data", "charts"}]
+                # A série no tempo substitui o mapa, exceto quando o mapa mostra rotas de exportação
+                # ou a pergunta pede o mapa: aí os dois aparecem.
+                keep_map = bool(final_map) and (bool(final_map.get("show_flows")) or _asks_for_map(question))
+                if not keep_map:
+                    final_map = None
+                drop = {"data", "charts"} if keep_map else {"map", "data", "charts"}
+                available_views = [v for v in available_views if v["key"] not in drop]
                 available_views.insert(0, {"key": "timeline", "label": "Reproduzir evolução", "summary": temporal["label"]})
                 tables = dashboard["tables"]
             else:

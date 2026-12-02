@@ -1074,7 +1074,9 @@ def _direct_line_labels(fig: go.Figure, series, w: WidgetSpec, *, single: bool) 
             shifts[name] = (prev_px + 15) - px
             px = prev_px + 15
         prev_px = px
-    for name, x_last, y_last, color in ends:
+    # Série única com poucos pontos já tem o valor escrito em cada ponto; o rótulo do fim repetia o último.
+    point_labels = single and int(series[0][2].notna().sum()) <= 8
+    for name, x_last, y_last, color in ([] if point_labels else ends):
         txt = format_compact_br(y_last, w.unit, with_unit=False)
         short = name if len(name) <= 24 else name[:23].rstrip() + "…"  # nome inteiro continua na dica (hover)
         fig.add_annotation(x=x_last, y=y_last, text=txt if single else f"{html.escape(short)} · {txt}",
@@ -2072,13 +2074,15 @@ def _plan_groups(widgets, by_id):
     do primeiro, e com o mesmo intervalo de tempo no eixo x. Cada um mantém a sua unidade."""
     members: dict[str, list] = {}
     for w in widgets:
-        if w.group and w.kind in ("bar", "line", "area"):
+        # Só entra no par quem tem o tempo no eixo x: um ranking por município no mesmo "group" de uma
+        # série anual recebia a faixa de anos (2014,5–2022,5) e ficava com o gráfico vazio.
+        if w.group and w.kind in ("bar", "line", "area") and _is_time(w.x):
             members.setdefault(w.group, []).append(w)
     members = {g: ws for g, ws in members.items() if len(ws) > 1}
     ordered, seen = [], set()
     ranges, sections = {}, {}
     for w in widgets:
-        g = w.group if (w.group in members and w.kind in ("bar", "line", "area")) else None
+        g = w.group if (w.group in members and any(m is w for m in members[w.group])) else None
         if g is None:
             ordered.append(w)
             continue
@@ -2298,7 +2302,7 @@ def render_dashboard_html(
                 chart_count += 1
             else:
                 fig = build_widget_figure(w, df)
-                if w.group in group_ranges:  # mesmo intervalo de tempo nos gráficos do par
+                if w.group in group_ranges and _is_time(w.x):  # mesmo intervalo de tempo nos gráficos do par
                     fig.update_xaxes(range=group_ranges[w.group], dtick=1 if _is_time(w.x) else None)
                 fig_html = _fig_html(fig)
                 needs_plotly = True

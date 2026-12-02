@@ -214,7 +214,7 @@ body.canvas-open .canvas-pane {
   border: none;
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 16.5px;
   line-height: 1.5;
   outline: none;
 }
@@ -310,16 +310,20 @@ body.has-messages .starter-grid { display: none; }
   padding: 10px 15px;
   color: var(--text);
   font-weight: 500;
+  font-size: 16.5px;
+  line-height: 1.55;
 }
 .msg-assistant {
+  font-size: 16.5px;
+  line-height: 1.65;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 16px 18px;
   box-shadow: var(--shadow-sm);
 }
-.msg-body h4 { margin: 12px 0 6px; font-size: 14.5px; color: var(--text); }
-.msg-body p { margin: 6px 0; }
+.msg-body h4 { margin: 14px 0 6px; font-size: 17.5px; color: var(--text); }
+.msg-body p { margin: 8px 0; }
 .msg-body ul, .msg-body ol { margin: 6px 0 8px 18px; padding: 0; }
 .msg-body li { margin-bottom: 4px; }
 .msg-body code {
@@ -335,11 +339,11 @@ body.has-messages .starter-grid { display: none; }
   border: 1px solid var(--border);
   border-radius: 10px;
 }
-.chat-table-wrap table { font-size: 12.5px; }
+.chat-table-wrap table { font-size: 14px; }
 
 .cite-pill {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12.5px;
   padding: 0 6px;
   border-radius: 999px;
   margin: 0 1px;
@@ -378,9 +382,9 @@ body.has-messages .starter-grid { display: none; }
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.view-action-btn strong { font-size: 13px; color: var(--text); }
+.view-action-btn strong { font-size: 15px; color: var(--text); }
 .view-action-btn small {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -411,7 +415,7 @@ body.has-messages .starter-grid { display: none; }
 }
 
 .msg-meta {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 8px;
 }
