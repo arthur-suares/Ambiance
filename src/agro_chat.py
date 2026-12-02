@@ -298,6 +298,75 @@ def _sanitize_chart(inp: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+_UF_BY_NAME = {
+    "acre": "AC", "alagoas": "AL", "amapa": "AP", "amazonas": "AM", "bahia": "BA", "ceara": "CE",
+    "distrito federal": "DF", "espirito santo": "ES", "goias": "GO", "maranhao": "MA", "mato grosso do sul": "MS",
+    "mato grosso": "MT", "minas gerais": "MG", "paraiba": "PB", "parana": "PR", "para": "PA", "pernambuco": "PE",
+    "piaui": "PI", "rio de janeiro": "RJ", "rio grande do norte": "RN", "rio grande do sul": "RS", "rondonia": "RO",
+    "roraima": "RR", "santa catarina": "SC", "sao paulo": "SP", "sergipe": "SE", "tocantins": "TO",
+}
+
+
+def _fold(text: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return " " + re.sub(r"[^a-z0-9 ]", " ", t) + " "
+
+
+def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, Any] | None:
+    """Mapa montado em código quando a IA não chamou `set_map_view`, mas a pergunta pede mapa ou a
+    resposta trouxe municípios. Sem chamada extra ao LLM: estado, indicador, ano e rotas vêm da pergunta."""
+    q = _fold(question)
+    wants_map = " mapa " in q or " mostre no mapa " in q
+    if not (wants_map or discovered_codes):
+        return None
+    def _has_state(name: str) -> bool:
+        if name == "para":  # "para" sem acento é preposição ("exportação para a China"): exige "Pará"/"do Pará"
+            return bool(re.search(r"\bpar[áÁ]\b", question or "", re.I)) or any(
+                f" {p} para " in q for p in ("do", "no", "pelo", "estado do"))
+        return f" {name} " in q
+
+    uf = next((sigla for name, sigla in sorted(_UF_BY_NAME.items(), key=lambda kv: -len(kv[0]))
+               if _has_state(name)), None)
+    soja = " soja " in q
+    carne = any(w in q for w in (" carne ", " bovin", " gado ", " pecuari", " rebanho "))
+    if " emiss" in q:
+        metric = "seeg_emissao_mut_tco2e" if " desmat" in q or " uso da terra " in q else "seeg_emissao_agro_tco2e"
+    elif " rebanho " in q:
+        metric = "ibge_bovinos_rebanho_cab"
+    elif " produc" in q and soja:
+        metric = "ibge_soja_producao_t"
+    elif " exposic" in q or (" desmat" in q and (soja or carne)):
+        metric = "trase_soja_exposicao_5a_ha" if soja else "trase_bovinos_exposicao_5a_ha"
+    elif " alerta" in q or " deter " in q:
+        metric = "inpe_deter_area_km2"
+    elif " desmat" in q:
+        metric = "mapbiomas_desmatamento_ha"
+    else:
+        metric = "trase_soja_volume_t" if soja else ("trase_bovinos_volume_t" if carne else None)
+    if not (uf or discovered_codes or metric):
+        return None
+    years = [int(y) for y in re.findall(r"\b(20[0-3]\d|19[89]\d)\b", question or "")]
+    spec: dict[str, Any] = {"title": (question or "Mapa").strip().rstrip("?")[:90]}
+    if metric:
+        spec["metric"] = metric
+    if years:
+        spec["year"] = max(years)
+    if uf:
+        spec["uf"] = uf
+    if any(w in q for w in (" export", " rota", " destino", " pais", " paises", " china ")) and (soja or carne):
+        spec["show_flows"] = True
+        spec["flow_product"] = "soja" if soja else "bovinos"
+    if discovered_codes:
+        spec["highlight_codes"] = discovered_codes[:15]
+    return spec
+
+
+def law_sources_only(law_sources, tables, temporal) -> bool:
+    """Pergunta só de lei (sem dados): não ganha mapa automático."""
+    return bool(law_sources) and not tables and not temporal
+
+
 def _evaluate_views(
     domain: str,
     tables: list[dict[str, Any]],
@@ -688,6 +757,8 @@ def ask_agro(
 
     if discovered_codes and map_spec and "highlight_codes" not in map_spec:
         map_spec["highlight_codes"] = discovered_codes[:15]
+    if not map_spec and not law_sources_only(law_sources, tables, temporal):
+        map_spec = _fallback_map_spec(question, discovered_codes) or {}
 
     domain = "mixed" if ((tables or temporal) and law_sources) else ("law" if law_sources else "agro")
     formatted_sources = [
