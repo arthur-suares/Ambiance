@@ -371,6 +371,23 @@ def _evaluate_views(
     return map_spec, charts, views
 
 
+# O DeepSeek às vezes "escreve" chamadas de ferramenta como texto (formato DSML) quando a rodada
+# não oferece ferramentas. Esse texto não pode virar a resposta mostrada à pessoa.
+_LEAKED_TOOL_RE = re.compile(r"<\s*[｜|]\s*DSML\s*[｜|].*", re.S)
+_INTENT_ONLY_RE = re.compile(r"^(agora\s+)?(vou|irei|deixa\s+eu|vamos)\b", re.I)
+
+
+def _strip_leaked_tool_calls(text: str) -> str:
+    """Remove chamadas de ferramenta vazadas no texto. Se sobrar só uma frase de intenção
+    ("Agora vou detalhar…"), devolve vazio para o chat usar a síntese/resposta pelos dados."""
+    if not text:
+        return ""
+    cleaned = _LEAKED_TOOL_RE.sub("", text).strip()
+    if cleaned != text.strip() and (len(cleaned) < 200 and _INTENT_ONLY_RE.search(cleaned) or not cleaned):
+        return ""
+    return cleaned
+
+
 def _answer_value(value: Any) -> str:
     if value is None:
         return "sem dados"
@@ -501,7 +518,8 @@ def ask_agro(
 
         tool_uses = [b for b in assistant_blocks if b.type == "tool_use"]
         if not tool_uses:
-            final_text = "\n".join(b.text for b in assistant_blocks if b.type == "text").strip()
+            final_text = _strip_leaked_tool_calls(
+                "\n".join(b.text for b in assistant_blocks if b.type == "text").strip())
             break
 
         tool_results = []
@@ -660,7 +678,8 @@ def ask_agro(
             cache_read_tokens += int(getattr(response.usage, "cache_read_input_tokens", 0) or 0)
             cache_creation_tokens += int(getattr(response.usage, "cache_creation_input_tokens", 0) or 0)
             stop_reason = response.stop_reason or stop_reason
-            final_text = "\n".join(b.text for b in response.content if b.type == "text").strip()
+            final_text = _strip_leaked_tool_calls(
+                "\n".join(b.text for b in response.content if b.type == "text").strip())
         except Exception:
             logger.warning("Síntese indisponível. Usando resumo calculado a partir das evidências.", exc_info=True)
 
