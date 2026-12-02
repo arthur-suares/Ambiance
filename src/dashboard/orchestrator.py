@@ -169,14 +169,17 @@ def create_plan(
         ctx_block = format_chat_context_prompt(chat_context)
         if ctx_block:
             user_msg += "\n\n" + ctx_block
-    payload, in_tok, out_tok = call_structured_llm(
-        system=ORCHESTRATOR_SYSTEM_PROMPT,
-        user_content=user_msg,
-        tool_name="emit_plan",
-        tool_description="Define o plano de consultas e visuais do dashboard.",
-        input_schema=PLAN_TOOL_SCHEMA,
-        max_tokens=1500,
-    )
+    from src.llm_tracker import llm_stage
+
+    with llm_stage("dashboard.orchestrator.plan"):
+        payload, in_tok, out_tok = call_structured_llm(
+            system=ORCHESTRATOR_SYSTEM_PROMPT,
+            user_content=user_msg,
+            tool_name="emit_plan",
+            tool_description="Define o plano de consultas e visuais do dashboard.",
+            input_schema=PLAN_TOOL_SCHEMA,
+            max_tokens=1500,
+        )
 
     requests: list[DataRequest] = []
     for idx, item in enumerate(payload.get("data_requests") or [], start=1):
@@ -428,7 +431,10 @@ def generate_dashboard(
             warnings=[reason],
         )
     else:
-        spec, d_in, d_out = propose_dashboard_spec(question, plan, datasets, chat_context=chat_context)
+        from src.llm_tracker import llm_stage
+
+        with llm_stage("dashboard.orchestrator.propose_spec"):
+            spec, d_in, d_out = propose_dashboard_spec(question, plan, datasets, chat_context=chat_context)
         total_in += d_in
         total_out += d_out
 
@@ -445,9 +451,10 @@ def generate_dashboard(
 
             if attempt < MAX_REVISIONS:
                 revisions_used += 1
-                spec, r_in, r_out = revise_dashboard_spec(
-                    question, plan, datasets, spec, review, chat_context=chat_context
-                )
+                with llm_stage(f"dashboard.orchestrator.revise_{revisions_used}"):
+                    spec, r_in, r_out = revise_dashboard_spec(
+                        question, plan, datasets, spec, review, chat_context=chat_context
+                    )
                 total_in += r_in
                 total_out += r_out
             else:

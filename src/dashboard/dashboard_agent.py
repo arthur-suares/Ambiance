@@ -94,6 +94,17 @@ não deve conter "(t)", "(ha)" etc.
 12. Títulos, subtítulos e rótulos são para leigos: NUNCA escreva nomes de colunas, tabelas ou campos (ex.: exporter_group, share_pct, supply_chain), nem rótulos crus dos dados (UNKNOWN, PROCESSED DOMESTICALLY); diga "grupo exportador", "participação", "origem não identificada", "consumo no Brasil". O subtítulo do painel tem no máximo 2 frases curtas.
 """.format(kinds=kinds_for_prompt(), choice_by_intent=CHOICE_BY_INTENT)
 
+STUDIO_SYSTEM_PROMPT = """Você é o agente de Dashboard do Ambiance. Use somente os conjuntos
+de dados fornecidos. Abra com a pergunta analítica e escolha a visualização principal.
+Siga os princípios de Storytelling with Data, de Cole Nussbaumer Knaflic: preserve contexto,
+reduza elementos supérfluos e destaque a mudança que os dados sustentam. Use linhas para
+tempo, barras para comparação e tabela para inspeção. Cada widget referencia o dataset
+e colunas existentes. Preserve lacunas temporais e mantenha as linhas em ordem cronológica.
+Evite agregar exposições de janelas sobrepostas, médias, razões e percentuais. Use KPI
+apenas se for um valor calculável diretamente a partir do dataset. Informe fonte e unidade.
+Não introduza explicações causais. Use o mínimo de componentes necessário para a pergunta.
+"""
+
 WIDGET_ITEM_SCHEMA = {
     "type": "object",
     "required": ["id", "kind", "title", "dataset_id", "unit", "source"],
@@ -104,7 +115,7 @@ WIDGET_ITEM_SCHEMA = {
         "subtitle": {"type": "string"},
         "dataset_id": {"type": "string", "description": "ID do dataset (ex.: D1, D2)."},
         "unit": {"type": "string", "description": "Unidade (ex.: ha, t, US$, tCO2e, %, ha/t, múltiplas)."},
-        "source": {"type": "string", "description": "Deve citar 'Trase' e o ID [Dn]."},
+        "source": {"type": "string", "description": "Fonte do conjunto e seu ID [Dn]."},
         "span": {"type": "integer", "enum": [1, 2], "description": "1 = meia largura, 2 = largura total."},
         "column": {"type": "string", "description": "Para kpi e gauge: coluna numérica no dataset."},
         "agg": {"type": "string", "enum": list(ALLOWED_KPI_AGGS), "description": "Apenas para kpi."},
@@ -173,6 +184,7 @@ def propose_dashboard_spec(
     datasets: list[DatasetResult],
     *,
     chat_context: dict | None = None,
+    studio: bool = False,
 ) -> tuple[DashboardSpec, int, int]:
     """Gera a especificação JSON inicial do dashboard a partir dos DataFrames."""
     reqs = "\n".join(
@@ -190,7 +202,7 @@ def propose_dashboard_spec(
         f"{_datasets_context(datasets)}"
     )
     payload, in_tok, out_tok = call_structured_llm(
-        system=DASHBOARD_SYSTEM_PROMPT,
+        system=STUDIO_SYSTEM_PROMPT if studio else DASHBOARD_SYSTEM_PROMPT,
         user_content=user_msg,
         tool_name="emit_dashboard_spec",
         tool_description="Devolve a especificação JSON completa do dashboard.",
@@ -281,4 +293,6 @@ def build_dashboard_html(
     question: str = "",
 ) -> str:
     """Renderiza a especificação JSON em HTML interativo com Plotly."""
+    from src.dashboard.renderer import render_dashboard_html
+
     return render_dashboard_html(spec, datasets, question=question)

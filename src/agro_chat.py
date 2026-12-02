@@ -3,13 +3,24 @@
 from __future__ import annotations
 
 import json
+import logging
+import re
 import time
+from math import isfinite
+from numbers import Real
 from typing import Any
 
 from src.agro_db import CHOROPLETH_METRICS, run_readonly_sql
 from src.config import LLM_EXTRA_PARAMS, LLM_MAX_TOKENS, LLM_MODEL
+from src.temporal import METRICS, get_temporal
 
-MAX_TURNS = 8  # consultas + mapa/gráficos + texto; ao estourar, a resposta é escrita mesmo assim
+MAX_TURNS = 4
+logger = logging.getLogger(__name__)
+_LAW_HINT_RE = re.compile(
+    r"\b(lei|leis|c[oó]digo|florestal|reserva\s+legal|app|car|pra|embargo|crime|licenciamento|"
+    r"obriga[cç][aã]o|obriga[cç][oõ]es|art\.?|artigo|norma|decreto|resolu[cç][aã]o)\b",
+    re.I,
+)
 
 SYSTEM_PROMPT = """\
 Você é o assistente analítico e socioambiental da plataforma Agro/Ambiance.
@@ -17,7 +28,9 @@ Você responde perguntas em português e constrói em tempo real um **Canvas Int
 1. Banco consolidado PostgreSQL + PostGIS (schemas `agro` e `gold`), via ferramenta `query_agro_sql`.
 2. Legislação ambiental federal (29 leis, busca híbrida pgvector + FTS), via ferramenta `search_laws`.
 3. Mapa interativo sob demanda (`deck.gl`), controlado pela ferramenta `set_map_view`.
-4. Gráficos interativos (`Chart.js`), controlados pela ferramenta `create_chart`.
+4. Linha do Tempo e Dashboard, abastecidos pela ferramenta `set_temporal_view` e pelas consultas SQL.
+
+Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça só uma visualização. Para exportações sem produto especificado, identifique as cadeias cobertas pelas consultas e informe que elas são um recorte. No Comex Stat, a UF corresponde ao domicílio fiscal do exportador. Para carne bovina fresca, refrigerada ou congelada, filtre os códigos 0201 e 0202. Para a cadeia bovina mais ampla, explicite os códigos e o conjunto de produtos consultado.
 
 ## Esquema disponível (somente leitura)
 - `gold.mv_territorio_municipal_ano` (chave: `ano`, `codigo_municipio_ibge`):
@@ -43,20 +56,18 @@ Você responde perguntas em português e constrói em tempo real um **Canvas Int
 - `agro.dim_fontes` (catálogo de fontes, cobertura temporal e limitações).
 
 ## Regras obrigatórias
-- Sempre use `query_agro_sql` para números; nunca invente valores.
-- **Seja econômico em rodadas (o limite é curto):** chame TODAS as consultas independentes de uma vez, na MESMA \
-resposta (várias chamadas de ferramenta em paralelo); prefira 2 a 4 consultas bem agregadas a muitas pequenas. \
-Assim que tiver os números, chame `set_map_view` e `create_chart` JUNTOS numa única rodada e depois escreva a resposta.
+- Use `query_agro_sql` ou `set_temporal_view` para números; nunca invente valores.
 - Inclua `codigo_municipio_ibge` nos SELECTs municipais para que o mapa destaque os municípios encontrados.
 - **Mapa sob demanda (`set_map_view`):** sempre chame quando a pergunta envolver território, municípios, biomas, estados, fluxos, instalações, cobertura MapBiomas ou alertas DETER. Ative apenas as camadas relevantes para a pergunta, defina um `title` descritivo e escolha o recorte (`uf`/`bioma`/`year`/`metric`/`deter_mode`/`show_facilities`/`mapbiomas_mode`).
 - Quando o usuário pedir **cobertura e uso da terra (MapBiomas, floresta vs pastagem vs soja, 1985–2025)**, use `mapbiomas_mode: true`, `mapbiomas_year` (1985–2025) e `mapbiomas_classes` (opcional, IDs como 3=Floresta, 4=Savânica, 15=Pastagem, 39=Soja, 21=Mosaico, 24=Urbana, 33=Água).
-- **Gráficos sob demanda (`create_chart`):** sempre chame quando `query_agro_sql` retornar ranking (`horizontal_bar`), série histórica anual (`line` ou `area`), comparação entre categorias/municípios (`bar`) ou composição setorial/destinos (`doughnut`). Use exatamente os números retornados pelo SQL.
+- **Evolução territorial:** quando a pergunta pedir intervalo, evolução, série, play, marcos ou animação de uma métrica territorial, use `set_temporal_view` uma única vez. Os marcos, o mapa animado e o Dashboard são gerados automaticamente a partir da série [T1] — não chame `set_map_view` nem repita consultas SQL sobre o mesmo indicador. Só chame `search_laws` se a pergunta pedir legislação. Para datas não informadas, use o intervalo pertinente à pergunta e explique o recorte. Use meses apenas para DETER.
+- **Dashboard:** os resultados das ferramentas alimentam o Dashboard interativo automaticamente. Prefira resultados com colunas claras e unidades no nome ou no propósito da consulta.
 - Para perguntas sobre leis, obrigações, Código Florestal, CAR, PRA, crimes ambientais ou licenciamento, chame `search_laws`.
 - Em pedidos de refinamento conversacional ("filtre só 2025", "troque para hexágonos 3D", "mostre os frigoríficos", "compare com Altamira"), preserve ou adapte o recorte do Canvas atual.
 - Regras de clareza e linguagem acessível:
   - Escreva para qualquer pessoa (cidadãos, pesquisadores, gestores e empresas), em português natural e claro.
   - NUNCA use siglas técnicas sem explicá-las em palavras comuns primeiro (evite siglas soltas como DETER, SEEG, APP, CAR, PRA, SIF, IBGE, MUT, UNKNOWN ou SQL; escreva "alertas de satélite do INPE", "emissões de carbono e uso da terra", "área de preservação permanente", "cadastro ambiental rural", "frigoríficos e abatedouros", "parcela sem origem identificada").
-  - Nos títulos de gráficos e mapas (`title`, `subtitle`), também use linguagem humana sem siglas técnicas.
+  - Nos títulos dos mapas (`title`), também use linguagem humana sem siglas técnicas.
 - Regras metodológicas:
   - NUNCA some `trase_*_exposicao_5a_ha` entre anos (janela móvel de 5 anos).
   - NUNCA trate exposição ao desmatamento ou alerta territorial como prova de ilegalidade individual.
@@ -68,6 +79,28 @@ Assim que tiver os números, chame `set_map_view` e `create_chart` JUNTOS numa �
 CHART_TYPES = ("bar", "horizontal_bar", "line", "area", "doughnut")
 
 TOOLS = [
+    {
+        "name": "set_temporal_view",
+        "description": "Carrega dados do recorte para Linha do Tempo, mapa animado e Dashboard, sem substituir períodos ausentes.",
+        "input_schema": {
+            "type": "object",
+            "required": ["metric", "start_year", "end_year"],
+            "properties": {
+                "metric": {"type": "string", "enum": list(METRICS),
+                           "description": "Escolha flows_soja/flows_bovinos para arcos internacionais, land_cover para cobertura MapBiomas e deter_count/deter_area para alertas."},
+                "start_year": {"type": "integer"},
+                "end_year": {"type": "integer"},
+                "frequency": {"type": "string", "enum": ["annual", "monthly"]},
+                "start_month": {"type": "integer"},
+                "end_month": {"type": "integer"},
+                "uf": {"type": "string"},
+                "bioma": {"type": "string"},
+                "code": {"type": "string", "description": "Código IBGE de sete dígitos para restringir a série a um município."},
+                "classes": {"type": "array", "items": {"type": "integer"},
+                            "description": "Para land_cover: 3 floresta, 15 pastagem, 39 soja, entre outras classes."},
+            },
+        },
+    },
     {
         "name": "query_agro_sql",
         "description": "Executa consulta SQL SELECT somente-leitura nos schemas agro e gold do PostgreSQL.",
@@ -134,43 +167,6 @@ TOOLS = [
             },
         },
     },
-    {
-        "name": "create_chart",
-        "description": "Cria um gráfico interativo (Chart.js) no Canvas com base nos dados consultados via SQL.",
-        "input_schema": {
-            "type": "object",
-            "required": ["title", "chart_type", "labels", "series"],
-            "properties": {
-                "title": {"type": "string", "description": "Título do gráfico."},
-                "subtitle": {"type": "string", "description": "Fonte, ano ou nota metodológica curta."},
-                "chart_type": {
-                    "type": "string",
-                    "enum": list(CHART_TYPES),
-                    "description": "Tipo de gráfico: horizontal_bar (ranking), bar (comparação), line/area (série temporal), doughnut (composição).",
-                },
-                "x_label": {"type": "string"},
-                "y_label": {"type": "string"},
-                "unit": {"type": "string", "description": "Unidade dos valores (ex.: km², ha, t, tCO2e)."},
-                "labels": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Rótulos do eixo de categorias/tempo (até 30 itens).",
-                },
-                "series": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "required": ["name", "values"],
-                        "properties": {
-                            "name": {"type": "string"},
-                            "values": {"type": "array", "items": {"type": "number"}},
-                            "color": {"type": "string", "description": "Cor hex opcional (ex.: #10b981)."},
-                        },
-                    },
-                },
-            },
-        },
-    },
 ]
 
 
@@ -180,9 +176,9 @@ def _format_table_for_llm(cols: list[str], rows: list[dict[str, Any]], label: st
     header = " | ".join(cols)
     sep = " | ".join("---" for _ in cols)
     body = []
-    for r in rows[:40]:
+    for r in rows[:20]:
         body.append(" | ".join("" if r.get(c) is None else str(r.get(c)) for c in cols))
-    note = f"\n(mostrando 40 de {len(rows)} linhas)" if len(rows) > 40 else ""
+    note = f"\n(mostrando 20 de {len(rows)} linhas)" if len(rows) > 20 else ""
     return f"[{label}] {purpose} ({len(rows)} linhas)\n{header}\n{sep}\n" + "\n".join(body) + note
 
 
@@ -208,6 +204,10 @@ def _format_view_context(view_context: dict[str, Any] | None) -> str:
         parts.append(f"bioma={view_context['bioma']}")
     if view_context.get("year"):
         parts.append(f"ano={view_context['year']}")
+    if view_context.get("start_period") and view_context.get("end_period"):
+        parts.append(f"período={view_context['start_period']} a {view_context['end_period']}")
+    if view_context.get("classes"):
+        parts.append(f"classes MapBiomas={view_context['classes']}")
     if view_context.get("metric"):
         parts.append(f"métrica={view_context['metric']}")
     if view_context.get("show_flows"):
@@ -332,46 +332,37 @@ def _evaluate_views(
             what_rec = "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
         views.append({
             "key": "map",
-            "label": "Mapa",
+            "label": "Ver no mapa",
             "summary": map_spec.get("title") or f"Visualização geográfica de {scope}",
             "what_you_see": what_see,
             "what_you_receive": what_rec,
         })
 
-    if domain != "law" and (charts or tables):
-        parts_lbl: list[str] = []
-        parts_see: list[str] = []
-        parts_rec: list[str] = []
-        summary_parts: list[str] = []
-        if charts:
-            titles = ", ".join(c.get("title", "Gráfico") for c in charts[:2])
-            parts_lbl.append(f"{len(charts)} gráfico{'s' if len(charts) != 1 else ''}")
-            parts_see.append(f"{len(charts)} gráfico(s) interativo(s) ({titles})")
-            parts_rec.append("valores ao passar o mouse e botão para baixar o gráfico como imagem")
-            summary_parts.append(titles)
-        if tables:
-            purposes = "; ".join(t.get("purpose", "Tabela") for t in tables[:2])
-            parts_lbl.append(f"{len(tables)} tabela{'s' if len(tables) != 1 else ''}")
-            parts_see.append(f"{len(tables)} tabela(s) completa(s) logo abaixo ({purposes})")
-            parts_rec.append("dados completos para conferência e botão para baixar a planilha pronta para Excel (CSV)")
-            if not summary_parts:
-                summary_parts.append(purposes)
-        see_text = " e ".join(parts_see)
-        rec_text = "; ".join(parts_rec)
-        counts_txt = " e ".join(parts_lbl)
+    if charts:
+        titles = ", ".join(c.get("title", "Gráfico") for c in charts[:2])
+        views.append({
+            "key": "charts",
+            "label": f"Ver gráficos ({len(charts)})",
+            "summary": titles,
+            "what_you_see": f"{len(charts)} gráfico(s) interativo(s) montado(s) com os números desta resposta: {titles}.",
+            "what_you_receive": "Valores detalhados ao passar o mouse e opção para baixar o gráfico como imagem.",
+        })
+
+    if tables:
+        purposes = "; ".join(t.get("purpose", "Tabela") for t in tables[:2])
         views.append({
             "key": "data",
-            "label": "Dados",
-            "summary": f"{counts_txt} — {summary_parts[0]}" if summary_parts else counts_txt,
-            "what_you_see": (see_text[:1].upper() + see_text[1:] + ".") if see_text else "",
-            "what_you_receive": (rec_text[:1].upper() + rec_text[1:] + ".") if rec_text else "",
+            "label": f"Ver resultados ({len(tables)})",
+            "summary": purposes,
+            "what_you_see": f"{len(tables)} tabela(s) com os números exatos usados na resposta: {purposes}.",
+            "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel.",
         })
 
     if sources:
         law_names = ", ".join(dict.fromkeys(s.get("title", "") for s in sources[:3] if s.get("title")))
         views.append({
             "key": "laws",
-            "label": f"Trechos da Lei ({len(sources)})",
+            "label": f"Ler trechos da lei ({len(sources)})",
             "summary": law_names or "Artigos das leis ambientais brasileiras",
             "what_you_see": f"{len(sources)} trecho(s) da legislação ambiental federal citados na resposta ({law_names}).",
             "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial.",
@@ -380,13 +371,55 @@ def _evaluate_views(
     return map_spec, charts, views
 
 
-def _cached_system_prompt() -> list[dict[str, Any]]:
-    """SYSTEM_PROMPT como bloco com cache_control efêmero (mesmo padrão de src/dashboard/data_agent.py)."""
-    return [{
-        "type": "text",
-        "text": SYSTEM_PROMPT,
-        "cache_control": {"type": "ephemeral"},
-    }]
+def _answer_value(value: Any) -> str:
+    if value is None:
+        return "sem dados"
+    if isinstance(value, int) and not isinstance(value, bool):
+        return f"{value:,}".replace(",", ".")
+    if isinstance(value, Real) and not isinstance(value, bool):
+        if not isfinite(value):
+            return "sem dados"
+        fmt = ",.0f" if value == int(value) else ",.2f"
+        return format(value, fmt).translate(str.maketrans(",.", ".,"))
+    return str(value)
+
+
+def _answer_from_evidence(temporal, tables, law_sources, tool_log, has_map, charts) -> str:
+    paragraphs = []
+    if temporal:
+        observed = [frame for frame in temporal["frames"] if frame["value"] is not None]
+        heading = f'{temporal["label"]} em {temporal["scope"]}'
+        if observed:
+            values = [
+                f'{frame["period"]}: {_answer_value(frame["value"])} {temporal["unit"]}'
+                + (f' (dados até {frame["coverage_through"]})' if frame.get("coverage_through") else "")
+                for frame in observed
+            ]
+            values = values if len(values) <= 6 else [values[0], values[-1]]
+            paragraphs.append(f'{heading}. {" · ".join(values)}. Fonte: {temporal["source"]} [T1].')
+            if len(observed) < len(temporal["frames"]):
+                paragraphs.append("A série tem períodos sem dados.")
+        else:
+            paragraphs.append(f"{heading}. A série consultada não contém valores para o período [T1].")
+    for table in [item for item in tables if item["rows"]][:2]:
+        lines = [
+            " · ".join(f'{col.replace("_", " ")}: {_answer_value(row.get(col))}' for col in table["columns"][:8])
+            for row in table["rows"][:6]
+        ]
+        paragraphs.append(f'{table["purpose"]} [{table["label"]}].\n\n' + "\n".join(f"- {line}" for line in lines))
+        if len(table["rows"]) > len(lines):
+            paragraphs.append("Veja as demais linhas na aba Dados.")
+    if law_sources:
+        paragraphs.append(f'A busca jurídica encontrou {len(law_sources)} trechos. A aba de legislação abre os textos consultados, incluindo {law_sources[0]["title"]} [L1].')
+    if paragraphs:
+        return "\n\n".join(paragraphs)
+    if tables:
+        return "A consulta não encontrou registros para esse recorte. Você pode ajustar o período ou o território."
+    if any(not call["ok"] for call in tool_log):
+        return "A consulta à fonte falhou. Vale tentar novamente para recuperar os dados do recorte."
+    if has_map or charts:
+        return "A visualização foi preparada. Abra o painel para conferir o recorte e os dados exibidos."
+    return "Não consegui concluir a análise. Reformule a pergunta indicando o território, o tema e o período de interesse."
 
 
 def ask_agro(
@@ -395,11 +428,12 @@ def ask_agro(
     view_context: dict[str, Any] | None = None,
     history: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    from src.llm_tracker import current_trace_id, llm_span, llm_stage
     from src.rag import get_client
 
     client = get_client()
-    system_blocks = _cached_system_prompt()
     user_content = _format_view_context(view_context) + question
+    system_blocks = [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}]
     messages: list[dict[str, Any]] = [*_sanitize_history(history), {"role": "user", "content": user_content}]
     tool_calls_log: list[dict[str, Any]] = []
     law_sources: list[dict[str, Any]] = []
@@ -407,30 +441,59 @@ def ask_agro(
     charts: list[dict[str, Any]] = []
     map_spec: dict[str, Any] = {}
     discovered_codes: list[str] = []
+    temporal = None
+    used_law_search = False
 
     in_tokens = 0
     out_tokens = 0
     cache_read_tokens = 0
     cache_creation_tokens = 0
-    turns_used = 0
+    llm_calls = 0
     d_idx = 0
     final_text = ""
     stop_reason = ""
 
-    for _ in range(MAX_TURNS):
-        resp = client.messages.create(
-            model=LLM_MODEL,
-            max_tokens=min(LLM_MAX_TOKENS, 4096),
-            system=system_blocks,
-            messages=messages,
-            tools=TOOLS,
+    def _with_tool_cache(tools_list: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not tools_list:
+            return []
+        return [
+            {**tool, "cache_control": {"type": "ephemeral"}} if idx == len(tools_list) - 1 else tool
+            for idx, tool in enumerate(tools_list)
+        ]
+
+    for turn_idx in range(1, MAX_TURNS + 1):
+        if temporal is not None:
+            turn_tools = (
+                [t for t in TOOLS if t["name"] == "search_laws"]
+                if (not used_law_search and _LAW_HINT_RE.search(question))
+                else []
+            )
+        else:
+            turn_tools = TOOLS
+
+        req_kwargs: dict[str, Any] = {
+            "model": LLM_MODEL,
+            "max_tokens": min(LLM_MAX_TOKENS, 4096),
+            "system": system_blocks,
+            "messages": messages,
             **LLM_EXTRA_PARAMS,
-        )
-        turns_used += 1
-        in_tokens += getattr(resp.usage, "input_tokens", 0) or 0
-        out_tokens += getattr(resp.usage, "output_tokens", 0) or 0
-        cache_read_tokens += getattr(resp.usage, "cache_read_input_tokens", 0) or 0
-        cache_creation_tokens += getattr(resp.usage, "cache_creation_input_tokens", 0) or 0
+        }
+        if turn_tools:
+            req_kwargs["tools"] = _with_tool_cache(turn_tools)
+
+        try:
+            with llm_stage(f"agro_chat.loop.turn_{turn_idx}"):
+                resp = client.messages.create(**req_kwargs)
+        except Exception:
+            if not (tables or temporal or law_sources or map_spec or charts):
+                raise
+            logger.warning("Resposta interrompida após recuperar evidências.", exc_info=True)
+            break
+        llm_calls += 1
+        in_tokens += int(getattr(resp.usage, "input_tokens", 0) or 0)
+        out_tokens += int(getattr(resp.usage, "output_tokens", 0) or 0)
+        cache_read_tokens += int(getattr(resp.usage, "cache_read_input_tokens", 0) or 0)
+        cache_creation_tokens += int(getattr(resp.usage, "cache_creation_input_tokens", 0) or 0)
         stop_reason = resp.stop_reason or ""
 
         assistant_blocks = resp.content
@@ -446,142 +509,168 @@ def ask_agro(
             t0 = time.perf_counter()
             name = tu.name
             inp = tu.input or {}
-            if name == "query_agro_sql":
+            if name == "set_temporal_view":
+                with llm_span("tool:set_temporal_view", input_data=inp) as sp:
+                    try:
+                        temporal = get_temporal(inp)
+                        out_txt = json.dumps({
+                            "source": temporal["source"], "scope": temporal["scope"], "unit": temporal["unit"],
+                            "series_T1": [(f["period"], f["value"], f.get("coverage_through")) for f in temporal["frames"]],
+                            "facts": temporal["facts"],
+                        }, ensure_ascii=False)
+                        sp.set_output({"source": temporal["source"], "scope": temporal["scope"], "frames": len(temporal["frames"])})
+                    except (ValueError, TypeError) as exc:
+                        out_txt = f"Recorte temporal inválido: {exc}"
+                        sp.set_output({"error": str(exc)})
+                tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out_txt})
+
+            elif name == "query_agro_sql":
                 d_idx += 1
                 label = f"D{d_idx}"
                 sql = str(inp.get("sql", ""))
                 purpose = str(inp.get("purpose", "Consulta SQL"))
-                try:
-                    cols, rows = run_readonly_sql(sql, max_rows=100)
-                    for r in rows[:20]:
-                        code = r.get("codigo_municipio_ibge") or r.get("code")
-                        if isinstance(code, str) and len(code) == 7 and code.isdigit() and code not in discovered_codes:
-                            discovered_codes.append(code)
-                    tables.append({"label": label, "purpose": purpose, "columns": cols, "rows": rows[:30]})
-                    out_txt = _format_table_for_llm(cols, rows, label, purpose)
-                    tool_calls_log.append({
-                        "label": label, "name": name, "summary": purpose,
-                        "ok": True, "rows": len(rows), "seconds": round(time.perf_counter() - t0, 2),
-                        "output": sql,
-                    })
-                except Exception as exc:
-                    out_txt = f"[{label}] ERRO SQL: {exc}"
-                    tool_calls_log.append({
-                        "label": label, "name": name, "summary": purpose,
-                        "ok": False, "rows": 0, "seconds": round(time.perf_counter() - t0, 2),
-                        "output": f"{sql}\nErro: {exc}",
-                    })
+                with llm_span("tool:query_agro_sql", input_data={"purpose": purpose, "sql": sql}) as sp:
+                    try:
+                        cols, rows = run_readonly_sql(sql, max_rows=100)
+                        for r in rows[:20]:
+                            code = r.get("codigo_municipio_ibge") or r.get("code")
+                            if isinstance(code, str) and len(code) == 7 and code.isdigit() and code not in discovered_codes:
+                                discovered_codes.append(code)
+                        tables.append({"label": label, "purpose": purpose, "columns": cols, "rows": rows,
+                                       "row_limit": 100, "at_limit": len(rows) == 100})
+                        out_txt = _format_table_for_llm(cols, rows, label, purpose)
+                        tool_calls_log.append({
+                            "label": label, "name": name, "summary": purpose,
+                            "ok": True, "rows": len(rows), "seconds": round(time.perf_counter() - t0, 2),
+                            "output": sql,
+                        })
+                        sp.set_output({"label": label, "rows": len(rows), "columns": cols, "sample": rows[:5]})
+                    except Exception as exc:
+                        out_txt = f"[{label}] ERRO SQL: {exc}"
+                        tool_calls_log.append({
+                            "label": label, "name": name, "summary": purpose,
+                            "ok": False, "rows": 0, "seconds": round(time.perf_counter() - t0, 2),
+                            "output": f"{sql}\nErro: {exc}",
+                        })
+                        sp.set_output({"label": label, "error": str(exc)})
                 tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out_txt})
 
             elif name == "search_laws":
+                used_law_search = True
                 q = str(inp.get("query", question))
-                try:
-                    hits = _run_law_search(q, k=k_laws)
-                    chunks_txt = []
-                    for h in hits:
-                        law_sources.append(h)
-                        idx_l = len(law_sources)
-                        art = h["metadata"].get("artigo", "")
-                        chunks_txt.append(f"[L{idx_l}] {h['title']} (art. {art})\n{h['content']}")
-                    out_txt = "\n\n".join(chunks_txt) if chunks_txt else "Nenhum trecho jurídico encontrado."
-                    tool_calls_log.append({
-                        "label": f"L1..L{len(law_sources)}", "name": name, "summary": q,
-                        "ok": True, "rows": len(hits), "seconds": round(time.perf_counter() - t0, 2),
-                        "output": q,
-                    })
-                except Exception as exc:
-                    out_txt = f"Busca jurídica indisponível: {exc}"
-                    tool_calls_log.append({
-                        "label": "L", "name": name, "summary": q,
-                        "ok": False, "rows": 0, "seconds": round(time.perf_counter() - t0, 2),
-                        "output": str(exc),
-                    })
+                with llm_span("retrieve-documents", input_data={"query": q, "k": k_laws}) as sp:
+                    try:
+                        hits = _run_law_search(q, k=k_laws)
+                        chunks_txt = []
+                        for h in hits:
+                            law_sources.append(h)
+                            idx_l = len(law_sources)
+                            art = h["metadata"].get("artigo", "")
+                            chunks_txt.append(f"[L{idx_l}] {h['title']} (art. {art})\n{h['content']}")
+                        out_txt = "\n\n".join(chunks_txt) if chunks_txt else "Nenhum trecho jurídico encontrado."
+                        tool_calls_log.append({
+                            "label": f"L1..L{len(law_sources)}", "name": name, "summary": q,
+                            "ok": True, "rows": len(hits), "seconds": round(time.perf_counter() - t0, 2),
+                            "output": q,
+                        })
+                        sp.set_output({"hits": len(hits), "laws": [h["title"] for h in hits[:6]]})
+                    except Exception as exc:
+                        out_txt = f"Busca jurídica indisponível: {exc}"
+                        tool_calls_log.append({
+                            "label": "L", "name": name, "summary": q,
+                            "ok": False, "rows": 0, "seconds": round(time.perf_counter() - t0, 2),
+                            "output": str(exc),
+                        })
+                        sp.set_output({"error": str(exc)})
                 tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out_txt})
 
             elif name == "set_map_view":
-                spec: dict[str, Any] = {}
-                if isinstance(inp.get("title"), str) and inp["title"].strip():
-                    spec["title"] = inp["title"].strip()[:120]
-                if inp.get("metric") in CHOROPLETH_METRICS:
-                    spec["metric"] = inp["metric"]
-                if isinstance(inp.get("year"), int):
-                    spec["year"] = inp["year"]
-                if isinstance(inp.get("uf"), str) and inp["uf"].strip():
-                    spec["uf"] = inp["uf"].strip().upper()[:2]
-                if isinstance(inp.get("bioma"), str) and inp["bioma"].strip():
-                    spec["bioma"] = inp["bioma"].strip()
-                if isinstance(inp.get("show_flows"), bool):
-                    spec["show_flows"] = inp["show_flows"]
-                if inp.get("flow_product") in ("soja", "bovinos"):
-                    spec["flow_product"] = inp["flow_product"]
-                if isinstance(inp.get("show_deter"), bool):
-                    spec["show_deter"] = inp["show_deter"]
-                if isinstance(inp.get("deter_year"), int):
-                    spec["deter_year"] = inp["deter_year"]
-                if inp.get("deter_mode") in ("hex", "points"):
-                    spec["deter_mode"] = inp["deter_mode"]
-                if isinstance(inp.get("show_facilities"), bool):
-                    spec["show_facilities"] = inp["show_facilities"]
-                if inp.get("facilities_chain") in ("bovinos", "soja"):
-                    spec["facilities_chain"] = inp["facilities_chain"]
-                if isinstance(inp.get("view_3d"), bool):
-                    spec["view_3d"] = inp["view_3d"]
-                if inp.get("basemap") in ("dark", "terrain", "light"):
-                    spec["basemap"] = inp["basemap"]
-                if isinstance(inp.get("mapbiomas_mode"), bool):
-                    spec["mapbiomas_mode"] = inp["mapbiomas_mode"]
-                if isinstance(inp.get("mapbiomas_year"), int):
-                    spec["mapbiomas_year"] = max(1985, min(2025, inp["mapbiomas_year"]))
-                if isinstance(inp.get("mapbiomas_classes"), list):
-                    spec["mapbiomas_classes"] = [int(c) for c in inp["mapbiomas_classes"] if isinstance(c, int)][:25]
-                if isinstance(inp.get("highlight_codes"), list):
-                    spec["highlight_codes"] = [
-                        str(c).strip() for c in inp["highlight_codes"]
-                        if str(c).strip().isdigit() and len(str(c).strip()) == 7
-                    ][:25]
-                map_spec.update(spec)
+                with llm_span("tool:set_map_view", input_data=inp) as sp:
+                    spec: dict[str, Any] = {}
+                    if isinstance(inp.get("title"), str) and inp["title"].strip():
+                        spec["title"] = inp["title"].strip()[:120]
+                    if inp.get("metric") in CHOROPLETH_METRICS:
+                        spec["metric"] = inp["metric"]
+                    if isinstance(inp.get("year"), int):
+                        spec["year"] = inp["year"]
+                    if isinstance(inp.get("uf"), str) and inp["uf"].strip():
+                        spec["uf"] = inp["uf"].strip().upper()[:2]
+                    if isinstance(inp.get("bioma"), str) and inp["bioma"].strip():
+                        spec["bioma"] = inp["bioma"].strip()
+                    if isinstance(inp.get("show_flows"), bool):
+                        spec["show_flows"] = inp["show_flows"]
+                    if inp.get("flow_product") in ("soja", "bovinos"):
+                        spec["flow_product"] = inp["flow_product"]
+                    if isinstance(inp.get("show_deter"), bool):
+                        spec["show_deter"] = inp["show_deter"]
+                    if isinstance(inp.get("deter_year"), int):
+                        spec["deter_year"] = inp["deter_year"]
+                    if inp.get("deter_mode") in ("hex", "points"):
+                        spec["deter_mode"] = inp["deter_mode"]
+                    if isinstance(inp.get("show_facilities"), bool):
+                        spec["show_facilities"] = inp["show_facilities"]
+                    if inp.get("facilities_chain") in ("bovinos", "soja"):
+                        spec["facilities_chain"] = inp["facilities_chain"]
+                    if isinstance(inp.get("view_3d"), bool):
+                        spec["view_3d"] = inp["view_3d"]
+                    if inp.get("basemap") in ("dark", "terrain", "light"):
+                        spec["basemap"] = inp["basemap"]
+                    if isinstance(inp.get("mapbiomas_mode"), bool):
+                        spec["mapbiomas_mode"] = inp["mapbiomas_mode"]
+                    if isinstance(inp.get("mapbiomas_year"), int):
+                        spec["mapbiomas_year"] = max(1985, min(2025, inp["mapbiomas_year"]))
+                    if isinstance(inp.get("mapbiomas_classes"), list):
+                        spec["mapbiomas_classes"] = [int(c) for c in inp["mapbiomas_classes"] if isinstance(c, int)][:25]
+                    if isinstance(inp.get("highlight_codes"), list):
+                        spec["highlight_codes"] = [
+                            str(c).strip() for c in inp["highlight_codes"]
+                            if str(c).strip().isdigit() and len(str(c).strip()) == 7
+                        ][:25]
+                    map_spec.update(spec)
+                    sp.set_output(spec)
                 tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": "MapSpec atualizado no Canvas."})
-
-            elif name == "create_chart":
-                chart = _sanitize_chart(inp)
-                if chart:
-                    charts.append(chart)
-                    out_txt = f"Gráfico '{chart['title']}' ({chart['chart_type']}) adicionado ao Canvas."
-                else:
-                    out_txt = "Parâmetros de gráfico inválidos; forneça labels e series numéricas não vazias."
-                tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out_txt})
 
         messages.append({"role": "user", "content": tool_results})
 
-    # Limite de rodadas atingido ainda chamando ferramentas: a resposta ficaria vazia ("Sem resposta textual").
-    # Faz uma última chamada SEM ferramentas para escrever a resposta com o que já foi consultado.
-    if not final_text and messages and messages[-1]["role"] == "user":
-        messages[-1]["content"] = list(messages[-1]["content"]) + [{
+    if not final_text and (tables or temporal or law_sources or map_spec or charts):
+        note = {
             "type": "text",
-            "text": "Limite de consultas atingido. Escreva agora a resposta final em português usando apenas "
-                    "os dados e trechos de lei já obtidos acima, citando [D#]/[L#]. Não chame mais ferramentas.",
-        }]
-        resp = client.messages.create(
-            model=LLM_MODEL,
-            max_tokens=LLM_MAX_TOKENS,  # resposta longa + raciocínio do modelo: 4096 cortava o texto
-            system=system_blocks,
-            messages=messages,
-            tools=TOOLS,
-            tool_choice={"type": "none"},
-            **LLM_EXTRA_PARAMS,
-        )
-        turns_used += 1
-        in_tokens += getattr(resp.usage, "input_tokens", 0) or 0
-        out_tokens += getattr(resp.usage, "output_tokens", 0) or 0
-        cache_read_tokens += getattr(resp.usage, "cache_read_input_tokens", 0) or 0
-        cache_creation_tokens += getattr(resp.usage, "cache_creation_input_tokens", 0) or 0
-        stop_reason = resp.stop_reason or stop_reason
-        final_text = "\n".join(b.text for b in resp.content if b.type == "text").strip()
+            "text": "Agora responda em português à pergunta original, em texto. Resuma os achados das ferramentas com dados e referências, informe os limites do recorte e encerre sem pedir novas ferramentas.",
+        }
+        if messages[-1]["role"] == "assistant" and not messages[-1]["content"]:
+            messages.pop()
+        if messages[-1]["role"] == "user":
+            previous = messages[-1]["content"]
+            blocks = previous if isinstance(previous, list) else [{"type": "text", "text": previous}]
+            messages[-1]["content"] = [*blocks, note]
+        else:
+            messages.append({"role": "user", "content": [note]})
+        try:
+            with llm_stage("agro_chat.synthesis_fallback"):
+                response = client.with_options(timeout=12, max_retries=0).messages.create(
+                    model=LLM_MODEL,
+                    max_tokens=2048,
+                    system=system_blocks,
+                    messages=messages,
+                    **LLM_EXTRA_PARAMS,
+                )
+            llm_calls += 1
+            in_tokens += int(getattr(response.usage, "input_tokens", 0) or 0)
+            out_tokens += int(getattr(response.usage, "output_tokens", 0) or 0)
+            cache_read_tokens += int(getattr(response.usage, "cache_read_input_tokens", 0) or 0)
+            cache_creation_tokens += int(getattr(response.usage, "cache_creation_input_tokens", 0) or 0)
+            stop_reason = response.stop_reason or stop_reason
+            final_text = "\n".join(b.text for b in response.content if b.type == "text").strip()
+        except Exception:
+            logger.warning("Síntese indisponível. Usando resumo calculado a partir das evidências.", exc_info=True)
+
+    if not final_text:
+        final_text = _answer_from_evidence(temporal, tables, law_sources, tool_calls_log, bool(map_spec), charts)
 
     if discovered_codes and map_spec and "highlight_codes" not in map_spec:
         map_spec["highlight_codes"] = discovered_codes[:15]
 
-    domain = "mixed" if (tables and law_sources) else ("law" if law_sources else "agro")
+    domain = "mixed" if ((tables or temporal) and law_sources) else ("law" if law_sources else "agro")
     formatted_sources = [
         {
             "label": f"L{i}",
@@ -605,15 +694,41 @@ def ask_agro(
         sources=formatted_sources,
     )
 
+    dashboard = None
+    if tables or temporal:
+        from src.dashboard.studio import build_studio_dashboard
+
+        with llm_span("build_studio_dashboard", input_data={"tables": len(tables), "has_temporal": bool(temporal)}) as sp:
+            dashboard = build_studio_dashboard(question, tables, temporal)
+            if dashboard:
+                sp.set_output({"title": dashboard.get("title"), "widgets": len(dashboard.get("widgets") or [])})
+        if dashboard:
+            if temporal:
+                temporal["milestones"] = [f["id"] for f in temporal["facts"][:6]]
+                final_map = None
+                available_views = [v for v in available_views if v["key"] not in {"map", "data", "charts"}]
+                available_views.insert(0, {"key": "timeline", "label": "Reproduzir evolução", "summary": temporal["label"]})
+                tables = dashboard["tables"]
+            else:
+                available_views = [v for v in available_views if v["key"] != "charts"]
+            available_views.append({"key": "dashboard", "label": "Abrir dashboard", "summary": dashboard["title"]})
+            if temporal:
+                available_views.append({"key": "data", "label": "Conferir dados", "summary": "Série temporal e recorte"})
+            final_charts = []
+
     return {
         "answer": final_text,
+        "temporal": temporal,
+        "dashboard": dashboard,
         "domain": domain,
         "stop_reason": stop_reason,
         "input_tokens": in_tokens,
         "output_tokens": out_tokens,
-        "turns": turns_used,
-        "cache_read_input_tokens": cache_read_tokens,
-        "cache_creation_input_tokens": cache_creation_tokens,
+        "cache_read_tokens": cache_read_tokens,
+        "cache_creation_tokens": cache_creation_tokens,
+        "total_tokens": in_tokens + out_tokens + cache_read_tokens + cache_creation_tokens,
+        "llm_calls": llm_calls,
+        "llm_trace_id": current_trace_id() or None,
         "tool_calls": tool_calls_log,
         "tables": tables,
         "charts": final_charts,

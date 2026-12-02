@@ -2,283 +2,260 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>Agro · Assistente Socioambiental</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Explorar o território · Ambiance</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="/explorar/agro_map.css?v=15">
+  <link rel="stylesheet" href="/product.css">
+  <link rel="stylesheet" href="/explorar/agro_map.css">
+  <link rel="stylesheet" href="/map_layers.css">
+  <script defer src="/product.js"></script>
   <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script defer src="https://unpkg.com/deck.gl@9.2.6/dist.min.js"></script>
-  <script defer src="/explorar/agro_map.js?v=15"></script>
+  <script defer src="/map_layers.js"></script>
+  <script defer src="/explorar/agro_map.js"></script>
 </head>
-<body>
-<!-- Estados da página:
-     .is-home   → só a pergunta, centralizada (sem mapa)
-     .has-answer → resposta da IA na coluna
-     .map-open  → o mapa aparece ao lado, focado no lugar que a resposta citou -->
-<div class="app is-home" id="app">
-
-  <!-- COLUNA DA CONVERSA -->
-  <section class="chat-col" aria-label="Conversa com a IA">
-    <header class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
+<body data-product-page="explore">
+  <header class="topbar">
+    <div class="explore-heading">
       <div>
-        <strong>Agro</strong>
-        <span>assistente socioambiental</span>
+        <h1>Explorar o território</h1>
+        <p id="explore-scope">Brasil</p>
       </div>
-      <button id="new-chat" type="button" class="ghost-btn small-txt" hidden>Nova pergunta</button>
-    </header>
-
-    <div class="hero">
-      <h1>Pergunte sobre desmatamento, emissões e produção no Brasil.</h1>
-      <p>A IA consulta os dados (Trase, MapBiomas, IBGE, SEEG, INPE) e as leis ambientais. Quando a resposta falar de um lugar, o mapa abre direto nele.</p>
+      <div class="heading-actions">
+        <a id="explore-timeline" data-view="timeline" href="/?view=timeline" hidden>Ver Linha do Tempo</a>
+        <button id="clear-filters" class="secondary" type="button" hidden>Limpar filtros</button>
+        <button id="btn-presentation" type="button" class="secondary">Ampliar mapa</button>
+      </div>
     </div>
 
-    <div class="thread" id="thread">
-      <p id="asked-q" class="asked-q" hidden></p>
-      <div id="pending" class="pending" hidden>
-        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span id="pending-txt">Consultando dados e leis…</span>
-      </div>
-
-      <section id="ai-result" class="ai-result" hidden>
-        <!-- Depois da resposta: o que dá para ver a partir dela (avaliado resposta a resposta) -->
-        <div id="views" class="views" hidden>
-          <p class="views-title">Ver esta resposta de outro jeito</p>
-          <div class="view-cards">
-            <button id="view-map" type="button" class="view-card" hidden>
-              <span class="vc-ico vc-map" aria-hidden="true"></span>
-              <span class="vc-txt"><strong>Mapa</strong><small id="view-map-desc"></small></span>
-            </button>
-            <button id="view-charts" type="button" class="view-card" hidden>
-              <span class="vc-ico vc-chart" aria-hidden="true"></span>
-              <span class="vc-txt"><strong>Gráficos</strong><small id="view-charts-desc"></small></span>
-            </button>
-            <button id="view-dash" type="button" class="view-card" hidden>
-              <span class="vc-ico vc-dash" aria-hidden="true"></span>
-              <span class="vc-txt"><strong>Painel completo</strong><small id="view-dash-desc">Gerado pelo agente de dashboard (leva ~1 min)</small></span>
-            </button>
-          </div>
-        </div>
-        <p id="views-none" class="views-none" hidden></p>
-        <div id="ai-answer" class="prose"></div>
-        <div id="ai-tables"></div>
-        <details id="ai-laws-box" hidden>
-          <summary id="ai-laws-summary">Fontes jurídicas</summary>
-          <ol id="ai-laws" class="law-list"></ol>
-        </details>
-        <details id="ai-sql-box" hidden>
-          <summary>Consultas executadas (PostgreSQL somente-leitura)</summary>
-          <div id="ai-sql"></div>
-        </details>
-        <p id="ai-usage" class="meta"></p>
-      </section>
-
-      <div id="ai-spec-banner" class="spec-banner" hidden>
-        <span>Mapa ajustado pela IA</span>
-        <button id="undo-ai-spec" type="button" class="secondary small">Desfazer</button>
-      </div>
-
-      <details id="history-box" class="history-box" hidden>
-        <summary>Perguntas anteriores (<span id="history-count">0</span>)</summary>
-        <ol id="history-list" class="top-list"></ol>
-      </details>
-    </div>
-
-    <form id="ask-form" class="ask-form">
-      <label for="question" class="sr-only">Sua pergunta</label>
-      <textarea id="question" rows="3" placeholder="Ex.: Quais municípios de Goiás mais desmataram em 2022 e o que diz o Código Florestal?" required></textarea>
-      <div class="form-row">
-        <select id="ask-mode" aria-label="Fontes da resposta">
-          <option value="agro">Dados + Leis</option>
-          <option value="laws">Só Leis</option>
-        </select>
-        <span id="context-pill" class="context-pill"></span>
-        <span id="ask-status" class="meta"></span>
-        <button id="ask-btn" type="submit">Perguntar</button>
-      </div>
-    </form>
-
-    <div class="chips" aria-label="Exemplos de perguntas">
-      <button type="button" class="chip" data-q="Quais municípios de Goiás tiveram mais desmatamento em 2022 e o que o Código Florestal exige de Reserva Legal no Cerrado?">Desmatamento em Goiás + Código Florestal</button>
-      <button type="button" class="chip" data-q="Quais municípios do Pará tiveram maiores emissões por mudança de uso da terra no SEEG em 2022?">Emissões por desmatamento no Pará</button>
-      <button type="button" class="chip" data-q="Quais municípios do Pantanal concentraram mais alertas do INPE DETER em 2025?">Alertas DETER no Pantanal</button>
-      <button type="button" class="chip" data-q="O que a Lei da Mata Atlântica proíbe sobre supressão de vegetação primária?">Só leis: Mata Atlântica</button>
-    </div>
-
-    <button id="open-map-btn" type="button" class="link-btn">ou explore o mapa do Brasil →</button>
-  </section>
-
-  <!-- MAPA (só aparece depois de uma resposta com lugar, ou pelo link acima) -->
-  <!-- GRÁFICOS da resposta (abre só quando o usuário escolhe) -->
-  <section id="charts" class="charts-panel" aria-label="Gráficos da resposta">
-    <header class="charts-head">
-      <div>
-        <p class="legend-kicker">Gráficos desta resposta</p>
-        <h2 id="charts-title">—</h2>
-        <p id="charts-desc" class="charts-desc"></p>
-      </div>
-      <button id="close-charts" type="button" class="tool" title="Fechar gráficos" aria-label="Fechar gráficos">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </header>
-    <div id="charts-body" class="charts-body"></div>
-    <div id="dash-wrap" class="dash-wrap" hidden>
-      <div id="dash-loading" class="dash-loading"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="dash-loading-txt">O agente está montando o painel: escolhe os dados, desenha os gráficos e revisa…</span></div>
-      <iframe id="dash-frame" title="Painel do agente de dashboard" hidden></iframe>
-    </div>
-  </section>
-
-  <main class="stage" aria-label="Mapa">
-    <div id="map-canvas"></div>
-    <div id="map-tooltip" class="tooltip" hidden></div>
-
-    <!-- Temas do mapa -->
-    <nav class="presets" aria-label="Tema do mapa">
-      <button type="button" class="preset-btn is-active" data-preset="risco"><span class="ico ico-risco" aria-hidden="true"></span>Desmatamento</button>
-      <button type="button" class="preset-btn" data-preset="emissoes"><span class="ico ico-emissoes" aria-hidden="true"></span>Emissões</button>
-      <button type="button" class="preset-btn" data-preset="cadeias"><span class="ico ico-cadeias" aria-hidden="true"></span>Exportação</button>
-      <button type="button" class="preset-btn" data-preset="producao"><span class="ico ico-producao" aria-hidden="true"></span>Produção</button>
+    <nav class="presets" aria-label="Temas do mapa">
+      <button type="button" class="preset-btn" data-preset="producao">Produção</button>
+      <button type="button" class="preset-btn" data-preset="cadeias">Cadeias e exportação</button>
+      <button type="button" class="preset-btn" data-preset="risco">Desmatamento</button>
+      <button type="button" class="preset-btn" data-preset="emissoes">Emissões</button>
     </nav>
-    <div class="crumb"><span id="crumb-text">Brasil</span></div>
 
-    <button id="exit-presentation" type="button" class="exit-pres-btn" hidden>Sair da tela cheia</button>
-    <nav id="reopen-left" class="rail" hidden aria-hidden="true"></nav>
-
-    <section id="legend-card" class="legend-card" aria-label="Legenda">
-      <div class="legend-top">
-        <span class="legend-kicker">Legenda</span>
-        <button id="toggle-caveat" type="button" class="info-btn" title="Nota metodológica e limitações" aria-expanded="false">i</button>
+    <div class="global-filters" role="group" aria-label="Filtros do mapa">
+      <label class="filter-territory">Território
+        <select id="uf-select"><option value="">Brasil</option></select>
+      </label>
+      <label class="filter-metric">Indicador
+        <select id="metric-select"><option value="">Nenhum indicador</option></select>
+      </label>
+      <label>Ano
+        <select id="year-select" disabled><option value="">Sem recorte</option></select>
+      </label>
+      <label>Bioma
+        <select id="bioma-select" disabled><option value="">Todos</option></select>
+      </label>
+      <div class="search-wrap">
+        <label for="mun-search">Município</label>
+        <input id="mun-search" type="search" placeholder="Nome ou código IBGE" autocomplete="off" aria-label="Buscar município">
+        <div id="mun-search-results" class="search-results" hidden></div>
       </div>
-      <p id="map-desc" class="map-desc" hidden></p>
-      <h2 id="legend-title" class="legend-title">Métrica</h2>
-      <ol id="legend-steps" class="legend-steps"></ol>
-      <div id="legend-bar" class="legend-bar" hidden></div>
-      <div class="legend-ticks" hidden><span>0</span><span id="legend-mid">—</span><span id="legend-max">—</span></div>
-      <div id="legend-extra" class="legend-extra"></div>
-      <div id="ub-source" class="ub-line">Fonte: —</div>
-      <div id="ub-coverage" class="ub-sub"></div>
-      <div id="ub-caveat" class="ub-caveat" hidden></div>
+
+    </div>
+    <p id="filter-note" class="meta" hidden></p>
+  </header>
+
+  <main class="stage">
+    <section class="map-board" aria-label="Mapa interativo">
+      <div id="map-canvas"></div>
+      <div id="map-tooltip" class="tooltip" hidden></div>
+      <div class="map-tools" aria-label="Controles do mapa">
+        <button id="zoom-in" class="secondary" type="button" aria-label="Aproximar">+</button>
+        <button id="zoom-out" class="secondary" type="button" aria-label="Afastar">−</button>
+      </div>
+      <button id="exit-presentation" type="button" class="exit-pres-btn" hidden>Voltar à exploração</button>
+      <button id="reopen-left" type="button" class="reopen-left-btn" hidden>Painel do mapa</button>
+      <!-- CARTÃO UNIFICADO: LEGENDA + TRANSPARÊNCIA / INCERTEZA -->
+      <div id="legend-card" class="legend-card" hidden>
+        <div class="legend-top">
+          <span id="legend-title" class="legend-title">Métrica</span>
+          <button id="toggle-caveat" type="button" class="info-btn" title="Nota metodológica e limitações" aria-expanded="false">i</button>
+        </div>
+        <div id="legend-bar" class="legend-bar"></div>
+        <div class="legend-ticks">
+          <span>0</span>
+          <span id="legend-mid">—</span>
+          <span id="legend-max">—</span>
+        </div>
+        <div id="ub-source" class="ub-line">Fonte: —</div>
+        <div id="ub-coverage" class="ub-sub"></div>
+        <div id="ub-caveat" class="ub-caveat" hidden></div>
+        <a id="ub-method" href="/metodologia#catalogo">Metodologia do indicador</a>
+      </div>
+
+      <!-- RODAPÉ ÚNICO: TIME SLIDER GLOBAL + CÂMERA + STATUS -->
+      <footer class="bottom-bar">
+        <div class="timeline-group" hidden>
+          <span class="timeline-label">Ano <strong id="year-label"></strong></span>
+          <input id="year-slider" type="range" min="1985" max="2026" step="1" value="2025" aria-label="Ano do mapa">
+        </div>
+
+        <div class="camera-group">
+          <button id="cam-2d" type="button" class="small" aria-pressed="true">2D</button>
+          <button id="cam-3d" type="button" class="small" aria-pressed="false">3D</button>
+          <button id="reset-view" type="button" class="secondary small">Brasil</button>
+        </div>
+
+        <span id="map-status" class="meta status-text">Inicializando mapa…</span>
+      </footer>
     </section>
-
-    <!-- Painel: filtros, camadas e ranking -->
-    <aside id="left-drawer" class="left-drawer" aria-label="Filtros e camadas" hidden>
+    <!-- ZONA 2: GAVETA ESQUERDA COLAPSÁVEL (3 Abas Limpas) -->
+    <aside id="left-drawer" class="left-drawer" aria-label="Painel de análise e camadas">
       <div class="drawer-tabs">
-        <button type="button" class="tab-btn is-active" data-tab="layers">Filtros e camadas</button>
-        <button type="button" class="tab-btn" data-tab="ranking">Ranking</button>
-        <button id="toggle-left" type="button" class="icon-btn" title="Fechar painel" aria-label="Fechar painel">×</button>
+        <button type="button" class="tab-btn is-active" data-tab="ranking">Ranking</button>
+        <button type="button" class="tab-btn" data-tab="layers">Camadas</button>
+        <button type="button" class="tab-btn" data-tab="ai">Assistente</button>
+        <button id="toggle-left" type="button" class="icon-btn" title="Recolher painel" aria-label="Recolher painel">×</button>
       </div>
 
-      <section id="tab-layers" class="tab-panel is-active">
-        <div class="search-wrap">
-          <input id="mun-search" type="search" placeholder="Buscar município ou código IBGE" autocomplete="off" aria-label="Buscar município">
-          <div id="mun-search-results" class="search-results" hidden></div>
-        </div>
-        <div class="global-filters">
-          <label class="field"><span>Cadeia</span>
-            <select id="chain-select" aria-label="Cadeia produtiva">
-              <option value="all">Todas</option>
-              <option value="bovinos" selected>Bovinos</option>
-              <option value="soja">Soja</option>
+      <!-- ABA 1: ASSISTENTE IA -->
+      <section id="tab-ai" class="tab-panel" hidden>
+        <form id="ask-form" class="ask-form">
+          <div class="ctx-row">
+            <span id="context-pill" class="context-pill">Contexto: Brasil · 2022</span>
+            <select id="ask-mode" aria-label="Modo da consulta">
+              <option value="agro">Dados + Leis</option>
+              <option value="laws">Só Leis</option>
             </select>
-          </label>
-          <label class="field"><span>Bioma</span>
-            <select id="bioma-select" aria-label="Bioma"><option value="">Todos</option></select>
-          </label>
-          <label class="field"><span>Estado</span>
-            <select id="uf-select" aria-label="Estado"><option value="">Brasil</option></select>
+          </div>
+          <label for="question" class="sr-only">Pergunte sobre dados agroambientais ou leis</label>
+          <textarea id="question" rows="3" placeholder="Ex.: Quais os piores municípios neste recorte e o que exige o Código Florestal? (Cmd/Ctrl+Enter)" required></textarea>
+          <div class="form-row">
+            <button id="ask-btn" type="submit">Analisar com IA</button>
+            <span id="ask-status" class="meta"></span>
+          </div>
+        </form>
+
+        <div class="chips" aria-label="Exemplos de consultas">
+          <button type="button" class="chip" data-q="Quais os 5 municípios com maior exposição ao desmatamento neste recorte e o que o Código Florestal exige para Reserva Legal?">Top risco + Código Florestal</button>
+          <button type="button" class="chip" data-q="Quais municípios do Pantanal concentraram mais alertas do INPE DETER em 2025 e 2026?">Alertas no Pantanal (2025–2026)</button>
+          <button type="button" class="chip" data-q="Quais municípios do Pará tiveram maiores emissões de Mudança de Uso da Terra no SEEG em 2024 e quantos frigoríficos eles possuem?">SEEG + Frigoríficos (PA)</button>
+          <button type="button" class="chip" data-q="Compare a exportação oficial do Comex Stat com os fluxos rastreados da Trase para soja em 2022.">Comex Stat × Trase (Soja)</button>
+        </div>
+
+        <div id="ai-spec-banner" class="spec-banner" hidden>
+          <span>Recorte aplicado ao mapa pela IA</span>
+          <button id="undo-ai-spec" type="button" class="secondary small">Desfazer</button>
+        </div>
+
+        <section id="ai-result" class="ai-result" hidden>
+          <div id="ai-answer" class="prose"></div>
+          <div id="ai-tables"></div>
+          <details id="ai-laws-box" hidden>
+            <summary id="ai-laws-summary">Fontes jurídicas</summary>
+            <ol id="ai-laws" class="law-list"></ol>
+          </details>
+          <details id="ai-sql-box" hidden>
+            <summary>Consultas executadas (PostgreSQL somente-leitura)</summary>
+            <div id="ai-sql"></div>
+          </details>
+          <p id="ai-usage" class="meta"></p>
+        </section>
+
+        <details id="history-box" class="history-box" hidden>
+          <summary>Histórico desta sessão (<span id="history-count">0</span>)</summary>
+          <ol id="history-list" class="top-list"></ol>
+        </details>
+      </section>
+
+      <!-- ABA 2: CAMADAS & 3D (Único centro de controle visual) -->
+      <section id="tab-layers" class="tab-panel" hidden>
+        <div class="layer-card">
+          <div class="layer-head">
+            <label><input type="checkbox" id="toggle-choro" disabled> <strong>Indicador por território</strong></label>
+          </div>
+        </div>
+
+        <div class="layer-card">
+          <div class="layer-head">
+            <label><input type="checkbox" id="toggle-deter"> <strong>Alertas de desmatamento por satélite</strong></label>
+          </div>
+          <p class="meta">Avisos do INPE (DETER). Clique em um ponto para comparar imagens de satélite. <a href="/metodologia#alertas">Como esses alertas são feitos</a></p>
+          <p id="deter-scope" class="meta" hidden></p>
+          <label class="field-label">Mapa de calor dos alertas
+            <select id="deter-heatmap">
+              <option value="">Desativado</option>
+              <option value="count">Quantidade de registros</option>
+              <option value="area">Área somada dos alertas</option>
+            </select>
           </label>
         </div>
 
         <div class="layer-card">
-          <div class="layer-head"><label><input type="checkbox" id="toggle-ufs" checked> <strong>Limites dos estados</strong></label></div>
-        </div>
-        <div class="layer-card">
-          <div class="layer-head"><label><input type="checkbox" id="toggle-choro" checked> <strong>Municípios (cor por indicador)</strong></label></div>
-          <select id="metric-select" aria-label="Indicador dos municípios"></select>
-        </div>
-        <div class="layer-card">
           <div class="layer-head">
-            <label><input type="checkbox" id="toggle-deter" checked> <strong>Alertas INPE DETER</strong></label>
-            <span class="pill-tag">até 2026</span>
+            <label><input type="checkbox" id="toggle-flows"> <strong>Fluxos Comerciais (Trase)</strong></label>
           </div>
-        </div>
-        <div class="layer-card">
-          <div class="layer-head"><label><input type="checkbox" id="toggle-flows"> <strong>Fluxos comerciais (Trase)</strong></label></div>
-          <select id="flow-country" aria-label="País de destino">
-            <option value="">Todos os países de destino</option>
-            <option value="CN">China</option>
-            <option value="NL">Países Baixos</option>
-            <option value="ES">Espanha</option>
-            <option value="US">Estados Unidos</option>
-            <option value="CL">Chile</option>
-            <option value="HK">Hong Kong</option>
-          </select>
-        </div>
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-facilities"> <strong>Frigoríficos e silos</strong></label>
-            <span class="pill-tag">31,5 mil pontos</span>
-          </div>
-        </div>
-        <div class="layer-card">
-          <div class="layer-head"><strong>Mapa de fundo e 3D</strong></div>
-          <label class="field-label">Mapa de fundo
-            <select id="basemap-mode">
-              <option value="light">Claro (cartográfico)</option>
-              <option value="dark">Escuro</option>
-              <option value="terrain">Relevo 3D + satélite</option>
+          <label class="field-label">Cadeia dos fluxos
+            <select id="chain-select" disabled>
+              <option value="soja">Soja</option>
+              <option value="bovinos">Bovinos</option>
             </select>
           </label>
-          <div class="checks-2col">
-            <label><input type="checkbox" id="toggle-extrude-mun"> Municípios em 3D</label>
-            <label><input type="checkbox" id="toggle-hex-mode" checked> Alertas em colunas</label>
+          <label class="field-label">País de destino
+            <select id="flow-country" disabled><option value="">Todos os destinos</option></select>
+          </label>
+          <p class="meta">Cadeia e destino afetam somente os arcos da Trase. O bioma é o predominante no município produtor.</p>
+          <p id="flow-scope" class="meta" hidden></p>
+        </div>
+
+        <div class="layer-card">
+          <div class="layer-head">
+            <label><input type="checkbox" id="toggle-facilities"> <strong>Frigoríficos &amp; Silos</strong></label>
           </div>
+          <p class="meta">O ícone de vagem indica instalações de soja. O ícone de gado indica instalações de bovinos. No Brasil, os ícones mostram totais por estado.</p>
+          <label class="field-label">Cadeia das instalações
+            <select id="facility-chain" disabled>
+              <option value="all">Todas</option>
+              <option value="soja">Soja</option>
+              <option value="bovinos">Bovinos</option>
+            </select>
+          </label>
+          <p class="meta">Cadastro sem série histórica. O bioma é o predominante no município cadastrado.</p>
+          <p id="facility-scope" class="meta" hidden></p>
+        </div>
+
+        <div class="layer-card">
+          <div class="layer-head"><strong>Visualização &amp; Relevo 3D</strong></div>
+          <label class="field-label">Base / Terreno
+            <select id="basemap-mode">
+              <option value="dark">Escuro</option>
+              <option value="terrain">Satélite e relevo</option>
+              <option value="light">Claro</option>
+            </select>
+          </label>
+
+          <div class="checks-2col">
+            <label><input type="checkbox" id="toggle-extrude-mun"> Municípios 3D</label>
+            <label><input type="checkbox" id="toggle-hex-mode" checked> Hexágonos de alertas</label>
+          </div>
+
           <div id="hex-controls" class="hex-controls">
-            <label class="slider-row"><span>Tamanho da coluna: <strong id="hex-radius-val">18 km</strong></span>
-              <input id="hex-radius" type="range" min="4" max="50" step="2" value="18"></label>
-            <label class="slider-row"><span>Altura: <strong id="hex-elev-val">120×</strong></span>
-              <input id="hex-elevation" type="range" min="10" max="400" step="10" value="120"></label>
+            <label class="slider-row">
+              <span>Raio do hexágono: <strong id="hex-radius-val">18 km</strong></span>
+              <input id="hex-radius" type="range" min="4" max="50" step="2" value="18">
+            </label>
+            <label class="slider-row">
+              <span>Escala de elevação: <strong id="hex-elev-val">120×</strong></span>
+              <input id="hex-elevation" type="range" min="10" max="400" step="10" value="120">
+            </label>
           </div>
         </div>
       </section>
 
-      <section id="tab-ranking" class="tab-panel" hidden>
+      <!-- ABA 3: RANKING TERRITORIAL -->
+      <section id="tab-ranking" class="tab-panel is-active">
         <div class="rank-head">
-          <h2 id="top-title">Top municípios</h2>
+          <h2 id="top-title">Ranking territorial</h2>
           <span id="top-count" class="meta"></span>
         </div>
         <ol id="top-list" class="rank-list"></ol>
       </section>
     </aside>
 
-    <div class="toolbar" role="toolbar" aria-label="Ferramentas do mapa">
-      <button id="close-map" type="button" class="tool" title="Fechar mapa" aria-label="Fechar mapa">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-      <button type="button" class="tool" data-open="layers" title="Filtros e camadas" aria-label="Filtros e camadas">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8.2 9L12 16.1 20.2 12M3.8 16 12 20.1 20.2 16"/></svg>
-      </button>
-      <button type="button" class="tool" data-open="ranking" title="Ranking" aria-label="Ranking">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
-      </button>
-      <span class="tool-gap"></span>
-      <button id="cam-3d" type="button" class="tool tool-text is-active" title="Visão 3D">3D</button>
-      <button id="cam-2d" type="button" class="tool tool-text" title="Visão de cima (2D)">2D</button>
-      <span class="tool-gap"></span>
-      <button id="reset-view" type="button" class="tool" title="Voltar ao Brasil" aria-label="Voltar ao Brasil">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-      </button>
-      <button id="zoom-in" type="button" class="tool" title="Aproximar" aria-label="Aproximar">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      </button>
-      <button id="zoom-out" type="button" class="tool" title="Afastar" aria-label="Afastar">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-      </button>
-      <button id="btn-presentation" type="button" class="tool" title="Tela cheia (esconder painéis)" aria-label="Tela cheia">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-      </button>
-    </div>
-
+    <!-- DRAWER DIREITO CONTEXTUAL (Raio-X Municipal — só abre ao clicar no mapa) -->
     <aside id="mun-drawer" class="right-drawer" aria-label="Raio-X do município" hidden>
       <div class="drawer-head">
         <div>
@@ -287,7 +264,19 @@
         </div>
         <button id="mun-close" type="button" class="icon-btn" aria-label="Fechar painel municipal">×</button>
       </div>
-      <div id="mun-grid" class="kpi-grid"></div>
+
+      <div class="mun-feature">
+        <span id="mun-feature-label"></span>
+        <strong id="mun-feature-value">—</strong>
+        <small id="mun-feature-source"></small>
+      </div>
+
+      <details class="mun-details" hidden>
+        <summary>Outros indicadores do município</summary>
+        <div id="mun-grid" class="kpi-grid"></div>
+        <p id="mun-deter" class="meta deter-note"></p>
+      </details>
+
       <div class="spark-card">
         <div class="spark-head">
           <span id="spark-title" class="meta">Tendência 2015–2025</span>
@@ -295,20 +284,12 @@
         </div>
         <div id="mun-sparkline" class="sparkline-wrap"></div>
       </div>
-      <p id="mun-deter" class="meta deter-note"></p>
-      <button id="mun-ask-ai" type="button" class="full">Perguntar à IA sobre este município</button>
+
+      <a id="mun-dashboard" class="explore-method" data-view="dashboard" href="/?view=dashboard">Ver no Dashboard</a>
+      <a id="mun-method" class="explore-method" href="/metodologia">Metodologia do indicador</a>
+      <button id="mun-ask-ai" type="button" class="full">Analisar município</button>
     </aside>
 
-    <footer class="bottom-bar">
-      <div class="timeline-group">
-        <button id="year-play" type="button" class="ghost-btn" aria-label="Animar anos" title="Animar anos">▶</button>
-        <strong id="year-label" class="year-label">2022</strong>
-        <input id="year-slider" type="range" min="2004" max="2026" step="1" value="2022" aria-label="Ano">
-        <span id="year-fallback-badge" class="fallback-badge" hidden></span>
-      </div>
-      <span id="map-status" class="meta status-text">Carregando dados…</span>
-    </footer>
   </main>
-</div>
 </body>
 </html>

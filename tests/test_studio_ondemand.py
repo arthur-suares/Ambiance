@@ -1,4 +1,4 @@
-"""Painel completo sob demanda no studio.js (sem rede, sem LLM): análise estática + simulação em JavaScriptCore."""
+"""Nosso painel (agente de dashboard) na aba Dashboard do studio.js, sob demanda (sem rede, sem LLM): análise estática + simulação em JavaScriptCore."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -50,37 +50,6 @@ def test_studio_js_tem_sintaxe_valida(tmp_path):
     assert _run_jsc(script, tmp_path) == "OK"
 
 
-def test_append_message_turn_nao_pre_gera_o_painel():
-    corpo = _function_source("appendMessageTurn")
-    # a única referência a requestDashboard em appendMessageTurn está no aquecimento por hover/foco
-    chamadas = [m.start() for m in re.finditer(r"requestDashboard\(", corpo)]
-    assert len(chamadas) == 1
-    assert "startWarmup" in corpo[max(0, chamadas[0] - 400):chamadas[0]]
-    assert 'views.some(v => v.key === "dash")) requestDashboard' not in corpo
-
-
-def test_hover_e_foco_no_cartao_do_painel_usam_atraso_de_cerca_de_400ms():
-    corpo = _function_source("appendMessageTurn")
-    assert 'if (v.key === "dash")' in corpo
-    assert re.search(r"\}, 4[0-5]\d\);", corpo), "atraso de ~420 ms esperado"
-    for evento in ("mouseenter", "mouseleave", "focus", "blur", "click"):
-        assert f'btn.addEventListener("{evento}"' in corpo
-    assert "turns.includes(turn)" in corpo
-    assert "clearTimeout(hoverTimer)" in corpo
-    # cada listener de aquecimento é registrado uma vez, no botão recém-criado (sem duplicar)
-    assert corpo.count('btn.addEventListener("mouseenter"') == 1
-
-
-def test_abrir_o_canvas_aquece_o_painel_quando_ele_existe():
-    corpo = _function_source("openCanvasForTurn", is_async=True)
-    assert re.search(r'if \(hasDash && defaultTab !== "dash"\) requestDashboard\(turn\)', corpo)
-
-
-def test_aba_painel_continua_chamando_loadDashboard_e_texto_de_carregamento():
-    assert 'if (resolved === "dash") loadDashboard(activeTurnObj);' in STUDIO_JS
-    assert "O agente de dashboard está montando o painel" in _function_source("loadDashboard", is_async=True)
-
-
 @needs_jsc
 def test_request_dashboard_nao_duplica_e_tenta_de_novo_apos_erro(tmp_path):
     request_src = _function_source("requestDashboard")
@@ -127,3 +96,17 @@ drainMicrotasks();
     assert out[3] == "erro tratado, dashPromise=null"
     assert out[4] == "retry ok: /dashboards/x.html calls=3"
     assert out[5] == "null: Turno inválido."
+
+
+def test_resposta_nao_gera_o_painel_sozinho():
+    append = _function_source("appendMessageTurn")
+    assert "requestDashboard" not in append and "loadDashboard" not in append
+
+
+def test_aba_dashboard_carrega_o_nosso_painel_e_esconde_o_anterior():
+    switch = _function_source("switchCanvasTab")
+    assert 'if (tabName === "charts") loadDashboard(activeTurnObj);' in switch
+    html = (ROOT / "web" / "studio.html").read_text(encoding="utf-8")
+    assert '<iframe id="dash-frame"' in html and 'id="legacy-dash" hidden' in html
+    load = _function_source("loadDashboard", is_async=True)
+    assert 'activeTab === "charts"' in load

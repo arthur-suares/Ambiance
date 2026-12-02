@@ -95,6 +95,7 @@ html, body {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .hdr-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.header-actions a.hdr-btn { text-decoration: none; }
 .hdr-btn-primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -785,6 +786,9 @@ body.has-messages .starter-grid { display: none; }
   color: var(--accent-hover);
 }
 .mb-class-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.mb-territory, .mb-legend-card > a { font-size: 12px; }
+.mb-legend-card > a { color: var(--accent-hover); }
+.mb-territory select { font: inherit; margin-left: 4px; }
 .mb-class-item {
   display: flex;
   align-items: center;
@@ -842,20 +846,34 @@ body.has-messages .starter-grid { display: none; }
 .mb-timebar input[type="range"] { width: 155px; accent-color: var(--accent); }
 .mb-year-label { font-size: 13px; font-weight: 700; color: var(--text); min-width: 38px; }
 
-/* Gráficos e Tabelas (aba Dados) */
-.charts-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-#panel-data .charts-grid:not(:empty) { margin-bottom: 16px; }
+/* Gráficos */
+.charts-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .chart-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 16px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  overflow: hidden;
 }
-.chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .chart-head h3 { margin: 0; font-size: 14.5px; }
 .chart-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-.chart-canvas-wrap { position: relative; height: 310px; }
+.chart-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chart-ctrl-select {
+  font-family: var(--font);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chart-canvas-wrap { position: relative; height: 310px; width: 100%; min-width: 0; }
+.chart-canvas-wrap canvas { max-width: 100%; }
 .btn-ghost-sm {
   font-family: var(--font);
   background: var(--surface);
@@ -914,10 +932,29 @@ details.sql-details pre {
   body.canvas-open .canvas-pane { height: 54%; }
 }
 
-/* Painel completo (agente de dashboard) */
-#panel-dash { padding: 0; }
-.dash-loading { padding: 22px; font-size: 13px; opacity: .8; }
-#dash-frame { width: 100%; height: 100%; min-height: 70vh; border: 0; background: var(--bg); display: block; }
+.timeline-workspace { padding: 1rem; }
+.timeline-workspace label { display: inline-flex; align-items: center; gap: .35rem; }
+#timeline-scope { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .6rem; padding: .8rem 0; }
+#timeline-scope label { display: grid; }
+#timeline-scope input, #timeline-scope select, #timeline-edits input, #timeline-edits select { width: 100%; }
+.timeline-options, #timeline-milestones { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .6rem; }
+.timeline-workspace button[aria-current="true"] { background: #d6efdf; border-color: #258251; }
+#timeline-map { position: relative; height: clamp(230px, 40vh, 500px); background: #dee9df; }
+#timeline-legend { color: var(--muted); font-size: .85em; }
+#timeline-value { font-weight: 700; }
+#timeline-caption { white-space: pre-wrap; }
+#timeline-edits article { padding: .6rem; margin-top: .5rem; background: var(--surface-soft); display: grid; gap: .4rem; }
+#dashboard-summary, #dashboard-data { padding: .8rem 1rem; }
+.dashboard-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .6rem; margin-block: .6rem; }
+.dashboard-kpis > div { padding: .8rem; background: var(--surface-soft); border-radius: .4rem; }
+.dashboard-kpis strong { display: block; font-size: 1.2em; }
+.timeline-selected-row { background: var(--accent-soft); outline: 2px solid var(--accent); }
 
-/* O atributo hidden precisa vencer o display:flex acima (senão "Analisando sua pergunta…" fica sempre visível). */
-.chat-progress[hidden], .chat-messages[hidden], #dash-frame[hidden] { display: none; }
+/* Nosso painel (agente de dashboard) na aba Dashboard */
+.agent-dash { display: flex; flex-direction: column; min-height: 100%; }
+.dash-loading { display: flex; align-items: center; gap: 10px; padding: 22px; font-size: 13px; color: var(--muted, #5a6a61); }
+.dash-loading[hidden], #dash-frame[hidden], #legacy-dash[hidden] { display: none; }
+.dash-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dash-spin .8s linear infinite; }
+@keyframes dash-spin { to { transform: rotate(360deg); } }
+#dash-frame { width: 100%; flex: 1; min-height: 78vh; border: 0; background: transparent; display: block; }
+@media (prefers-reduced-motion: reduce) { .dash-spinner { animation: none; } }

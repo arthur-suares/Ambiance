@@ -218,7 +218,7 @@ def auto_repair_spec(spec, datasets) -> list[str]:
             if new_src != src:
                 fixes.append(f"{w.id}: fonte {src!r} -> {new_src!r}")
                 w.source = src = new_src
-        if src and "trase" not in src.lower():
+        if src and "trase" not in src.lower() and ds.database != "postgresql":  # Postgres não é Trase
             w.source = f"Trase — {src}"
             fixes.append(f"{w.id}: fonte recebeu 'Trase'")
         if w.kind in ("kpi", "gauge") and (w.trend_x or w.trend_y):
@@ -312,7 +312,7 @@ def validate_widget_deterministic(
                 w.id, "deterministic",
                 "Componente de leis precisa usar um dataset do acervo de leis.",
             ))
-        if "trase" not in src_lower:
+        if "trase" not in src_lower and getattr(datasets_by_id.get(w.dataset_id), "database", None) != "postgresql":
             issues.append(WidgetIssue(
                 w.id, "deterministic",
                 f"A fonte ('{w.source}') deve citar explicitamente 'Trase'.",
@@ -480,14 +480,17 @@ def check_methodological_llm(
         f"Especificação JSON proposta para o dashboard:\n{spec_json}"
     )
 
-    payload, in_tok, out_tok = call_structured_llm(
-        system=REVIEWER_SYSTEM_PROMPT,
-        user_content=user_msg,
-        tool_name="emit_review",
-        tool_description="Registra o parecer metodológico sobre a especificação do dashboard.",
-        input_schema=REVIEW_TOOL_SCHEMA,
-        max_tokens=2048,
-    )
+    from src.llm_tracker import llm_stage
+
+    with llm_stage("dashboard.reviewer.review_spec"):
+        payload, in_tok, out_tok = call_structured_llm(
+            system=REVIEWER_SYSTEM_PROMPT,
+            user_content=user_msg,
+            tool_name="emit_review",
+            tool_description="Registra o parecer metodológico sobre a especificação do dashboard.",
+            input_schema=REVIEW_TOOL_SCHEMA,
+            max_tokens=2048,
+        )
 
     valid_ids = {w.id for w in spec.widgets}
     issues: list[WidgetIssue] = []
