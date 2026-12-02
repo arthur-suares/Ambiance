@@ -1933,11 +1933,21 @@
     $("chat-progress").hidden = true;
   }
 
+  // A pessoa não precisa escolher o tipo de pesquisa: pergunta só sobre lei (sem números, lugares,
+  // mapa ou anos) vai para "Somente legislação" (mais rápido e barato); todo o resto, para a análise
+  // completa, que também busca as leis quando a pergunta mistura dados e lei.
+  const LAW_TERMS = /\b(leis?|c[oó]digo|florestal|reserva\s+legal|app|car|pra|embargos?|crimes?|licenciamento|obriga[cç][aãõo]\w*|artigos?|art\.|normas?|decretos?|resolu[cç][aãõo]\w*|multas?|penas?|pro[ií]be|exige|legisla[cç][aã]o|jur[ií]dic\w*|permitid\w*|proibid\w*)\b/i;
+  const DATA_TERMS = /\b(munic[ií]pi\w*|estados?|soja|carne|bovin\w*|gado|export\w*|import\w*|emiss\w*|alertas?|deter|produ[cç]\w*|rebanho|ranking|maior(es)?|menor(es)?|quant[oa]s?|mapa|gr[aá]fic\w*|dashboard|hectares?|toneladas?|evolu\w*|tend[eê]ncia|compar\w*|(19|20)\d\d)\b/i;
+  function autoAskMode(q) {
+    return LAW_TERMS.test(q) && !DATA_TERMS.test(q) ? "laws" : "agro";
+  }
+
   async function sendQuestion(question) {
     const q = question.trim();
     if (!q) return;
 
-    const mode = $("ask-mode").value;
+    const mode = autoAskMode(q);
+    $("ask-mode").value = mode;
     if (mode === "agro" && !$("canvas-pane").hidden && activeTurnObj?.data?.dashboard) {
       const localChange = applyLocalChartTweak(q);
       if (localChange) {

@@ -958,3 +958,7 @@ details.sql-details pre {
 @keyframes dash-spin { to { transform: rotate(360deg); } }
 #dash-frame { width: 100%; flex: 1; min-height: 78vh; border: 0; background: transparent; display: block; }
 @media (prefers-reduced-motion: reduce) { .dash-spinner { animation: none; } }
+
+/* Sem o seletor de modo (agora automático), o botão Perguntar continua à direita. */
+.composer-bar { justify-content: flex-end; }
+#ask-mode[hidden] { display: none; }
