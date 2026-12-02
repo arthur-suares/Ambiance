@@ -449,9 +449,12 @@
         getHeight: 0.35,
         getSourcePosition: d => d.source,
         getTargetPosition: d => d.target,
-        getSourceColor: d => d.exposicao_ha > 500 ? [244, 63, 94, 225] : [16, 185, 129, 205],
-        getTargetColor: [56, 189, 248, 210],
-        getWidth: d => Math.min(5, 1.2 + Math.log1p(d.volume_t / 5000) * 0.65),
+        // Mesmo estilo do Explorar: uma cor, finas, translúcidas; espessura = volume.
+        getSourceColor: [33, 98, 71, 150],
+        getTargetColor: [33, 98, 71, 40],
+        getWidth: d => Math.min(4, 0.6 + Math.log1p(d.volume_t / 20000) * 0.55),
+        autoHighlight: true,
+        highlightColor: [217, 119, 6, 230],
         widthUnits: "pixels",
         onHover: showTooltip,
         onClick: info => {
@@ -860,8 +863,8 @@
       readLayer("choropleth", {metric, year, uf, bioma, grain}),
       spec.show_flows ? readLayer("flows", {
         product: spec.flow_product || "bovinos", year, uf,
-        // Só as 40 maiores rotas (a API ordena por volume): 180 arcos cobriam o mapa inteiro.
-        origin: flowOrigin, grain: flowGrain, limit: 40,
+        // Só as 15 maiores rotas (a API ordena por volume): 180 arcos cobriam o mapa inteiro.
+        origin: flowOrigin, grain: flowGrain, limit: 15,
       }) : null,
       spec.show_deter ? readLayer("deter", {year: spec.deter_year || spec.year || 2026, limit: 10000, uf, bioma}) : null,
       spec.show_facilities ? readLayer("facilities", {

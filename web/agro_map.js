@@ -701,18 +701,18 @@
         },
         getFillColor: f => {
           const code = String(f.properties?.codarea || "");
-          if (code === AppState.selectedCode) return [35, 91, 66, 235];
-          if (hlSet.has(code)) return [249, 115, 22, 235];
+          // Selecionado e destacados mantêm a cor do indicador (o contorno é que marca).
           return choroData ? rampColor(values[code], maxRef, palette, munAlpha) : [216, 225, 218, 32];
         },
         getLineColor: f => {
           const code = String(f.properties?.codarea || "");
-          if (code === AppState.selectedCode || hlSet.has(code)) return [255, 255, 255, 255];
+          if (code === AppState.selectedCode) return [20, 62, 42, 255];
+          if (hlSet.has(code)) return [217, 119, 6, 255];
           return terrainMode ? [255, 255, 255, 70] : [110, 130, 124, 70];
         },
         getLineWidth: f => {
           const code = String(f.properties?.codarea || "");
-          return (code === AppState.selectedCode || hlSet.has(code)) ? 2.5 : 0.4;
+          return code === AppState.selectedCode ? 3.5 : (hlSet.has(code) ? 2 : 0.4);
         },
         lineWidthUnits: "pixels",
         updateTriggers: {
@@ -750,9 +750,13 @@
         getHeight: 0.35,
         getSourcePosition: d => d.source,
         getTargetPosition: d => d.target,
-        getSourceColor: d => d.exposicao_ha > 500 ? [244, 63, 94, 225] : [16, 185, 129, 200],
-        getTargetColor: [56, 189, 248, 210],
-        getWidth: d => Math.min(5, 1.2 + Math.log1p(d.volume_t / 5000) * 0.65),
+        // Uma cor só (verde do site), finas e translúcidas: espessura = volume. Antes, vermelho/verde
+        // sem legenda e traços grossos cobriam o mapa.
+        getSourceColor: [33, 98, 71, 150],
+        getTargetColor: [33, 98, 71, 40],
+        getWidth: d => Math.min(4, 0.6 + Math.log1p(d.volume_t / 20000) * 0.55),
+        autoHighlight: true,
+        highlightColor: [217, 119, 6, 230],
         widthUnits: "pixels",
         onHover: showTooltip,
         onClick: info => {
@@ -835,7 +839,11 @@
         getPosition: d => [d.lon, d.lat], getText: d => d.municipio,
         getTextAnchor: "start", getPixelOffset: [9, 0], getSize: 13,
         getColor: [20, 62, 42], background: true,
-        getBackgroundColor: [255, 254, 249, 235], backgroundPadding: [4, 2], fontWeight: 650,
+        getBackgroundColor: [255, 254, 249, 240], backgroundPadding: [6, 3], fontWeight: 650,
+        // Fonte do site (antes saía a fonte padrão do deck.gl, com cara de máquina de escrever)
+        // e caracteres acentuados ("São Félix do Xingu").
+        fontFamily: '"Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif', characterSet: "auto",
+        getBorderColor: [20, 62, 42, 90], getBorderWidth: 1,
       }));
     }
 
@@ -869,7 +877,8 @@
     if (year != null && layers.choro && metric) tasks.indicator = ["choropleth", {...annualScope, metric, grain}];
     if (year != null && layers.flows) tasks.flows = ["flows", {
       ...annualScope, product: chain, country: flowCountry, origin: AppState.selectedCode || "",
-      grain: uf ? "municipality" : "state", limit: 40,  // só as maiores rotas: muitas cobriam o mapa
+      // Só as maiores rotas: 15 no recorte geral; 20 quando um município está selecionado.
+      grain: uf ? "municipality" : "state", limit: AppState.selectedCode ? 20 : 15,
     }];
     if (year != null && layers.deter) tasks.alerts = deterHeat
       ? ["deter-grid", {...annualScope, weight: deterHeat}]
@@ -1304,6 +1313,7 @@
     $("toggle-caveat").addEventListener("click", () => {
       const box = $("ub-caveat");
       box.hidden = !box.hidden;
+      $("legend-card").classList.toggle("is-open", !box.hidden);  // legenda compacta; detalhes no "i"
       $("toggle-caveat").setAttribute("aria-expanded", String(!box.hidden));
     });
 
