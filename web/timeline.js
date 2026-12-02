@@ -120,7 +120,9 @@
       s.text ? `Anotação: ${s.text}` : "",
     ]);
     if (frame.coverage_through) caption.push(`Último registro em ${frame.coverage_through.split("-").reverse().join("/")}.`);
-    $("timeline-caption").textContent = caption.filter(Boolean).join("\n");
+    // O fato do quadro ("Início da série · 2015 · 27.850.954 t") repetia o número que já está logo acima.
+    const shown = frame.value == null ? null : fmt.format(frame.value);
+    $("timeline-caption").textContent = caption.filter(line => line && !(shown && line.includes(shown))).join("\n");
     $("timeline-evidence").dataset.period = frame.period;
     $("timeline-explore").textContent = frame.period.includes("-") ? "Explorar o ano no mapa" : "Explorar este período";
     document.dispatchEvent(new CustomEvent("ambiance:period", {detail: frame.period}));
@@ -237,9 +239,8 @@
     const options = data.mode === "cells" ? [["heatmap", "Mapa de calor"], ["cells", "Células"]]
       : [[data.mode, data.mode === "arcs" ? "Arcos comerciais" : "Áreas coloridas"]];
     $("timeline-mode").replaceChildren(...options.map(([value, label]) => new Option(label, value)));
-    $("timeline-legend").textContent = data.mode === "cells"
-      ? `${data.label} · agregação em células de ${data.grid_degrees}° · escala fixa · ${data.source}`
-      : `${data.label} · escala fixa em ${data.unit} no período · ${data.source}`;
+    $("timeline-mode-wrap").hidden = options.length < 2;
+    $("timeline-legend").textContent = `Fonte: ${data.source}`;
     renderScenes();
   }
 

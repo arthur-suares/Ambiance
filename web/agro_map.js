@@ -182,6 +182,17 @@
     return out.join("");
   }
 
+  // Brasil inteiro na tela: em telas estreitas (celular) o zoom fixo 3,7 mostrava só o centro do país.
+  function brazilView() {
+    const el = $("map-canvas");
+    const width = el?.clientWidth || 800, height = el?.clientHeight || 600;
+    if (width >= 700) return {...BRAZIL_2D};
+    const [minLon, minLat, maxLon, maxLat] = BRAZIL_BOUNDS;
+    const vp = new deck.WebMercatorViewport({width, height})
+      .fitBounds([[minLon, minLat], [maxLon, maxLat]], {padding: 12});
+    return {longitude: vp.longitude, latitude: vp.latitude, zoom: vp.zoom, pitch: 0, bearing: 0};
+  }
+
   function setView(viewState) {
     const next = {
       longitude: viewState.longitude ?? currentView.longitude ?? BRAZIL_3D.longitude,
@@ -1338,7 +1349,7 @@
     $("reset-view").addEventListener("click", () => {
       AppState.bioma = "";
       AppState.highlightCodes = [];
-      setView(BRAZIL_2D);
+      setView(brazilView());
       drillState("");
     });
     $("clear-filters").addEventListener("click", () => {
@@ -1459,7 +1470,7 @@
       container: "map-canvas",
       mapLib: maplibregl,
       mapStyle: BASEMAPS.light,
-      initialViewState: BRAZIL_2D,
+      initialViewState: brazilView(),
       controller: {maxPitch: 75},
       effects: [makeLighting()],
       onViewStateChange: ({viewState: raw, width, height}) => {

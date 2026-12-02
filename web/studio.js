@@ -1640,17 +1640,20 @@
     if (!turn || !turn.question) {
       frame.hidden = true;
       loading.hidden = false;
+      loading.classList.add("is-idle");  // nada carregando: sem ícone girando
       $("dash-loading-txt").textContent = "Faça uma pergunta no Studio: o painel é montado a partir dela.";
       return;
     }
     if (turn.dashUrl) { showDashFrame(turn.dashUrl); return; }
     frame.hidden = true;
     loading.hidden = false;
-    $("dash-loading-txt").textContent = "O agente de dashboard está montando o painel: escolhe os dados, desenha os gráficos e revisa… (cerca de 30 segundos)";
+    loading.classList.remove("is-idle");
+    $("dash-loading-txt").textContent = "Montando o painel com os dados desta resposta… (cerca de 30 segundos)";
     try {
       const url = await requestDashboard(turn);
       if (activeTurnObj === turn && activeTab === "charts") showDashFrame(url);
     } catch (err) {
+      loading.classList.add("is-idle");
       $("dash-loading-txt").textContent = `Não foi possível gerar o painel: ${err.message}`;
     }
   }

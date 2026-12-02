@@ -896,6 +896,12 @@ details.sql-details pre {
 .law-card-head a { color: var(--accent); font-size: 12px; font-weight: 600; }
 .law-excerpt { margin: 6px 0 0; font-size: 13px; color: #334139; white-space: pre-wrap; }
 
+/* Tela baixa ou estreita: o conteúdo inicial é mais alto que a tela e, centralizado, tinha o título
+   cortado atrás da caixa de pergunta. Começa do topo e rola. */
+@media (max-width: 960px), (max-height: 760px) {
+  body:not(.has-messages):not(.canvas-open) .chat-pane { justify-content: flex-start; overflow-y: auto; padding-top: 18px; }
+  body:not(.has-messages):not(.canvas-open) .chat-scroll { flex: none; }
+}
 @media (max-width: 960px) {
   .starter-grid { grid-template-columns: 1fr; }
   body.canvas-open .studio-workspace { flex-direction: column; }
@@ -935,6 +941,7 @@ details.sql-details pre {
 @keyframes dash-spin { to { transform: rotate(360deg); } }
 #dash-frame { width: 100%; flex: 1; min-height: 78vh; border: 0; background: transparent; display: block; }
 @media (prefers-reduced-motion: reduce) { .dash-spinner { animation: none; } }
+.dash-loading.is-idle .dash-spinner { display: none; }
 
 /* Sem o seletor de modo (agora automático), o botão Perguntar continua à direita. */
 .composer-bar { justify-content: flex-end; }

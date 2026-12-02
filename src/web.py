@@ -239,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
             "/explorar/agro_map.css": ("agro_map.css", "text/css; charset=utf-8"),
             "/explorar/agro_map.js": ("agro_map.js", "text/javascript; charset=utf-8"),
             "/explorar/ufs.geojson": ("data/ufs.geojson", "application/geo+json; charset=utf-8"),
+            "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+            "/favicon.ico": ("favicon.svg", "image/svg+xml"),
         }
         if p in assets:
             name, ctype = assets[p]

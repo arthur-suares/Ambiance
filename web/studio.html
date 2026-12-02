@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Ambiance — Dados Socioambientais e Leis do Brasil</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -216,9 +217,10 @@
                   <button type="button" id="timeline-play">Reproduzir</button>
                   <button type="button" id="timeline-next" aria-label="Próximo quadro">›</button>
                   <input type="range" id="timeline-position" min="0" value="0" aria-label="Período da linha do tempo">
-                  <label>Reproduzir <select id="timeline-order"><option value="periods">Todos os períodos</option><option value="scenes">Só os marcos</option></select></label>
-                  <label>Mapa <select id="timeline-mode"></select></label>
-                  <label><input type="checkbox" id="timeline-camera" checked> Movimento de câmera</label>
+                  <!-- Opções técnicas escondidas: o usuário só precisa de voltar, reproduzir, avançar e a régua. -->
+                  <label hidden>Reproduzir <select id="timeline-order"><option value="periods">Todos os períodos</option><option value="scenes">Só os marcos</option></select></label>
+                  <label id="timeline-mode-wrap" hidden>Mapa <select id="timeline-mode"></select></label>
+                  <label hidden><input type="checkbox" id="timeline-camera" checked> Movimento de câmera</label>
                 </div>
                 <h3>Marcos</h3>
                 <div id="timeline-milestones"></div>
@@ -235,7 +237,7 @@
             <div id="agent-dash" class="agent-dash">
               <div id="dash-loading" class="dash-loading" hidden>
                 <span class="dash-spinner" aria-hidden="true"></span>
-                <span id="dash-loading-txt">O agente de dashboard está montando o painel…</span>
+                <span id="dash-loading-txt">Montando o painel…</span>
               </div>
               <iframe id="dash-frame" aria-label="Painel do agente de dashboard" hidden></iframe>
             </div>
