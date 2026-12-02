@@ -927,6 +927,7 @@ $("form").addEventListener("submit", async (e) => {
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         session_id: getSessionId(),
@@ -952,6 +953,30 @@ $("form").addEventListener("submit", async (e) => {
     $("send").disabled = false;
   }
 });
+
+async function restoreChatHistory() {
+  try {
+    const res = await fetch("/api/session/history?channel=chat", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const payload = await res.json();
+    const saved = Array.isArray(payload?.turns) ? payload.turns : [];
+    if (!saved.length) return;
+    for (const item of saved) {
+      if (!item || typeof item.question !== "string" || !item.data || typeof item.data !== "object") continue;
+      sessionHistory.unshift({ question: item.question, data: item.data });
+      if (sessionHistory.length > 20) sessionHistory.pop();
+    }
+    if (sessionHistory.length) {
+      renderHistory();
+      showResult(sessionHistory[0].question, sessionHistory[0].data, false);
+    }
+  } catch (e) {}
+}
+
+restoreChatHistory();
 </script>
 </body>
 </html>

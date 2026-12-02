@@ -1990,6 +1990,7 @@
     try {
       const res = await fetch("/api/ask", {
         method: "POST",
+        credentials: "same-origin",
         headers: {"Content-Type": "application/json", "X-Session-Id": chatSessionId},
         body: JSON.stringify({
           question: q,
@@ -2028,6 +2029,12 @@
   }
 
   function resetConversation() {
+    fetch("/api/session/reset", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({channel: "studio"}),
+    }).catch(() => {});
     AmbianceTimeline.setEvidence(null);
     temporalRequest?.abort();
     stopMbPlay();
@@ -2364,9 +2371,35 @@
     });
   }
 
+  async function restoreSessionHistory() {
+    try {
+      const res = await fetch("/api/session/history?channel=studio", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const payload = await res.json();
+      const savedTurns = Array.isArray(payload?.turns) ? payload.turns : [];
+      if (!savedTurns.length) return;
+      for (const item of savedTurns) {
+        if (!item || typeof item.question !== "string" || !item.data || typeof item.data !== "object") continue;
+        sessionHistory.push(
+          {role: "user", content: item.question},
+          {role: "assistant", content: item.data.answer || ""}
+        );
+        const turn = {id: turns.length + 1, question: item.question, data: item.data};
+        turns.push(turn);
+        appendMessageTurn(turn);
+      }
+    } catch {
+      // Falha silenciosa na restauração: o usuário pode iniciar nova conversa normalmente.
+    }
+  }
+
   function init() {
     AmbianceTimeline.init();
     setupListeners();
+    restoreSessionHistory();
     if (window.ResizeObserver && $("charts-container")) {
       new ResizeObserver(() => requestAnimationFrame(() => {
         if (activeTab === "charts" && !$("panel-charts").hidden) chartInstances.forEach(chart => chart.resize());
