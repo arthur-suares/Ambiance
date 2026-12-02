@@ -472,11 +472,10 @@
     $("toggle-extrude-mun").disabled = !layers.choro || !AppState.uf || AppState.basemap === "terrain";
     $("toggle-hex-mode").checked = AppState.hexMode;
     $("toggle-hex-mode").disabled = !layers.deter || Boolean(AppState.deterHeat);
-    $("hex-controls").hidden = !layers.deter || !AppState.hexMode || Boolean(AppState.deterHeat);
-    $("hex-radius").value = String(AppState.hexRadiusKm);
-    $("hex-radius-val").textContent = `${AppState.hexRadiusKm} km`;
-    $("hex-elevation").value = String(AppState.hexElevation);
-    $("hex-elev-val").textContent = `${AppState.hexElevation}×`;
+    $("opts-deter").hidden = !layers.deter;
+    $("deter-view").value = AppState.deterHeat ? "heat" : AppState.hexMode ? "hex" : "points";
+    $("opts-flows").hidden = !layers.flows;
+    $("opts-facilities").hidden = !layers.facilities;
     $("ai-spec-banner").hidden = !AppState.undoSnapshot;
     $("clear-filters").hidden = !(AppState.uf || AppState.bioma || AppState.metric || Object.values(layers).some(Boolean));
 
@@ -948,19 +947,19 @@
     if (choroData && !choroData.count) notes.push(`Indicador sem registros em ${year}`);
     if (flowsData) {
       const scale = flowsData.grain === "state" ? "estados → países" : "municípios → países";
-      $("flow-scope").textContent = flowsData.count ? `${year} · ${n(flowsData.count, 0)} ligações (${scale}).` : `Sem fluxos em ${year} neste recorte.`;
+      $("flow-scope").textContent = flowsData.count ? `${n(flowsData.count, 0)} rotas em ${year}` : `Sem rotas em ${year} neste recorte.`;
       if (!flowsData.count) notes.push(`Sem fluxos em ${year}`);
     }
     $("flow-scope").hidden = !flowsData;
     const alertFrame = deterHeatData?.frames[0];
-    if (deterData) $("deter-scope").textContent = `${year} · ${n(deterData.returned, 0)} de ${n(deterData.total_alerts, 0)} registros com localização exibidos.`;
-    if (alertFrame) $("deter-scope").textContent = alertFrame.value == null ? `Sem registros em ${year} neste recorte.`
-      : `${year} · ${n(alertFrame.value)} ${deterHeatData.unit} · ${n(alertFrame.records, 0)} registros na agregação`;
+    if (deterData) $("deter-scope").textContent = `${n(deterData.returned, 0)} alertas em ${year}`;
+    if (alertFrame) $("deter-scope").textContent = alertFrame.value == null ? `Sem alertas em ${year} neste recorte.`
+      : `${n(alertFrame.records, 0)} alertas em ${year}`;
     $("deter-scope").hidden = !deterData && !alertFrame;
     if (deterData?.total_alerts === 0 || (alertFrame && alertFrame.value == null)) notes.push(`Sem alertas registrados em ${year}`);
     $("facility-scope").hidden = !facilitiesData;
     if (facilitiesData) {
-      $("facility-scope").textContent = `${n(facilitiesData.total, 0)} instalações cadastradas neste recorte.`;
+      $("facility-scope").textContent = `${n(facilitiesData.total, 0)} instalações neste recorte`;
       if (!facilitiesData.total) notes.push("Sem instalações cadastradas");
     }
 
@@ -1270,6 +1269,14 @@
       if (AppState.layers.choro) AppState.deterHeat = "";
       refreshSelection();
     });
+    // Uma escolha só para o usuário (colunas, pontos ou mancha de calor).
+    $("deter-view").addEventListener("change", () => {
+      const view = $("deter-view").value;
+      AppState.hexMode = view === "hex";
+      AppState.deterHeat = view === "heat" ? "count" : "";
+      if (AppState.deterHeat) AppState.layers.choro = false;
+      refreshSelection();
+    });
     $("deter-heatmap").addEventListener("change", () => {
       AppState.deterHeat = $("deter-heatmap").value;
       if (AppState.deterHeat) AppState.layers.choro = false;
@@ -1316,16 +1323,6 @@
     $("toggle-hex-mode").addEventListener("change", () => {
       AppState.hexMode = $("toggle-hex-mode").checked;
       syncUI();
-      drawLayers();
-    });
-    $("hex-radius").addEventListener("input", () => {
-      AppState.hexRadiusKm = Number($("hex-radius").value);
-      $("hex-radius-val").textContent = `${AppState.hexRadiusKm} km`;
-      drawLayers();
-    });
-    $("hex-elevation").addEventListener("input", () => {
-      AppState.hexElevation = Number($("hex-elevation").value);
-      $("hex-elev-val").textContent = `${AppState.hexElevation}×`;
       drawLayers();
     });
 

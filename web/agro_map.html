@@ -129,11 +129,11 @@
           </div>
         </form>
 
-        <div class="chips" aria-label="Exemplos de consultas">
-          <button type="button" class="chip" data-q="Quais os 5 municípios com maior exposição ao desmatamento neste recorte e o que o Código Florestal exige para Reserva Legal?">Top risco + Código Florestal</button>
-          <button type="button" class="chip" data-q="Quais municípios do Pantanal concentraram mais alertas do INPE DETER em 2025 e 2026?">Alertas no Pantanal (2025–2026)</button>
-          <button type="button" class="chip" data-q="Quais municípios do Pará tiveram maiores emissões de Mudança de Uso da Terra no SEEG em 2024 e quantos frigoríficos eles possuem?">SEEG + Frigoríficos (PA)</button>
-          <button type="button" class="chip" data-q="Compare a exportação oficial do Comex Stat com os fluxos rastreados da Trase para soja em 2022.">Comex Stat × Trase (Soja)</button>
+        <div class="chips" aria-label="Exemplos de perguntas">
+          <button type="button" class="chip" data-q="Quais os 5 municípios com maior exposição ao desmatamento neste recorte e o que o Código Florestal exige para Reserva Legal?">Onde há mais risco e o que diz a lei</button>
+          <button type="button" class="chip" data-q="Quais municípios do Pantanal concentraram mais alertas do INPE DETER em 2025 e 2026?">Alertas de desmatamento no Pantanal</button>
+          <button type="button" class="chip" data-q="Quais municípios do Pará tiveram maiores emissões de Mudança de Uso da Terra no SEEG em 2024 e quantos frigoríficos eles possuem?">Emissões e frigoríficos no Pará</button>
+          <button type="button" class="chip" data-q="Para quais países o Brasil mais exportou soja em 2022 e de quais estados ela saiu?">Para onde vai a soja do Brasil</button>
         </div>
 
         <div id="ai-spec-banner" class="spec-banner" hidden>
@@ -163,84 +163,76 @@
 
       <!-- ABA 2: CAMADAS & 3D (Único centro de controle visual) -->
       <section id="tab-layers" class="tab-panel" hidden>
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-choro" disabled> <strong>Indicador por território</strong></label>
+        <div class="layer-list">
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Indicador escolhido</span><input type="checkbox" class="switch" id="toggle-choro" disabled></label>
+          </div>
+
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Alertas de desmatamento</span><input type="checkbox" class="switch" id="toggle-deter"></label>
+            <div id="opts-deter" class="layer-opts" hidden>
+              <label class="field-label">Mostrar como
+                <select id="deter-view">
+                  <option value="hex">Colunas</option>
+                  <option value="points">Pontos</option>
+                  <option value="heat">Mancha de calor</option>
+                </select>
+              </label>
+              <div hidden>
+                <select id="deter-heatmap" aria-hidden="true" tabindex="-1">
+                  <option value=""></option><option value="count"></option><option value="area"></option>
+                </select>
+                <input type="checkbox" id="toggle-hex-mode" checked aria-hidden="true" tabindex="-1">
+              </div>
+              <p id="deter-scope" class="meta" hidden></p>
+            </div>
+          </div>
+
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Rotas de exportação</span><input type="checkbox" class="switch" id="toggle-flows"></label>
+            <div id="opts-flows" class="layer-opts" hidden>
+              <div class="opts-2col">
+                <label class="field-label">Produto
+                  <select id="chain-select" disabled>
+                    <option value="soja">Soja</option>
+                    <option value="bovinos">Carne bovina</option>
+                  </select>
+                </label>
+                <label class="field-label">Destino
+                  <select id="flow-country" disabled><option value="">Todos os destinos</option></select>
+                </label>
+              </div>
+              <p id="flow-scope" class="meta" hidden></p>
+            </div>
+          </div>
+
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Frigoríficos e silos</span><input type="checkbox" class="switch" id="toggle-facilities"></label>
+            <div id="opts-facilities" class="layer-opts" hidden>
+              <label class="field-label">Tipo
+                <select id="facility-chain" disabled>
+                  <option value="all">Todos</option>
+                  <option value="soja">Silos de soja</option>
+                  <option value="bovinos">Frigoríficos</option>
+                </select>
+              </label>
+              <p id="facility-scope" class="meta" hidden></p>
+            </div>
           </div>
         </div>
 
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-deter"> <strong>Alertas de desmatamento por satélite</strong></label>
-          </div>
-          <p class="meta">Avisos do INPE (DETER). Clique em um ponto para comparar imagens de satélite. <a href="/metodologia#alertas">Como esses alertas são feitos</a></p>
-          <p id="deter-scope" class="meta" hidden></p>
-          <label class="field-label">Mapa de calor dos alertas
-            <select id="deter-heatmap">
-              <option value="">Desativado</option>
-              <option value="count">Quantidade de registros</option>
-              <option value="area">Área somada dos alertas</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-flows"> <strong>Fluxos Comerciais (Trase)</strong></label>
-          </div>
-          <label class="field-label">Cadeia dos fluxos
-            <select id="chain-select" disabled>
-              <option value="soja">Soja</option>
-              <option value="bovinos">Bovinos</option>
-            </select>
-          </label>
-          <label class="field-label">País de destino
-            <select id="flow-country" disabled><option value="">Todos os destinos</option></select>
-          </label>
-          <p class="meta">Cadeia e destino afetam somente os arcos da Trase. O bioma é o predominante no município produtor.</p>
-          <p id="flow-scope" class="meta" hidden></p>
-        </div>
-
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-facilities"> <strong>Frigoríficos &amp; Silos</strong></label>
-          </div>
-          <p class="meta">O ícone de vagem indica instalações de soja. O ícone de gado indica instalações de bovinos. No Brasil, os ícones mostram totais por estado.</p>
-          <label class="field-label">Cadeia das instalações
-            <select id="facility-chain" disabled>
-              <option value="all">Todas</option>
-              <option value="soja">Soja</option>
-              <option value="bovinos">Bovinos</option>
-            </select>
-          </label>
-          <p class="meta">Cadastro sem série histórica. O bioma é o predominante no município cadastrado.</p>
-          <p id="facility-scope" class="meta" hidden></p>
-        </div>
-
-        <div class="layer-card">
-          <div class="layer-head"><strong>Visualização &amp; Relevo 3D</strong></div>
-          <label class="field-label">Base / Terreno
-            <select id="basemap-mode">
-              <option value="dark">Escuro</option>
-              <option value="terrain">Satélite e relevo</option>
-              <option value="light">Claro</option>
-            </select>
-          </label>
-
-          <div class="checks-2col">
-            <label><input type="checkbox" id="toggle-extrude-mun"> Municípios 3D</label>
-            <label><input type="checkbox" id="toggle-hex-mode" checked> Hexágonos de alertas</label>
-          </div>
-
-          <div id="hex-controls" class="hex-controls">
-            <label class="slider-row">
-              <span>Raio do hexágono: <strong id="hex-radius-val">18 km</strong></span>
-              <input id="hex-radius" type="range" min="4" max="50" step="2" value="18">
+        <div class="layer-list">
+          <div class="layer-row">
+            <label class="field-label">Estilo do mapa
+              <select id="basemap-mode">
+                <option value="light">Claro</option>
+                <option value="dark">Escuro</option>
+                <option value="terrain">Satélite</option>
+              </select>
             </label>
-            <label class="slider-row">
-              <span>Escala de elevação: <strong id="hex-elev-val">120×</strong></span>
-              <input id="hex-elevation" type="range" min="10" max="400" step="10" value="120">
-            </label>
+          </div>
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Municípios em 3D</span><input type="checkbox" class="switch" id="toggle-extrude-mun"></label>
           </div>
         </div>
       </section>
