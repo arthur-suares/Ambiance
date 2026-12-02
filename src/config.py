@@ -85,3 +85,39 @@ DASHBOARD_OUTPUT_DIR = resolve_project_path(
 )
 # Validade do cache persistente de painéis (outputs/dashboards/cache.json), em dias. 0 desliga o cache.
 DASHBOARD_CACHE_DAYS = float(os.getenv("DASHBOARD_CACHE_DAYS", "7"))
+
+# --- Entrada e saída por voz (multimodal via Gemini) ---
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+VOICE_PROVIDER = os.getenv("VOICE_PROVIDER", "gemini").strip().lower() or "gemini"
+VOICE_MODEL = os.getenv("VOICE_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+VOICE_TTS_MODEL = os.getenv("VOICE_TTS_MODEL", "gemini-2.5-flash-preview-tts").strip() or "gemini-2.5-flash-preview-tts"
+VOICE_TTS_VOICE = os.getenv("VOICE_TTS_VOICE", "Kore").strip() or "Kore"
+VOICE_TTS_MAX_CHARS = int(os.getenv("VOICE_TTS_MAX_CHARS", "4000"))
+VOICE_MAX_SECONDS = int(os.getenv("VOICE_MAX_SECONDS", "60"))
+# Tempo máximo (s) de espera pelo provedor principal antes de considerar falha e acionar o fallback.
+VOICE_PRIMARY_TIMEOUT = float(os.getenv("VOICE_PRIMARY_TIMEOUT", "20"))
+# Fallback da entrada por voz (vazio = desligado). Usa a OPENROUTER_API_KEY já configurada.
+VOICE_FALLBACK_PROVIDER = os.getenv("VOICE_FALLBACK_PROVIDER", "").strip().lower()
+VOICE_FALLBACK_MODEL = os.getenv("VOICE_FALLBACK_MODEL", "openai/gpt-audio-mini").strip() or "openai/gpt-audio-mini"
+VOICE_FALLBACK_TIMEOUT = float(os.getenv("VOICE_FALLBACK_TIMEOUT", "30"))
+# Leitura da resposta em voz (TTS): tempo máximo do Gemini e fallback via OpenRouter (vazio = desligado).
+# O Gemini TTS entrega o áudio inteiro só no final (sem streaming), então o limite cresce com o tamanho do texto:
+# VOICE_TTS_TIMEOUT de base + VOICE_TTS_TIMEOUT_PER_1000_CHARS a cada 1.000 caracteres (4.000 caracteres -> 135 s).
+VOICE_TTS_TIMEOUT = float(os.getenv("VOICE_TTS_TIMEOUT", "15"))
+VOICE_TTS_TIMEOUT_PER_1000_CHARS = float(os.getenv("VOICE_TTS_TIMEOUT_PER_1000_CHARS", "30"))
+VOICE_TTS_FALLBACK_PROVIDER = os.getenv("VOICE_TTS_FALLBACK_PROVIDER", "").strip().lower()
+VOICE_TTS_FALLBACK_MODEL = os.getenv("VOICE_TTS_FALLBACK_MODEL", "hexgrad/kokoro-82m").strip() or "hexgrad/kokoro-82m"
+VOICE_TTS_FALLBACK_VOICE = os.getenv("VOICE_TTS_FALLBACK_VOICE", "pf_dora").strip() or "pf_dora"
+VOICE_TTS_FALLBACK_TIMEOUT = float(os.getenv("VOICE_TTS_FALLBACK_TIMEOUT", "30"))
+OPENROUTER_SPEECH_URL = (
+    os.getenv("OPENROUTER_SPEECH_URL", "https://openrouter.ai/api/v1/audio/speech").strip()
+    or "https://openrouter.ai/api/v1/audio/speech"
+)
+OPENROUTER_CHAT_URL = (
+    os.getenv("OPENROUTER_CHAT_URL", "https://openrouter.ai/api/v1/chat/completions").strip()
+    or "https://openrouter.ai/api/v1/chat/completions"
+)
+_VOICE_RECORD_DIR_RAW = os.getenv("VOICE_RECORD_DIR", "").strip()
+VOICE_RECORD_DIR: Path | None = (
+    resolve_project_path(_VOICE_RECORD_DIR_RAW) if _VOICE_RECORD_DIR_RAW else None
+)
