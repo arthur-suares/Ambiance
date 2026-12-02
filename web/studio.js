@@ -860,7 +860,8 @@
       readLayer("choropleth", {metric, year, uf, bioma, grain}),
       spec.show_flows ? readLayer("flows", {
         product: spec.flow_product || "bovinos", year, uf,
-        origin: flowOrigin, grain: flowGrain, limit: flowGrain === "state" ? 90 : 180,
+        // Só as 40 maiores rotas (a API ordena por volume): 180 arcos cobriam o mapa inteiro.
+        origin: flowOrigin, grain: flowGrain, limit: 40,
       }) : null,
       spec.show_deter ? readLayer("deter", {year: spec.deter_year || spec.year || 2026, limit: 10000, uf, bioma}) : null,
       spec.show_facilities ? readLayer("facilities", {
@@ -2144,6 +2145,10 @@
   }
 
   function navigateProduct(view, href, carryContext = false) {
+    // Abrir o Explorar pelo menu depois de uma resposta leva o recorte dela (estado, indicador, ano,
+    // município e rotas); antes abria sempre em "Brasil · Nenhum indicador".
+    const ctx = activeTurnObj?.data;
+    if (view === "explore" && !href && ctx && (ctx.map_spec || ctx.temporal)) carryContext = true;
     if (view === "explore" || view === "method" || view === "monitor") {
       openExternalView(view, href, carryContext);
       return;

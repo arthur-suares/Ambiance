@@ -869,7 +869,7 @@
     if (year != null && layers.choro && metric) tasks.indicator = ["choropleth", {...annualScope, metric, grain}];
     if (year != null && layers.flows) tasks.flows = ["flows", {
       ...annualScope, product: chain, country: flowCountry, origin: AppState.selectedCode || "",
-      grain: uf ? "municipality" : "state", limit: uf ? 180 : 90,
+      grain: uf ? "municipality" : "state", limit: 40,  // só as maiores rotas: muitas cobriam o mapa
     }];
     if (year != null && layers.deter) tasks.alerts = deterHeat
       ? ["deter-grid", {...annualScope, weight: deterHeat}]
