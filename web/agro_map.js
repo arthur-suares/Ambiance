@@ -130,6 +130,7 @@
   let deterHeatData = null;
   let facilitiesData = null;
   let lastMunicipality = null;
+  let labelFontReady = false;
   let yearOptions = [];
   let currentView = {...BRAZIL_2D};
   let municipalityRequest;
@@ -876,12 +877,16 @@
       }), new deck.TextLayer({
         id: "selected-municipality-label", data,
         getPosition: d => [d.lon, d.lat], getText: d => d.municipio,
-        getTextAnchor: "start", getPixelOffset: [9, 0], getSize: 13,
+        // Abaixo e à esquerda do ponto: as rotas de exportação saem para cima/direita e a caixa,
+        // à direita, cobria o começo delas (pareciam nascer da borda do rótulo).
+        getTextAnchor: "end", getAlignmentBaseline: "top", getPixelOffset: [-7, 7], getSize: 13,
         getColor: [20, 62, 42], background: true,
-        getBackgroundColor: [255, 254, 249, 240], backgroundPadding: [6, 3], fontWeight: 650,
+        getBackgroundColor: [255, 254, 249, 240], backgroundPadding: [6, 4], fontWeight: 650,
         // Fonte do site (antes saía a fonte padrão do deck.gl, com cara de máquina de escrever)
         // e caracteres acentuados ("São Félix do Xingu").
-        fontFamily: '"Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif', characterSet: "auto",
+        fontFamily: labelFontReady ? '"Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif'
+          : '-apple-system, "Segoe UI", sans-serif',
+        characterSet: "auto",
         getBorderColor: [20, 62, 42, 90], getBorderWidth: 1,
       }));
     }
@@ -1473,6 +1478,9 @@
       },
       layers: [],
     });
+    // A caixa do rótulo é medida com a fonte disponível na hora; se a fonte do site chega depois,
+    // o texto saía cortado. Redesenha quando ela terminar de carregar.
+    document.fonts?.load('650 13px "Plus Jakarta Sans"').then(() => { labelFontReady = true; drawLayers(); }).catch(() => {});
     // Sem cópias do mundo lado a lado no mapa-base (o deck.gl já não repete as camadas).
     deckgl.getMapboxMap?.()?.setRenderWorldCopies?.(false);
 
