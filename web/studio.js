@@ -1591,33 +1591,11 @@
           <strong>[${escapeHtml(s.label)}] ${escapeHtml(s.title)} · art. ${escapeHtml(s.artigo || "—")}</strong>
           <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">Texto oficial ↗</a>
         </div>
-        <div class="msg-meta">${escapeHtml(s.parte || "")} · Relevância ${fmt.format(Number(s.score || 0))}</div>
+        ${s.parte ? `<div class="msg-meta">${escapeHtml(s.parte)}</div>` : ""}
         ${s.excerpt ? `<p class="law-excerpt">${escapeHtml(s.excerpt)}</p>` : ""}
       `;
       wrap.append(card);
     }
-  }
-
-  function updateCanvasDescription(turn, tabName) {
-    let view = turn?.data?.available_views?.find(v => v.key === tabName || (tabName === "charts" && v.key === "dashboard"));
-    if (!view && activeSpec?.mapbiomas_mode && !turn) {
-      view = tabName === "map"
-        ? {
-            what_you_see: "Mapa do Brasil por município mostrando o principal uso do solo (floresta, pastagem, lavoura e água) de 1985 a 2025.",
-            what_you_receive: "Filtro por tipo de cobertura, alternância entre uso principal e porcentagem da área, linha do tempo animada e resumo ao clicar nos municípios.",
-          }
-        : {
-            what_you_see: "Gráfico com a mudança da cobertura do solo ao longo de 40 anos (florestas, pastagens, lavouras e água).",
-            what_you_receive: "Valores anuais detalhados ao passar o mouse e opção para baixar o gráfico como imagem.",
-          };
-    }
-    if (!view || (!view.what_you_see && !view.what_you_receive)) {
-      $("canvas-desc-bar").hidden = true;
-      return;
-    }
-    $("canvas-desc-see").textContent = view.what_you_see || "";
-    $("canvas-desc-receive").textContent = view.what_you_receive || "";
-    $("canvas-desc-bar").hidden = false;
   }
 
   function switchCanvasTab(tabName, preview = false) {
@@ -1630,7 +1608,6 @@
       p.classList.toggle("is-active", on);
       p.hidden = !on;
     });
-    updateCanvasDescription(activeTurnObj, tabName);
     if (activeTurnId) {
       document.querySelectorAll(".view-action-btn").forEach(el => {
         el.classList.toggle("is-active", el.dataset.turnId === String(activeTurnId) && (el.dataset.viewKey === tabName || (tabName === 'charts' && el.dataset.viewKey === 'dashboard')));
@@ -1865,7 +1842,7 @@
     if (views.length) {
       const box = document.createElement("div");
       box.className = "view-actions-box";
-      box.innerHTML = `<div class="view-actions-title">O que você deseja explorar a partir desta resposta:</div><div class="view-actions-grid"></div>`;
+      box.innerHTML = `<div class="view-actions-grid"></div>`;
       const grid = box.querySelector(".view-actions-grid");
       views.forEach(v => {
         const btn = document.createElement("button");
@@ -1878,9 +1855,8 @@
             <strong>${escapeHtml(v.label)}</strong>
             <small>${escapeHtml(v.summary || "")}</small>
           </div>
-          <span class="view-action-cta">Abrir visualização →</span>
         `;
-        btn.addEventListener("click", () => openCanvasForTurn(turn, v.key));
+        btn.addEventListener("click", () => v.key === "map" ? openMapInExplore(turn) : openCanvasForTurn(turn, v.key));
         grid.append(btn);
       });
       aEl.append(box);
@@ -2008,7 +1984,9 @@
       const turn = {id: turns.length + 1, question: q, data};
       turns.push(turn);
       appendMessageTurn(turn);
-      if (document.body.dataset.productView === "studio" && matchMedia("(min-width: 1100px)").matches &&
+      if (data.map_spec && document.body.dataset.productView === "studio") {
+        openMapInExplore(turn);
+      } else if (document.body.dataset.productView === "studio" && matchMedia("(min-width: 1100px)").matches &&
           (data.dashboard || data.charts?.length)) {
         openCanvasForTurn(turn, "charts", true);
       }
@@ -2156,6 +2134,16 @@
       frame.contentWindow?.postMessage({type: "ambiance:monitor-refresh"}, location.origin);
     }
     requestAnimationFrame(() => frame.contentWindow?.dispatchEvent(new frame.contentWindow.Event("resize")));
+  }
+
+  // Resposta com mapa abre direto o Explorar (mapa grande, com o recorte da resposta) em vez da
+  // miniaba de mapa ao lado do chat.
+  function openMapInExplore(turn) {
+    activeTurnObj = turn;
+    activeTurnId = turn.id;
+    $("canvas-pane").hidden = true;
+    document.body.classList.remove("canvas-open");
+    navigateProduct("explore", null, true);
   }
 
   function navigateProduct(view, href, carryContext = false) {
@@ -2317,9 +2305,6 @@
       btn.addEventListener("click", () => switchCanvasTab(btn.dataset.tab));
     });
     $("canvas-close").addEventListener("click", () => navigateProduct("studio"));
-    $("canvas-desc-toggle").addEventListener("click", () => {
-      $("canvas-desc-bar").hidden = true;
-    });
 
     $("map-brazil").addEventListener("click", () => drillState(""));
     $("btn-cam-2d").addEventListener("click", () => {

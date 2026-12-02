@@ -20,6 +20,48 @@
   const SATELLITE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
   const ELEVATION_DECODER = {rScaler: 256, gScaler: 1, bScaler: 1 / 256, offset: -32768};
 
+  // Curva de Bézier entre origem e destino, sempre dentro do mundo principal (-180..180) e longe
+  // dos polos, para a rota não sumir na borda nem aparecer cortada em outro "mundo" repetido.
+  const curveCache = new WeakMap();
+  function flowCurve(flow) {
+    if (curveCache.has(flow)) return curveCache.get(flow);
+    const [x0, y0] = flow.source;
+    const [x1, y1] = flow.target;
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const bend = Math.min(0.25 * len, 25);
+    // Dobra sempre para o "lado de cima" da rota, para as curvas de um mesmo estado não se cruzarem.
+    let nx = -dy / len, ny = dx / len;
+    if (ny < 0) { nx = -nx; ny = -ny; }
+    const cx = (x0 + x1) / 2 + nx * bend;
+    const cy = Math.max(-72, Math.min(72, (y0 + y1) / 2 + ny * bend));
+    const path = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, u = 1 - t;
+      path.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]);
+    }
+    curveCache.set(flow, path);
+    return path;
+  }
+
+  // O mundo nunca fica menor que o mapa (sem cópias lado a lado) e o centro não sai do planeta.
+  function clampView(viewState, width, height) {
+    const minZoom = Math.log2(Math.max(width, 1) / 512);
+    const zoom = Math.max(viewState.zoom, minZoom);
+    const worldPx = 512 * 2 ** zoom;
+    const halfLon = (width / 2) / worldPx * 360;
+    const longitude = Math.max(-180 + halfLon, Math.min(180 - halfLon, viewState.longitude));
+    let latitude = viewState.latitude;
+    if (!viewState.pitch) {
+      const toY = lat => worldPx * (0.5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI));
+      const toLat = y => (360 / Math.PI) * Math.atan(Math.exp((0.5 - y / worldPx) * 2 * Math.PI)) - 90;
+      const y = worldPx <= height ? worldPx / 2
+        : Math.max(height / 2, Math.min(worldPx - height / 2, toY(Math.max(-85, Math.min(85, latitude)))));
+      latitude = toLat(y);
+    }
+    return {...viewState, zoom, longitude, latitude, minZoom};
+  }
+
   const PALETTES = {
     reds: [[254, 229, 217], [252, 174, 145], [251, 106, 74], [222, 45, 38], [165, 15, 21]],
     oranges: [[254, 237, 222], [253, 190, 133], [253, 141, 60], [230, 85, 13], [166, 54, 3]],
@@ -742,24 +784,20 @@
     }
 
     if (AppState.layers.flows && flowsData?.arcs?.length) {
-      layers.push(new deck.ArcLayer({
+      // Rotas como curvas planas (PathLayer): o arco em "grande círculo" passava por cima do polo e
+      // era cortado na borda do mapa Mercator conforme o zoom.
+      layers.push(new deck.PathLayer({
         id: "trade-flows",
         data: flowsData.arcs,
         pickable: true,
-        greatCircle: true,
-        getHeight: 0.35,
-        getSourcePosition: d => d.source,
-        getTargetPosition: d => d.target,
-        // Uma cor só (verde do site), finas e translúcidas: espessura = volume. Antes, vermelho/verde
-        // sem legenda e traços grossos cobriam o mapa.
-        // Azul-petróleo forte na origem: contrasta com a paleta quente dos municípios
-        // (o verde-escuro translúcido sumia sobre o vermelho).
-        getSourceColor: [14, 116, 144, 235],
-        getTargetColor: [14, 116, 144, 90],
+        getPath: d => flowCurve(d),
+        getColor: [14, 116, 144, 200],
         getWidth: d => Math.min(5, 1.2 + Math.log1p(d.volume_t / 20000) * 0.6),
+        widthUnits: "pixels",
+        capRounded: true,
+        jointRounded: true,
         autoHighlight: true,
         highlightColor: [217, 119, 6, 230],
-        widthUnits: "pixels",
         onHover: showTooltip,
         onClick: info => {
           const flow = info.object;
@@ -1422,7 +1460,9 @@
       initialViewState: BRAZIL_2D,
       controller: {maxPitch: 75},
       effects: [makeLighting()],
-      onViewStateChange: ({viewState}) => {
+      onViewStateChange: ({viewState: raw, width, height}) => {
+        const viewState = clampView(raw, width ?? raw.width ?? $("map-canvas").clientWidth,
+          height ?? raw.height ?? $("map-canvas").clientHeight);
         currentView = {
           longitude: viewState.longitude,
           latitude: viewState.latitude,
@@ -1432,9 +1472,12 @@
         };
         $("cam-2d").setAttribute("aria-pressed", String(viewState.pitch < 1));
         $("cam-3d").setAttribute("aria-pressed", String(viewState.pitch >= 1));
+        return viewState;
       },
       layers: [],
     });
+    // Sem cópias do mundo lado a lado no mapa-base (o deck.gl já não repete as camadas).
+    deckgl.getMapboxMap?.()?.setRenderWorldCopies?.(false);
 
     setupListeners();
     syncUI();
