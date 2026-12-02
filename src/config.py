@@ -70,9 +70,21 @@ JUDGE_THINKING = os.getenv("JUDGE_THINKING", LLM_THINKING if JUDGE_MODEL == LLM_
 JUDGE_EXTRA_PARAMS: dict = {"thinking": {"type": "disabled"}} if JUDGE_THINKING == "disabled" else {}
 
 # --- Dashboards gerados dinamicamente ---
+# As chamadas do agente de dashboard (plano, consultas, montagem do JSON e revisão) são tarefas de formatação:
+# o "thinking" do modelo quase triplica o tempo (ex.: revisor 32 s → poucos segundos) sem ganho visível.
+# Padrão: desligado. DASHBOARD_THINKING=default devolve o comportamento do modelo.
+DASHBOARD_THINKING = os.getenv("DASHBOARD_THINKING", "disabled").strip().lower()
+DASHBOARD_EXTRA_PARAMS: dict = {"thinking": {"type": "disabled"}} if DASHBOARD_THINKING == "disabled" else {}
+# Exceção: a extração de fatos das LEIS (src/dashboard/law_agent.py) precisa copiar frases literais da norma,
+# conferidas em código palavra por palavra; sem "thinking" o modelo copia com menos cuidado e mais fatos caem
+# na conferência. Padrão: comportamento do modelo (thinking ligado). LAW_AGENT_THINKING=disabled desliga.
+LAW_AGENT_THINKING = os.getenv("LAW_AGENT_THINKING", "default").strip().lower()
+LAW_AGENT_EXTRA_PARAMS: dict = {"thinking": {"type": "disabled"}} if LAW_AGENT_THINKING == "disabled" else {}
 DASHBOARD_OUTPUT_DIR = resolve_project_path(
     os.getenv("DASHBOARD_OUTPUT_DIR", "outputs/dashboards")
 )
+# Validade do cache persistente de painéis (outputs/dashboards/cache.json), em dias. 0 desliga o cache.
+DASHBOARD_CACHE_DAYS = float(os.getenv("DASHBOARD_CACHE_DAYS", "7"))
 
 # --- Entrada e saída por voz (multimodal via Gemini) ---
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()

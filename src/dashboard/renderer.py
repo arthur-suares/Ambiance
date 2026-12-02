@@ -32,6 +32,12 @@ from src.dashboard.messages import (
     short_subtitle,
     user_message,
 )
+from src.dashboard.embed_theme import (
+    build_embed_studio_css as _embed_studio_css,
+    build_embed_studio_js as _build_embed_studio_js,
+    load_studio_chart_colors,
+    load_studio_tokens,
+)
 from src.dashboard.interaction import MOTION_CSS, MOTION_JS, card_actions, csv_template, period_filter, view_switch
 from src.dashboard.law_agent import LAW_FOOTER
 from src.dashboard.place_names import place_name_pt
@@ -43,6 +49,7 @@ from src.dashboard.schemas import (
     DatasetResult,
     WidgetSpec,
     compute_kpi_value,
+    kpi_frame,
 )
 
 logger = logging.getLogger(__name__)
@@ -224,6 +231,9 @@ PAGE_CSS = """
   --line: #d6d2c6; --accent: #b5832a; --accent-soft: #f5ecd9; --brand: #3f8a5c;
   --chart-text: #555a52; --track: #ebe8df; --icon: #3f8a5c;
   --warn-bg: #fbf3e2; --warn-border: #e2c88f; --warn-fg: #6e4a0c; --focus: #b5832a; --code-bg: #f6f5f0;
+  /* Títulos em serifa do próprio sistema (nada é baixado): dá o tom de relatório, não de painel SaaS. */
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Charter, Georgia, serif;
+  --ease: cubic-bezier(.2, .7, .2, 1);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -277,9 +287,11 @@ main { padding: var(--s6) var(--s7) var(--s8); max-width: 1280px; width: 100%; }
 /* Cabeçalho: texto direto sobre o fundo, sem cartão nem degradê */
 .hero { margin-bottom: var(--s6); }
 .hero-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); }
+.hero-top { border-top: 3px solid var(--fg); padding-top: var(--s2); }
 .eyebrow { font-size: var(--t-xs); font-weight: 650; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
 .source-pill { flex-shrink: 0; color: var(--muted); font-size: var(--t-xs); }
-h1 { font-size: var(--t-2xl); line-height: 1.2; margin: var(--s1) 0 var(--s2); letter-spacing: -.3px; font-weight: 700; max-width: 900px; }
+h1 { font-family: var(--serif); font-size: 34px; line-height: 1.12; margin: var(--s3) 0 var(--s3); letter-spacing: -.4px;
+  font-weight: 600; max-width: 900px; text-wrap: balance; }
 .hero-subtitle { margin: 0 0 var(--s3); color: var(--muted); max-width: 820px; font-size: var(--t-md); }
 .question-pill { font-size: var(--t-sm); color: var(--muted); }
 .question-pill strong { color: var(--fg); font-weight: 600; }
@@ -293,9 +305,12 @@ h1 { font-size: var(--t-2xl); line-height: 1.2; margin: var(--s1) 0 var(--s2); l
 /* Seções */
 .dash-section { margin-bottom: var(--s7); scroll-margin-top: var(--s4); }
 .section-title {
-  font-size: var(--t-xs); font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted);
-  margin: 0 0 var(--s3); padding-bottom: var(--s2); border-bottom: 1px solid var(--line);
+  position: relative; font-family: var(--serif); font-size: var(--t-xl); font-weight: 600; letter-spacing: -.1px;
+  color: var(--fg); margin: 0 0 var(--s4); padding-bottom: var(--s2); border-bottom: 1px solid var(--line);
 }
+/* Fio ocre curto sobre a linha da seção: a marca visual do painel. */
+.section-title::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 48px; height: 2px;
+  background: var(--accent); transform-origin: left center; }
 .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
 .span-2 { grid-column: 1 / -1; }
 
@@ -315,6 +330,15 @@ h1 { font-size: var(--t-2xl); line-height: 1.2; margin: var(--s1) 0 var(--s2); l
 .kpi-delta .delta { color: var(--fg); font-weight: 650; }
 .delta-ref { font-weight: 400; color: var(--muted); }
 .spark { width: 72px; height: 20px; color: var(--icon); flex-shrink: 0; }
+.spark-area { display: none; }
+.hero-stats { display: none; }
+.delta-prev { display: none; }
+.full-data-collapse > summary {
+  cursor: pointer; font-weight: 600; font-size: var(--t-sm); color: var(--fg);
+  padding: var(--s2) var(--s3); background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--r-sm); display: inline-flex; align-items: center; gap: var(--s2);
+}
+.full-data-collapse[open] > summary { margin-bottom: var(--s3); }
 .kpi-note { margin: var(--s1) 0 0; font-size: var(--t-xs); color: var(--muted); }
 .kpi-source { margin: var(--s1) 0 0; font-size: 11px; color: var(--muted); }
 .kpi-gauge { width: 56px; height: 56px; }
@@ -328,7 +352,7 @@ h1 { font-size: var(--t-2xl); line-height: 1.2; margin: var(--s1) 0 var(--s2); l
   display: flex; flex-direction: column; min-width: 0;
 }
 .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s2); }
-.card-header h3 { font-size: var(--t-lg); font-weight: 650; margin: 0; line-height: 1.35; }
+.card-header h3 { font-family: var(--serif); font-size: 18px; font-weight: 600; margin: 0; line-height: 1.3; text-wrap: balance; }
 .subtitle { margin: 2px 0 0; color: var(--muted); font-size: var(--t-sm); }
 .badge { flex-shrink: 0; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 var(--s2);
   font-size: 11px; font-weight: 600; line-height: 20px; white-space: nowrap; }
@@ -470,6 +494,18 @@ details.provenance summary { cursor: pointer; font-weight: 600; color: var(--fg)
   .kpi-value, .kpi.is-featured .kpi-value { font-size: var(--t-xl); }
   .span-2 { grid-column: auto; }
 }
+/* Embutido no chat: o painel vira parte da conversa (sem barra lateral, sem rolagem própria, fundo do chat). */
+.is-embed body { background: transparent; }
+.is-embed .shell { display: block; min-height: 0; }
+.is-embed .sidebar, .is-embed .skip, .is-embed .question-pill { display: none; }
+.is-embed main { padding: var(--s2) 0 var(--s4); max-width: none; }
+.is-embed .hero { margin-bottom: var(--s5); }
+.is-embed h1 { font-size: 28px; }
+/* Na largura do chat cabem menos indicadores por linha; o número nunca invade o vizinho. */
+.is-embed .kpi-strip { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.is-embed .kpi-value { font-size: 24px; }
+.is-embed .kpi.is-featured .kpi-value { font-size: 30px; }
+@media (max-width: 900px) { .is-embed main { padding: var(--s2) 0 var(--s4); } .is-embed h1 { font-size: 23px; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -502,6 +538,10 @@ details.provenance summary { cursor: pointer; font-weight: 600; color: var(--fg)
 FONT_STACK = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
 GRID_COLOR = "rgba(128, 124, 112, 0.16)"
 HOVER_BG = "#1e231f"
+
+
+def _embed_studio_js() -> str:
+    return _build_embed_studio_js(PALETTE, ACCENT)
 TIME_COLUMNS = ("year", "ano")
 COUNT_UNITS = {
     "nº", "n°", "numero", "número", "contagem", "unidades", "municípios", "municipios", "países",
@@ -644,10 +684,11 @@ def kpi_trend(df: pd.DataFrame, w: WidgetSpec) -> dict | None:
     t = t.sort_values(w.trend_x)
     xs = t[w.trend_x].tolist()
     ys = [float(v) for v in t[w.trend_y]]
-    out = {"xs": xs, "ys": ys, "delta_pct": None, "prev_x": None, "last_x": xs[-1]}
+    out = {"xs": xs, "ys": ys, "delta_pct": None, "prev_x": None, "prev_val": None, "last_x": xs[-1]}
     if len(ys) >= 2 and ys[-2] != 0:
         out["delta_pct"] = (ys[-1] - ys[-2]) / abs(ys[-2]) * 100
         out["prev_x"] = xs[-2]
+        out["prev_val"] = ys[-2]
     return out
 
 
@@ -799,13 +840,48 @@ def _safe_update(trace, **props) -> None:
 
 def _build_kpi_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
     """Mantida por compatibilidade: a página usa o cartão HTML de `_render_kpi_card`."""
-    actual = compute_kpi_value(df, w.column or "", w.agg)
+    actual = compute_kpi_value(kpi_frame(df, w), w.column or "", w.agg)
     if actual is None:
         raise ValueError(f"Não foi possível calcular o KPI em {w.dataset_id}.{w.column}.")
     fig = go.Figure(go.Indicator(mode="number", value=actual,
                                  number={"valueformat": ",.1f", "font": {"size": 30, "color": "#2f7d4f"}}))
     fig.update_layout(**_base_layout(height=105, margin={"l": 12, "r": 12, "t": 14, "b": 10}))
     return fig
+
+
+def _exact_br(v, unit: str = "") -> str:
+    """Valor exato legível para o balão: inteiro acima de mil (1.890.651 t), 2 casas abaixo disso."""
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return ""
+    if math.isnan(n):
+        return ""
+    txt = f"{n:,.0f}" if abs(n) >= 1000 else f"{n:,.2f}"
+    txt = txt.replace(",", "§").replace(".", ",").replace("§", ".")
+    if unit.endswith("$"):  # moeda vem antes: US$ 6.100.000.000
+        return f"{unit} {txt}"
+    return f"{txt} {unit}".strip()
+
+
+def _hover_values(vals, unit: str) -> list[str]:
+    """Balão em português simples: valor arredondado como no gráfico e, entre parênteses, o exato."""
+    out = []
+    for v in vals:
+        curto = format_compact_br(v, unit)
+        try:
+            grande = abs(float(v)) >= 1000
+        except (TypeError, ValueError):
+            grande = False
+        exato = _exact_br(v, unit) if grande else ""
+        out.append(f"{curto} ({exato})" if exato and exato != curto else curto)
+    return out
+
+
+def _drop_lone_series_name(fig: go.Figure) -> None:
+    """Com uma série só, o nome dela ao lado do balão ("Volume") só confunde: o título já diz o que é."""
+    if len(fig.data) == 1 and fig.data[0].hovertemplate:
+        fig.data[0].hovertemplate = re.sub(r"<extra>.*?</extra>", "<extra></extra>", fig.data[0].hovertemplate)
 
 
 def _build_bar_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
@@ -827,7 +903,8 @@ def _build_bar_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
             y=cats if horiz else vals,
             orientation="h" if horiz else "v",
             marker={"color": color, "line": {"width": 0}},
-            hovertemplate=f"{hover_cat}<br><b>{hover_val}</b>{html.escape(unit)}<extra>{html.escape(str(name))}</extra>",
+            customdata=_hover_values(vals, (w.unit or "").strip()),
+            hovertemplate=f"<b>{hover_cat}</b><br>%{{customdata}}<extra>{html.escape(str(name))}</extra>",
         )
         if show_text:
             tr.update(text=[format_compact_br(v, w.unit, with_unit=(w.unit or "").strip() == "%") for v in vals],
@@ -855,7 +932,7 @@ def _build_bar_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
     height = max(320, 56 + 32 * n) if horiz else 360
     _br_ticks(fig, "x" if horiz else "y", [v for y_col in w.y for v in pd.to_numeric(work[y_col], errors="coerce")])
     fig.update_layout(
-        **_base_layout(height=height, margin={"l": 8, "r": 56 if horiz else 16, "t": 18, "b": 40}),
+        **_base_layout(height=height, margin={"l": 8, "r": 68 if horiz else 16, "t": 18, "b": 40}),
         barmode=w.barmode,
         showlegend=(len(w.y) > 1 or bool(w.color)),
     )
@@ -883,18 +960,36 @@ def _build_line_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
     unit = f" {w.unit}" if w.unit else ""
 
     series: list[tuple[str, pd.Series, pd.Series, str]] = []
+    # Anos sem dado viram buraco na linha (antes 2017 ligava direto em 2019 como se 2018 existisse).
+    all_years = None
+    if _is_time(x_col):
+        yrs = pd.to_numeric(work[x_col], errors="coerce").dropna()
+        if not yrs.empty and (yrs == yrs.round()).all() and yrs.max() - yrs.min() <= 80:
+            all_years = list(range(int(yrs.min()), int(yrs.max()) + 1))
+
+    n_series = (work[w.color].nunique(dropna=False) if (w.color and len(w.y) == 1 and w.color in work.columns)
+                else len(w.y))
 
     def _add(name, sub, y_col, color):
-        xs = sub[x_col]
-        ys = pd.to_numeric(sub[y_col], errors="coerce")
-        dash = LINE_DASHES[len(series) % len(LINE_DASHES)]
+        if all_years is not None and not stacked:
+            vals = pd.to_numeric(sub[y_col], errors="coerce")
+            by_year = dict(zip(pd.to_numeric(sub[x_col], errors="coerce").astype("Int64"), vals))
+            xs = pd.Series(all_years)
+            ys = pd.Series([by_year.get(y, float("nan")) for y in all_years], dtype=float)
+        else:
+            xs = sub[x_col]
+            ys = pd.to_numeric(sub[y_col], errors="coerce")
+        # Até 2 linhas: traço diferente além da cor (acessibilidade). Com 3+, todas contínuas: com 6
+        # tracejados o gráfico ficava ilegível; o nome escrito no fim de cada linha identifica a série.
+        dash = LINE_DASHES[len(series) % len(LINE_DASHES)] if n_series <= 2 else "solid"
         tr = go.Scatter(
             name=name, x=xs, y=ys,
             mode="lines+markers" if (w.markers and not is_area) else "lines",
             # Linha reta (sem suavizar): a curva suavizada passava acima e abaixo dos valores reais.
             line={"color": color, "width": 2.2, "dash": "solid" if is_area else dash},
             marker={"size": 8, "symbol": "circle-open", "color": color, "line": {"width": 2, "color": color}},
-            hovertemplate=f"<b>%{{y:,.2f}}</b>{html.escape(unit)}<extra>{html.escape(str(name))}</extra>",
+            customdata=_hover_values(ys, (w.unit or "").strip()),
+            hovertemplate=f"<b>%{{x}}</b><br>%{{customdata}}<extra>{html.escape(str(name))}</extra>",
         )
         if stacked:
             tr.update(stackgroup="s", fillcolor=_hex_rgba(color, 0.45))
@@ -912,11 +1007,23 @@ def _build_line_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
         for idx, y_col in enumerate(w.y):
             _add(_label(w, y_col), work, y_col, PALETTE[idx % len(PALETTE)])
 
+    # As 2 séries maiores (pelo último valor) em destaque; as demais mais finas e claras.
+    if len(series) >= 3 and not is_area:
+        last = [ys.dropna().iloc[-1] if ys.notna().any() else float("-inf") for _n, _x, ys, _c in series]
+        top = set(sorted(range(len(series)), key=lambda i: last[i], reverse=True)[:2])
+        for i, tr in enumerate(fig.data):
+            if i not in top:
+                tr.update(line={"width": 1.5}, opacity=0.7, marker={"size": 6})
+
     direct = not stacked and 1 <= len(series) <= 6
     _direct_line_labels(fig, series, w, single=len(series) == 1)
+    # Margem direita do tamanho do maior rótulo de fim de linha (antes era fixa e cortava
+    # "Exposição ao desmata…" em séries com nome longo).
+    end_labels = [a.text or "" for a in fig.layout.annotations if a.xanchor == "left"]
+    longest = max((len(re.sub(r"<[^>]+>", "", t)) for t in end_labels), default=0)
+    right = min(220, max(56, int(longest * 6.6) + 18)) if direct else 56
     fig.update_layout(
-        **_base_layout(height=360, margin={"l": 8, "r": 112 if (direct and len(series) > 1) else 56,
-                                           "t": 24, "b": 40}),
+        **_base_layout(height=360, margin={"l": 8, "r": right, "t": 24, "b": 40}),
         showlegend=not direct and (len(w.y) > 1 or bool(w.color)),
         hovermode="x unified",
     )
@@ -949,14 +1056,30 @@ def _direct_line_labels(fig: go.Figure, series, w: WidgetSpec, *, single: bool) 
     anota também o ponto máximo. Poucos pontos (até 8): valor escrito em cada ponto (C4)."""
     if not series or len(series) > 6 or w.stacked:
         return
+    ends = []
     for name, xs, ys, color in series:
         valid = ys.notna()
         if not valid.any():
             continue
-        x_last, y_last = xs[valid].iloc[-1], ys[valid].iloc[-1]
+        ends.append((name, xs[valid].iloc[-1], float(ys[valid].iloc[-1]), color))
+    # Rótulos do fim não se sobrepõem: distância mínima de ~15 px na vertical (área útil ~296 px).
+    all_vals = [float(v) for _n, _x, ys, _c in series for v in ys.dropna().tolist()]
+    lo = min(0.0, min(all_vals, default=0.0))
+    hi = max(all_vals, default=1.0) * 1.06 or 1.0
+    px_per_unit = 296 / ((hi - lo) or 1.0)
+    shifts, prev_px = {}, None
+    for name, _x, y_last, _c in sorted(ends, key=lambda e: e[2]):
+        px = (y_last - lo) * px_per_unit
+        if prev_px is not None and px < prev_px + 15:
+            shifts[name] = (prev_px + 15) - px
+            px = prev_px + 15
+        prev_px = px
+    for name, x_last, y_last, color in ends:
         txt = format_compact_br(y_last, w.unit, with_unit=False)
-        fig.add_annotation(x=x_last, y=y_last, text=txt if single else f"{html.escape(name)} · {txt}",
-                           showarrow=False, xanchor="left", xshift=8, font={"size": 11.5, "color": color})
+        short = name if len(name) <= 24 else name[:23].rstrip() + "…"  # nome inteiro continua na dica (hover)
+        fig.add_annotation(x=x_last, y=y_last, text=txt if single else f"{html.escape(short)} · {txt}",
+                           showarrow=False, xanchor="left", xshift=8, yshift=shifts.get(name, 0),
+                           font={"size": 11.5, "color": color})
     if not single:
         return
     name, xs, ys, color = series[0]
@@ -1143,7 +1266,7 @@ def _build_waterfall_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
 
 def _render_gauge_card(w: WidgetSpec, df: pd.DataFrame) -> str:
     """Medidor (B3) na fileira de indicadores: rosca pequena no lugar do ícone e o % ao lado."""
-    valor = compute_kpi_value(df, w.column or "", w.agg)
+    valor = compute_kpi_value(kpi_frame(df, w), w.column or "", w.agg)
     if valor is None:
         raise ValueError("medidor sem valor")
     pct = max(0.0, min(100.0, float(valor)))
@@ -1174,7 +1297,9 @@ def build_widget_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
     if w.kind == "kpi":
         return _build_kpi_figure(w, df)
     if w.kind == "bar":
-        return _build_bar_figure(w, df)
+        fig = _build_bar_figure(w, df)
+        _drop_lone_series_name(fig)
+        return fig
     if w.kind in ("pie", "donut"):
         return _build_pie_figure(w, df)
     if w.kind == "waterfall":
@@ -1182,7 +1307,9 @@ def build_widget_figure(w: WidgetSpec, df: pd.DataFrame) -> go.Figure:
     if w.kind == "range":
         return _build_range_figure(w, df)
     if w.kind in ("line", "area"):
-        return _build_line_figure(w, df)
+        fig = _build_line_figure(w, df)
+        _drop_lone_series_name(fig)
+        return fig
     if w.kind == "table":
         return _build_table_figure(w, df)
     raise ValueError(f"Tipo de componente sem figura Plotly: '{w.kind}'.")
@@ -1554,7 +1681,8 @@ def _data_view(w: WidgetSpec, df: pd.DataFrame) -> str:
 # --- Componentes em HTML -------------------------------------------------------------
 
 def _sparkline_svg(ys: list[float], uid: str, label: str) -> str:
-    if len(ys) < 2:
+    # Com 2 pontos a "mini-série" é só uma reta (um triângulo no fundo do cartão): não diz nada.
+    if len(ys) < 3:
         return ""
     w_, h_, pad = 132, 40, 4
     lo, hi = min(ys), max(ys)
@@ -1562,10 +1690,12 @@ def _sparkline_svg(ys: list[float], uid: str, label: str) -> str:
     step = (w_ - 2 * pad) / (len(ys) - 1)
     pts = [(pad + i * step, h_ - pad - (y - lo) / span * (h_ - 2 * pad)) for i, y in enumerate(ys)]
     line = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    area = f"{pts[0][0]:.1f},{h_:.1f} {line} {pts[-1][0]:.1f},{h_:.1f}"
     lx, ly = pts[-1]
     return (
         f'<svg class="spark" viewBox="0 0 {w_} {h_}" preserveAspectRatio="none" role="img" '
         f'aria-label="{html.escape(label)}">'
+        f'<polygon class="spark-area" points="{area}" fill="currentColor"/>'
         f'<polyline points="{line}" pathLength="1" fill="none" stroke="currentColor" stroke-width="2" '
         f'stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
         f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="3.2" fill="currentColor"/></svg>'
@@ -1647,14 +1777,77 @@ def _with_views(w: WidgetSpec, df: pd.DataFrame, plot_html: str, aria: str) -> s
     return view_switch(views, w.kind) + "".join(blocos)
 
 
+def _layout_role(w: WidgetSpec) -> str:
+    """Papel visual do cartão na grade de 2 colunas do embed (largo/estreito/barras/progresso/tabela)."""
+    if w.kind in ("line", "area"):
+        return "time"
+    if w.kind in ("pie", "donut"):
+        return "donut"
+    if w.kind == "progress":
+        return "progress"
+    if w.kind == "bar":
+        return "bar-h" if w.orientation == "h" else "bar-v"
+    return w.kind
+
+
+def _embed_spans(widgets, group_section, by_id=None) -> dict[str, int]:
+    """Largura de cada cartão na grade de 12 colunas no modo embed:
+    - Série temporal (`line`/`area`) ocupa 12 colunas (largura total), ou 7 quando pareada com rosca (5);
+    - Par contendo rosca/pizza: gráfico largo (7) + rosca estreita (5);
+    - Ranking horizontal + lista de progresso (ou dois gráficos comuns): 6 + 6;
+    - Cartão isolado no fim da linha: 12 colunas (sem buraco na grade).
+    """
+    por_secao: dict[str, list] = {}
+    for w in widgets:
+        sec = _section_of(w, group_section, by_id)
+        if sec != "visao-geral":
+            por_secao.setdefault(sec, []).append(w)
+
+    out: dict[str, int] = {}
+    for sec, ws in por_secao.items():
+        if sec in ("detalhamento", "base-legal"):
+            for w in ws:
+                out[w.id] = 12
+            continue
+        i = 0
+        while i < len(ws):
+            cur = ws[i]
+            cur_role = _layout_role(cur)
+            if i + 1 >= len(ws):
+                out[cur.id] = 12
+                i += 1
+                continue
+            nxt = ws[i + 1]
+            nxt_role = _layout_role(nxt)
+            if cur_role == "time" and nxt_role != "donut":
+                out[cur.id] = 12
+                i += 1
+            elif cur_role == "donut" and nxt_role != "donut":
+                out[cur.id] = 5
+                out[nxt.id] = 7
+                i += 2
+            elif nxt_role == "donut" and cur_role != "donut":
+                out[cur.id] = 7
+                out[nxt.id] = 5
+                i += 2
+            else:
+                out[cur.id] = 6
+                out[nxt.id] = 6
+                i += 2
+    return out
+
+
 def _render_valid_card(w: WidgetSpec, inner_html: str, df: pd.DataFrame | None = None,
-                       conclusion: str | None = None, extra_html: str = "", orient: str | None = None) -> str:
+                       conclusion: str | None = None, extra_html: str = "", orient: str | None = None,
+                       embed_span: int | None = None) -> str:
     span_cls = " span-2" if w.span == 2 else ""
     span_cls += " is-compact" if _is_compact(w) else ""
     orient_attr = f' data-orient="{html.escape(orient)}"' if orient else ""
+    role_attr = f' data-layout-role="{html.escape(_layout_role(w))}"'
+    espan_attr = f' data-embed-span="{embed_span}"' if embed_span else ""
     return (
         f'<article class="card chart-card{span_cls}" data-widget-id="{html.escape(w.id)}" '
-        f'data-widget-kind="{html.escape(w.kind)}"{orient_attr}>\n'
+        f'data-widget-kind="{html.escape(w.kind)}"{orient_attr}{role_attr}{espan_attr}>\n'
         f'  {_card_header(w, df, conclusion)}\n'
         f'  <div class="card-body">{inner_html}</div>\n'
         f'  {extra_html}{_card_footer(w, df)}\n'
@@ -1665,28 +1858,36 @@ def _render_valid_card(w: WidgetSpec, inner_html: str, df: pd.DataFrame | None =
 def _render_kpi_card(w: WidgetSpec, df: pd.DataFrame, featured: bool = False) -> str:
     """C1: ícone grande à esquerda, rótulo pequeno, número grande e, embaixo, a variação calculada dos
     dados ("+11,2% vs 2021"). Sem período anterior, não há linha de variação."""
-    actual = compute_kpi_value(df, w.column or "", w.agg)
+    actual = compute_kpi_value(kpi_frame(df, w), w.column or "", w.agg)
     if actual is None:
         raise ValueError(f"Não foi possível calcular o KPI em {w.dataset_id}.{w.column}.")
     exact = format_br_value(actual) + (f" {w.unit}" if w.unit else "")
     # Em contagens o rótulo já diz a unidade ("municípios"); no número ela só repetiria.
     count_unit = (w.unit or "").strip().lower() in COUNT_UNITS
     value_txt = format_compact_br(actual, w.unit, with_unit=not count_unit)
-    trend = kpi_trend(df, w)
+    trend = kpi_trend(kpi_frame(df, w, keep_time=True), w)
     delta = ""
+    has_spark = ""
     if trend and trend["delta_pct"] is not None:
         d = trend["delta_pct"]
         sinal = "+" if d > 0 else ("−" if d < 0 else "")
+        direction = "up" if d > 0 else ("down" if d < 0 else "flat")
         pct = f"{abs(d):,.1f}".replace(",", "_").replace(".", ",").replace("_", ".")
         ref = html.escape(_fmt_axis_value(trend["prev_x"]))
+        prev_txt = (
+            format_compact_br(trend["prev_val"], w.unit, with_unit=not count_unit)
+            if trend.get("prev_val") is not None else ""
+        )
+        prev_span = f'<span class="delta-prev"> · {html.escape(prev_txt)}</span>' if prev_txt else ""
         label = (f"Série de {_label(w, w.trend_y)} de "
                  f"{_fmt_axis_value(trend['xs'][0])} a {_fmt_axis_value(trend['last_x'])}")
-        delta = (f'<p class="kpi-delta"><span class="delta" title="Variação em relação a {ref}">'
-                 f'{sinal}{pct}% <span class="delta-ref">vs {ref}</span></span>'
+        delta = (f'<p class="kpi-delta"><span class="delta" data-dir="{direction}" title="Variação em relação a {ref}">'
+                 f'{sinal}{pct}% <span class="delta-ref">vs {ref}</span>{prev_span}</span>'
                  f'{_sparkline_svg(trend["ys"], _uid(w), label)}</p>')
+        has_spark = " has-spark"
     rotulo = pt_text(w.title) + (f" ({w.unit})" if count_unit and w.unit and w.unit.lower() not in pt_text(w.title).lower() else "")
     note = f'<p class="kpi-note">{html.escape(pt_text(w.subtitle))}</p>' if w.subtitle else ""
-    cls = "kpi is-featured" if featured else "kpi"
+    cls = ("kpi is-featured" if featured else "kpi") + has_spark
     return (
         f'<article class="{cls}" data-widget-id="{html.escape(w.id)}" data-widget-kind="kpi">\n'
         f'  {_icon(_metric_icon(w), "kpi-icon")}\n'
@@ -1877,7 +2078,7 @@ def _plan_groups(widgets, by_id):
     ordered, seen = [], set()
     ranges, sections = {}, {}
     for w in widgets:
-        g = w.group if w.group in members else None
+        g = w.group if (w.group in members and w.kind in ("bar", "line", "area")) else None
         if g is None:
             ordered.append(w)
             continue
@@ -1895,6 +2096,27 @@ def _plan_groups(widgets, by_id):
             ranges[g] = [min(xs) - 0.5, max(xs) + 0.5]
         ordered.extend(members[g])
     return ordered, ranges, sections
+
+def _promote_single_value(w: WidgetSpec, by_id: dict[str, DatasetResult]) -> WidgetSpec:
+    """Um "gráfico" cujo dataset tem uma única linha é, na verdade, um número: vira KPI.
+
+    Sem isso o cartão caía no fallback ("Os dados encontrados não têm todas as informações…") e
+    aparecia no meio da faixa de indicadores com uma tabela de uma célula.
+    """
+    if w.kind not in ("bar", "line", "area", "pie", "donut", "progress", "waterfall") or w.dataset_id not in by_id:
+        return w
+    if _is_law(w, by_id):
+        return w
+    df = by_id[w.dataset_id].df
+    if len(df) != 1:
+        return w
+    numeric = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c]) and not _is_time(c)]
+    col = next((c for c in (w.y or []) if c in numeric), numeric[0] if numeric else None)
+    if col is None:
+        return w
+    return replace(w, kind="kpi", column=col, agg="first", valid=True, validation_codes=[],
+                   group=None, span=1)
+
 
 def _render_fallback(w: WidgetSpec, by_id: dict[str, DatasetResult], codes: list[str]) -> str:
     """Gráfico reprovado: mostra os MESMOS dados como lista, com uma frase simples do motivo.
@@ -2023,12 +2245,18 @@ def render_dashboard_html(
     needs_plotly = False
     first_kpi = True
 
-    ordered, group_ranges, group_section = _plan_groups(spec.widgets, by_id)
+    widgets = [_promote_single_value(w, by_id) for w in spec.widgets]
+    ordered, group_ranges, group_section = _plan_groups(widgets, by_id)
+    fallbacks: list[tuple[str, str]] = []  # (seção, html) — decididos no fim, quando já se sabe quantos gráficos deram certo
     spans = _final_spans(ordered, group_section, _main_chart_ids(ordered, group_section, by_id), by_id)
+    espans = _embed_spans(ordered, group_section, by_id)
+    chart_count = 0
+    kpi_count = 0
     for w in ordered:
         if spans.get(w.id, w.span) != w.span:
             w = replace(w, span=spans[w.id])  # E5: principal na largura toda; nenhum cartão sozinho pela metade
         section = _section_of(w, group_section, by_id)
+        espan = espans.get(w.id)
         note = ""
         if w.kind in ("pie", "donut") and w.valid and w.dataset_id in by_id and w.x in by_id[w.dataset_id].df.columns:
             n_partes = len(_prepare_slice(by_id[w.dataset_id].df, w))
@@ -2042,28 +2270,32 @@ def render_dashboard_html(
         blocking = [i for i in validate_widget_deterministic(w, by_id) if i.blocking]
         if not w.valid or blocking:
             codes = list(w.validation_codes) or [i.code for i in blocking]
-            cards[section].append(_render_fallback(w, by_id, codes))
+            fallbacks.append((section, _render_fallback(w, by_id, codes)))
             continue
         df = by_id[w.dataset_id].df
         try:
             if w.kind == "kpi":
                 cards[section].append(_render_kpi_card(w, df, featured=first_kpi))
                 first_kpi = False
+                kpi_count += 1
             elif w.kind == "gauge":
                 cards[section].append(_render_gauge_card(w, df))
+                kpi_count += 1
             elif w.kind == "table":
                 acoes = card_actions(image=False, csv_html=csv_template(
                     _prepare_slice(df, w, default_top_n=50), list(w.columns or df.columns),
                     header=lambda c, w=w: _csv_header(w, c), label=csv_label))
-                cards[section].append(_render_valid_card(w, _render_table_html(w, df), df, extra_html=acoes))
+                cards[section].append(_render_valid_card(w, _render_table_html(w, df), df, extra_html=acoes, embed_span=espan))
             elif w.kind == "quote":
-                cards[section].append(_render_valid_card(w, _render_quote_html(w, df), df))
+                cards[section].append(_render_valid_card(w, _render_quote_html(w, df), df, embed_span=espan))
             elif w.kind == "progress":
                 acoes = card_actions(image=False, csv_html=csv_template(
                     _prepare_slice(df, w), [c for c in (w.x, *w.y) if c],
                     header=lambda c, w=w: _csv_header(w, c), label=csv_label))
                 cards[section].append(_render_valid_card(w, _render_progress_html(w, df), df,
-                                                         chart_conclusion(w, df, _base_of(w, by_id)), acoes))
+                                                         chart_conclusion(w, df, _base_of(w, by_id)), acoes,
+                                                         embed_span=espan))
+                chart_count += 1
             else:
                 fig = build_widget_figure(w, df)
                 if w.group in group_ranges:  # mesmo intervalo de tempo nos gráficos do par
@@ -2083,10 +2315,46 @@ def render_dashboard_html(
                                    header=lambda c, w=w: _csv_header(w, c), label=csv_label)
                 cards[section].append(_render_valid_card(
                     w, body, df, conclusao, card_actions(image=True, csv_html=csv) + _data_view(w, df),
-                    orient=w.orientation))
+                    orient=w.orientation, embed_span=espan))
+                chart_count += 1
         except Exception:
             logger.exception("Falha ao desenhar o componente %s", w.id)
-            cards[section].append(_render_fallback(w, by_id, []))
+            fallbacks.append((section, _render_fallback(w, by_id, [])))
+
+    # Cartões que não puderam ser desenhados não ficam no meio do painel quando já há gráficos bons:
+    # vão para o Detalhamento (recolhido). Sem gráficos bons, continuam no lugar (é o que há para mostrar).
+    for sec, card_html in fallbacks:
+        target = "detalhamento" if chart_count >= 2 and sec != "base-legal" else sec
+        cards[target].append(card_html)
+
+    # 2 a 3 números-síntese para a faixa do cabeçalho no modo embed (sem inventar valores).
+    all_years: list[int] = []
+    for d in datasets:
+        for col in d.df.columns:
+            if _is_time(col):
+                all_years.extend(int(y) for y in pd.to_numeric(d.df[col], errors="coerce").dropna().unique())
+    period_summary = (
+        (str(min(all_years)) if min(all_years) == max(all_years) else f"{min(all_years)}–{max(all_years)}")
+        if all_years else ""
+    )
+    hero_stat_pairs: list[tuple[str, str]] = []
+    if period_summary:
+        hero_stat_pairs.append(("Período", period_summary))
+    if kpi_count:
+        hero_stat_pairs.append(("Indicadores", str(kpi_count)))
+    if chart_count:
+        hero_stat_pairs.append(("Gráficos", str(chart_count)))
+    elif datasets:
+        hero_stat_pairs.append(("Bases", str(len(datasets))))
+    hero_stats_html = (
+        '<div class="hero-stats" aria-label="Resumo do painel">'
+        + "".join(
+            f'<div class="hero-stat"><span class="hero-stat-label">{html.escape(lbl)}</span>'
+            f'<strong class="hero-stat-val">{html.escape(val)}</strong></div>'
+            for lbl, val in hero_stat_pairs[:3]
+        )
+        + "</div>"
+    ) if hero_stat_pairs else ""
 
     page_title = html.escape(pt_text(spec.title) or (f"Dashboard — {question}" if question else "Dashboard Trase"))
     short_title = page_title if len(page_title) <= 48 else page_title[:46].rstrip() + "…"
@@ -2111,10 +2379,17 @@ def render_dashboard_html(
             continue
         nav_items.append(f'<a href="#{sid}" data-section="{sid}">{_icon(sid)}<span>{label}</span></a>')
         grid = "kpi-strip" if sid == "visao-geral" else "chart-grid"
+        inner = f'  <div class="{grid}">\n{chr(10).join(cards[sid])}\n  </div>'
+        if sid == "detalhamento":
+            # Tabelas nunca dominam o corpo principal: ficam recolhidas em "Dados completos" quando há gráficos.
+            n_tbl = len(cards[sid])
+            open_attr = "" if chart_count > 0 else " open"
+            sum_lbl = f"Dados completos ({n_tbl} tabela{'s' if n_tbl != 1 else ''})"
+            inner = f'  <details class="full-data-collapse"{open_attr}><summary>{sum_lbl}</summary>\n{inner}\n  </details>'
         sections_html.append(
             f'<section class="dash-section" id="{sid}" aria-labelledby="{sid}-h">\n'
             f'  <h2 class="section-title" id="{sid}-h">{label}</h2>\n'
-            f'  <div class="{grid}">\n{chr(10).join(cards[sid])}\n  </div>\n</section>'
+            f'{inner}\n</section>'
         )
     nav_items.append(f'<a href="#rastreabilidade" data-section="rastreabilidade">{_icon("rastreabilidade")}'
                      f'<span>Rastreabilidade</span></a>')
@@ -2145,18 +2420,38 @@ def render_dashboard_html(
 <title>{page_title}</title>
 <script>
 (function () {{
-  var d = document.documentElement, t = null;
-  if (d.getAttribute("data-theme")) return;
-  try {{ t = localStorage.getItem("trase-dash-theme"); }} catch (e) {{}}
-  if (t !== "light" && t !== "dark") {{
-    t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  var d = document.documentElement, t = null, fixed = !!d.getAttribute("data-theme");
+  // Embutido no chat (?embed=1 ou dentro de um iframe): sem barra lateral, fundo do chat, altura natural.
+  var embed = /[?&]embed=1\b/.test(location.search);
+  try {{ embed = embed || window.self !== window.top; }} catch (e) {{ embed = true; }}
+  if (embed) d.classList.add("is-embed");
+  function pick() {{
+    if (embed) {{
+      // No modo embed (studio), o tema é sempre claro, sem depender do localStorage do painel avulso.
+      d.setAttribute("data-theme", "light");
+      return;
+    }}
+    try {{ t = localStorage.getItem("trase-dash-theme"); }} catch (e) {{}}
+    if (t !== "light" && t !== "dark") {{
+      t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    }}
+    d.setAttribute("data-theme", t);
   }}
-  d.setAttribute("data-theme", t);
+  if (embed) {{
+    d.setAttribute("data-theme", "light");
+  }} else if (!fixed) {{
+    pick();
+    // O chat e o painel avulso guardam o tema na mesma chave: trocar num lado troca no outro.
+    window.addEventListener("storage", function (e) {{ if (e.key === "trase-dash-theme") pick(); }});
+  }}
 }})();
 </script>
 <style>
 {PAGE_CSS}
 {MOTION_CSS}
+</style>
+<style id="studio-embed-theme">
+{_embed_studio_css()}
 </style>
 {plotly_head}
 </head>
@@ -2179,8 +2474,13 @@ def render_dashboard_html(
   <main id="conteudo">
     <header class="hero">
       <div class="hero-top"><span class="eyebrow">Painel analítico</span><span class="source-pill">Fonte: Trase</span></div>
-      <h1>{page_title}</h1>
-      {page_subtitle}
+      <div class="hero-main">
+        <div class="hero-copy">
+          <h1>{page_title}</h1>
+          {page_subtitle}
+        </div>
+        {hero_stats_html}
+      </div>
       {question_banner}
     </header>
     {top_warnings}
@@ -2236,6 +2536,7 @@ def render_dashboard_html(
 }})();
 </script>
 <script>{MOTION_JS}</script>
+<script>{_embed_studio_js()}</script>
 </body>
 </html>
 """
