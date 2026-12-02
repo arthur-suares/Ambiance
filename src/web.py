@@ -14,6 +14,7 @@ Só escuta em 127.0.0.1 (acessível apenas nesta máquina).
 import argparse
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+import contextvars
 import importlib.util
 import threading
 import json
@@ -83,7 +84,10 @@ def _dashboard_job(question: str, chat_context: dict | None):
             if fut.exception() is not None or not _result_is_cacheable(fut.result()):
                 fut = None
         if fut is None:
-            fut = _DASH_POOL.submit(_run_and_cache_dashboard, question, chat_context)
+            # copy_context: o rastreador de uso (llm_tracker) guarda trace/rota em ContextVars, que não
+            # passam sozinhas para a thread da fila; sem isso cada painel virava "sem trace" e todos se
+            # somavam numa barra só no Monitor IA.
+            fut = _DASH_POOL.submit(contextvars.copy_context().run, _run_and_cache_dashboard, question, chat_context)
             _DASH_JOBS[key] = fut
             while len(_DASH_JOBS) > _DASH_MAX_CACHED:
                 _DASH_JOBS.pop(next(iter(_DASH_JOBS)))
