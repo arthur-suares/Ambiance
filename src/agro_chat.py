@@ -759,6 +759,12 @@ def ask_agro(
         map_spec["highlight_codes"] = discovered_codes[:15]
     if not map_spec and not law_sources_only(law_sources, tables, temporal):
         map_spec = _fallback_map_spec(question, discovered_codes) or {}
+    elif map_spec and not map_spec.get("show_flows"):
+        # A IA pediu o mapa mas não ligou as rotas, embora a pergunta fale de exportação/destino.
+        guess = _fallback_map_spec(question, discovered_codes) or {}
+        if guess.get("show_flows"):
+            map_spec["show_flows"] = True
+            map_spec["flow_product"] = map_spec.get("flow_product") or guess["flow_product"]
 
     domain = "mixed" if ((tables or temporal) and law_sources) else ("law" if law_sources else "agro")
     formatted_sources = [

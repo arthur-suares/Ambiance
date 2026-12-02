@@ -752,9 +752,11 @@
         getTargetPosition: d => d.target,
         // Uma cor só (verde do site), finas e translúcidas: espessura = volume. Antes, vermelho/verde
         // sem legenda e traços grossos cobriam o mapa.
-        getSourceColor: [33, 98, 71, 150],
-        getTargetColor: [33, 98, 71, 40],
-        getWidth: d => Math.min(4, 0.6 + Math.log1p(d.volume_t / 20000) * 0.55),
+        // Azul-petróleo forte na origem: contrasta com a paleta quente dos municípios
+        // (o verde-escuro translúcido sumia sobre o vermelho).
+        getSourceColor: [14, 116, 144, 235],
+        getTargetColor: [14, 116, 144, 90],
+        getWidth: d => Math.min(5, 1.2 + Math.log1p(d.volume_t / 20000) * 0.6),
         autoHighlight: true,
         highlightColor: [217, 119, 6, 230],
         widthUnits: "pixels",

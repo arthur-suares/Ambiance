@@ -395,10 +395,8 @@
       getFillColor: f => {
         const code = String(f.properties?.codarea || "");
         if (pixelMode) return code === selectedCode ? [250, 204, 21, 65] : [0, 0, 0, 0];
-        if (code === selectedCode) return [250, 204, 21, 210];
-        if (hlSet.has(code)) {
-          return hexDeterActive ? [245, 158, 11, 85] : [245, 158, 11, 205];
-        }
+        // Selecionado e destacados mantêm a cor do indicador: quem marca é o contorno
+        // (o laranja chapado escondia os valores, como no Explorar).
         if (spec?.mapbiomas_mode && mbData) {
           const v = mbData.values?.[code];
           if (!v) return currentBasemap === "light" ? [230, 236, 233, 85] : [20, 30, 28, 60];
@@ -417,14 +415,15 @@
       },
       getLineColor: f => {
         const code = String(f.properties?.codarea || "");
-        if (code === selectedCode) return [180, 83, 9, 255];
+        if (code === selectedCode) return [20, 62, 42, 255];
         if (hlSet.has(code)) return [217, 119, 6, 255];
         if (hexDeterActive) return [140, 154, 146, 110];
         return terrainMode ? [255, 255, 255, 65] : [110, 130, 124, 65];
       },
       getLineWidth: f => {
         const code = String(f.properties?.codarea || "");
-        if (code === selectedCode || hlSet.has(code)) return 2.8;
+        if (code === selectedCode) return 3.5;
+        if (hlSet.has(code)) return 2.2;
         return 0.4;
       },
       lineWidthUnits: "pixels",
@@ -450,9 +449,11 @@
         getSourcePosition: d => d.source,
         getTargetPosition: d => d.target,
         // Mesmo estilo do Explorar: uma cor, finas, translúcidas; espessura = volume.
-        getSourceColor: [33, 98, 71, 150],
-        getTargetColor: [33, 98, 71, 40],
-        getWidth: d => Math.min(4, 0.6 + Math.log1p(d.volume_t / 20000) * 0.55),
+        // Azul-petróleo forte na origem: contrasta com a paleta quente dos municípios
+        // (o verde-escuro translúcido sumia sobre o vermelho).
+        getSourceColor: [14, 116, 144, 235],
+        getTargetColor: [14, 116, 144, 90],
+        getWidth: d => Math.min(5, 1.2 + Math.log1p(d.volume_t / 20000) * 0.6),
         autoHighlight: true,
         highlightColor: [217, 119, 6, 230],
         widthUnits: "pixels",
