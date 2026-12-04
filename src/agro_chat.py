@@ -192,6 +192,82 @@ def _run_law_search(query: str, k: int) -> list[dict[str, Any]]:
     return hybrid_search(query, q_emb, limit=k)
 
 
+_UF_NAMES = {
+    "acre", "alagoas", "amapa", "amazonas", "bahia", "ceara", "distrito federal", "espirito santo",
+    "goias", "maranhao", "mato grosso", "mato grosso do sul", "minas gerais", "para", "paraiba",
+    "parana", "pernambuco", "piaui", "rio de janeiro", "rio grande do norte", "rio grande do sul",
+    "rondonia", "roraima", "santa catarina", "sao paulo", "sergipe", "tocantins",
+}
+
+
+def _fold_same_length(text: str) -> str:
+    """Minúsculas sem acento, caractere a caractere (mesmo tamanho do original)."""
+    import unicodedata
+    return "".join((unicodedata.normalize("NFD", c)[0] or c).lower() for c in text)
+
+
+_MUNICIPALITIES: list[tuple[str, str, str, str]] | None = None
+
+
+def _municipality_index() -> list[tuple[str, str, str, str]]:
+    """(nome sem acento, nome, UF, código IBGE) dos 5.570 municípios, do maior nome ao menor."""
+    global _MUNICIPALITIES
+    if _MUNICIPALITIES is None:
+        _cols, rows = run_readonly_sql(
+            "SELECT codigo_municipio_ibge, municipio, uf FROM agro.dim_municipios", max_rows=6000)
+        _MUNICIPALITIES = sorted(
+            ((_fold_same_length(str(r["municipio"])), str(r["municipio"]), str(r["uf"]),
+              str(r["codigo_municipio_ibge"])) for r in rows if r.get("municipio")),
+            key=lambda item: -len(item[0]),
+        )
+    return _MUNICIPALITIES
+
+
+def _municipality_hint(question: str) -> str:
+    """Identifica o município citado antes da IA (nome com inicial maiúscula na pergunta) e manda o
+    código IBGE pronto. Sem isso, em "Formosa" a IA gastava 4 rodadas procurando e comparando
+    municípios com nomes parecidos (~40 s)."""
+    try:
+        index = _municipality_index()
+    except Exception:
+        logger.warning("Índice de municípios indisponível.", exc_info=True)
+        return ""
+    folded = _fold_same_length(question)
+    taken: list[tuple[int, int]] = []
+    found: dict[str, list[tuple[str, str, str]]] = {}
+    for key, name, uf, code in index:
+        if len(key) < 4 or key not in folded:
+            continue
+        for m in re.finditer(r"(?<![\w])" + re.escape(key) + r"(?![\w])", folded):
+            start, end = m.span()
+            if not question[start].isupper() or any(a < end and start < b for a, b in taken):
+                continue
+            before = folded[max(0, start - 20):start]
+            if key in _UF_NAMES and "municipio de" not in before:
+                continue  # "Goiás", "São Paulo"... na pergunta quase sempre é o estado
+            found.setdefault(key, []).append((name, uf, code))
+            taken.append((start, end))
+            break
+    if not found:
+        return ""
+    ufs_in_question = {uf for uf in re.findall(r"\b([A-Z]{2})\b", question)}
+    folded_q = f" {folded} "
+    lines = []
+    for key, options in list(found.items())[:3]:
+        same_name = [opt for opt in index if opt[0] == key]
+        chosen = [o for o in same_name if o[2] in ufs_in_question] or \
+            [o for o in same_name if f" {_fold_same_length(o[2])} " in folded_q] or same_name
+        if len(chosen) == 1:
+            _k, name, uf, code = chosen[0]
+            lines.append(f"{name}/{uf} (IBGE {code})")
+        else:
+            opts = ", ".join(f"{name}/{uf} (IBGE {code})" for _k, name, uf, code in chosen[:6])
+            lines.append(f"mais de um município chamado {chosen[0][1]}: {opts}; use o de maior "
+                         "relevância para o tema e diga na resposta qual foi usado")
+    return ("[Município(s) citado(s) já identificado(s): " + "; ".join(lines) +
+            ". Use o código IBGE direto nas consultas, sem procurar o nome de novo.]\n\n")
+
+
 def _format_view_context(view_context: dict[str, Any] | None) -> str:
     if not isinstance(view_context, dict):
         return ""
@@ -592,7 +668,7 @@ def ask_agro(
     from src.rag import get_client
 
     client = get_client()
-    user_content = _format_view_context(view_context) + question
+    user_content = _format_view_context(view_context) + _municipality_hint(question) + question
     system_blocks = [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}]
     messages: list[dict[str, Any]] = [*_sanitize_history(history), {"role": "user", "content": user_content}]
     tool_calls_log: list[dict[str, Any]] = []
