@@ -504,3 +504,6 @@ th { color: var(--fg); }
 .legend-card:not(.is-open) .ub-sub,
 .legend-card:not(.is-open) #ub-method { display: none; }
 .legend-card.is-open .ub-line { margin-top: 6px; }
+
+.fire-map-status { white-space: normal; }
+#recent-fire-options .field-label { display: block; }

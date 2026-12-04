@@ -1,0 +1,50 @@
+import React from "react";
+import { Clock3, FolderKanban, Map as MapIcon } from "lucide-react";
+import { useWorkspace } from "../state/useWorkspaceStore";
+import type { DrawerTab } from "../types";
+
+const ITEMS: Array<{ id: Exclude<DrawerTab, null>; label: string; Icon: React.FC<{ size?: number }> }> = [
+  { id: "map", label: "Mapa", Icon: MapIcon },
+  { id: "investigations", label: "Investigações", Icon: FolderKanban },
+  { id: "recents", label: "Recentes", Icon: Clock3 },
+];
+
+export const LeftRail: React.FC = () => {
+  const { activeDrawer, setActiveDrawer, flyToGlobeHome } = useWorkspace();
+
+  return (
+    <nav className="left-rail" aria-label="Navegação principal">
+      <button
+        type="button"
+        className="rail-brand"
+        onClick={flyToGlobeHome}
+        title="Ambiance · Voltar ao globo"
+        aria-label="Ambiance · Voltar à visão do planeta"
+      >
+        <span className="brand-orb" aria-hidden="true" />
+      </button>
+
+      <div className="rail-items" role="tablist" aria-orientation="vertical">
+        {ITEMS.map(({ id, label, Icon }) => {
+          const active = activeDrawer === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-expanded={active}
+              className={`rail-btn ${active ? "is-active" : ""}`}
+              onClick={() => setActiveDrawer(id)}
+            >
+              <span className="rail-icon" aria-hidden="true">
+                <Icon size={20} />
+              </span>
+              <span className="rail-label">{label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+};

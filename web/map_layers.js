@@ -44,6 +44,15 @@
       statesRequest = fetch("/api/agro/states").then(res => {
         if (!res.ok) throw new Error("Limites dos estados indisponíveis.");
         return res.json();
+      }).catch(async () => {
+        const res = await fetch("/explorar/ufs.geojson");
+        if (!res.ok) throw new Error("Limites dos estados indisponíveis.");
+        const data = await res.json();
+        for (const feature of data.features) {
+          const {sigla, codarea} = feature.properties;
+          Object.assign(feature.properties, {uf: sigla, name: sigla, prefix: String(codarea)});
+        }
+        return data;
       }).catch(error => {
         statesRequest = null;
         throw error;

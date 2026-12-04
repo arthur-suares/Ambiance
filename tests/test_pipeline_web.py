@@ -173,3 +173,39 @@ def test_index_html_uses_api_chat_session_storage_and_dashboard_iframe():
     assert "sessionStorage" in html_txt
     assert "Abrir painel" in html_txt
     assert "<iframe" in html_txt
+
+
+def test_ask_serves_slaughter_ranking_without_provider_key(monkeypatch):
+    monkeypatch.setattr(web_mod, "OPENROUTER_API_KEY", "")
+    monkeypatch.setattr("src.slaughter_ranking._read_ranking", lambda year, limit: [
+        {"ano": year, "uf": "GO", "estado": "Goiás", "carcacas_kg": 43000, "ufs_com_dados": 1},
+    ])
+    status, _, body = _http_call("POST", "/api/ask", {
+        "mode": "agro", "question": "Ranking de abate bovino em 2025",
+    })
+    payload = json.loads(body)
+    assert status == 200
+    assert payload["map_spec"]["state_ranking"]["evidence_label"] == "D1"
+    assert payload["tables"][0]["rows"][0]["carcacas_t"] == 43
+    assert "43 t" in payload["answer"]
+    assert payload["llm_calls"] == 0
+
+
+def test_recent_fires_api_validates_scope_and_serves_live_data(monkeypatch):
+    calls = []
+    from src import recent_fires
+    read = recent_fires.get_recent_fires
+
+    def get_fires(hours, uf, code):
+        if hours not in recent_fires.WINDOWS:
+            return read(hours, uf, code)
+        calls.append((hours, uf, code))
+        return {"hours": hours, "uf": uf, "code": code, "points": []}
+
+    monkeypatch.setattr(recent_fires, "get_recent_fires", get_fires)
+    status, _, body = _http_call("GET", "/api/agro/focos-recentes?hours=1&uf=mt&code=5103403")
+    assert status == 200
+    assert json.loads(body)["points"] == []
+    assert calls == [(1, "MT", "5103403")]
+    status, _, _ = _http_call("GET", "/api/agro/focos-recentes?hours=25")
+    assert status == 400

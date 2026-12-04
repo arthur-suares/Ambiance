@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const fmt = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 1});
   const fmtInt = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 0});
+  const fmtRanking = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 3});
   const n = (v, dec = 1) => (v == null ? "—" : (dec === 0 ? fmtInt.format(v) : fmt.format(v)));
 
   const BRAZIL_3D = {longitude: -53.2, latitude: -14.2, zoom: 3.9, pitch: 44, bearing: -10};
@@ -141,6 +142,9 @@
         .then(data => {
           geojson = data;
           return data;
+        }).catch(error => {
+          geojsonPromise = null;
+          throw error;
         });
     }
     return geojsonPromise;
@@ -266,9 +270,11 @@
     if (info.layer.id === "states") {
       const {uf, name} = o.properties;
       const value = choroData?.values?.[uf];
-      html = `<strong>${escapeHtml(name)}</strong><br>` +
-        `${value == null ? "Sem registro" : n(value) + " " + escapeHtml(choroData?.meta?.unit)}<br>` +
-        "<small>Clique para ver os municípios</small>";
+      const ranking = activeSpec?.state_ranking;
+      const label = ranking && value == null ? "Fora do ranking exibido" : "Sem registro";
+      const formatted = value == null ? label : `${ranking ? fmtRanking.format(value) : n(value)} ${escapeHtml(choroData?.meta?.unit)}`;
+      html = `<strong>${escapeHtml(name)}</strong><br>${formatted}<br>`
+        + (ranking ? "" : "<small>Clique para ver os municípios</small>");
     } else if (info.layer.id === "municipalities") {
       const code = String(o.properties?.codarea || "");
       if (activeSpec?.mapbiomas_mode && mbData) {
@@ -278,10 +284,13 @@
           html = `<strong>Município (código ${escapeHtml(code)})</strong><br>Sem dados neste recorte`;
         } else {
           const swatch = domMeta ? `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${domMeta.color};margin-right:5px;"></span>` : "";
+          const principal = domMeta
+            ? `${swatch}Classe principal: <strong>${escapeHtml(domMeta.label)}</strong> (${n(v.dom_pct)}%)<br>`
+            : "";
+          const selected = mbData.class_ids.length
+            ? `Área selecionada: <strong>${n(v.sel_ha, 0)} ha</strong> (${n(v.sel_pct)}%)<br>` : "";
           html = `<strong>${escapeHtml(v.name)} (${escapeHtml(v.uf)})</strong><br>` +
-            `${swatch}Principal: <strong>${escapeHtml(domMeta?.label || "—")}</strong> (${n(v.dom_pct)}%)<br>` +
-            `Área selecionada: <strong>${n(v.sel_ha, 0)} ha</strong> (${n(v.sel_pct)}%)<br>` +
-            `<small>Uso do solo ${mbData.year} · Clique para ver resumo</small>`;
+            principal + selected + `<small>Uso do solo ${mbData.year} · Clique para ver resumo</small>`;
         }
       } else {
         const val = choroData?.values?.[code];
@@ -321,7 +330,7 @@
   }
 
   function drawMapLayers(spec) {
-    if (!deckgl || !geojson) return;
+    if (!deckgl || (!geojson && !spec?.state_ranking)) return;
     const layers = [];
     const values = choroData?.values || {};
     const maxRef = choroData?.p95 || choroData?.max || 1;
@@ -379,7 +388,7 @@
         getLineColor: [100, 135, 125, 195],
         updateTriggers: {getFillColor: [choroData, hexDeterActive]},
         onHover: showTooltip,
-        onClick: info => { if (info.object) drillState(info.object.properties.uf); },
+        onClick: info => { if (info.object && !spec?.state_ranking) drillState(info.object.properties.uf); },
       }));
     }
     if (!byState) layers.push(new deck.GeoJsonLayer({
@@ -543,9 +552,11 @@
       $("legend-title").textContent = `${choroData.meta.label} (${choroData.meta.unit})`;
       $("legend-min").textContent = "0";
       $("legend-mid").textContent = n((choroData.p95 || choroData.max || 0) * 0.5, 0);
-      $("legend-max").textContent = `${n(choroData.p95 || choroData.max || 0, 0)}+`;
+      $("legend-max").textContent = spec.state_ranking ? fmtRanking.format(choroData.max) : `${n(choroData.p95 || choroData.max || 0, 0)}+`;
       $("ub-source").textContent = `Fonte: ${choroData.meta.source} · Ano ${choroData.year}`;
-      if (choroData.coverage) {
+      if (spec.state_ranking) {
+        $("ub-coverage").textContent = `${choroData.count} UFs exibidas de ${spec.state_ranking.ufs_com_dados} com quatro trimestres publicados.`;
+      } else if (choroData.coverage) {
         const pct = choroData.coverage.pct_rastreado;
         const unk = (100 - Number(pct)).toFixed(1).replace(".", ",");
         $("ub-coverage").textContent = `Rastreabilidade no Brasil: ${n(pct)}% (${unk}% sem município de origem).`;
@@ -571,11 +582,12 @@
     $("ub-caveat").textContent = hexDeterActive
       ? "Alertas destinados à fiscalização. A taxa oficial anual de desmatamento vem do PRODES."
       : choroData.meta.caveat;
-    $("studio-method").href = "/metodologia#" + (hexDeterActive ? "deter_area" : choroData.metric);
+    $("studio-method").href = spec.state_ranking?.method_url || "/metodologia#" + (hexDeterActive ? "deter_area" : choroData.metric);
     $("map-legend-card").hidden = false;
 
     const scopeParts = [spec.uf || spec.bioma || "Brasil"];
-    if (choroData.grain === "state") scopeParts.push("por estado · clique para detalhar");
+    if (spec.state_ranking) scopeParts.push(`Ranking por UF de abate · ${spec.year}`);
+    else if (choroData.grain === "state") scopeParts.push("por estado · clique para detalhar");
     if (spec.show_deter) scopeParts.push(`Alertas por satélite ${deterData?.year || spec.deter_year || spec.year || 2026}`);
     if (spec.show_flows) scopeParts.push(`Exportações de ${spec.flow_product || "bovinos"} (${flowsData?.year || spec.year || 2022})`);
     if (spec.show_facilities) scopeParts.push("Frigoríficos e armazéns");
@@ -598,36 +610,54 @@
     $("mb-play").textContent = "▶";
   }
 
+  function mapbiomasSummary(data) {
+    const listed = new Set(data.summary.map(item => item.classe_id));
+    return [...data.summary, ...data.class_ids.filter(id => !listed.has(id)).map(id => ({
+      ...data.classes_meta[id], classe_id: id, area_ha: data.count ? 0 : null, pct: data.count ? 0 : null,
+    }))];
+  }
+
   function renderMapbiomasLegend() {
     if (!mbData) return;
     $("mb-year-slider").value = String(mbState.year);
     $("mb-year-label").textContent = String(mbState.year);
     document.querySelectorAll(".mb-mode-btn").forEach(b => {
-      b.classList.toggle("is-active", b.dataset.mbMode === mbState.mode);
+      const selected = b.dataset.mbMode === mbState.mode;
+      b.classList.toggle("is-active", selected);
+      b.setAttribute("aria-pressed", String(selected));
     });
     const selSet = new Set(mbState.classIds);
+    $("mb-share-scale").hidden = mbState.mode !== "share" || Boolean(mbTiles);
+    $("mb-share-label").textContent = selSet.size ? "% das classes selecionadas" : "% da classe principal";
+    document.querySelectorAll(".mb-preset-btn").forEach(btn => {
+      const classes = MB_PRESETS[btn.dataset.mbPreset];
+      const selected = classes.length === selSet.size && classes.every(id => selSet.has(id));
+      btn.classList.toggle("is-active", selected);
+      btn.setAttribute("aria-pressed", String(selected));
+    });
     const list = $("mb-class-list");
-    list.replaceChildren(...(mbData.summary || []).map(item => {
+    list.replaceChildren(...mapbiomasSummary(mbData).map(item => {
       const btn = document.createElement("button");
       btn.type = "button";
       const active = selSet.size === 0 || selSet.has(item.classe_id);
       btn.className = `mb-class-item ${selSet.has(item.classe_id) ? "is-selected" : ""} ${active ? "" : "is-muted"}`;
       btn.setAttribute("aria-pressed", String(selSet.has(item.classe_id)));
       const mha = item.area_ha / 1e6;
-      const areaTxt = mha >= 1 ? `${n(mha, 1)} M ha` : `${n(item.area_ha / 1000, 0)} mil ha`;
+      const areaTxt = item.area_ha == null ? "Sem dados" : mha >= 1 ? `${n(mha, 1)} M ha`
+        : item.area_ha >= 1000 ? `${n(item.area_ha / 1000, 1)} mil ha` : `${n(item.area_ha, 1)} ha`;
       btn.innerHTML = `
         <span class="mb-swatch-wrap">
           <span class="mb-swatch" style="background:${escapeHtml(item.color)}"></span>
           <span class="mb-class-label">${escapeHtml(item.label)}</span>
         </span>
-        <span class="mb-class-val">${n(item.pct, 1)}% · ${areaTxt}</span>
+        <span class="mb-class-val">${item.pct == null ? areaTxt : `${n(item.pct, 1)}% · ${areaTxt}`}</span>
       `;
       btn.addEventListener("click", () => {
         const s = new Set(mbState.classIds);
         if (s.has(item.classe_id)) s.delete(item.classe_id);
         else s.add(item.classe_id);
         mbState.classIds = [...s];
-        document.querySelectorAll(".mb-preset-btn").forEach(b => b.classList.remove("is-active"));
+        mbState.mode = s.size ? "share" : "dominant";
         loadMapbiomas();
       });
       return btn;
@@ -670,8 +700,12 @@
     const status = $("mb-pixels-status");
     const spec = activeSpec;
     const data = mbData;
-    const enabled = spec?.mapbiomas_mode && data && $("mb-pixels").checked;
-    status.hidden = !enabled;
+    const allowed = !data?.bioma;
+    const enabled = spec?.mapbiomas_mode && data && allowed && $("mb-pixels").checked;
+    $("mb-pixels").disabled = !allowed;
+    status.hidden = !enabled && allowed;
+    if (!allowed) status.textContent = "O recorte por bioma está disponível no resumo municipal.";
+    if (data) $("mb-share-scale").hidden = mbState.mode !== "share";
     drawMapLayers(spec);
     if (!enabled) return;
 
@@ -685,6 +719,7 @@
       if (!res.ok) throw new Error(result.error || "Camada de pixels indisponível.");
       if (request.signal.aborted || activeSpec !== spec || mbData !== data) return;
       mbTiles = result.url;
+      $("mb-share-scale").hidden = mbState.mode !== "share" || Boolean(mbTiles);
       status.textContent = result.url
         ? "MapBiomas · Coleção 11 · cobertura de 30 m"
         : "A seleção só tem classes das estatísticas municipais.";
@@ -720,6 +755,8 @@
     if (bioma) qs.set("bioma", bioma);
 
     $("map-scope-pill").textContent = `MapBiomas ${year} · carregando…`;
+    $("mb-retry").hidden = true;
+    $("mb-feedback").textContent = "Carregando dados do recorte…";
     let data;
     try {
       const res = await fetch(`/api/agro/mapbiomas?${qs}`, {signal: request.signal});
@@ -728,7 +765,20 @@
     } catch (error) {
       if (!request.signal.aborted && activeSpec === spec) {
         stopMbPlay();
-        $("map-scope-pill").textContent = `Erro ao carregar MapBiomas ${year} · ${error.message}`;
+        mbData = null;
+        mbRasterRequest?.abort();
+        mbTiles = null;
+        $("map-scope-pill").textContent = `MapBiomas · ${year}`;
+        $("mb-feedback").textContent = "Os dados de uso da terra deste recorte estão indisponíveis.";
+        $("mb-retry").hidden = false;
+        $("mb-share-scale").hidden = true;
+        $("mb-class-list").replaceChildren();
+        $("mun-minicard").hidden = true;
+        if (!activeTurnObj) {
+          $("tab-btn-charts").hidden = true;
+          $("tab-btn-data").hidden = true;
+        }
+        drawMapLayers(spec);
       }
       return false;
     } finally {
@@ -747,6 +797,9 @@
     const scopeParts = ["MapBiomas", territory, String(mbData.year)];
     scopeParts.push(classIds.length ? `${classIds.length} classe(s)` : "Todas as classes");
     $("map-scope-pill").textContent = scopeParts.join(" · ");
+    $("mb-feedback").textContent = mbData.count
+      ? `${n(mbData.count, 0)} municípios com dados em ${mbData.year}.`
+      : "Sem dados de cobertura neste recorte.";
 
     renderMapbiomasLegend();
     loadMapbiomasRaster();
@@ -756,11 +809,11 @@
       const chart = buildMapbiomasChart(mbData.series, classes, territory);
       const charts = [...(activeTurnObj?.data?.charts || []), ...(chart ? [chart] : [])];
       $("tab-btn-charts").hidden = !charts.length;
-      $("tab-btn-charts").textContent = "Dashboard";
+      $("tab-btn-charts").textContent = "Evolução";
       renderCharts(charts);
     }
     const columns = ["Ano", "Território", "Código da classe", "Classe", "Área (ha)", "% da área mapeada"];
-    const rows = mbData.summary
+    const rows = mapbiomasSummary(mbData)
       .filter(row => !classIds.length || classIds.includes(row.classe_id))
       .map(row => {
         const values = [mbData.year, territory, row.classe_id, row.label, row.area_ha, row.pct];
@@ -777,7 +830,47 @@
     return true;
   }
 
-  async function renderMapSpec(spec) {
+  async function renderStateRanking(spec, tables) {
+    const ranking = spec.state_ranking;
+    const rows = tables?.find(table => table.label === ranking.evidence_label)?.rows;
+    if (!rows?.length || rows.some(row => row.ano !== spec.year || !Number.isFinite(row.carcacas_t))) {
+      throw new Error("Os dados do ranking estão indisponíveis.");
+    }
+    const response = await fetch("/explorar/ufs.geojson");
+    if (!response.ok) throw new Error("Limites dos estados indisponíveis.");
+    const shapes = await response.json();
+    if (activeSpec !== spec) return;
+    const byUF = new Map(rows.map(row => [row.uf, row]));
+    states = {...shapes, features: shapes.features.map(feature => {
+      const uf = feature.properties.sigla;
+      return {...feature, properties: {...feature.properties, uf, name: byUF.get(uf)?.estado || uf}};
+    })};
+    if (rows.some(row => !states.features.some(feature => feature.properties.uf === row.uf))) {
+      throw new Error("O ranking contém UFs sem geometria.");
+    }
+
+    ensureDeck();
+    if (currentBasemap !== "light") {
+      currentBasemap = "light";
+      deckgl.setProps({mapStyle: BASEMAPS.light});
+    }
+    $("btn-terrain").classList.toggle("is-active", false);
+    for (const id of ["map-brazil", "mb-legend-card", "mb-timebar", "mun-minicard"]) $(id).hidden = true;
+    selectedCode = null;
+    selectedMun = null;
+    flowsData = deterData = facilitiesData = null;
+    choroData = {
+      grain: "state", meta: {...ranking, palette: "greens"}, year: spec.year,
+      count: rows.length, max: Math.max(...rows.map(row => row.carcacas_t)),
+      values: Object.fromEntries(rows.map(row => [row.uf, row.carcacas_t])),
+    };
+    lastBbox = null;
+    updateLegendAndScope(spec);
+    drawMapLayers(spec);
+    setView({...BRAZIL_3D, pitch: 0});
+  }
+
+  async function renderMapSpec(spec, tables) {
     stopMbPlay();
     mbRequest?.abort();
     mbRasterRequest?.abort();
@@ -785,6 +878,7 @@
     activeSpec = spec;
     if (!spec) return;
     $("map-scope-pill").textContent = "Carregando camadas do mapa…";
+    if (spec.state_ranking) return renderStateRanking(spec, tables);
     const [, stateShapes] = await Promise.all([ensureGeojson(), AmbianceMap.loadStates()]);
     if (activeSpec !== spec) return;
     states = stateShapes;
@@ -800,6 +894,10 @@
 
     if (spec.mapbiomas_mode) {
       mbData = null;
+      choroData = null;
+      $("map-legend-card").hidden = true;
+      $("mb-legend-card").hidden = false;
+      $("mb-timebar").hidden = false;
       $("mb-pixels").checked = false;
       $("mb-pixels-status").hidden = true;
       selectedCode = null;
@@ -816,19 +914,12 @@
       deterData = null;
       facilitiesData = null;
       const ufSelect = $("mb-uf");
-      if (ufSelect.options.length === 1) {
-        try {
-          const res = await fetch("/api/agro/meta");
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const meta = await res.json();
-          ufSelect.replaceChildren(new Option("Brasil", ""), ...meta.ufs.map(uf => new Option(uf, uf)));
-          ufSelect.disabled = false;
-        } catch {
-          ufSelect.disabled = true;
-        }
-      }
-      if (activeSpec !== spec) return;
+      const stateNames = new Map(states.features.map(({properties}) => [properties.uf, properties.name]));
+      ufSelect.replaceChildren(new Option("Brasil", ""),
+        ...[...stateNames].sort(([a], [b]) => a.localeCompare(b)).map(([uf, name]) => new Option(name, uf)));
+      ufSelect.disabled = false;
       ufSelect.value = mbState.uf;
+      drawMapLayers(spec);
       if (!await loadMapbiomas()) return;
       lastBbox = computeHighlightBbox(spec.highlight_codes) || mbData?.bbox || null;
       const targetPitch = spec.view_3d ? 46 : 0;
@@ -896,7 +987,9 @@
     $("mun-mini-sub").textContent = `MapBiomas · ${mbData?.year || mbState.year}`;
     $("mun-mini-kpis").innerHTML = value ? [
       ["Classe principal do recorte", mbData.classes_meta[value.dom]?.label || "—"],
-      ["Área das classes selecionadas", `${n(value.sel_ha)} ha · ${n(value.sel_pct)}%`],
+      mbData.class_ids.length
+        ? ["Área das classes selecionadas", `${n(value.sel_ha)} ha · ${n(value.sel_pct)}%`]
+        : ["Área da classe principal", `${n(value.dom_ha)} ha · ${n(value.dom_pct)}%`],
     ].map(([label, metric]) => `<div class="mini-kpi"><strong>${escapeHtml(metric)}</strong><span>${label}</span></div>`).join("")
       : "<p>Sem dados das classes neste recorte.</p>";
     $("mun-mini-ask").hidden = !value;
@@ -974,7 +1067,10 @@
     const wrap = card.querySelector(".chart-canvas-wrap");
     if (!wrap) return;
     wrap.innerHTML = "<canvas></canvas>";
-    const ctx = wrap.querySelector("canvas").getContext("2d");
+    const canvas = wrap.querySelector("canvas");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", cfg.title || "Gráfico");
+    const ctx = canvas.getContext("2d");
     const view = buildChartView(cfg);
     const activeType = cfg.type;
     const isHoriz = activeType === "horizontal_bar";
@@ -1034,7 +1130,8 @@
             tooltip: {
               callbacks: {
                 label: c => {
-                  const val = typeof c.raw === "number" ? fmt.format(c.raw) : c.raw;
+                  const numberFormat = cfg.precision === 3 ? fmtRanking : fmt;
+                  const val = typeof c.raw === "number" ? numberFormat.format(c.raw) : c.raw;
                   return `${c.dataset.label}: ${val}${cfg.unit ? " " + cfg.unit : ""}`;
                 },
               },
@@ -1264,6 +1361,7 @@
       const formatCell = (col, val) => {
         if (val == null) return col === "valor" && tbl.label === "T1" ? "Sem dados" : "";
         if (typeof val === "number" && Number.isFinite(val) && !/^(ano|year|periodo|codigo|code|ibge)/i.test(col)) {
+          if (col === "carcacas_t") return fmtRanking.format(val);
           return n(val, Number.isInteger(val) ? 0 : 1);
         }
         return String(val);
@@ -1323,7 +1421,10 @@
       const term = document.createElement("dt");
       term.textContent = column.replaceAll("_", " ");
       const value = document.createElement("dd");
-      value.textContent = typeof record[column] === "number" ? n(record[column]) : record[column] ?? "Sem dados";
+      const cell = record[column];
+      value.textContent = column === "carcacas_t" && Number.isFinite(cell)
+        ? fmtRanking.format(cell)
+        : typeof cell === "number" ? n(cell) : cell ?? "Sem dados";
       fields.append(term, value);
     }
     const action = $("data-to-timeline");
@@ -1636,24 +1737,32 @@
   }
 
   async function loadDashboard(turn) {
+    const hasLocalChart = Boolean(
+      (turn?.data?.map_spec?.state_ranking && turn.data.charts?.length)
+      || (activeSpec?.mapbiomas_mode && mbData?.series?.length
+        && (!turn || (turn.data?.map_spec?.mapbiomas_mode && !turn.data.dashboard)))
+    );
+    $("agent-dash").hidden = hasLocalChart;
+    $("legacy-dash").hidden = !hasLocalChart;
+    if (hasLocalChart) return;
     const frame = $("dash-frame"), loading = $("dash-loading");
     if (!turn || !turn.question) {
       frame.hidden = true;
       loading.hidden = false;
-      loading.classList.add("is-idle");  // nada carregando: sem ícone girando
+      loading.classList?.add("is-idle");  // nada carregando: sem ícone girando
       $("dash-loading-txt").textContent = "Faça uma pergunta no Studio: o painel é montado a partir dela.";
       return;
     }
     if (turn.dashUrl) { showDashFrame(turn.dashUrl); return; }
     frame.hidden = true;
     loading.hidden = false;
-    loading.classList.remove("is-idle");
+    loading.classList?.remove("is-idle");
     $("dash-loading-txt").textContent = "Montando o painel com os dados desta resposta… (cerca de 30 segundos)";
     try {
       const url = await requestDashboard(turn);
       if (activeTurnObj === turn && activeTab === "charts") showDashFrame(url);
     } catch (err) {
-      loading.classList.add("is-idle");
+      loading.classList?.add("is-idle");
       $("dash-loading-txt").textContent = `Não foi possível gerar o painel: ${err.message}`;
     }
   }
@@ -1743,7 +1852,7 @@
     $("tab-btn-data").hidden = !hasData;
     $("tab-btn-laws").hidden = !hasLaws;
 
-    $("tab-btn-charts").textContent = "Dashboard";
+    $("tab-btn-charts").textContent = d.map_spec?.state_ranking ? "Gráfico" : "Dashboard";
     $("tab-btn-data").textContent = hasData ? `Dados (${d.tables.length})` : "Dados";
     $("tab-btn-laws").textContent = hasLaws ? `Trechos da Lei (${d.sources.length})` : "Trechos da Lei";
 
@@ -1762,7 +1871,7 @@
     if (hasLaws) renderLawsTab(d.sources);
     if (hasMap) {
       try {
-        await renderMapSpec(d.map_spec);
+        await renderMapSpec(d.map_spec, d.tables);
       } catch (err) {
         $("map-scope-pill").textContent = `Erro no mapa: ${err.message}`;
       }
@@ -1773,6 +1882,7 @@
     const data = turn.data;
     const chips = [];
     const ms = data.map_spec;
+    if (ms?.state_ranking) return chips;
     if (ms?.show_deter && ms.deter_mode !== "hex") {
       chips.push({
         label: "Ver alertas em colunas 3D",
@@ -1969,6 +2079,7 @@
     try {
       const res = await fetch("/api/ask", {
         method: "POST",
+        credentials: "same-origin",
         headers: {"Content-Type": "application/json", "X-Session-Id": chatSessionId},
         body: JSON.stringify({
           question: q,
@@ -2009,6 +2120,12 @@
   }
 
   function resetConversation() {
+    fetch("/api/session/reset", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({channel: "studio"}),
+    }).catch(() => {});
     AmbianceTimeline.setEvidence(null);
     temporalRequest?.abort();
     stopMbPlay();
@@ -2032,32 +2149,6 @@
     $("canvas-pane").hidden = true;
     document.body.classList.remove("canvas-open", "has-messages");
     showProductView("studio");
-  }
-
-  async function openStandaloneMapbiomas() {
-    temporalRequest?.abort();
-    activeTurnId = null;
-    activeTurnObj = null;
-    activeSpec = {mapbiomas_mode: true, mapbiomas_year: 2025};
-    document.body.classList.add("canvas-open");
-    $("canvas-pane").hidden = false;
-    $("tab-btn-map").hidden = false;
-    $("tab-btn-timeline").hidden = true;
-    AmbianceTimeline.setEvidence(null);
-    renderDashboard(null);
-    $("tab-btn-charts").hidden = true;
-    $("tab-btn-data").hidden = true;
-    $("tab-btn-laws").hidden = true;
-    $("canvas-title").textContent = "Uso e Cobertura do Solo no Brasil (1985–2025)";
-    $("canvas-badge").hidden = false;
-    $("canvas-badge").textContent = "MapBiomas · Coleção 11";
-    switchCanvasTab("map");
-    await renderMapSpec({
-      mapbiomas_mode: true,
-      mapbiomas_year: 2025,
-      title: "Uso e Cobertura do Solo no Brasil (1985–2025)",
-      view_3d: false,
-    });
   }
 
   function exploreLandCover(temporal, period) {
@@ -2088,7 +2179,6 @@
     $("product-explore").hidden = view !== "explore";
     $("product-method").hidden = view !== "method";
     $("product-monitor").hidden = view !== "monitor";
-    $("open-mapbiomas-btn").hidden = view !== "studio";
     $("new-chat-btn").hidden = view !== "studio" || !turns.length;
   }
 
@@ -2206,7 +2296,6 @@
   }
 
   function setupListeners() {
-    $("open-mapbiomas-btn").addEventListener("click", openStandaloneMapbiomas);
     document.addEventListener("ambiance:navigate", event =>
       navigateProduct(event.detail.view, event.detail.href, Boolean(event.detail.carryContext)));
     window.addEventListener("message", event => {
@@ -2241,17 +2330,23 @@
       requestTemporal({...fields, classes: ids.map(Number)});
     });
     $("mb-pixels").addEventListener("change", loadMapbiomasRaster);
+    $("mb-retry").addEventListener("click", () => {
+      if (activeSpec?.mapbiomas_mode) loadMapbiomas();
+    });
 
     document.querySelectorAll(".mb-mode-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         mbState.mode = btn.dataset.mbMode;
+        if (mbState.mode === "share" && $("mb-pixels").checked) {
+          $("mb-pixels").checked = false;
+          loadMapbiomasRaster();
+        }
         renderMapbiomasLegend();
         drawMapLayers(activeSpec);
       });
     });
     document.querySelectorAll(".mb-preset-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".mb-preset-btn").forEach(b => b.classList.toggle("is-active", b === btn));
         mbState.classIds = [...(MB_PRESETS[btn.dataset.mbPreset] || [])];
         mbState.mode = mbState.classIds.length ? "share" : "dominant";
         loadMapbiomas();
@@ -2352,9 +2447,35 @@
     });
   }
 
+  async function restoreSessionHistory() {
+    try {
+      const res = await fetch("/api/session/history?channel=studio", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const payload = await res.json();
+      const savedTurns = Array.isArray(payload?.turns) ? payload.turns : [];
+      if (!savedTurns.length) return;
+      for (const item of savedTurns) {
+        if (!item || typeof item.question !== "string" || !item.data || typeof item.data !== "object") continue;
+        sessionHistory.push(
+          {role: "user", content: item.question},
+          {role: "assistant", content: item.data.answer || ""}
+        );
+        const turn = {id: turns.length + 1, question: item.question, data: item.data};
+        turns.push(turn);
+        appendMessageTurn(turn);
+      }
+    } catch {
+      // Falha silenciosa na restauração: o usuário pode iniciar nova conversa normalmente.
+    }
+  }
+
   function init() {
     AmbianceTimeline.init();
     setupListeners();
+    restoreSessionHistory();
     if (window.ResizeObserver && $("charts-container")) {
       new ResizeObserver(() => requestAnimationFrame(() => {
         if (activeTab === "charts" && !$("panel-charts").hidden) chartInstances.forEach(chart => chart.resize());

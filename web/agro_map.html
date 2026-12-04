@@ -25,6 +25,7 @@
       <div class="heading-actions">
         <a id="explore-timeline" data-view="timeline" href="/?view=timeline" hidden>Ver Linha do Tempo</a>
         <button id="clear-filters" class="secondary" type="button" hidden>Limpar filtros</button>
+        <button id="show-recent-fires" type="button" class="secondary" aria-pressed="false">Focos recentes</button>
         <button id="btn-presentation" type="button" class="secondary">Ampliar mapa</button>
       </div>
     </div>
@@ -100,6 +101,7 @@
           <button id="reset-view" type="button" class="secondary small">Brasil</button>
         </div>
 
+        <span id="fire-map-status" class="meta fire-map-status" role="status" hidden></span>
         <span id="map-status" class="meta status-text">Inicializando mapa…</span>
       </footer>
     </section>
@@ -218,6 +220,21 @@
                 </select>
               </label>
               <p id="facility-scope" class="meta" hidden></p>
+            </div>
+          </div>
+
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Focos de fogo recentes</span><input type="checkbox" class="switch" id="toggle-recent-fires"></label>
+            <div id="recent-fire-options" class="layer-opts" hidden>
+              <label class="field-label">Período
+                <select id="recent-fire-hours">
+                  <option value="1">Última hora</option>
+                  <option value="6" selected>Últimas 6 horas</option>
+                  <option value="24">Últimas 24 horas</option>
+                </select>
+              </label>
+              <p id="recent-fire-scope" class="meta"></p>
+              <button id="clear-fire-municipality" type="button" class="secondary small" hidden>Limpar município</button>
             </div>
           </div>
         </div>

@@ -39,6 +39,17 @@ from src.pipeline.session import (
     validate_session_id,
 )
 from src.rag import AGENT_DOMAINS, answer, build_context, resolve_domain
+from src.session_store import (
+    ALLOWED_CHANNELS,
+    SESSION_STORE,
+    build_set_cookie_header,
+    extract_session_cookie,
+    generate_cookie_token,
+    hash_cookie_token,
+    is_https_request,
+    public_session_id_from_hash,
+    verify_same_origin,
+)
 from src.voice import (
     ALLOWED_WAV_MIMES,
     VoiceError,
@@ -321,6 +332,11 @@ class Handler(BaseHTTPRequestHandler):
                     strict_year=g("strict_year") == "1",
                 ))
                 return True
+            if p == "/api/agro/focos-recentes":
+                from src.recent_fires import get_recent_fires
+
+                self._json(200, get_recent_fires(int(g("hours", "6")), g("uf").upper(), g("code")))
+                return True
             if p == "/api/agro/deter":
                 self._json(200, agro_db.get_deter_alerts(
                     year=int(g("year", "2026")),
@@ -404,6 +420,8 @@ class Handler(BaseHTTPRequestHandler):
             })
         if clean_path == "/api/voice/record/questions":
             return self._handle_voice_record_questions()
+        if clean_path == "/api/session/history":
+            return self._handle_session_history()
         parsed = urlsplit(self.path)
         if parsed.path == "/api/llm/tracker":
             from src.llm_tracker import get_events, summarize_events
@@ -456,6 +474,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._handle_voice_speak()
         if clean_path == "/api/voice/record" or clean_path.startswith("/api/voice/record/"):
             return self._handle_voice_record()
+        if clean_path == "/api/session/reset":
+            return self._handle_session_reset()
         if clean_path == "/api/chat":
             return self._handle_chat()
         if clean_path == "/api/dashboard":
@@ -464,18 +484,26 @@ class Handler(BaseHTTPRequestHandler):
             return self._temporal()
         if clean_path != "/api/ask":
             return self._send(404, "text/plain", b"not found")
+        if not self._check_csrf():
+            return
         from src.llm_tracker import llm_event, set_trace_io
+
+        _, token_hash, cookie_headers = self._resolve_session_cookie(create_if_missing=True)
 
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             question = (body.get("question") or "").strip()
             if not question:
-                return self._json(400, {"error": "Pergunta vazia."})
+                return self._json(400, {"error": "Pergunta vazia."}, extra_headers=cookie_headers)
             k = max(1, min(int(body.get("k") or 6), 20))
 
             start = time.perf_counter()
             mode = body.get("mode", "agent")
-            session_id = (body.get("session_id") or self.headers.get("X-Session-Id") or "").strip()
+            session_id = (
+                public_session_id_from_hash(token_hash)
+                if token_hash
+                else (body.get("session_id") or self.headers.get("X-Session-Id") or "").strip()
+            )
             trace_name = (
                 "pergunta-legislacao"
                 if mode == "laws"
@@ -492,9 +520,14 @@ class Handler(BaseHTTPRequestHandler):
                     "history_turns": len(body.get("history") or []),
                 },
             )
+            slaughter_ranking = False
+            if mode == "agro":
+                from src.slaughter_ranking import parse_slaughter_ranking
+
+                slaughter_ranking = parse_slaughter_ranking(question) is not None
             no_cache = (self.headers.get("X-No-Cache") or "").strip() == "1"
             cache_key = None
-            if mode in ("agro", "laws", "map"):
+            if mode in ("agro", "laws", "map") and not slaughter_ranking:
                 cache_key = json.dumps({
                     "mode": mode,
                     "domain": (body.get("domain") or "auto").strip().lower(),
@@ -519,11 +552,12 @@ class Handler(BaseHTTPRequestHandler):
                                 "cached_response": True,
                             }
                         )
-                        return self._json(200, cached)
+                        self._persist_turn(token_hash, "studio", question, cached)
+                        return self._json(200, cached, extra_headers=cookie_headers)
 
             if mode == "agro":
-                if not OPENROUTER_API_KEY:
-                    return self._json(503, {"error": "Configure OPENROUTER_API_KEY no .env para usar o assistente IA."})
+                if not OPENROUTER_API_KEY and not slaughter_ranking:
+                    return self._json(503, {"error": "Configure OPENROUTER_API_KEY no .env para usar o assistente IA."}, extra_headers=cookie_headers)
                 from src.agro_chat import ask_agro
                 result = ask_agro(
                     question,
@@ -544,10 +578,12 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 if cache_key and not result.get("error"):
                     _ask_cache_set(cache_key, result)
-                return self._json(200, result)
+                if not result.get("error"):
+                    self._persist_turn(token_hash, "studio", question, result)
+                return self._json(200, result, extra_headers=cookie_headers)
             if mode == "map":
                 if not _map_chat_available():
-                    return self._json(503, {"error": "A consulta ao mapa requer a base da soja e o provedor de IA configurado."})
+                    return self._json(503, {"error": "A consulta ao mapa requer a base da soja e o provedor de IA configurado."}, extra_headers=cookie_headers)
                 from src.map_chat import ask_map
                 result = ask_map(question, k)
                 result["sources"] = [_law_source(source) for source in result["sources"]]
@@ -560,7 +596,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 if cache_key:
                     _ask_cache_set(cache_key, result)
-                return self._json(200, result)
+                self._persist_turn(token_hash, "studio", question, result)
+                return self._json(200, result, extra_headers=cookie_headers)
 
             from src.rag import AGENT_DOMAINS, answer, build_context, resolve_domain
             domain = resolve_domain(question, (body.get("domain") or "auto").strip().lower())
@@ -568,8 +605,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not _analytics_available():
                     return self._json(400, {
                         "error": "O modo 'Dados + leis' requer o DuckDB e os dados em data/raw/. Selecione o modo 'Só leis' para consultar as 29 leis ambientais."
-                    })
-                return self._agent(question, k, start, domain)
+                    }, extra_headers=cookie_headers)
+                return self._agent(question, k, start, domain, token_hash=token_hash, extra_headers=cookie_headers)
             # No modo só-leis, consultas sobre a cadeia sem DuckDB usam o prompt jurídico quando o roteador retornar "auto" ou dados puros.
             law_domain = domain if domain in ("law", "beef", "soy", "mixed") else "law"
             result = answer(question, k=k, domain=law_domain)
@@ -606,7 +643,8 @@ class Handler(BaseHTTPRequestHandler):
             )
             if cache_key:
                 _ask_cache_set(cache_key, payload)
-            self._json(200, payload)
+            self._persist_turn(token_hash, "studio", question, payload)
+            self._json(200, payload, extra_headers=cookie_headers)
         except Exception as e:  # mostra o erro na página em vez de derrubar o servidor
             set_trace_io(ok=False, error=f"{type(e).__name__}: {e}")
             self._json(500, {"error": f"{type(e).__name__}: {e}"})
@@ -732,20 +770,120 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[voice-record] salvo {target.name} ({len(audio)} bytes)")
         return self._json(200, {"saved": True, "id": qid, "bytes": len(audio)})
 
+    def _resolve_session_cookie(self, *, create_if_missing: bool = True) -> tuple[str | None, str | None, dict[str, str]]:
+        raw = extract_session_cookie(self.headers)
+        if raw:
+            return raw, hash_cookie_token(raw), {}
+        if not create_if_missing:
+            return None, None, {}
+        new_token = generate_cookie_token()
+        cookie_hdr = build_set_cookie_header(new_token, secure=is_https_request(self.headers))
+        return new_token, hash_cookie_token(new_token), {"Set-Cookie": cookie_hdr}
+
+    def _check_csrf(self) -> bool:
+        ok, msg = verify_same_origin(self.headers)
+        if not ok:
+            self._json(403, {"error": msg}, extra_headers={"Cache-Control": "no-store, private"})
+            return False
+        return True
+
+    def _persist_turn(self, token_hash: str | None, channel: str, question: str, payload: dict) -> None:
+        if not token_hash:
+            return
+        try:
+            SESSION_STORE.append_turn(token_hash, channel, question, payload)
+        except Exception as exc:
+            logger.warning("Falha ao persistir histórico da sessão (%s): %s", channel, exc)
+
+    def _handle_session_history(self):
+        parsed = urlsplit(self.path)
+        qs = parse_qs(parsed.query)
+        channel = (qs.get("channel", ["studio"])[0] or "studio").strip().lower()
+        if channel not in ALLOWED_CHANNELS:
+            return self._json(
+                400,
+                {"error": "Canal inválido. Use 'studio' ou 'chat'."},
+                extra_headers={"Cache-Control": "no-store, private"},
+            )
+        existing_raw = extract_session_cookie(self.headers)
+        if existing_raw:
+            token_hash = hash_cookie_token(existing_raw)
+            try:
+                turns = SESSION_STORE.get_turns(token_hash, channel)
+                SESSION_STORE.touch_session(token_hash)
+            except Exception as exc:
+                logger.warning("Erro ao ler histórico de sessão: %s", exc)
+                turns = []
+            extra = {"Cache-Control": "no-store, private", "Pragma": "no-cache"}
+        else:
+            new_token = generate_cookie_token()
+            token_hash = hash_cookie_token(new_token)
+            try:
+                SESSION_STORE.touch_session(token_hash)
+            except Exception as exc:
+                logger.warning("Erro ao criar sessão inicial: %s", exc)
+            turns = []
+            extra = {
+                "Set-Cookie": build_set_cookie_header(new_token, secure=is_https_request(self.headers)),
+                "Cache-Control": "no-store, private",
+                "Pragma": "no-cache",
+            }
+        return self._json(200, {"turns": turns, "channel": channel, "has_session": True}, extra_headers=extra)
+
+    def _handle_session_reset(self):
+        if not self._check_csrf():
+            return
+        channel = None
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            if length > 0:
+                body = json.loads(self.rfile.read(min(length, 4096)) or b"{}")
+                if isinstance(body, dict) and body.get("channel") in ALLOWED_CHANNELS:
+                    channel = body["channel"]
+        except Exception:
+            channel = None
+
+        existing_raw = extract_session_cookie(self.headers)
+        if existing_raw:
+            try:
+                # Limpa o canal específico ou toda a sessão anterior
+                SESSION_STORE.clear_session(hash_cookie_token(existing_raw), channel=channel)
+            except Exception as exc:
+                logger.warning("Erro ao limpar sessão anterior: %s", exc)
+
+        # Rotaciona o cookie ao resetar conversa (mitigação de session fixation) quando limpa tudo
+        # ou quando não havia cookie válido.
+        extra = {"Cache-Control": "no-store, private", "Pragma": "no-cache"}
+        rotated = False
+        if channel is None or not existing_raw:
+            new_token = generate_cookie_token()
+            try:
+                SESSION_STORE.touch_session(hash_cookie_token(new_token))
+            except Exception as exc:
+                logger.warning("Erro ao criar nova sessão rotacionada: %s", exc)
+            extra["Set-Cookie"] = build_set_cookie_header(new_token, secure=is_https_request(self.headers))
+            rotated = True
+        return self._json(200, {"ok": True, "rotated": rotated}, extra_headers=extra)
+
     def _handle_chat(self):
+        if not self._check_csrf():
+            return
+        _, token_hash, cookie_headers = self._resolve_session_cookie(create_if_missing=True)
         try:
             raw_bytes = self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}"
             body = json.loads(raw_bytes)
             if not isinstance(body, dict):
-                return self._json(400, {"error": "Corpo JSON inválido."})
+                return self._json(400, {"error": "Corpo JSON inválido."}, extra_headers=cookie_headers)
         except Exception:
-            return self._json(400, {"error": "Corpo JSON inválido."})
+            return self._json(400, {"error": "Corpo JSON inválido."}, extra_headers=cookie_headers)
 
         if "session_id" in body and body["session_id"] is not None:
             try:
                 sid = validate_session_id(body["session_id"])
             except InvalidSessionIdError as exc:
-                return self._json(400, {"error": str(exc)})
+                return self._json(400, {"error": str(exc)}, extra_headers=cookie_headers)
+        elif token_hash:
+            sid = public_session_id_from_hash(token_hash)
         else:
             sid = generate_session_id()
 
@@ -772,7 +910,9 @@ class Handler(BaseHTTPRequestHandler):
                 k=k,
                 mode=mode,
             )
-            return self._json(200, payload)
+            if message.strip():
+                self._persist_turn(token_hash, "chat", message, payload)
+            return self._json(200, payload, extra_headers=cookie_headers)
         except Exception:
             return self._json(200, {
                 "answer": "Não consegui concluir o atendimento desta mensagem devido a um erro interno.",
@@ -784,7 +924,7 @@ class Handler(BaseHTTPRequestHandler):
                 "warnings": ["Erro interno ao processar a mensagem."],
                 "seconds": 0.0,
                 "trace_id": "",
-            })
+            }, extra_headers=cookie_headers)
 
     def _handle_dashboard(self):
         """Gera um painel completo com o agente de dashboard (Orquestrador → Dados → Dashboard → Revisor)."""
@@ -837,10 +977,10 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             return self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
 
-    def _agent(self, question, k, start, domain):
+    def _agent(self, question, k, start, domain, *, token_hash: str | None = None, extra_headers: dict[str, str] | None = None):
         from src.agent import ask as agent_ask, tool_call_summary
         result = agent_ask(question, k_laws=k, domain=domain)
-        self._json(200, {
+        payload = {
             "answer": result.text,
             "domain": domain,
             "stop_reason": result.stop_reason,
@@ -856,15 +996,23 @@ class Handler(BaseHTTPRequestHandler):
                 {"label": f"L{i}", **_law_source(source)}
                 for i, source in enumerate(result.law_sources, 1)
             ],
-        })
+        }
+        self._persist_turn(token_hash, "studio", question, payload)
+        self._json(200, payload, extra_headers=extra_headers)
 
-    def _json(self, status, data):
-        self._send(status, "application/json; charset=utf-8", json.dumps(data, ensure_ascii=False).encode("utf-8"))
+    def _json(self, status, data, extra_headers: dict[str, str] | None = None):
+        self._send(
+            status,
+            "application/json; charset=utf-8",
+            json.dumps(data, ensure_ascii=False).encode("utf-8"),
+            extra_headers=extra_headers,
+        )
 
     def _send(self, status, content_type, payload: bytes, extra_headers: dict[str, str] | None = None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
+        self.send_header("X-Content-Type-Options", "nosniff")
         extra = extra_headers or {}
         if content_type.startswith(("text/html", "text/css", "text/javascript")) and not any(
             k.lower() == "cache-control" for k in extra

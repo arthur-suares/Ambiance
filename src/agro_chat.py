@@ -12,6 +12,7 @@ from typing import Any
 
 from src.agro_db import CHOROPLETH_METRICS, run_readonly_sql
 from src.config import LLM_EXTRA_PARAMS, LLM_MAX_TOKENS, LLM_MODEL
+from src.slaughter_ranking import answer_slaughter_ranking, parse_slaughter_ranking
 from src.temporal import METRICS, get_temporal
 
 MAX_TURNS = 4
@@ -56,6 +57,7 @@ Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça 
 - `agro.dim_fontes` (catálogo de fontes, cobertura temporal e limitações).
 
 ## Regras obrigatórias
+- Produção de carne bovina, peso de carcaças no local de abate, tamanho do rebanho e volume comercializado medem coisas diferentes. Quando faltar a medida pedida, explique a lacuna antes de oferecer um indicador alternativo com seu nome e limitações. Para qualidade do ar, informe a falta de concentração de poluentes quando não houver dados. Emissões em tCO2e e focos de fogo são indicadores distintos de concentração de poluentes.
 - Use `query_agro_sql` ou `set_temporal_view` para números; nunca invente valores.
 - Inclua `codigo_municipio_ibge` nos SELECTs municipais para que o mapa destaque os municípios encontrados.
 - **Mapa sob demanda (`set_map_view`):** sempre chame quando a pergunta envolver território, municípios, biomas, estados, fluxos, instalações, cobertura MapBiomas ou alertas DETER. Ative apenas as camadas relevantes para a pergunta, defina um `title` descritivo e escolha o recorte (`uf`/`bioma`/`year`/`metric`/`deter_mode`/`show_facilities`/`mapbiomas_mode`).
@@ -342,6 +344,8 @@ def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, 
         metric = "inpe_deter_area_km2"
     elif " desmat" in q:
         metric = "mapbiomas_desmatamento_ha"
+    elif re.search(r" (?:producao de carne bovina|estados produtores de carne bovina|peso das carcacas) ", q):
+        return None
     else:
         metric = "trase_soja_volume_t" if soja else ("trase_bovinos_volume_t" if carne else None)
     if not (uf or discovered_codes or metric):
@@ -580,6 +584,10 @@ def ask_agro(
     view_context: dict[str, Any] | None = None,
     history: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    slaughter = parse_slaughter_ranking(question)
+    if slaughter is not None:
+        return answer_slaughter_ranking(*slaughter)
+
     from src.llm_tracker import current_trace_id, llm_span, llm_stage
     from src.rag import get_client
 

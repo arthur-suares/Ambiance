@@ -93,6 +93,10 @@
     trase_bovinos_exposicao_5a_ha: "bovinos",
     comex_bovinos_t: "bovinos",
   };
+  const fireDateFormat = new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZoneName: "short",
+  });
+  const fireDate = value => value ? fireDateFormat.format(new Date(value)) : "indisponível";
   const biomeKey = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
   // Estado único centralizado (fonte única da verdade)
@@ -111,8 +115,9 @@
     deterHeat: "",
     hexRadiusKm: 18,
     hexElevation: 120,
-    layers: {choro: false, deter: false, flows: false, facilities: false},
+    layers: {choro: false, deter: false, flows: false, facilities: false, fires: false},
     flowCountry: "",
+    fireHours: 6,
     selectedCode: null,
     highlightCodes: [],
     undoSnapshot: null,
@@ -129,6 +134,10 @@
   let deterData = null;
   let deterHeatData = null;
   let facilitiesData = null;
+  let recentFires = null;
+  let fireRequest;
+  let fireTimer;
+  let fireScopeKey;
   let lastMunicipality = null;
   let labelFontReady = false;
   let yearOptions = [];
@@ -337,10 +346,10 @@
 
   function syncUFs(adjustNotes = []) {
     const {layers, metric, bioma, chain, facilityChain} = AppState;
-    const allUfs = meta?.ufs || [];
+    const allUfs = meta?.ufs || states?.features.map(feature => feature.properties.uf) || [];
     const anyLayer = layers.choro || layers.flows || layers.deter || layers.facilities;
     let validSet;
-    if (!anyLayer) {
+    if (!anyLayer || layers.fires) {
       validSet = new Set(allUfs);
     } else {
       validSet = new Set();
@@ -478,6 +487,11 @@
     $("deter-heatmap").disabled = !layers.deter;
     $("toggle-flows").checked = layers.flows;
     $("toggle-facilities").checked = layers.facilities;
+    $("toggle-recent-fires").checked = layers.fires;
+    $("show-recent-fires").setAttribute("aria-pressed", String(layers.fires));
+    $("recent-fire-hours").value = String(AppState.fireHours);
+    $("recent-fire-options").hidden = !layers.fires;
+    $("fire-map-status").hidden = !layers.fires;
 
     $("basemap-mode").value = AppState.basemap;
     $("toggle-extrude-mun").checked = AppState.extrudeMun;
@@ -497,7 +511,8 @@
     const indicator = layers.choro ? meta?.metrics[AppState.metric]?.label : null;
     const layerLabel = indicator || (layers.flows ? `Fluxos de ${chain} (Trase)` : layers.deter
       ? "Alertas por satélite" : layers.facilities ? "Cadastro de instalações" : null);
-    const scope = [area, bioma, layerLabel, year].filter(Boolean).join(" · ");
+    const scope = [area, bioma, layerLabel, year, layers.fires ? `Focos · ${AppState.fireHours} h` : ""]
+      .filter(Boolean).join(" · ");
     $("context-pill").textContent = `Contexto: ${scope}`;
     $("explore-scope").textContent = scope;
     const notes = [...adjustNotes];
@@ -594,6 +609,11 @@
         `${escapeHtml(o.municipio || "—")} (${escapeHtml(o.uf || "—")})<br>` +
         `Classe: ${escapeHtml(o.classname || "—")} · ${n(o.area_km2, 2)} km²<br>` +
         "<small>Clique para comparar imagens</small>";
+    } else if (info.layer.id === "recent-fires") {
+      const place = [o.municipality || (o.code ? `IBGE ${o.code}` : ""), o.uf].filter(Boolean).join(" · ");
+      html = "<strong>Foco de fogo detectado</strong><br>" +
+        `${escapeHtml(place)}<br>Detecção: ${escapeHtml(fireDate(o.detected_at))}<br>` +
+        `Satélite: ${escapeHtml(o.satellite)}`;
     } else if (info.layer.id === "facilities") {
       if (facilitiesData?.grain === "state") {
         html = `<strong>${escapeHtml(o.uf_name)}</strong><br>${n(o.total, 0)} instalações de ${o.cadeia === "soja" ? "soja" : "bovinos"}<br><small>Clique para ver as instalações</small>`;
@@ -690,7 +710,7 @@
   }
 
   function drawLayers() {
-    if (!deckgl || !geojson) return;
+    if (!deckgl) return;
     const layers = [];
     const values = choroData?.values || {};
     const maxRef = choroData?.p95 || choroData?.max || 1;
@@ -732,7 +752,7 @@
         onClick: info => { if (info.object) drillState(info.object.properties.uf); },
       }));
     }
-    if (!byState) {
+    if (!byState && geojson) {
       const munAlpha = terrainMode ? 150 : (extrudeMun ? 220 : 185);
       layers.push(new deck.GeoJsonLayer({
         id: "municipalities",
@@ -874,6 +894,25 @@
       }
     }
 
+    if (AppState.layers.fires && recentFires?.points.length) {
+      layers.push(new deck.ScatterplotLayer({
+        id: "recent-fires",
+        data: recentFires.points,
+        pickable: true,
+        radiusUnits: "pixels",
+        getRadius: 5,
+        getPosition: point => [point.lon, point.lat],
+        stroked: true,
+        lineWidthUnits: "pixels",
+        getLineWidth: 1.1,
+        getLineColor: [111, 43, 20, 255],
+        getFillColor: [249, 128, 35, 228],
+        extensions: terrainExtensions,
+        onHover: showTooltip,
+        onClick: info => { if (info.object) showTooltip(info); },
+      }));
+    }
+
     if (AppState.layers.facilities && facilitiesData?.points?.length) {
       layers.push(AmbianceMap.facilityLayer(facilitiesData, terrainExtensions, showTooltip, drillState));
     }
@@ -919,7 +958,74 @@
     return bounds;
   }
 
+  async function refreshRecentFires(force = false) {
+    if (!AppState.layers.fires) {
+      clearTimeout(fireTimer);
+      fireRequest?.abort();
+      fireScopeKey = null;
+      if (recentFires) {
+        recentFires = null;
+        drawLayers();
+      }
+      return;
+    }
+    const code = AppState.selectedCode;
+    const params = new URLSearchParams({hours: AppState.fireHours});
+    if (AppState.uf) params.set("uf", AppState.uf);
+    if (code) params.set("code", code);
+    $("clear-fire-municipality").hidden = !code;
+    $("recent-fire-scope").textContent = code
+      ? `Município selecionado · IBGE ${code}` : AppState.uf || "Brasil";
+
+    const key = params.toString();
+    if (!force && key === fireScopeKey) return;
+    clearTimeout(fireTimer);
+    fireRequest?.abort();
+    const request = new AbortController();
+    fireRequest = request;
+    const status = $("fire-map-status");
+    if (key !== fireScopeKey) {
+      fireScopeKey = key;
+      recentFires = null;
+      drawLayers();
+      status.textContent = "Consultando focos do INPE…";
+    }
+    try {
+      const response = await fetch(`/api/agro/focos-recentes?${key}`, {signal: request.signal, cache: "no-store"});
+      if (!response.ok) throw new Error("Fonte indisponível");
+      const payload = await response.json();
+      if (request.signal.aborted) return;
+      recentFires = payload;
+      const count = payload.total > payload.points.length
+        ? `${n(payload.points.length, 0)} de ${n(payload.total, 0)} focos`
+        : `${n(payload.total, 0)} focos`;
+      const warnings = [payload.stale && "Feed atrasado", payload.partial && "Cobertura parcial"].filter(Boolean);
+      status.textContent = [`${count} · ${payload.hours} h`, `Feed INPE: ${fireDate(payload.published_at)}`, ...warnings].join(" · ");
+      drawLayers();
+    } catch {
+      if (request.signal.aborted) return;
+      const now = Date.now();
+      if (recentFires && now - Date.parse(recentFires.fetched_at) <= 30 * 60_000) {
+        const start = now - AppState.fireHours * 60 * 60_000;
+        recentFires = {...recentFires, points: recentFires.points.filter(point => {
+          const detectedAt = Date.parse(point.detected_at);
+          return detectedAt >= start && detectedAt <= now;
+        })};
+        status.textContent = `Fonte indisponível · exibindo dados do feed de ${fireDate(recentFires.published_at)}`;
+      } else {
+        recentFires = null;
+        status.textContent = "Focos recentes indisponíveis no INPE.";
+      }
+      drawLayers();
+    } finally {
+      if (!request.signal.aborted) {
+        fireTimer = setTimeout(() => refreshRecentFires(true), 60_000);
+      }
+    }
+  }
+
   async function refreshActiveLayers(autoFit = false) {
+    refreshRecentFires();
     layersRequest?.abort();
     const request = new AbortController();
     layersRequest = request;
@@ -1034,6 +1140,7 @@
 
   async function openMunicipality(code, reloadFlows = true) {
     AppState.selectedCode = code;
+    refreshRecentFires();
     drawLayers();
     if (reloadFlows && AppState.layers.flows) refreshActiveLayers(false);
     municipalityRequest?.abort();
@@ -1303,6 +1410,28 @@
       if (!AppState.layers.deter) AppState.deterHeat = "";
       refreshSelection();
     });
+    function setRecentFires(enabled) {
+      AppState.layers.fires = enabled;
+      refreshSelection();
+    }
+    $("toggle-recent-fires").addEventListener("change", event => setRecentFires(event.target.checked));
+    $("show-recent-fires").addEventListener("click", () => {
+      setRecentFires(!AppState.layers.fires);
+      if (AppState.layers.fires) {
+        setPanel(true);
+        switchTab("layers");
+      }
+    });
+    $("recent-fire-hours").addEventListener("change", event => {
+      AppState.fireHours = Number(event.target.value);
+      syncUI();
+      refreshRecentFires();
+    });
+    $("clear-fire-municipality").addEventListener("click", () => {
+      clearMunicipality();
+      refreshSelection();
+    });
+
     $("toggle-flows").addEventListener("change", () => {
       AppState.layers.flows = $("toggle-flows").checked;
       refreshSelection();
@@ -1356,8 +1485,8 @@
       selectMetric("");
       Object.assign(AppState, {
         year: null, yearPinned: false, bioma: "", chain: "soja", facilityChain: "all",
-        flowCountry: "", deterHeat: "", highlightCodes: [], undoSnapshot: null,
-        layers: {choro: false, deter: false, flows: false, facilities: false},
+        flowCountry: "", deterHeat: "", fireHours: 6, highlightCodes: [], undoSnapshot: null,
+        layers: {choro: false, deter: false, flows: false, facilities: false, fires: false},
       });
       $("mun-search").value = "";
       drillState("");
@@ -1424,6 +1553,7 @@
       clearMunicipality();
       syncUI();
       if (AppState.layers.flows) refreshActiveLayers(false);
+      else refreshRecentFires();
       drawLayers();
     });
     $("mun-ask-ai").addEventListener("click", () => {
@@ -1498,20 +1628,34 @@
     setupListeners();
     syncUI();
 
+    const scope = new URLSearchParams(location.search);
+    if (scope.get("focos") === "1") {
+      AppState.layers.fires = true;
+      switchTab("layers");
+      syncUI();
+      refreshRecentFires();
+    }
+
     try {
       const [metaRes, geoRes, stateShapes] = await Promise.all([
-        fetch("/api/agro/meta"),
-        fetch("/api/agro/geojson"),
-        AmbianceMap.loadStates(),
+        fetch("/api/agro/meta").catch(() => null),
+        fetch("/api/agro/geojson").catch(() => null),
+        AmbianceMap.loadStates().catch(() => null),
       ]);
-      if (!metaRes.ok) {
-        const err = await metaRes.json().catch(() => ({}));
-        $("map-status").textContent = `Banco indisponível: ${err.error || metaRes.status}`;
+      states = stateShapes;
+      if (geoRes?.ok) geojson = await geoRes.json();
+      if (!metaRes?.ok) {
+        if (states?.features.some(feature => feature.properties.uf === scope.get("uf"))) {
+          AppState.uf = scope.get("uf");
+        }
+        if (/^\d{7}$/.test(scope.get("code") || "")) AppState.selectedCode = scope.get("code");
+        syncUI();
+        drawLayers();
+        refreshRecentFires();
+        $("map-status").textContent = "Indicadores históricos indisponíveis.";
         return;
       }
       meta = await metaRes.json();
-      geojson = await geoRes.json();
-      states = stateShapes;
 
       $("metric-select").replaceChildren(
         new Option("Nenhum indicador", ""),
@@ -1522,13 +1666,12 @@
           return group;
         })
       );
-      const stateNames = new Map(states.features.map(feature => [feature.properties.uf, feature.properties.name]));
+      const stateNames = new Map((states?.features || []).map(feature => [feature.properties.uf, feature.properties.name]));
       $("uf-select").replaceChildren(new Option("Brasil", ""), ...meta.ufs.map(u => new Option(stateNames.get(u) || u, u)));
       $("flow-country").replaceChildren(new Option("Todos os destinos", ""),
         ...Object.entries(meta.flow_countries).sort((a, b) => a[1].localeCompare(b[1], "pt-BR"))
           .map(([id, name]) => new Option(name, id)));
 
-      const scope = new URLSearchParams(location.search);
       const metric = scope.get("metric") || "";
       const requestedUF = scope.get("uf");
       const requestedYear = Number(scope.get("year"));

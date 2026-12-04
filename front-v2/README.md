@@ -1,0 +1,62 @@
+# Ambiance — front v2
+
+Protótipo navegável de alta fidelidade da interface geoespacial **Ambiance — front v2** (português do Brasil), isolado integralmente nesta pasta (`/Users/aluno1/Agro/Ambiance/front-v2`). Caso queira removê-lo sem afetar o restante do repositório, basta apagar esta pasta.
+
+## Como abrir
+
+### 1. Conectado ao pipeline completo do Ambiance (recomendado)
+
+Em um terminal, inicie o backend do Ambiance (porta `8000`):
+
+```bash
+cd /Users/aluno1/Agro/Ambiance
+PYTHONPATH=. .venv/bin/python -m src.web --port 8000
+```
+
+Em outro terminal, inicie o `front v2` (porta `5175`, com proxy automático para `/api/*` e `/dashboards`):
+
+```bash
+cd /Users/aluno1/Agro/Ambiance/front-v2
+npm install
+npm run dev
+```
+
+Depois, abra **http://127.0.0.1:5175/**. O rodapé exibirá `● Pipeline ao vivo`, habilitando:
+- Busca nos **5.570 municípios do IBGE** (`/api/agro/search` + `/api/agro/geojson`)
+- Chat IA com **SQL territorial + RAG em 29 leis ambientais + ranking de abate bovino** (`/api/ask`), sessões persistentes por cookie da `main` e botão **Gerar painel completo** (`/api/dashboard`)
+- **Camadas do pipeline** no painel *Mapa*: coroplético para 12 indicadores (`/api/agro/choropleth`), rotas de exportação Trase (`/api/agro/flows`), alertas INPE DETER com comparação Sentinel-2 antes/depois (`/api/agro/deter` + `/api/agro/satellite`), focos recentes de queimadas INPE (`/api/agro/focos-recentes`), instalações agroindustriais (`/api/agro/facilities`), séries temporais PostgreSQL (`/api/agro/temporal`) e **Monitor IA & Metodologia** (`/api/llm/tracker` + `/api/agro/methodology`).
+
+### 2. Modo autônomo (sem backend / sem credenciais)
+
+Se o servidor da porta `8000` não estiver rodando, basta rodar `npm run dev` em `/Users/aluno1/Agro/Ambiance/front-v2`: a interface funciona em modo demonstração local (`○ Demonstração`) com os snapshots reais de MapBiomas Coleção 11 e IBGE.
+
+> Para gerar novamente os recortes locais a partir dos dados do projeto: `python3 scripts/build-data.py`.
+
+## Arquitetura e isolamento
+
+- **Stack**: Vite + React 19 + TypeScript, MapLibre GL JS v5 (projeção `globe` nativa + céu atmosférico) e `@deck.gl/mapbox` v9 (`MapboxOverlay`).
+- **Camada raster contextual**: middleware local `/api/mapbiomas-tiles` em `vite.config.ts`, consultado apenas quando o usuário ativa o uso da terra (MapBiomas 30 m) dentro de uma investigação.
+- **Persistência local**: chave `ambiance_front_v2_state_v1` no `localStorage` do navegador (investigações salvas, câmera, recorte territorial, camadas ativas, conversas, rascunhos, notas e disposição Livre/Grade).
+
+## O que são dados reais vs. Dados de demonstração
+
+- **Dados reais (snapshot local)**:
+  - Séries anuais de área de soja (`classe_id = 39`, em hectares, 2000–2025) e composição de uso da terra de 2025 extraídas de `/Users/aluno1/Agro/dados_processados/mapbiomas_cobertura_municipios.csv.gz` (MapBiomas Coleção 11) para 12 municípios brasileiros, incluindo **Sorriso (MT)** (`373.879,8 ha` em 2000 → `552.634,5 ha` em 2025; `+178.754,7 ha` / `+47,8%`).
+  - Limites municipais reais extraídos do recorte IBGE (`/Users/aluno1/Agro/Ambiance/data/raw/onda2/ibge_malha_municipios_br.geojson`) e limites estaduais (`src/data/ufs.json`).
+  - Imagens de satélite base: **Esri World Imagery (`Esri, Maxar, Earthstar Geographics`)** com atribuição visível no mapa.
+- **Dados de demonstração** (identificados na interface pelo selo `"Dados de demonstração"`):
+  - As sínteses textuais do chat analítico (geradas localmente a partir da mesma série numérica do gráfico e da tabela, sem chamada a LLM externo).
+  - A série demonstrativa com lacunas propositais em **Altamira (PA)** (anos 2000–2002 e 2012–2013 sem observação), incluída para validar a exibição de lacunas no texto, no gráfico e na tabela.
+  - As duas investigações iniciais pré-carregadas no gerenciador (*“Avanço da soja em Sorriso desde 2000”* e *“Expansão com lacuna em Altamira (2000–2025)”*).
+
+## Interações validadas (Desktop `1440×900` e Celular `390×844`)
+
+Executado com `node scripts/validate-e2e.mjs` (Chromium headless via `playwright-core`) com zero erros de console ou página:
+
+1. Abertura no globo terrestre com a América do Sul visível, painéis recolhidos, atribuição visível, zoom/pan e recolhimento do painel lateral preservando o enquadramento.
+2. Busca com separação entre lugar (`Sorriso, MT` → seleção territorial) e pergunta analítica (*“Quanto a soja avançou em Sorriso desde 2000?”* → chat + voo até Sorriso + simbologia de medição e legenda).
+3. Abertura do Dashboard via *“Ver evolução”*, seleção do ano `2015` (`538.535,7 ha`) no gráfico e conferência de sincronização exata na legenda do mapa e na linha destacada da tabela; verificação da série com lacuna em Altamira.
+4. Criação de nota pelo botão `+` (`Adicionar ferramenta`), registro de achado com ano/valor/fonte, fixação do cartão (bloqueando arraste) e edição de texto mantendo o cartão fixado.
+5. Abertura de segundo chat com rascunho preservado durante a alternância `Livre → Grade → Livre` (incluindo ampliação do dashboard no modo Grade e restauração de posições no modo Livre).
+6. Salvamento local, recarregamento da página e reabertura da investigação pelo painel **Investigações**, restaurando conversas, nota, dashboard, ano selecionado e recorte geográfico.
+7. Responsividade móvel (`390×844`): barra inferior, painel lateral em folha inferior, seletor entre módulos abertos e `Mapa`, alvos de toque `≥ 44 px` e ausência de overflow horizontal.
