@@ -195,13 +195,45 @@
           </div>
           <p class="meta">Avisos do INPE (DETER). Clique em um ponto para comparar imagens de satélite. <a href="/metodologia#alertas">Como esses alertas são feitos</a></p>
           <p id="deter-scope" class="meta" hidden></p>
-          <label class="field-label">Mapa de calor dos alertas
-            <select id="deter-heatmap">
-              <option value="">Desativado</option>
-              <option value="count">Quantidade de registros</option>
-              <option value="area">Área somada dos alertas</option>
+          <label class="field-label">Exibir como
+            <select id="deter-view">
+              <option value="points">Pontos (viram colunas no 3D)</option>
+              <option value="hex">Hexágonos 3D</option>
+              <option value="heat-count">Mapa de calor · quantidade de registros</option>
+              <option value="heat-area">Mapa de calor · área somada</option>
             </select>
           </label>
+          <fieldset id="deter-classes" class="deter-classes">
+            <legend>Tipos de alerta</legend>
+            <label><input type="checkbox" data-deter-class="desmat" checked> <span class="dot dot-desmat"></span> Desmatamento</label>
+            <label><input type="checkbox" data-deter-class="queimada" checked> <span class="dot dot-queimada"></span> Queimada</label>
+            <label><input type="checkbox" data-deter-class="outros" checked> <span class="dot dot-outros"></span> Outros (degradação, mineração…)</label>
+          </fieldset>
+          <div id="deter-point-controls" class="hex-controls">
+            <label class="slider-row">
+              <span>Tamanho dos pontos: <strong id="deter-size-val">1,0×</strong></span>
+              <input id="deter-size" type="range" min="0.5" max="2.5" step="0.1" value="1">
+            </label>
+            <label class="slider-row">
+              <span>Altura das colunas no 3D: <strong id="deter-height-val">1,0×</strong></span>
+              <input id="deter-height" type="range" min="0.25" max="4" step="0.25" value="1">
+            </label>
+            <div class="camera-inline">
+              <button id="deter-cam-2d" type="button" class="small secondary">Ver em 2D</button>
+              <button id="deter-cam-3d" type="button" class="small">Levantar em 3D</button>
+            </div>
+            <p class="meta">O tamanho e a altura acompanham a área do alerta (km²).</p>
+          </div>
+          <div id="hex-controls" class="hex-controls">
+            <label class="slider-row">
+              <span>Raio do hexágono: <strong id="hex-radius-val">18 km</strong></span>
+              <input id="hex-radius" type="range" min="4" max="50" step="2" value="18">
+            </label>
+            <label class="slider-row">
+              <span>Escala de elevação: <strong id="hex-elev-val">120×</strong></span>
+              <input id="hex-elevation" type="range" min="10" max="400" step="10" value="120">
+            </label>
+          </div>
         </div>
 
         <div class="layer-card">
@@ -248,20 +280,10 @@
           </label>
 
           <div class="checks-2col">
-            <label><input type="checkbox" id="toggle-extrude-mun"> Municípios 3D</label>
+            <label><input type="checkbox" id="toggle-extrude-mun"> Estados/Municípios 3D</label>
             <label><input type="checkbox" id="toggle-hex-mode" checked> Hexágonos de alertas</label>
           </div>
 
-          <div id="hex-controls" class="hex-controls">
-            <label class="slider-row">
-              <span>Raio do hexágono: <strong id="hex-radius-val">18 km</strong></span>
-              <input id="hex-radius" type="range" min="4" max="50" step="2" value="18">
-            </label>
-            <label class="slider-row">
-              <span>Escala de elevação: <strong id="hex-elev-val">120×</strong></span>
-              <input id="hex-elevation" type="range" min="10" max="400" step="10" value="120">
-            </label>
-          </div>
         </div>
       </section>
 

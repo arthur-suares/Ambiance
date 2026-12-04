@@ -71,6 +71,12 @@
     extrudeMun: false,
     hexMode: true,
     deterHeat: "",
+    // Controles do card de alertas: tipos visíveis, tamanho dos pontos e altura das colunas no 3D.
+    deterClasses: {desmat: true, queimada: true, outros: true},
+    deterSize: 1,
+    deterHeight: 1,
+    // Quando a pessoa escolhe "Exibir como", trocar de estado não volta mais para hexágonos sozinho.
+    deterViewPinned: false,
     hexRadiusKm: 18,
     hexElevation: 120,
     layers: {choro: false, deter: false, flows: false, facilities: false, fires: false},
@@ -91,6 +97,21 @@
   let flowsData = null;
   let deterData = null;
   let deterHeatData = null;
+  // Transição 2D <-> 3D: os blocos sobem/descem animando getElevation. Na volta, a camada
+  // precisa continuar "extruded" até a altura chegar a zero; leaving3d segura isso.
+  const EXTRUDE_MS = 700;
+  const EXTRUDE_TRANSITION = {getElevation: {duration: EXTRUDE_MS, easing: t => 1 - Math.pow(1 - t, 3)}};
+  let leaving3d = false;
+  let leaving3dTimer = null;
+  // Enquanto os blocos sobem, o contorno do selecionado espera (senão aparece flutuando no topo).
+  let rising3d = false;
+  let rising3dTimer = null;
+  // Alertas DETER em 3D: com a câmera inclinada, cada ponto vira uma coluna (altura ~ área).
+  // deterRise vai de 0 a 1 animado; em 0 volta a ser o ponto plano do 2D.
+  let deter3d = false;
+  let deterRise = 0;
+  let deterRiseFrame = null;
+  let deterZoomKey = null;
   let facilitiesData = null;
   let recentFires = null;
   let fireRequest;
@@ -168,9 +189,10 @@
     $("cam-2d").setAttribute("aria-pressed", String(next.pitch < 1));
     $("cam-3d").setAttribute("aria-pressed", String(next.pitch >= 1));
     deckgl.setProps({initialViewState: next});
+    syncDeter3d();
   }
 
-  function fitBbox(bbox) {
+  function fitBbox(bbox, maxZoom = 8.5) {
     if (!bbox || bbox.length !== 4) return;
     const [minLon, minLat, maxLon, maxLat] = bbox;
     const el = $("map-canvas");
@@ -178,7 +200,7 @@
     const height = el.clientHeight || 600;
     const padding = Math.round(Math.min(72, width * 0.12, height * 0.14));
     const vp = new deck.WebMercatorViewport({width, height})
-      .fitBounds([[minLon, minLat], [maxLon, maxLat]], {padding, maxZoom: 8.5, minExtent: 0.2});
+      .fitBounds([[minLon, minLat], [maxLon, maxLat]], {padding, maxZoom, minExtent: 0.02});
     setView({
       longitude: vp.longitude,
       latitude: vp.latitude,
@@ -228,6 +250,7 @@
       extrudeMun: AppState.extrudeMun,
       hexMode: AppState.hexMode,
       deterHeat: AppState.deterHeat,
+      deterClasses: {...AppState.deterClasses},
       layers: {...AppState.layers},
       flowCountry: AppState.flowCountry,
       highlightCodes: [...AppState.highlightCodes],
@@ -429,8 +452,18 @@
     $("toggle-choro").checked = layers.choro;
     $("toggle-choro").disabled = !AppState.metric;
     $("toggle-deter").checked = layers.deter;
-    $("deter-heatmap").value = AppState.deterHeat;
-    $("deter-heatmap").disabled = !layers.deter;
+    const deterView = AppState.deterHeat ? `heat-${AppState.deterHeat}` : AppState.hexMode ? "hex" : "points";
+    $("deter-view").value = deterView;
+    $("deter-view").disabled = !layers.deter;
+    $("deter-classes").disabled = !layers.deter || deterView.startsWith("heat");
+    for (const box of document.querySelectorAll("[data-deter-class]")) {
+      box.checked = AppState.deterClasses[box.dataset.deterClass];
+    }
+    $("deter-point-controls").hidden = !layers.deter || deterView !== "points";
+    $("deter-size").value = String(AppState.deterSize);
+    $("deter-size-val").textContent = `${AppState.deterSize.toFixed(1).replace(".", ",")}×`;
+    $("deter-height").value = String(AppState.deterHeight);
+    $("deter-height-val").textContent = `${AppState.deterHeight.toFixed(2).replace(/0$/, "").replace(".", ",")}×`;
     $("toggle-flows").checked = layers.flows;
     $("toggle-facilities").checked = layers.facilities;
     $("toggle-recent-fires").checked = layers.fires;
@@ -441,7 +474,7 @@
 
     $("basemap-mode").value = AppState.basemap;
     $("toggle-extrude-mun").checked = AppState.extrudeMun;
-    $("toggle-extrude-mun").disabled = !layers.choro || !AppState.uf || AppState.basemap === "terrain";
+    $("toggle-extrude-mun").disabled = !layers.choro || AppState.basemap === "terrain";
     $("toggle-hex-mode").checked = AppState.hexMode;
     $("toggle-hex-mode").disabled = !layers.deter || Boolean(AppState.deterHeat);
     $("hex-controls").hidden = !layers.deter || !AppState.hexMode || Boolean(AppState.deterHeat);
@@ -513,7 +546,7 @@
   }
 
   function drillState(uf, fit = true) {
-    if (uf !== AppState.uf && AppState.layers.deter) AppState.hexMode = !uf;
+    if (uf !== AppState.uf && AppState.layers.deter && !AppState.deterViewPinned) AppState.hexMode = !uf;
     AppState.uf = uf;
     clearMunicipality();
     syncUI();
@@ -551,7 +584,7 @@
     } else if (info.layer.id === "trade-flows") {
       html = `<strong>${escapeHtml(o.origin_name)} → ${escapeHtml(o.target_name)}</strong><br>` +
         `Volume: ${n(o.volume_t)} t<br>Exposição 5a: ${n(o.exposicao_ha)} ha`;
-    } else if (info.layer.id === "deter-alerts") {
+    } else if (info.layer.id === "deter-alerts" || info.layer.id === "deter-columns") {
       html = `<strong>Alerta por satélite · ${escapeHtml(o.bioma)}</strong><br>` +
         `${escapeHtml(o.municipio || "—")} (${escapeHtml(o.uf || "—")})<br>` +
         `Classe: ${escapeHtml(o.classname || "—")} · ${n(o.area_km2, 2)} km²<br>` +
@@ -665,6 +698,12 @@
     const terrainMode = AppState.basemap === "terrain";
     const extrudeMun = AppState.extrudeMun && AppState.layers.choro && Boolean(AppState.uf) && !terrainMode;
     const hlSet = new Set(AppState.highlightCodes);
+    // Mesma chave "3D" vale para a visão Brasil: os estados sobem com a mesma escala logarítmica.
+    const byStateView = !AppState.uf && !AppState.highlightCodes.length;
+    const extrudeStates = AppState.extrudeMun && AppState.layers.choro && Boolean(choroData) && !deterHeatData
+      && byStateView && !terrainMode;
+    const statesSolid = extrudeStates || (leaving3d && AppState.layers.choro && Boolean(choroData) && !deterHeatData
+      && byStateView && !terrainMode);
 
     const terrainExtensions = [];
     if (terrainMode && deck.TerrainLayer) {
@@ -689,35 +728,59 @@
         data: states,
         pickable: true,
         filled: true,
-        stroked: true,
+        stroked: !statesSolid,
+        // No 3D o contorno vira aresta (wireframe) para os blocos também ganharem borda preta.
+        wireframe: statesSolid,
+        extruded: statesSolid,
+        transitions: EXTRUDE_TRANSITION,
+        material: MATERIAL_3D,
         lineWidthMinPixels: 1,
+        getElevation: f => {
+          if (!extrudeStates) return 0;
+          const v = values[f.properties.uf] || 0;
+          if (!v || !maxRef) return 0;
+          // Estados são bem maiores que municípios: teto mais alto para os blocos não parecerem chapas.
+          return Math.min(360000, (Math.log1p(v) / Math.log1p(Math.max(maxRef, 1))) * 280000);
+        },
         getFillColor: f => AppState.layers.choro && !deterHeatData
-          ? rampColor(values[f.properties.uf], maxRef, palette, 180) : [100, 130, 124, 28],
-        getLineColor: [160, 184, 174, 170],
-        updateTriggers: {getFillColor: [choroData, AppState.layers.choro, deterHeatData]},
+          ? rampColor(values[f.properties.uf], maxRef, palette, 255) : [100, 130, 124, 28],
+        // Preto só nas arestas do 3D; no 2D mantém o contorno claro original.
+        getLineColor: statesSolid ? [0, 0, 0, 255] : [160, 184, 174, 170],
+        updateTriggers: {
+          getFillColor: [choroData, AppState.layers.choro, deterHeatData, extrudeStates],
+          getElevation: [choroData, extrudeStates],
+        },
         onHover: showTooltip,
         onClick: info => { if (info.object) drillState(info.object.properties.uf); },
       }));
     }
     if (!byState && geojson) {
-      const munAlpha = terrainMode ? 150 : (extrudeMun ? 220 : 185);
+      // Cores sólidas; só no satélite fica um pouco translúcido para o relevo aparecer por baixo.
+      const munSolid = extrudeMun || (leaving3d && AppState.layers.choro && !terrainMode);
+      const munAlpha = terrainMode ? 210 : 255;
+      const munFeatures = AmbianceMap.municipalitiesIn(geojson, states, AppState.uf);
+      const munElevation = code => {
+        const v = values[code] || 0;
+        if (!v || !maxRef) return 0;
+        return Math.min(180000, (Math.log1p(v) / Math.log1p(Math.max(maxRef, 1))) * 140000);
+      };
       layers.push(new deck.GeoJsonLayer({
         id: "municipalities",
-        data: AmbianceMap.municipalitiesIn(geojson, states, AppState.uf),
+        data: munFeatures,
         pickable: true,
-        stroked: !extrudeMun,
+        stroked: !munSolid,
+        wireframe: munSolid,
+        transitions: EXTRUDE_TRANSITION,
         filled: true,
-        extruded: extrudeMun,
+        extruded: munSolid,
         elevationScale: 1,
         material: MATERIAL_3D,
-        lineWidthMinPixels: 0.4,
+        lineWidthMinPixels: 0.8,
         extensions: terrainExtensions,
         terrainDrawMode: terrainMode ? "drape" : undefined,
         getElevation: f => {
           if (!extrudeMun) return 0;
-          const v = values[String(f.properties?.codarea || "")] || 0;
-          if (!v || !maxRef) return 0;
-          return Math.min(180000, (Math.log1p(v) / Math.log1p(Math.max(maxRef, 1))) * 140000);
+          return munElevation(String(f.properties?.codarea || ""));
         },
         getFillColor: f => {
           const code = String(f.properties?.codarea || "");
@@ -728,17 +791,21 @@
           const code = String(f.properties?.codarea || "");
           if (code === AppState.selectedCode) return [20, 62, 42, 255];
           if (hlSet.has(code)) return [217, 119, 6, 255];
-          return terrainMode ? [255, 255, 255, 70] : [110, 130, 124, 70];
+          // No 3D as arestas dos blocos ficam pretas; no 2D, contorno escuro e opaco
+          // para distinguir os municípios vizinhos de mesma cor.
+          if (munSolid) return [0, 0, 0, 255];
+          if (terrainMode) return [255, 255, 255, 150];
+          return AppState.basemap === "dark" ? [210, 225, 218, 150] : [55, 75, 68, 170];
         },
         getLineWidth: f => {
           const code = String(f.properties?.codarea || "");
-          return code === AppState.selectedCode ? 3.5 : (hlSet.has(code) ? 2 : 0.4);
+          return code === AppState.selectedCode ? 3.5 : (hlSet.has(code) ? 2 : 0.9);
         },
         lineWidthUnits: "pixels",
         updateTriggers: {
           getFillColor: [choroData, AppState.selectedCode, AppState.basemap, extrudeMun, AppState.highlightCodes.join(",")],
           getElevation: [choroData, extrudeMun],
-          getLineColor: [AppState.selectedCode, AppState.basemap, AppState.highlightCodes.join(",")],
+          getLineColor: [AppState.selectedCode, AppState.basemap, munSolid, AppState.highlightCodes.join(",")],
           getLineWidth: [AppState.selectedCode, AppState.highlightCodes.join(",")],
         },
         onHover: showTooltip,
@@ -747,6 +814,39 @@
           if (code) openMunicipality(code);
         },
       }));
+
+      // No 3D a aresta (wireframe) tem sempre 1 px, então o selecionado e os destacados ganham
+      // um contorno grosso só no topo do bloco (300 m acima da tampa, para não brigar com ela).
+      if (extrudeMun && !rising3d && (AppState.selectedCode || hlSet.size)) {
+        const outlines = [];
+        // municipalitiesIn devolve um FeatureCollection, não um array.
+        for (const f of (munFeatures?.features || [])) {
+          const code = String(f.properties?.codarea || "");
+          const selected = code === AppState.selectedCode;
+          if (!selected && !hlSet.has(code)) continue;
+          const z = munElevation(code);
+          const geom = f.geometry || {};
+          const polys = geom.type === "Polygon" ? [geom.coordinates]
+            : geom.type === "MultiPolygon" ? geom.coordinates : [];
+          for (const poly of polys) {
+            const ring = poly[0] || [];
+            outlines.push({selected, path: ring.map(([lon, lat]) => [lon, lat, z + 300])});
+          }
+        }
+        layers.push(new deck.PathLayer({
+          id: "mun-3d-selection",
+          data: outlines,
+          getPath: d => d.path,
+          // Amarelo para o selecionado (o verde-escuro do 2D some entre as arestas pretas).
+          getColor: d => d.selected ? [250, 204, 21, 255] : [217, 119, 6, 255],
+          getWidth: d => d.selected ? 4 : 3,
+          widthUnits: "pixels",
+          // billboard: a largura da linha encara a câmera, então a espessura não afina com a inclinação.
+          billboard: true,
+          jointRounded: true,
+          capRounded: true,
+        }));
+      }
     }
 
     if (!byState && states && !terrainMode) {
@@ -799,11 +899,12 @@
       }));
     }
 
-    if (AppState.layers.deter && deterData?.points?.length) {
+    const deterPoints = visibleDeterPoints();
+    if (AppState.layers.deter && deterPoints.length) {
       if (AppState.hexMode && deck.HexagonLayer) {
         layers.push(new deck.HexagonLayer({
           id: "deter-hex",
-          data: deterData.points,
+          data: deterPoints,
           pickable: true,
           extruded: true,
           gpuAggregation: false,
@@ -822,23 +923,40 @@
           extensions: terrainExtensions,
           onHover: showTooltip,
         }));
+      } else if (deterRise > 0 && !terrainMode) {
+        // Colunas: raio e altura definidos em pixels de tela e convertidos para metros no zoom
+        // atual, para continuarem legíveis tanto na visão Brasil quanto num município.
+        const mpp = metersPerPixel();
+        layers.push(new deck.ColumnLayer({
+          id: "deter-columns",
+          data: deterPoints,
+          pickable: true,
+          extruded: true,
+          diskResolution: 12,
+          radius: 2.6 * AppState.deterSize * mpp,
+          elevationScale: mpp * deterRise * AppState.deterHeight,
+          material: MATERIAL_3D,
+          getPosition: d => [d.lon, d.lat],
+          getElevation: deterColumnHeight,
+          getFillColor: deterAlertColor,
+          autoHighlight: true,
+          highlightColor: [250, 204, 21, 255],
+          onHover: showTooltip,
+          onClick: info => AmbianceMap.compareAlert(info.object),
+        }));
       } else {
         layers.push(new deck.ScatterplotLayer({
           id: "deter-alerts",
-          data: deterData.points,
+          data: deterPoints,
           pickable: true,
           radiusUnits: "pixels",
-          radiusMinPixels: 2.5,
-          radiusMaxPixels: 9,
+          radiusMinPixels: 2.5 * AppState.deterSize,
+          radiusMaxPixels: 9 * AppState.deterSize,
+          radiusScale: AppState.deterSize,
           extensions: terrainExtensions,
           getPosition: d => [d.lon, d.lat],
           getRadius: d => Math.min(9, 2.5 + Math.sqrt(d.area_km2 || 0.1) * 2.5),
-          getFillColor: d => {
-            const c = String(d.classname || "").toUpperCase();
-            if (c.includes("QUEIM")) return [249, 115, 22, 215];
-            if (c.includes("DESMAT")) return [239, 68, 68, 230];
-            return [168, 85, 247, 210];
-          },
+          getFillColor: deterAlertColor,
           onHover: showTooltip,
           onClick: info => AmbianceMap.compareAlert(info.object),
         }));
@@ -891,10 +1009,85 @@
     deckgl.setProps({layers});
   }
 
+  function deterAlertClass(d) {
+    const c = String(d.classname || "").toUpperCase();
+    if (c.includes("QUEIM")) return "queimada";
+    if (c.includes("DESMAT")) return "desmat";
+    return "outros";
+  }
+
+  const DETER_COLORS = {queimada: [249, 115, 22, 215], desmat: [239, 68, 68, 230], outros: [168, 85, 247, 210]};
+  function deterAlertColor(d) {
+    return DETER_COLORS[deterAlertClass(d)];
+  }
+
+  // Filtra pelos tipos marcados no card; guarda o resultado para não refiltrar a cada quadro
+  // da animação 2D/3D (e para o deck.gl ver o mesmo array e não recalcular atributos).
+  let deterFilterCache = {source: null, key: "", points: []};
+  function visibleDeterPoints() {
+    const source = deterData?.points;
+    if (!source?.length) return [];
+    const classes = AppState.deterClasses;
+    const key = ["desmat", "queimada", "outros"].filter(k => classes[k]).join(",");
+    if (deterFilterCache.source !== source || deterFilterCache.key !== key) {
+      const points = key === "desmat,queimada,outros" ? source : source.filter(d => classes[deterAlertClass(d)]);
+      deterFilterCache = {source, key, points};
+    }
+    return deterFilterCache.points;
+  }
+
+  // Altura da coluna em "pixels": raiz da área (km²) para que alertas grandes não engulam o resto.
+  function deterColumnHeight(d) {
+    return Math.min(140, 6 + Math.sqrt(Math.max(0, d.area_km2 || 0)) * 22);
+  }
+
+  function metersPerPixel() {
+    const lat = currentView.latitude ?? BRAZIL_2D.latitude;
+    return 156543.03 * Math.cos(lat * Math.PI / 180) / Math.pow(2, currentView.zoom ?? BRAZIL_2D.zoom);
+  }
+
+  // Chamado a cada mudança de câmera: sobe/desce as colunas ao cruzar o limiar 2D/3D e
+  // redesenha quando o zoom muda o bastante para alterar a escala metros/pixel.
+  function syncDeter3d() {
+    const want = (currentView.pitch ?? 0) >= 1;
+    if (want !== deter3d) {
+      deter3d = want;
+      cancelAnimationFrame(deterRiseFrame);
+      const from = deterRise;
+      const to = want ? 1 : 0;
+      const start = performance.now();
+      const step = now => {
+        const t = Math.min(1, (now - start) / EXTRUDE_MS);
+        deterRise = from + (to - from) * (1 - Math.pow(1 - t, 3));
+        if (AppState.layers.deter && deterData) drawLayers();
+        if (t < 1) deterRiseFrame = requestAnimationFrame(step);
+      };
+      deterRiseFrame = requestAnimationFrame(step);
+      return;
+    }
+    if (deterRise > 0 && AppState.layers.deter && deterData && !AppState.hexMode) {
+      const key = Math.round((currentView.zoom ?? 0) * 4) + ":" + Math.round(currentView.latitude ?? 0);
+      if (key !== deterZoomKey) {
+        deterZoomKey = key;
+        drawLayers();
+      }
+    }
+  }
+
   function territoryBounds(uf) {
     const state = states?.features.find(feature => feature.properties.uf === uf);
     if (!state) return BRAZIL_BOUNDS;
-    const coords = state.geometry.coordinates.flat(Infinity);
+    return geometryBounds(state.geometry);
+  }
+
+  // Limites do município a partir da malha já carregada (mesma lógica do estado).
+  function municipalityBounds(code) {
+    const feature = geojson?.features.find(f => String(f.properties?.codarea || "") === code);
+    return feature ? geometryBounds(feature.geometry) : null;
+  }
+
+  function geometryBounds(geometry) {
+    const coords = geometry.coordinates.flat(Infinity);
     const bounds = [Infinity, Infinity, -Infinity, -Infinity];
     for (let i = 0; i < coords.length; i += 2) {
       bounds[0] = Math.min(bounds[0], coords[i]);
@@ -989,8 +1182,8 @@
       grain: uf ? "municipality" : "state", limit: AppState.selectedCode ? 20 : 15,
     }];
     if (year != null && layers.deter) tasks.alerts = deterHeat
-      ? ["deter-grid", {...annualScope, weight: deterHeat}]
-      : ["deter", {...annualScope, limit: 10000}];
+      ? ["deter-grid", {...annualScope, weight: deterHeat, code: AppState.selectedCode || ""}]
+      : ["deter", {...annualScope, code: AppState.selectedCode || "", limit: 10000}];
     if (layers.facilities) tasks.facilities = ["facilities", {...scope, chain: facilityChain, grain, limit: 10000}];
 
     const entries = Object.entries(tasks);
@@ -1021,7 +1214,8 @@
     }
     $("flow-scope").hidden = !flowsData;
     const alertFrame = deterHeatData?.frames[0];
-    if (deterData) $("deter-scope").textContent = `${year} · ${n(deterData.returned, 0)} de ${n(deterData.total_alerts, 0)} registros com localização exibidos.`;
+    if (deterData) $("deter-scope").textContent = `${year} · ${n(deterData.returned, 0)} de ${n(deterData.total_alerts, 0)} registros com localização exibidos` +
+      (AppState.selectedCode ? " (só no município selecionado; feche o painel do município para ver o território todo)." : ".");
     if (alertFrame) $("deter-scope").textContent = alertFrame.value == null ? `Sem registros em ${year} neste recorte.`
       : `${year} · ${n(alertFrame.value)} ${deterHeatData.unit} · ${n(alertFrame.records, 0)} registros na agregação`;
     $("deter-scope").hidden = !deterData && !alertFrame;
@@ -1088,8 +1282,15 @@
   async function openMunicipality(code, reloadFlows = true) {
     AppState.selectedCode = code;
     refreshRecentFires();
+    if (reloadFlows) {
+      // Igual à passagem Brasil -> estado: o mapa foca no município e os alertas passam a ser só dele.
+      if (AppState.layers.deter && !AppState.deterViewPinned) AppState.hexMode = false;
+      const bounds = municipalityBounds(code);
+      if (bounds) fitBbox(bounds, 11);
+      syncUI();
+    }
     drawLayers();
-    if (reloadFlows && AppState.layers.flows) refreshActiveLayers(false);
+    if (reloadFlows && (AppState.layers.flows || AppState.layers.deter)) refreshActiveLayers(false);
     municipalityRequest?.abort();
     const request = new AbortController();
     municipalityRequest = request;
@@ -1148,6 +1349,35 @@
     drawLayers();
   }
 
+  // Liga/desliga a extrusão dos municípios junto com a câmera. A extrusão não convive com
+  // "Satélite e relevo" (o TerrainLayer drapeja os polígonos), então o fundo volta para o claro.
+  function setBasemap(mode) {
+    if (!BASEMAPS[mode] || AppState.basemap === mode) return;
+    AppState.basemap = mode;
+    deckgl.setProps({mapStyle: BASEMAPS[mode]});
+  }
+
+  function canExtrudeMun() {
+    return Boolean(AppState.layers.choro && AppState.metric);
+  }
+
+  function setMun3d(on) {
+    const wasOn = AppState.extrudeMun;
+    AppState.extrudeMun = Boolean(on);
+    clearTimeout(leaving3dTimer);
+    leaving3d = wasOn && !AppState.extrudeMun;
+    clearTimeout(rising3dTimer);
+    rising3d = !wasOn && AppState.extrudeMun;
+    if (rising3d) {
+      rising3dTimer = setTimeout(() => { rising3d = false; drawLayers(); }, EXTRUDE_MS + 50);
+    }
+    if (leaving3d) {
+      // Depois que os blocos terminam de descer, volta ao polígono plano com contorno do 2D.
+      leaving3dTimer = setTimeout(() => { leaving3d = false; drawLayers(); }, EXTRUDE_MS + 50);
+    }
+    if (AppState.extrudeMun && AppState.basemap === "terrain") setBasemap("light");
+  }
+
   async function applyMapSpec(spec) {
     if (!spec) return;
     AppState.undoSnapshot = snapshotState();
@@ -1171,6 +1401,16 @@
     if (typeof spec.show_facilities === "boolean") AppState.layers.facilities = spec.show_facilities;
     if (["all", "soja", "bovinos"].includes(spec.facilities_chain)) AppState.facilityChain = spec.facilities_chain;
     AppState.highlightCodes = Array.isArray(spec.highlight_codes) ? spec.highlight_codes : [];
+    // view_3d tem prioridade sobre basemap "terrain": a IA costuma mandar os dois juntos ao ler
+    // "3D", mas relevo e municípios extrudados não funcionam ao mesmo tempo.
+    if (["dark", "terrain", "light"].includes(spec.basemap) && !(spec.view_3d === true && spec.basemap === "terrain")) {
+      setBasemap(spec.basemap);
+      if (spec.basemap === "terrain") AppState.extrudeMun = false;
+    }
+    if (typeof spec.view_3d === "boolean") {
+      setMun3d(spec.view_3d && canExtrudeMun());
+      setView(spec.view_3d ? {pitch: 48, bearing: -12} : {pitch: 0, bearing: 0});
+    }
     syncUI();
     await refreshActiveLayers(Boolean(spec.uf || spec.bioma));
   }
@@ -1339,11 +1579,37 @@
       if (AppState.layers.choro) AppState.deterHeat = "";
       refreshSelection();
     });
-    $("deter-heatmap").addEventListener("change", () => {
-      AppState.deterHeat = $("deter-heatmap").value;
-      if (AppState.deterHeat) AppState.layers.choro = false;
-      refreshSelection();
+    $("deter-view").addEventListener("change", () => {
+      const view = $("deter-view").value;
+      const heat = view.startsWith("heat-") ? view.slice(5) : "";
+      const heatChanged = heat !== AppState.deterHeat;
+      AppState.deterHeat = heat;
+      AppState.hexMode = view === "hex";
+      AppState.deterViewPinned = true;
+      if (heat) AppState.layers.choro = false;
+      // Mapa de calor vem de outra consulta; pontos e hexágonos usam os mesmos dados já carregados.
+      if (heatChanged) { refreshSelection(); return; }
+      syncUI();
+      drawLayers();
     });
+    for (const box of document.querySelectorAll("[data-deter-class]")) {
+      box.addEventListener("change", () => {
+        AppState.deterClasses = {...AppState.deterClasses, [box.dataset.deterClass]: box.checked};
+        drawLayers();
+      });
+    }
+    $("deter-size").addEventListener("input", () => {
+      AppState.deterSize = Number($("deter-size").value);
+      syncUI();
+      drawLayers();
+    });
+    $("deter-height").addEventListener("input", () => {
+      AppState.deterHeight = Number($("deter-height").value);
+      syncUI();
+      drawLayers();
+    });
+    $("deter-cam-2d").addEventListener("click", () => $("cam-2d").click());
+    $("deter-cam-3d").addEventListener("click", () => $("cam-3d").click());
     $("toggle-deter").addEventListener("change", () => {
       AppState.layers.deter = $("toggle-deter").checked;
       if (!AppState.layers.deter) AppState.deterHeat = "";
@@ -1395,17 +1661,14 @@
       drawLayers();
     });
     $("toggle-extrude-mun").addEventListener("change", () => {
-      AppState.extrudeMun = $("toggle-extrude-mun").checked;
-      if (AppState.extrudeMun && AppState.basemap === "terrain") {
-        AppState.basemap = "dark";
-        deckgl.setProps({mapStyle: BASEMAPS.dark});
-      }
+      setMun3d($("toggle-extrude-mun").checked);
       if (AppState.extrudeMun && (currentView.pitch || 0) < 30) setView({pitch: 48});
       syncUI();
       drawLayers();
     });
     $("toggle-hex-mode").addEventListener("change", () => {
       AppState.hexMode = $("toggle-hex-mode").checked;
+      AppState.deterViewPinned = true;
       syncUI();
       drawLayers();
     });
@@ -1420,8 +1683,23 @@
       drawLayers();
     });
 
-    $("cam-2d").addEventListener("click", () => setView({pitch: 0, bearing: 0}));
-    $("cam-3d").addEventListener("click", () => setView({pitch: 48, bearing: -12}));
+    // O botão 3D também levanta os municípios quando há estado + indicador; o 2D achata de volta.
+    $("cam-2d").addEventListener("click", () => {
+      setView({pitch: 0, bearing: 0});
+      if (AppState.extrudeMun) {
+        setMun3d(false);
+        syncUI();
+        drawLayers();
+      }
+    });
+    $("cam-3d").addEventListener("click", () => {
+      setView({pitch: 48, bearing: -12});
+      if (canExtrudeMun() && !AppState.extrudeMun) {
+        setMun3d(true);
+        syncUI();
+        drawLayers();
+      }
+    });
     $("zoom-in").addEventListener("click", () => setView({zoom: currentView.zoom + 1}));
     $("zoom-out").addEventListener("click", () => setView({zoom: Math.max(0, currentView.zoom - 1)}));
     $("reset-view").addEventListener("click", () => {
@@ -1435,6 +1713,8 @@
       Object.assign(AppState, {
         year: null, yearPinned: false, bioma: "", chain: "soja", facilityChain: "all",
         flowCountry: "", deterHeat: "", fireHours: 6, highlightCodes: [], undoSnapshot: null,
+        deterClasses: {desmat: true, queimada: true, outros: true}, deterSize: 1, deterHeight: 1,
+        deterViewPinned: false,
         layers: {choro: false, deter: false, flows: false, facilities: false, fires: false},
       });
       $("mun-search").value = "";
@@ -1500,8 +1780,11 @@
 
     $("mun-close").addEventListener("click", () => {
       clearMunicipality();
+      if (AppState.layers.deter && !AppState.deterViewPinned) AppState.hexMode = !AppState.uf;
       syncUI();
-      if (AppState.layers.flows) refreshActiveLayers(false);
+      // Volta ao recorte anterior (estado ou Brasil), com os alertas de todo o território.
+      fitBbox(territoryBounds(AppState.uf));
+      if (AppState.layers.flows || AppState.layers.deter) refreshActiveLayers(false);
       else refreshRecentFires();
       drawLayers();
     });
@@ -1562,6 +1845,7 @@
         };
         $("cam-2d").setAttribute("aria-pressed", String(viewState.pitch < 1));
         $("cam-3d").setAttribute("aria-pressed", String(viewState.pitch >= 1));
+        syncDeter3d();
       },
       layers: [],
     });

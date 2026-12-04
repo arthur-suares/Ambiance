@@ -284,7 +284,7 @@ class Handler(BaseHTTPRequestHandler):
                 year = int(g("year", "2026"))
                 metric = "deter_area" if g("weight") == "area" else "deter_count"
                 self._json(200, get_temporal({"metric": metric, "start_year": year, "end_year": year,
-                                             "uf": g("uf"), "bioma": g("bioma")}))
+                                             "uf": g("uf"), "bioma": g("bioma"), "code": g("code")}))
                 return True
             if p == "/api/agro/states":
                 self._json(200, agro_db.get_states_geojson())
