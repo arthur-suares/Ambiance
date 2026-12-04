@@ -113,7 +113,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                   )
                 }
               >
-                Altamira desde 2000 (série com lacuna · demonstração)
+                Quanto a soja avançou em Altamira desde 2000?
               </button>
             </div>
           </div>

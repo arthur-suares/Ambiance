@@ -106,7 +106,7 @@ export const SearchBar: React.FC = () => {
       lat: t.centroid[1],
       bioma: t.biomes.join(" / "),
       title: `${t.name}, ${t.uf}`,
-      subtitle: `Enquadrar município · ${t.biomes.join(" / ")}`,
+      subtitle: t.biomes.join(" / "),
     }));
 
     const mergedGeoMap = new Map<string, SuggestionItem>();
@@ -125,11 +125,13 @@ export const SearchBar: React.FC = () => {
           lat: hit.lat,
           bioma: hit.bioma,
           title: `${hit.municipio}, ${hit.uf}`,
-          subtitle: `IBGE ${hit.code}${hit.bioma ? ` · ${hit.bioma}` : ""}`,
+          subtitle: hit.bioma ?? "",
         });
       }
     }
-    const geoMatches = Array.from(mergedGeoMap.values()).slice(0, 5);
+    // Lista curta para não cobrir o mapa: com a busca vazia, só 3 perguntas prontas; digitando,
+    // até 4 lugares e 2 perguntas.
+    const geoMatches = norm ? Array.from(mergedGeoMap.values()).slice(0, 4) : [];
 
     const allQuestions = [
       ...ANALYTICAL_SUGGESTIONS,
@@ -144,7 +146,7 @@ export const SearchBar: React.FC = () => {
           normalizeText(s.subtitle).includes(norm)
         );
       })
-      .slice(0, 5)
+      .slice(0, norm ? 2 : 3)
       .map((s) => ({
         kind: "question",
         id: s.id,
@@ -281,7 +283,7 @@ export const SearchBar: React.FC = () => {
         >
           {suggestions.geoMatches.length > 0 && (
             <div className="search-group">
-              <div className="search-group-label">Lugares · Territórios</div>
+              <div className="search-group-label">Lugares</div>
               {suggestions.geoMatches.map((item) => {
                 if (item.kind !== "territory") return null;
                 const idx = suggestions.combined.findIndex((c) => c.id === item.id);
@@ -302,7 +304,6 @@ export const SearchBar: React.FC = () => {
                       <strong>{item.title}</strong>
                       <small>{item.subtitle}</small>
                     </span>
-                    <span className="search-opt-tag">Lugar</span>
                   </button>
                 );
               })}
@@ -311,7 +312,7 @@ export const SearchBar: React.FC = () => {
 
           {suggestions.questionMatches.length > 0 && (
             <div className="search-group">
-              <div className="search-group-label">Perguntas analíticas · Iniciar investigação</div>
+              <div className="search-group-label">Perguntas prontas</div>
               {suggestions.questionMatches.map((item) => {
                 if (item.kind !== "question") return null;
                 const idx = suggestions.combined.findIndex((c) => c.id === item.id);
@@ -330,9 +331,7 @@ export const SearchBar: React.FC = () => {
                     </span>
                     <span className="search-opt-body">
                       <strong>{item.question}</strong>
-                      <small>{item.subtitle}</small>
                     </span>
-                    <span className="search-opt-tag search-opt-tag--ask">Investigar</span>
                   </button>
                 );
               })}

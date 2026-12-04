@@ -154,14 +154,27 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
+// Janelas nas laterais (Chat à direita; Dashboard e Notas à esquerda) e mais estreitas: o mapa
+// centraliza o foco no espaço livre entre elas (ver padding em MapCanvas). Antes Chat e Dashboard
+// abriam lado a lado à esquerda e cobriam o município da pergunta.
 function getDefaultWindowRect(type: WindowType, countOfSameOrAll: number): WindowRect {
   const stageW = typeof window !== "undefined" ? Math.max(360, window.innerWidth - 84) : 1356;
   const vh = typeof window !== "undefined" ? window.innerHeight : 900;
   const offset = (countOfSameOrAll % 4) * 24;
 
   if (type === "chat") {
-    const w = Math.min(392, Math.max(300, stageW - 32));
-    const h = Math.min(460, Math.max(320, vh - 210));
+    const w = Math.min(360, Math.max(300, stageW - 32));
+    const h = Math.min(440, Math.max(320, vh - 210));
+    return {
+      x: clamp(stageW - w - 16 - offset, 12, Math.max(12, stageW - w - 16)),
+      y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
+      width: w,
+      height: h,
+    };
+  }
+  if (type === "dashboard") {
+    const w = Math.min(420, Math.max(320, stageW - 32));
+    const h = Math.min(440, Math.max(320, vh - 210));
     return {
       x: clamp(16 + offset, 12, Math.max(12, stageW - w - 16)),
       y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
@@ -169,21 +182,11 @@ function getDefaultWindowRect(type: WindowType, countOfSameOrAll: number): Windo
       height: h,
     };
   }
-  if (type === "dashboard") {
-    const w = Math.min(448, Math.max(340, stageW - 32));
-    const h = Math.min(460, Math.max(340, vh - 210));
-    return {
-      x: clamp(420, 12, Math.max(12, stageW - w - 16)),
-      y: clamp(76, 72, Math.max(72, vh - h - 96)),
-      width: w,
-      height: h,
-    };
-  }
-  const w = Math.min(344, Math.max(280, stageW - 32));
-  const h = Math.min(340, Math.max(260, vh - 240));
+  const w = Math.min(320, Math.max(280, stageW - 32));
+  const h = Math.min(300, Math.max(240, vh - 240));
   return {
-    x: clamp(stageW - w - 72 - offset, 12, Math.max(12, stageW - w - 16)),
-    y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
+    x: clamp(16 + offset, 12, Math.max(12, stageW - w - 16)),
+    y: clamp(vh - h - 110 - offset, 72, Math.max(72, vh - h - 96)),
     width: w,
     height: h,
   };
@@ -293,6 +296,7 @@ interface WorkspaceActions {
   toggleDashboardExpanded: () => void;
   updateCameraFromMap: (camera: CameraState) => void;
   flyToGlobeHome: () => void;
+  focusSelection: () => void;
   stepZoom: (delta: number) => void;
   resetNorth: () => void;
   selectTerritory: (code: string, hit?: { name: string; uf: string; lon?: number; lat?: number; bioma?: string }) => void;
@@ -518,6 +522,22 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ...DEFAULT_GLOBE_CAMERA,
       }),
     }));
+  }, [nextCommand]);
+
+  // "Voltar ao foco": volta ao município da pergunta (ou ao planeta, se não houver seleção).
+  const focusSelection = useCallback(() => {
+    setState((prev) => {
+      const sel = prev.territorySelection;
+      const local = sel ? getTerritoryByCode(sel.code) : undefined;
+      const bbox = sel?.bbox ?? local?.bbox;
+      const centroid = sel?.centroid ?? local?.centroid;
+      const cameraCommand = bbox
+        ? nextCommand({ kind: "fitBounds", bbox })
+        : centroid
+          ? nextCommand({ kind: "flyTo", center: centroid, zoom: 8.6 })
+          : nextCommand({ kind: "flyTo", ...DEFAULT_GLOBE_CAMERA });
+      return { ...prev, cameraCommand };
+    });
   }, [nextCommand]);
 
   const stepZoom = useCallback(
@@ -2044,6 +2064,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       toggleDashboardExpanded,
       updateCameraFromMap,
       flyToGlobeHome,
+      focusSelection,
       stepZoom,
       resetNorth,
       selectTerritory,
@@ -2091,6 +2112,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       toggleDashboardExpanded,
       updateCameraFromMap,
       flyToGlobeHome,
+      focusSelection,
       stepZoom,
       resetNorth,
       selectTerritory,

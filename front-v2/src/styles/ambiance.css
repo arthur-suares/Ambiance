@@ -335,9 +335,9 @@ button {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lg);
-  max-height: 400px;
+  max-height: min(320px, 50vh);
   overflow-y: auto;
-  padding: 8px;
+  padding: 6px;
   animation: popFade var(--dur) var(--ease);
 }
 

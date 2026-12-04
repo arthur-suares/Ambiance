@@ -30,6 +30,8 @@ async function addLightBasemap(
   const firstOwn = map.getLayer("choropleth-fill") ? "choropleth-fill" : undefined;
   for (const layer of style.layers) {
     if (map.getLayer(layer.id)) continue;
+    // Prédios, números de casa e pontos de interesse pesam e não ajudam a ler o território.
+    if (/building|housenum|poi/i.test(layer.id)) continue;
     if (layer.type === "symbol") {
       map.addLayer(layer);
       ids.labels.push(layer.id);
@@ -120,7 +122,35 @@ export const MapCanvas: React.FC = () => {
     updateCameraFromMap,
     setRasterStatus,
     setSelectedAlert,
+    windows,
+    layoutMode,
   } = useWorkspace();
+
+  // Espaço ocupado pelas janelas abertas (modo Livre): o foco do mapa vai para o meio do espaço
+  // livre entre elas, e não para baixo de uma janela.
+  const windowsRef = useRef({ windows, layoutMode });
+  windowsRef.current = { windows, layoutMode };
+  const freeAreaPadding = (base: { top: number; right: number; bottom: number; left: number }) => {
+    const stageW = containerRef.current?.clientWidth ?? window.innerWidth;
+    const { windows: wins, layoutMode: mode } = windowsRef.current;
+    let left = base.left;
+    let right = base.right;
+    if (mode !== "grid" && stageW > 768) {
+      for (const w of wins) {
+        if (w.minimized) continue;
+        const r = w.freeRect;
+        if (r.x + r.width / 2 < stageW / 2) left = Math.max(left, r.x + r.width + 24);
+        else right = Math.max(right, stageW - r.x + 24);
+      }
+      // Sobra pelo menos 280 px de mapa; se não sobrar, divide a falta entre os dois lados.
+      const excess = left + right + 280 - stageW;
+      if (excess > 0) {
+        left = Math.max(base.left, left - excess / 2);
+        right = Math.max(base.right, right - excess / 2);
+      }
+    }
+    return { ...base, left, right };
+  };
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -128,7 +158,10 @@ export const MapCanvas: React.FC = () => {
   const [mapReady, setMapReady] = useState(false);
   const [basemapReady, setBasemapReady] = useState(false);
   const basemapIds = useRef<{ base: string[]; labels: string[] }>({ base: [], labels: [] });
-  const [liveZoom, setLiveZoom] = useState(camera.zoom);
+  // Só muda ao cruzar o zoom 5,5 (marcador do município). Antes um estado de zoom mudava a cada quadro
+  // do movimento e reconstruía todas as camadas de dados ~60 vezes por segundo: era o travamento.
+  const [zoomedIn, setZoomedIn] = useState(camera.zoom >= 5.5);
+  const zoomedInRef = useRef(camera.zoom >= 5.5);
   const [brazilGeo, setBrazilGeo] = useState<GeoJSON.FeatureCollection | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const lastHandledSeqRef = useRef<number>(0);
@@ -404,10 +437,20 @@ export const MapCanvas: React.FC = () => {
       minZoom: 1.1,
       maxZoom: 15,
       attributionControl: false,
+      // Tela retina desenhava 4x mais pixels; 1,5x fica nítido e bem mais leve.
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      // Mexer sem querer não gira nem inclina o mapa (era difícil voltar ao município).
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      maxPitch: 0,
     });
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
 
     const overlay = new MapboxOverlay({
       interleaved: false,
+      useDevicePixels: Math.min(window.devicePixelRatio || 1, 1.5),
       layers: [],
     });
 
@@ -433,7 +476,11 @@ export const MapCanvas: React.FC = () => {
     });
 
     map.on("move", () => {
-      setLiveZoom(map.getZoom());
+      const next = map.getZoom() >= 5.5;
+      if (next !== zoomedInRef.current) {
+        zoomedInRef.current = next;
+        setZoomedIn(next);
+      }
     });
 
     map.on("moveend", () => {
@@ -482,7 +529,7 @@ export const MapCanvas: React.FC = () => {
         {
           padding: isMobile
             ? { top: 88, right: 32, bottom: 260, left: 32 }
-            : { top: 92, right: 110, bottom: 110, left: 110 },
+            : freeAreaPadding({ top: 92, right: 110, bottom: 110, left: 110 }),
           maxZoom: 9.2,
           duration: instant ? 0 : 1400,
           essential: false,
@@ -497,6 +544,7 @@ export const MapCanvas: React.FC = () => {
         zoom: cameraCommand.zoom ?? camera.zoom,
         bearing: cameraCommand.bearing ?? 0,
         pitch: cameraCommand.pitch ?? 0,
+        padding: freeAreaPadding({ top: 0, right: 0, bottom: 0, left: 0 }),
         duration: instant ? 0 : 1100,
         essential: false,
       });
@@ -710,7 +758,7 @@ export const MapCanvas: React.FC = () => {
       ? getTerritoryByCode(territorySelection.code)
       : undefined;
     const anchorPos = anchorTerritory?.centroid ?? territorySelection?.centroid;
-    const showAnchor = Boolean(anchorPos) && liveZoom >= 5.5;
+    const showAnchor = Boolean(anchorPos) && zoomedIn;
     const isMeasured =
       Boolean(activeMeasurement) &&
       activeMeasurement?.territoryCode === territorySelection?.code &&
@@ -736,7 +784,7 @@ export const MapCanvas: React.FC = () => {
     overlay.setProps({ layers: deckLayers as never });
   }, [
     mapReady,
-    liveZoom,
+    zoomedIn,
     territorySelection,
     activeMeasurement,
     layers.measurementChoropleth,

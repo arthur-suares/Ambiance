@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Compass, Flame, Globe2, Minus, Plus, Route, ShieldAlert, X } from "lucide-react";
+import { Crosshair, Flame, Globe2, Minus, Plus, Route, ShieldAlert, X } from "lucide-react";
 import { fetchSatelliteComparison } from "../api/ambianceClient";
 import { formatCompactHa, formatHa } from "../data/analytics";
 import { useWorkspace } from "../state/useWorkspaceStore";
@@ -7,7 +7,6 @@ import type { SatelliteComparisonResponse } from "../types";
 
 export const MapControls: React.FC = () => {
   const {
-    camera,
     territorySelection,
     activeMeasurement,
     layers,
@@ -17,7 +16,7 @@ export const MapControls: React.FC = () => {
     selectedAlert,
     setSelectedAlert,
     stepZoom,
-    resetNorth,
+    focusSelection,
     flyToGlobeHome,
   } = useWorkspace();
 
@@ -279,19 +278,17 @@ export const MapControls: React.FC = () => {
         >
           <Minus size={18} strokeWidth={2.2} />
         </button>
-        <button
-          type="button"
-          className="map-nav-btn"
-          onClick={resetNorth}
-          aria-label="Alinhar orientação ao norte"
-          title="Orientar ao norte"
-        >
-          <Compass
-            size={18}
-            strokeWidth={2}
-            style={{ transform: `rotate(${-camera.bearing}deg)` }}
-          />
-        </button>
+        {territorySelection && (
+          <button
+            type="button"
+            className="map-nav-btn"
+            onClick={focusSelection}
+            aria-label={`Voltar para ${territorySelection.name}`}
+            title={`Voltar para ${territorySelection.name}`}
+          >
+            <Crosshair size={18} strokeWidth={2} />
+          </button>
+        )}
         <button
           type="button"
           className="map-nav-btn"
