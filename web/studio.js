@@ -2312,8 +2312,18 @@
       e.preventDefault();
       sendQuestion($("chat-input").value);
     });
+    const lineBreakShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "Command+Enter" : "Ctrl+Enter";
+    $("chat-input").title = `Enter envia; ${lineBreakShortcut} insere uma nova linha.`;
     $("chat-input").addEventListener("keydown", e => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      if (e.key !== "Enter" || e.isComposing) return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const input = e.currentTarget;
+        input.setRangeText("\n", input.selectionStart, input.selectionEnd, "end");
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        return;
+      }
+      if (!e.shiftKey && !e.altKey) {
         e.preventDefault();
         $("chat-form").requestSubmit();
       }

@@ -33,20 +33,68 @@
   border-radius: 50%;
   background: repeating-linear-gradient(147deg, transparent 0 5px, #b3cb9e 5.5px 6.5px);
 }
-.product-nav { display: grid; gap: 5px; }
+/* From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/fuzzy-bullfrog-72
+   MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü) */
+.product-nav {
+  display: grid;
+  gap: 5px;
+}
 .product-nav a {
+  position: relative;
+  width: 100%;
+  min-height: 45px;
+  height: 45px;
+  padding: 8px 11px;
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  padding: 8px 11px;
-  border-radius: 8px;
-  color: inherit;
+  border: 0;
+  border-radius: 50px;
+  background-color: transparent;
+  color: #d9e3d9;
+  cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
+  letter-spacing: 0;
+  transition: all 0.22s ease;
 }
-.product-nav a span { width: 20px; text-align: center; color: #b2d2a3; font-size: 19px; }
-.product-nav a:hover, .product-nav a[aria-current] { background: #255441; color: #fff; }
+.product-nav a span {
+  width: 20px;
+  text-align: center;
+  color: #b2d2a3;
+  font-size: 19px;
+  transition: 0.3s;
+}
+.product-nav a:hover {
+  letter-spacing: 1.5px;
+  color: #fff;
+  transform: translateY(-2px);
+}
+.product-nav a:hover span { color: #b2d2a3; }
+.product-nav a[aria-current="page"] {
+  background-color: #1a3a2f;
+  color: #eef3eb;
+  box-shadow: rgba(16, 43, 35, 0.12) 0 4px 12px 0;
+}
+.product-nav a[aria-current="page"] span { color: #c5dcab; }
+.product-nav a[aria-current="page"]:hover {
+  letter-spacing: 2.5px;
+  background-color: #1d4034;
+  box-shadow: rgba(16, 43, 35, 0.18) 0 5px 16px 0,
+              rgba(178, 210, 163, 0.38) 0 0 16px 3px,
+              rgba(21, 128, 61, 0.28) 0 0 22px 5px;
+}
+.product-nav a:active,
+.product-nav a[aria-current="page"]:active {
+  letter-spacing: 2.5px;
+  background-color: #1a3a2f;
+  color: #eef3eb;
+  box-shadow: rgba(16, 43, 35, 0.10) 0 0 0 0;
+  transform: translateY(5px);
+  transition: 100ms;
+}
+.product-nav a:active span,
+.product-nav a[aria-current="page"]:active span { color: #fff; }
 .product-nav a:focus-visible, .product-brand:focus-visible { outline: 2px solid #c5dcab; outline-offset: 2px; }
 
 body[data-product-page="studio"], body[data-product-page="method"], body[data-product-page="monitor"] {

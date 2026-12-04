@@ -194,18 +194,21 @@ body.canvas-open .canvas-pane {
 /* Composer */
 .composer-stage {
   flex-shrink: 0;
+  transform: translateY(-8px);
 }
 .chat-composer {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 18px;
   padding: 12px 14px 10px;
-  box-shadow: var(--shadow-md);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 18px 42px rgba(16, 43, 35, 0.16),
+              0 5px 14px rgba(16, 43, 35, 0.08);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.18s ease;
 }
 .chat-composer:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 8px 30px rgba(21, 128, 61, 0.12);
+  box-shadow: 0 22px 48px rgba(21, 128, 61, 0.16),
+              0 7px 16px rgba(21, 128, 61, 0.10);
 }
 .chat-composer textarea {
   width: 100%;
@@ -241,20 +244,38 @@ body.canvas-open .canvas-pane {
   cursor: pointer;
 }
 .send-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  overflow: hidden;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
   font-family: var(--font);
   background: var(--accent);
   color: #ffffff;
   border: none;
-  border-radius: 999px;
-  padding: 8px 20px;
+  border-radius: 50%;
+  padding: 0;
   font-weight: 600;
   font-size: 13.5px;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: width 0.3s ease, border-radius 0.3s ease, background 0.15s ease, transform 0.1s ease;
 }
-.send-btn:hover { background: var(--accent-hover); }
+.send-btn .send-icon { display: flex; flex: 0 0 46px; width: 46px; align-items: center; justify-content: center; }
+.send-btn .send-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
+.send-btn .send-text { position: absolute; left: 50px; right: 12px; width: 0; overflow: hidden;
+  white-space: nowrap; opacity: 0; transition: opacity 0.2s ease; }
+.send-btn:hover, .send-btn:focus-visible { width: 140px; border-radius: 24px; background: var(--accent-hover); }
+.send-btn:hover .send-text, .send-btn:focus-visible .send-text { width: auto; opacity: 1; }
 .send-btn:active { transform: scale(0.98); }
 .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (hover: none) {
+  .send-btn { width: 140px; border-radius: 24px; }
+  .send-btn .send-text { width: auto; opacity: 1; }
+}
 
 /* Sugestões abaixo da caixa de busca */
 .starter-grid {
@@ -270,17 +291,28 @@ body.has-messages .starter-grid { display: none; }
   font-family: var(--font);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 999px;
+  padding: 12px 18px;
   color: var(--text);
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  transition: all 0.22s ease;
 }
 .starter-card:hover {
   border-color: var(--accent);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: rgba(21, 128, 61, 0.12) 0 5px 14px 0,
+              rgba(21, 128, 61, 0.08) 0 0 8px 1px;
+  transform: translateY(-2px);
+}
+.starter-card:active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(3px);
+  transition: 100ms;
 }
 .starter-card strong {
   display: block;
@@ -962,3 +994,78 @@ details.sql-details pre {
 /* Sem o seletor de modo (agora automático), o botão Perguntar continua à direita. */
 .composer-bar { justify-content: flex-end; }
 #ask-mode[hidden] { display: none; }
+
+/* From Uiverse.io by andrew-demchenk0 - https://uiverse.io/andrew-demchenk0/happy-dragonfly-63
+   MIT License, Copyright (c) andrew-demchenk0 (A) */
+.new-chat-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  width: 150px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 20px;
+  background: #ff362b34;
+  color: #ff342b;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  font-family: var(--font);
+  box-shadow: var(--shadow-sm);
+}
+.new-chat-label {
+  line-height: 20px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.new-chat-btn:hover { background: #ff362b52; }
+.new-chat-btn:active { transform: scale(0.98); }
+.new-chat-btn:hover .new-chat-icon,
+.new-chat-btn:focus-visible .new-chat-icon {
+  animation: new-chat-spin 2s linear infinite;
+}
+@keyframes new-chat-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-chat-btn:hover .new-chat-icon,
+  .new-chat-btn:focus-visible .new-chat-icon { animation: none; }
+}
+
+/* From Uiverse.io by barisdogansutcu - https://uiverse.io/barisdogansutcu/fuzzy-bullfrog-72
+   MIT License, Copyright (c) barisdogansutcu (Barış Doğan Sütçü) */
+.land-use-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: all 0.22s ease;
+}
+.land-use-btn:hover {
+  letter-spacing: 0.8px;
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--text);
+  box-shadow: rgba(21, 128, 61, 0.28) 0 7px 22px 0,
+              rgba(21, 128, 61, 0.18) 0 0 14px 2px;
+}
+.land-use-btn:active {
+  letter-spacing: 0.8px;
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--text);
+  box-shadow: rgba(21, 128, 61, 0.18) 0 0 0 0;
+  transform: translateY(5px);
+  transition: 100ms;
+}
