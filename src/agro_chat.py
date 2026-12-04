@@ -534,7 +534,7 @@ def _table_highlight(table: dict[str, Any]) -> str:
         return f'{purpose} {ref}: {" · ".join(parts)}.'
     if not label_col or not value_col or len({row.get(label_col) for row in rows}) < len(rows):
         # Série por ano ou tabela sem nome claro: só o assunto, os números ficam na aba Dados.
-        return f"{purpose} {ref}. Os números completos estão na aba Dados."
+        return f"{purpose} {ref}. Os números completos estão na tabela de dados."
     unit = unit_of(value_col)
 
     def fmt(value: Any) -> str:
@@ -542,7 +542,7 @@ def _table_highlight(table: dict[str, Any]) -> str:
 
     items = [f'{str(row.get(label_col)).title() if str(row.get(label_col)).isupper() else row.get(label_col)} ({fmt(row.get(value_col))})'
              for row in rows[:3]]
-    more = " Os demais estão na aba Dados." if len(rows) > 3 else ""
+    more = " Os demais estão na tabela de dados." if len(rows) > 3 else ""
     return f'{purpose} {ref}: {", ".join(items)}.{more}'
 
 

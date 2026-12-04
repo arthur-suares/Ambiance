@@ -1509,9 +1509,21 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (res.map_spec) {
           applyMapSpec(res.map_spec);
         }
+
+        // O mapa vai ao município da resposta. A lista local só tem 12 municípios; para os outros
+        // (ex.: Formosa) a pergunta ficava presa no município anterior.
+        const focusCode = [res.temporal?.code, ...(res.map_spec?.highlight_codes ?? [])]
+          .map((c) => (c == null ? "" : String(c)))
+          .find((c) => /^\d{7}$/.test(c));
+        if (focusCode && focusCode !== stateRef.current.territorySelection?.code) {
+          selectTerritory(focusCode, {
+            name: res.temporal?.focus?.name || focusCode,
+            uf: res.temporal?.uf || "",
+          });
+        }
       });
     },
-    [applyMapSpec, nextCommand],
+    [applyMapSpec, nextCommand, selectTerritory],
   );
 
   const selectMeasurementYear = useCallback((year: number) => {

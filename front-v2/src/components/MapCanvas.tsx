@@ -447,6 +447,12 @@ export const MapCanvas: React.FC = () => {
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
+    // Menos sensível: zoom pela roda/trackpad ~2x mais lento e arrasto com pouca inércia (o globo
+    // "escorregava" longe ao soltar).
+    map.scrollZoom.setWheelZoomRate(1 / 900);
+    map.scrollZoom.setZoomRate(1 / 220);
+    map.dragPan.disable();
+    map.dragPan.enable({ linearity: 0.25, maxSpeed: 650, deceleration: 4200 });
 
     const overlay = new MapboxOverlay({
       interleaved: false,

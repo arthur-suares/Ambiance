@@ -57,7 +57,7 @@ def test_fallback_summarizes_tables_instead_of_dumping_rows():
     text = agro_chat._answer_from_evidence(None, [series, ranking], [], [], False, [])
     assert "China (2.574.663 t)" in text and "Thailand (526.852 t)" in text
     assert "Peru" not in text and "codigo" not in text and "ano:" not in text
-    assert "aba Dados" in text
+    assert "tabela de dados" in text
 
 
 def test_synthesis_prompt_has_no_tool_history():
