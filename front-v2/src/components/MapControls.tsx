@@ -75,7 +75,7 @@ export const MapControls: React.FC = () => {
             <div className="legend-block">
               <div className="legend-header">
                 <span className="legend-badge legend-badge--measure">
-                  Medição municipal agregada
+                  {activeMeasurement.territoryCode && /^\d{7}$/.test(activeMeasurement.territoryCode) ? "Valor do município" : "Valor do território"}
                 </span>
                 {activeMeasurement.isDemo && (
                   <span className="demo-pill">Dados de demonstração</span>
@@ -91,11 +91,9 @@ export const MapControls: React.FC = () => {
               <div className="legend-value">
                 {currentValue !== null ? (
                   <>
-                    <span className="legend-number">{formatHa(currentValue)}</span>
+                    <span className="legend-number">{formatHa(currentValue, true, activeMeasurement.unit)}</span>
                     <span className="legend-caption">
-                      {activeMeasurement.unit === "ha"
-                        ? "área de soja mapeada"
-                        : activeMeasurement.unit}
+                      {(activeMeasurement.metricLabel || "").replace(/\s*\(.*\)\s*$/, "").toLowerCase()}
                     </span>
                   </>
                 ) : (
@@ -308,19 +306,19 @@ export const MapControls: React.FC = () => {
       {/* Visible satellite, pipeline & dataset attribution */}
       <div className="map-attribution" aria-label="Atribuição cartográfica">
         <span
-          className={`pipeline-dot ${pipelineHealth.online ? "is-live" : ""}`}
+          className={`pipeline-dot attr-extra ${pipelineHealth.online ? "is-live" : ""}`}
           title={
             pipelineHealth.online
-              ? "Conectado ao pipeline Ambiance (PostgreSQL + RAG + INPE + Trase)"
+              ? "Conectado aos dados do Ambiance"
               : "Modo autônomo / demonstração"
           }
         >
-          {pipelineHealth.online ? "● Pipeline ao vivo" : "○ Demonstração"}
+          {pipelineHealth.online ? "● Dados ao vivo" : "○ Demonstração"}
         </span>
-        <span aria-hidden="true">·</span>
-        <span>Satélite · Esri, Maxar, Earthstar Geographics</span>
-        <span aria-hidden="true">·</span>
-        <span>IBGE · MapBiomas Col. 11</span>
+        <span className="attr-extra" aria-hidden="true">·</span>
+        <span>Mapa · © OpenStreetMap, © CARTO</span>
+        <span className="attr-extra" aria-hidden="true">·</span>
+        <span className="attr-extra">IBGE · MapBiomas Col. 11</span>
       </div>
     </>
   );

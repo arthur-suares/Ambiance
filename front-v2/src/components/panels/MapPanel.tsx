@@ -33,6 +33,11 @@ export const MapPanel: React.FC = () => {
     flyToGlobeHome,
   } = useWorkspace();
 
+  // Rotas do território selecionado: sem isso a camada pedia o Brasil inteiro e a legenda mostrava
+  // "180 fluxos · 72 mi t" com um município na tela.
+  const selectedCode = territorySelection?.code && /^\d{7}$/.test(territorySelection.code) ? territorySelection.code : "";
+  const flowScope = { origin: selectedCode, uf: territorySelection?.uf ?? "" };
+
   const [monitorOpen, setMonitorOpen] = useState(false);
   const [tracker, setTracker] = useState<LlmTrackerResponse | null>(null);
   const [methodology, setMethodology] = useState<MethodologyResponse | null>(null);
@@ -52,9 +57,9 @@ export const MapPanel: React.FC = () => {
   return (
     <div className="panel-stack">
       <section className="panel-section">
-        <h3 className="panel-section-title">Base cartográfica</h3>
+        <h3 className="panel-section-title">Mapa de fundo</h3>
         <label className="toggle-row">
-          <span>Imagens de satélite (Esri / Maxar)</span>
+          <span>Mapa de fundo</span>
           <input
             type="checkbox"
             checked={layers.satellite}
@@ -62,7 +67,7 @@ export const MapPanel: React.FC = () => {
           />
         </label>
         <label className="toggle-row">
-          <span>Rótulos e referências geográficas</span>
+          <span>Nomes de lugares</span>
           <input
             type="checkbox"
             checked={layers.labels}
@@ -70,7 +75,7 @@ export const MapPanel: React.FC = () => {
           />
         </label>
         <label className="toggle-row">
-          <span>Limites estaduais (IBGE)</span>
+          <span>Divisas dos estados</span>
           <input
             type="checkbox"
             checked={layers.ufBorders}
@@ -80,10 +85,10 @@ export const MapPanel: React.FC = () => {
       </section>
 
       <section className="panel-section">
-        <h3 className="panel-section-title">Camadas da sessão</h3>
+        <h3 className="panel-section-title">Sua seleção</h3>
         <label className="toggle-row">
           <span>
-            <MapPin size={14} className="inline-icon" aria-hidden="true" /> Seleção territorial
+            <MapPin size={14} className="inline-icon" aria-hidden="true" /> Município selecionado
           </span>
           <input
             type="checkbox"
@@ -94,7 +99,7 @@ export const MapPanel: React.FC = () => {
         </label>
         <label className="toggle-row">
           <span>
-            <Eye size={14} className="inline-icon" aria-hidden="true" /> Medição municipal agregada
+            <Eye size={14} className="inline-icon" aria-hidden="true" /> Valor do município
           </span>
           <input
             type="checkbox"
@@ -108,23 +113,22 @@ export const MapPanel: React.FC = () => {
       {/* Camadas ao vivo do Pipeline Ambiance */}
       <section className="panel-section">
         <div className="panel-section-head">
-          <h3 className="panel-section-title">Camadas do pipeline</h3>
+          <h3 className="panel-section-title">Dados no mapa</h3>
           <span className={`status-badge ${pipelineHealth.online ? "is-live" : ""}`}>
-            {pipelineHealth.online ? "Ao vivo" : "Offline"}
+            {pipelineHealth.online ? "Conectado" : "Sem conexão"}
           </span>
         </div>
 
         {!pipelineHealth.online ? (
           <p className="panel-hint">
-            Conecte o servidor local do Ambiance (porta 8000) para ativar coropléticos IBGE/SEEG/Comex,
-            rotas Trase, alertas DETER, focos INPE e instalações agroindustriais.
+            Sem conexão com o servidor do Ambiance: os dados do mapa voltam quando ele estiver no ar.
           </p>
         ) : (
           <div className="pipeline-controls-stack">
             {/* Coroplético */}
             <div className="pipeline-group">
               <label className="toggle-row">
-                <span>Indicador territorial (Coroplético)</span>
+                <span>Indicador por município</span>
                 <input
                   type="checkbox"
                   checked={pipelineLayers.choropleth.enabled}
@@ -184,7 +188,7 @@ export const MapPanel: React.FC = () => {
             <div className="pipeline-group">
               <label className="toggle-row">
                 <span>
-                  <Flame size={14} className="inline-icon" aria-hidden="true" /> Focos recentes (INPE)
+                  <Flame size={14} className="inline-icon" aria-hidden="true" /> Focos de fogo recentes
                 </span>
                 <input
                   type="checkbox"
@@ -222,7 +226,7 @@ export const MapPanel: React.FC = () => {
             <div className="pipeline-group">
               <label className="toggle-row">
                 <span>
-                  <ShieldAlert size={14} className="inline-icon" aria-hidden="true" /> Alertas DETER (INPE)
+                  <ShieldAlert size={14} className="inline-icon" aria-hidden="true" /> Alertas de desmatamento
                 </span>
                 <input
                   type="checkbox"
@@ -257,7 +261,7 @@ export const MapPanel: React.FC = () => {
                     />
                   </div>
                   <small className="panel-hint">
-                    Clique em qualquer alerta no mapa para comparar cenas Sentinel-2.
+                    Clique num alerta para ver as imagens de satélite de antes e depois.
                   </small>
                 </div>
               )}
@@ -267,12 +271,12 @@ export const MapPanel: React.FC = () => {
             <div className="pipeline-group">
               <label className="toggle-row">
                 <span>
-                  <Route size={14} className="inline-icon" aria-hidden="true" /> Rotas de exportação (Trase)
+                  <Route size={14} className="inline-icon" aria-hidden="true" /> Rotas de exportação
                 </span>
                 <input
                   type="checkbox"
                   checked={pipelineLayers.flows.enabled}
-                  onChange={(e) => void loadFlowsLayer({ enabled: e.target.checked })}
+                  onChange={(e) => void loadFlowsLayer({ enabled: e.target.checked, ...flowScope })}
                 />
               </label>
               {pipelineLayers.flows.enabled && (
@@ -281,14 +285,14 @@ export const MapPanel: React.FC = () => {
                     <button
                       type="button"
                       className={pipelineLayers.flows.product === "soja" ? "is-active" : ""}
-                      onClick={() => void loadFlowsLayer({ product: "soja" })}
+                      onClick={() => void loadFlowsLayer({ product: "soja", ...flowScope })}
                     >
                       Soja
                     </button>
                     <button
                       type="button"
                       className={pipelineLayers.flows.product === "bovinos" ? "is-active" : ""}
-                      onClick={() => void loadFlowsLayer({ product: "bovinos" })}
+                      onClick={() => void loadFlowsLayer({ product: "bovinos", ...flowScope })}
                     >
                       Bovinos
                     </button>
@@ -301,7 +305,7 @@ export const MapPanel: React.FC = () => {
             <div className="pipeline-group">
               <label className="toggle-row">
                 <span>
-                  <Building2 size={14} className="inline-icon" aria-hidden="true" /> Instalações agroindustriais
+                  <Building2 size={14} className="inline-icon" aria-hidden="true" /> Frigoríficos e silos
                 </span>
                 <input
                   type="checkbox"
@@ -337,17 +341,12 @@ export const MapPanel: React.FC = () => {
       {/* Uso da terra contextualizado exclusivamente à investigação ativa */}
       <section className="panel-section">
         <h3 className="panel-section-title">
-          <Layers size={14} className="inline-icon" aria-hidden="true" /> Uso da terra da investigação
+          <Layers size={14} className="inline-icon" aria-hidden="true" /> Uso da terra
         </h3>
         {activeMeasurement ? (
           <div className="contextual-raster-box">
-            <p className="panel-hint">
-              Para visualizar a distribuição espacial dentro de{" "}
-              <strong>{activeMeasurement.territoryName}</strong> em{" "}
-              <strong>{activeMeasurement.selectedYear}</strong>, ative a camada raster MapBiomas 30 m.
-            </p>
             <label className="toggle-row">
-              <span>Camada raster MapBiomas 30 m</span>
+              <span>Mostrar uso da terra (MapBiomas)</span>
               <input
                 type="checkbox"
                 checked={layers.mapbiomasRaster}
@@ -399,9 +398,8 @@ export const MapPanel: React.FC = () => {
           </div>
         ) : (
           <p className="panel-hint">
-            <Sparkles size={14} className="inline-icon" aria-hidden="true" /> Inicie uma
-            investigação pela busca para acessar o recorte de uso da terra (MapBiomas 30 m)
-            vinculado ao território analisado.
+            <Sparkles size={14} className="inline-icon" aria-hidden="true" /> Faça uma pergunta
+            sobre um município na busca para ver o uso da terra dele.
           </p>
         )}
       </section>
@@ -449,7 +447,7 @@ export const MapPanel: React.FC = () => {
                 if (entries.length === 0) return null;
                 return (
                   <div className="methodology-mini">
-                    <strong>Fontes do pipeline ({entries.length})</strong>
+                    <strong>Fontes dos dados ({entries.length})</strong>
                     <ul>
                       {entries.slice(0, 5).map((item, idx) => (
                         <li key={idx}>

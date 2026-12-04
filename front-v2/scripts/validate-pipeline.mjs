@@ -34,8 +34,8 @@ try {
 
   // 1. Verify live pipeline badge
   const attrib = await page.locator(".map-attribution").textContent();
-  assert(attrib?.includes("Pipeline ao vivo"), `Expected live pipeline indicator, got: ${attrib}`);
-  console.log("✓ 1. Connected to live Ambiance backend (● Pipeline ao vivo)");
+  assert(attrib?.includes("Dados ao vivo"), `Expected live pipeline indicator, got: ${attrib}`);
+  console.log("✓ 1. Connected to live Ambiance backend (● Dados ao vivo)");
 
   // 2. Search a municipality outside the 12-city snapshot (Cuiabá) via /api/agro/search
   const searchInput = page.getByPlaceholder("Busque um lugar ou faça uma pergunta");
@@ -78,7 +78,7 @@ try {
   await page.waitForTimeout(500);
 
   const chatContent = await page.locator(".floating-card[data-window-type='chat']").textContent();
-  assert(chatContent?.includes("Pipeline ao vivo"), `Expected Pipeline ao vivo badge, got: ${chatContent}`);
+  assert(chatContent?.includes("Dados ao vivo"), `Expected Dados ao vivo badge, got: ${chatContent}`);
   assert(chatContent?.includes("Mato Grosso") || chatContent?.includes("MT"), "Expected live slaughter ranking output");
 
   // Open Evidências & Dashboard from the live reply

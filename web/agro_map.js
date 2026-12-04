@@ -59,7 +59,11 @@
         : Math.max(height / 2, Math.min(worldPx - height / 2, toY(Math.max(-85, Math.min(85, latitude)))));
       latitude = toLat(y);
     }
-    return {...viewState, zoom, longitude, latitude, minZoom};
+    // Sem correção, devolve a mesma visão: retornar um objeto novo interrompia as animações de voo
+    // (o enquadramento das rotas parava no primeiro quadro).
+    if (zoom === viewState.zoom && Math.abs(longitude - viewState.longitude) < 1e-9
+      && Math.abs(latitude - viewState.latitude) < 1e-9) return viewState;
+    return {...viewState, zoom, longitude, latitude};
   }
 
   const PALETTES = {
@@ -70,9 +74,11 @@
     purples: [[242, 240, 247], [203, 201, 226], [158, 154, 200], [117, 107, 177], [84, 39, 143]],
   };
 
+  // Um tom só, do amarelo-claro ao vermelho-escuro (mais área desmatada = mais escuro); o anterior
+  // começava em azul e se perdia no mapa branco.
   const HEX_DETER_RANGE = [
-    [1, 152, 189], [73, 227, 206], [216, 254, 181],
-    [254, 237, 177], [254, 173, 84], [209, 55, 78],
+    [253, 219, 160], [253, 187, 132], [252, 141, 89],
+    [239, 101, 72], [215, 48, 31], [153, 0, 0],
   ];
 
   const MATERIAL_3D = {ambient: 0.55, diffuse: 0.65, shininess: 36, specularColor: [60, 64, 70]};
@@ -140,6 +146,9 @@
   let fireScopeKey;
   let lastMunicipality = null;
   let labelFontReady = false;
+  let lastFlat = true;
+  let hexZoomDrawn = 0;
+  let hexRedrawTimer;
   let yearOptions = [];
   let currentView = {...BRAZIL_2D};
   let municipalityRequest;
@@ -202,6 +211,8 @@
     return {longitude: vp.longitude, latitude: vp.latitude, zoom: vp.zoom, pitch: 0, bearing: 0};
   }
 
+  const flatView = () => (currentView.pitch ?? 0) < 1;
+
   function setView(viewState) {
     const next = {
       longitude: viewState.longitude ?? currentView.longitude ?? BRAZIL_3D.longitude,
@@ -230,7 +241,9 @@
     const el = $("map-canvas");
     const width = el.clientWidth || 800;
     const height = el.clientHeight || 600;
-    const padding = Math.round(Math.min(72, width * 0.12, height * 0.14));
+    const pad = Math.round(Math.min(72, width * 0.12, height * 0.14));
+    // Espaço embaixo para a legenda e a barra de ano, que cobriam a origem das rotas.
+    const padding = {top: pad, left: pad, right: pad, bottom: Math.min(height * 0.4, pad + 110)};
     const vp = new deck.WebMercatorViewport({width, height})
       .fitBounds([[minLon, minLat], [maxLon, maxLat]], {padding, maxZoom: 8.5, minExtent: 0.2});
     setView({
@@ -849,18 +862,30 @@
     }
 
     if (AppState.layers.deter && deterData?.points?.length) {
+      // Tamanho do hexágono acompanha o zoom (~18 px de largura na tela): fixo em km, ele virava
+      // pontinho de longe e palito de perto.
+      const metersPerPixel = 156543.03 * Math.cos((currentView.latitude ?? -14) * Math.PI / 180) / 2 ** (currentView.zoom ?? 4);
+      const hexRadius = Math.max(1500, Math.min(40000, metersPerPixel * 9));
+      hexZoomDrawn = currentView.zoom;
       if (AppState.hexMode && deck.HexagonLayer) {
         layers.push(new deck.HexagonLayer({
           id: "deter-hex",
           data: deterData.points,
           pickable: true,
-          extruded: true,
+          // 2D: hexágonos deitados e coloridos (vistos de cima, colunas em pé viravam manchas iguais).
+          // 3D: colunas. Células menores: 12 km no Brasil, 6 km dentro de um estado (antes 18 km).
+          extruded: !flatView(),
+          opacity: flatView() ? 0.9 : 0.95,
           gpuAggregation: false,
-          radius: AppState.hexRadiusKm * 1000,
-          coverage: 0.84,
+          radius: hexRadius,
+          coverage: 0.88,
           upperPercentile: 98,
-          elevationScale: AppState.hexElevation * 0.7,
-          elevationRange: [0, 1000],
+          // Coluna mais alta = 4 larguras do hexágono: antes a altura não tinha limite e, de perto,
+          // virava um palito fino e altíssimo.
+          elevationScale: 1,
+          elevationRange: [0, hexRadius * 8],
+          autoHighlight: true,
+          highlightColor: [20, 62, 42, 200],
           colorRange: HEX_DETER_RANGE,
           material: MATERIAL_3D,
           getPosition: d => [d.lon, d.lat],
@@ -1091,7 +1116,21 @@
     $("map-status").textContent = notes.join(" · ") || (choroData
       ? `${n(choroData.count, 0)} ${byState ? "estados" : "municípios"} com registros`
       : uf ? "Clique no mapa para selecionar um município" : "Clique no mapa para selecionar um estado");
-    if (autoFit) fitBbox((bioma && choroData?.bbox) || territoryBounds(uf));
+    if (autoFit) fitBbox(withRouteDestinations((bioma && choroData?.bbox) || territoryBounds(uf)));
+  }
+
+  // Com as rotas ligadas, o enquadramento inclui os países de destino: antes o mapa ficava no
+  // estado e as linhas saíam da tela sem mostrar para onde vai a exportação.
+  function withRouteDestinations(bbox) {
+    if (!AppState.layers.flows || !flowsData?.arcs?.length || !bbox) return bbox;
+    const out = [...bbox];
+    for (const arc of flowsData.arcs) {
+      for (const [lon, lat] of [arc.source, arc.target]) {
+        out[0] = Math.min(out[0], lon); out[1] = Math.min(out[1], lat);
+        out[2] = Math.max(out[2], lon); out[3] = Math.max(out[3], lat);
+      }
+    }
+    return out;
   }
 
   function renderSparkline(series, metricKey) {
@@ -1434,7 +1473,7 @@
 
     $("toggle-flows").addEventListener("change", () => {
       AppState.layers.flows = $("toggle-flows").checked;
-      refreshSelection();
+      refreshSelection(AppState.layers.flows);
     });
     $("flow-country").addEventListener("change", () => {
       AppState.flowCountry = $("flow-country").value;
@@ -1471,8 +1510,8 @@
       drawLayers();
     });
 
-    $("cam-2d").addEventListener("click", () => setView({pitch: 0, bearing: 0}));
-    $("cam-3d").addEventListener("click", () => setView({pitch: 48, bearing: -12}));
+    $("cam-2d").addEventListener("click", () => { setView({pitch: 0, bearing: 0}); lastFlat = true; drawLayers(); });
+    $("cam-3d").addEventListener("click", () => { setView({pitch: 48, bearing: -12}); lastFlat = false; drawLayers(); });
     $("zoom-in").addEventListener("click", () => setView({zoom: currentView.zoom + 1}));
     $("zoom-out").addEventListener("click", () => setView({zoom: Math.max(0, currentView.zoom - 1)}));
     $("reset-view").addEventListener("click", () => {
@@ -1615,7 +1654,12 @@
         };
         $("cam-2d").setAttribute("aria-pressed", String(viewState.pitch < 1));
         $("cam-3d").setAttribute("aria-pressed", String(viewState.pitch >= 1));
-        return viewState;
+        if ((viewState.pitch < 1) !== lastFlat) { lastFlat = viewState.pitch < 1; drawLayers(); }
+        if (AppState.layers.deter && AppState.hexMode && Math.abs(viewState.zoom - hexZoomDrawn) > 0.6) {
+          clearTimeout(hexRedrawTimer);
+          hexRedrawTimer = setTimeout(drawLayers, 180);
+        }
+        return viewState === raw ? undefined : viewState;
       },
       layers: [],
     });

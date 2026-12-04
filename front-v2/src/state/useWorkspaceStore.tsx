@@ -29,6 +29,7 @@ import {
 } from "../data/demoDatasets";
 import { loadPersistedStorage, savePersistedStorage } from "./storage";
 import type {
+  FlowArc,
   ActiveMeasurement,
   AgroMetaResponse,
   AskPipelineResponse,
@@ -333,6 +334,30 @@ interface WorkspaceActions {
 }
 
 const WorkspaceContext = createContext<(WorkspaceState & WorkspaceActions) | null>(null);
+
+// Centro e zoom do globo que mostram a origem e os destinos das rotas, ponderados pelo volume.
+function framingForRoutes(arcs: FlowArc[]): { center: [number, number]; zoom: number } | null {
+  if (!arcs.length) return null;
+  const rad = Math.PI / 180;
+  const mean = (points: Array<[number, number, number]>): [number, number] => {
+    let x = 0, y = 0, z = 0;
+    for (const [lon, lat, w] of points) {
+      x += w * Math.cos(lat * rad) * Math.cos(lon * rad);
+      y += w * Math.cos(lat * rad) * Math.sin(lon * rad);
+      z += w * Math.sin(lat * rad);
+    }
+    return [Math.atan2(y, x) / rad, Math.atan2(z, Math.hypot(x, y)) / rad];
+  };
+  const origin = mean(arcs.map((a) => [a.source[0], a.source[1], Math.max(1, a.volume_t)]));
+  const dest = mean(arcs.map((a) => [a.target[0], a.target[1], Math.max(1, a.volume_t)]));
+  // Centro puxado para a origem: o Brasil não fica na beirada do globo.
+  const center = mean([[origin[0], origin[1], 1.6], [dest[0], dest[1], 1]]);
+  const cosD = Math.sin(origin[1] * rad) * Math.sin(dest[1] * rad)
+    + Math.cos(origin[1] * rad) * Math.cos(dest[1] * rad) * Math.cos((origin[0] - dest[0]) * rad);
+  const distance = Math.acos(Math.max(-1, Math.min(1, cosD))) / rad;
+  const zoom = distance > 110 ? 1.15 : distance > 70 ? 1.45 : distance > 35 ? 2 : 2.8;
+  return { center: [Number(center[0].toFixed(3)), Number(center[1].toFixed(3))], zoom };
+}
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persistedRef = useRef<PersistedStorage | null>(null);
@@ -649,8 +674,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           origin: nextCfg.origin || undefined,
           limit: 180,
         });
+        const routesView = framingForRoutes(data.arcs ?? []);
         setState((prev) => ({
           ...prev,
+          // Rotas ligadas: o globo se afasta para mostrar a origem e os países de destino
+          // (antes ficava no município e as linhas saíam da tela).
+          ...(routesView ? { cameraCommand: nextCommand({ kind: "flyTo", ...routesView }) } : {}),
           pipelineLayers: {
             ...prev.pipelineLayers,
             flows: {
@@ -678,8 +707,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }));
       }
     },
-    [],
+    [nextCommand],
   );
+
+  // Trocou o município com as rotas ligadas: recarrega as rotas desse território.
+  const selectedFlowOrigin =
+    state.territorySelection?.code && /^\d{7}$/.test(state.territorySelection.code) ? state.territorySelection.code : "";
+  useEffect(() => {
+    const flows = stateRef.current.pipelineLayers.flows;
+    if (!flows.enabled || selectedFlowOrigin === (flows.origin || "")) return;
+    void loadFlowsLayer({ origin: selectedFlowOrigin, uf: stateRef.current.territorySelection?.uf ?? flows.uf });
+  }, [selectedFlowOrigin, loadFlowsLayer]);
 
   const loadDeterLayer = useCallback(
     async (patch?: Partial<{ enabled: boolean; year: number; uf: string; bioma: string }>) => {

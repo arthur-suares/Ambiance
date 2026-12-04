@@ -76,7 +76,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
             <p className="chat-empty-title">Pronto para analisar território e leis</p>
             <p className="chat-empty-sub">
               {pipelineHealth.online
-                ? "Conectado ao pipeline ao vivo do Ambiance (PostgreSQL, Trase, MapBiomas, INPE e 29 leis ambientais)."
+                ? "Pergunte sobre produção, exportações, desmatamento, emissões e leis ambientais."
                 : "Modo demonstração local ativo (respostas simuladas usam o selo Dados de demonstração)."}
             </p>
             <div className="chat-starters">
@@ -97,10 +97,10 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                   type="button"
                   className="starter-chip"
                   onClick={() =>
-                    runAnalyticalQuestion("Qual o ranking de abate bovino por UF?", win.id)
+                    runAnalyticalQuestion("Qual o ranking de abate bovino por estado?", win.id)
                   }
                 >
-                  Qual o ranking de abate bovino por UF? (pipeline ao vivo)
+                  Qual o ranking de abate bovino por estado?
                 </button>
               )}
               <button
@@ -136,9 +136,9 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                   <div className="chat-assistant-head">
                     <span className="assistant-badge">
                       {msg.pending
-                        ? "Consultando pipeline…"
+                        ? "Consultando os dados…"
                         : msg.isLive
-                          ? `Pipeline ao vivo${msg.seconds != null ? ` · ${msg.seconds}s` : ""}`
+                          ? `Dados ao vivo${msg.seconds != null ? ` · ${msg.seconds}s` : ""}`
                           : "Síntese analítica"}
                     </span>
                     {msg.isDemo && <span className="demo-pill">Dados de demonstração</span>}

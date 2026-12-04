@@ -10,10 +10,35 @@ import { getTerritoryByCode } from "../data/demoDatasets";
 import { useWorkspace } from "../state/useWorkspaceStore";
 import type { DeterPoint, FacilityPoint, FlowArc, RecentFirePoint } from "../types";
 
-const SATELLITE_TILES =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-const LABELS_TILES =
-  "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+// Mundo claro (o mesmo mapa Positron do Explorar), no lugar da imagem de satélite. As imagens
+// prontas (raster) do Carto pedem chave; o estilo vetorial é livre e é o que o Explorar usa.
+const POSITRON_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+
+async function addLightBasemap(
+  map: maplibregl.Map,
+  ids: { base: string[]; labels: string[] },
+): Promise<void> {
+  const res = await fetch(POSITRON_STYLE);
+  if (!res.ok) return;
+  const style = (await res.json()) as maplibregl.StyleSpecification;
+  if (typeof style.glyphs === "string") map.setGlyphs(style.glyphs);
+  if (typeof style.sprite === "string") map.setSprite(style.sprite);
+  for (const [id, source] of Object.entries(style.sources)) {
+    if (!map.getSource(id)) map.addSource(id, source);
+  }
+  // Fundo, terra, água e ruas por baixo das nossas camadas; nomes de lugares por cima delas.
+  const firstOwn = map.getLayer("choropleth-fill") ? "choropleth-fill" : undefined;
+  for (const layer of style.layers) {
+    if (map.getLayer(layer.id)) continue;
+    if (layer.type === "symbol") {
+      map.addLayer(layer);
+      ids.labels.push(layer.id);
+    } else {
+      map.addLayer(layer, firstOwn);
+      ids.base.push(layer.id);
+    }
+  }
+}
 
 const EMPTY_FC: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
@@ -101,6 +126,8 @@ export const MapCanvas: React.FC = () => {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const overlayRef = useRef<MapboxOverlay | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [basemapReady, setBasemapReady] = useState(false);
+  const basemapIds = useRef<{ base: string[]; labels: string[] }>({ base: [], labels: [] });
   const [liveZoom, setLiveZoom] = useState(camera.zoom);
   const [brazilGeo, setBrazilGeo] = useState<GeoJSON.FeatureCollection | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
@@ -242,29 +269,15 @@ export const MapCanvas: React.FC = () => {
       version: 8,
       projection: { type: "globe" },
       sky: {
-        "sky-color": "#06110d",
-        "horizon-color": "#67e8f9",
-        "fog-color": "#06110d",
+        "sky-color": "#eef1ec",
+        "horizon-color": "#ffffff",
+        "fog-color": "#eef1ec",
         "sky-horizon-blend": 0.45,
         "horizon-fog-blend": 0.5,
         "fog-ground-blend": 0.5,
         "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.85, 5, 0.35, 7, 0],
       },
       sources: {
-        "world-satellite": {
-          type: "raster",
-          tiles: [SATELLITE_TILES],
-          tileSize: 256,
-          maxzoom: 17,
-          attribution: "Esri, Maxar, Earthstar Geographics",
-        },
-        "esri-labels": {
-          type: "raster",
-          tiles: [LABELS_TILES],
-          tileSize: 256,
-          minzoom: 3,
-          maxzoom: 13,
-        },
         "ufs-source": {
           type: "geojson",
           data: ufsData as GeoJSON.GeoJSON,
@@ -288,14 +301,6 @@ export const MapCanvas: React.FC = () => {
       },
       layers: [
         {
-          id: "satellite-layer",
-          type: "raster",
-          source: "world-satellite",
-          paint: {
-            "raster-fade-duration": 180,
-          },
-        },
-        {
           id: "choropleth-fill",
           type: "fill",
           source: "choropleth-source",
@@ -318,7 +323,7 @@ export const MapCanvas: React.FC = () => {
           type: "line",
           source: "ufs-source",
           paint: {
-            "line-color": "rgba(236, 253, 245, 0.42)",
+            "line-color": "rgba(30, 60, 45, 0.38)",
             "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.8, 7, 1.4],
           },
         },
@@ -386,14 +391,6 @@ export const MapCanvas: React.FC = () => {
             "line-width": 2.5,
           },
         },
-        {
-          id: "labels-layer",
-          type: "raster",
-          source: "esri-labels",
-          paint: {
-            "raster-opacity": 0.82,
-          },
-        },
       ],
     };
 
@@ -428,6 +425,11 @@ export const MapCanvas: React.FC = () => {
 
     map.on("load", () => {
       setMapReady(true);
+      addLightBasemap(map, basemapIds.current)
+        .then(() => setBasemapReady(true))
+        .catch(() => {
+          // Sem o mapa de fundo, as camadas de dados continuam funcionando sobre o globo liso.
+        });
     });
 
     map.on("move", () => {
@@ -536,15 +538,11 @@ export const MapCanvas: React.FC = () => {
       );
     }
 
-    if (map.getLayer("satellite-layer")) {
-      map.setLayoutProperty(
-        "satellite-layer",
-        "visibility",
-        layers.satellite ? "visible" : "none",
-      );
+    for (const id of basemapIds.current.base) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", layers.satellite ? "visible" : "none");
     }
-    if (map.getLayer("labels-layer")) {
-      map.setLayoutProperty("labels-layer", "visibility", layers.labels ? "visible" : "none");
+    for (const id of basemapIds.current.labels) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", layers.labels ? "visible" : "none");
     }
     if (map.getLayer("ufs-line")) {
       map.setLayoutProperty("ufs-line", "visibility", layers.ufBorders ? "visible" : "none");
@@ -558,6 +556,7 @@ export const MapCanvas: React.FC = () => {
     layers.satellite,
     layers.labels,
     layers.ufBorders,
+    basemapReady,
   ]);
 
   // Sync deck.gl MapboxOverlay layers (flows, DETER, recent fires, facilities, anchor)
@@ -576,6 +575,10 @@ export const MapCanvas: React.FC = () => {
           pickable: true,
           getSourcePosition: (d) => d.source,
           getTargetPosition: (d) => d.target,
+          // Rota pela superfície do planeta e quase colada nele: com a altura padrão, vistas de longe
+          // as curvas subiam em laços enormes para fora do globo.
+          greatCircle: true,
+          getHeight: 0.08,
           getSourceColor: isSoy ? [217, 119, 6, 200] : [22, 163, 74, 200],
           getTargetColor: isSoy ? [251, 191, 36, 175] : [52, 211, 153, 175],
           getWidth: (d) => Math.max(1.5, Math.min(6, Math.sqrt(d.volume_t / 65000))),

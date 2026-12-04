@@ -49,7 +49,7 @@ body,
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: #06110d;
+  background: #eef1ec;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -2600,4 +2600,15 @@ button {
 .pipeline-table-head small {
   color: var(--ink-muted);
   font-size: 11px;
+}
+
+/* O campo é type="search": o navegador desenhava o próprio "×" ao lado do botão de limpar do site. */
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+
+/* Rodapé de créditos nunca chega ao centro, onde fica o botão "+": antes se sobrepunham em telas
+   médias e no celular. No celular fica só o crédito obrigatório da imagem de satélite. */
+.map-attribution { max-width: calc(50% - 48px); flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+@media (max-width: 768px) {
+  .map-attribution .attr-extra { display: none; }
 }

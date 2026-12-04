@@ -45,7 +45,7 @@ async function runDesktopValidation(browser) {
   await page.getByRole("button", { name: "Aproximar mapa" }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Alinhar orientação ao norte" }).waitFor({ state: "visible" });
   const attribText = await page.locator(".map-attribution").textContent();
-  assert(attribText && attribText.includes("Esri, Maxar"), "Visible satellite attribution required");
+  assert(attribText && attribText.includes("OpenStreetMap"), "Visible map attribution required");
 
   // Navigate the planet: zoom in + drag globe
   await page.getByRole("button", { name: "Aproximar mapa" }).click();
@@ -92,8 +92,8 @@ async function runDesktopValidation(browser) {
   assert(chatText?.includes("+178.754,7 ha"), "Chat must display variation in ha");
   assert(chatText?.includes("MapBiomas"), "Chat must cite MapBiomas source");
   assert(
-    chatText?.includes("Dados de demonstração") || chatText?.includes("Pipeline ao vivo"),
-    `AI synthesis must be marked either Dados de demonstração or Pipeline ao vivo, got: ${chatText}`,
+    chatText?.includes("Dados de demonstração") || chatText?.includes("Dados ao vivo"),
+    `AI synthesis must be marked either Dados de demonstração or Dados ao vivo, got: ${chatText}`,
   );
   assert(await page.locator(".legend-badge--measure").isVisible(), "Measurement symbology legend must appear");
   console.log("✓ Step 2 passed: Sorriso selection vs analytical question + chat + map legend");
