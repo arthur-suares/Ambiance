@@ -165,8 +165,12 @@ function getDefaultWindowRect(type: WindowType, countOfSameOrAll: number): Windo
   if (type === "chat") {
     const w = Math.min(360, Math.max(300, stageW - 32));
     const h = Math.min(440, Math.max(320, vh - 210));
+    // Segundo chat ao lado do primeiro (não em cima); do terceiro em diante, em cascata.
+    const slot = countOfSameOrAll % 4;
+    const sideBySide = slot === 1 && stageW - 2 * (w + 16) > 420;
+    const x = sideBySide ? stageW - 2 * (w + 16) : stageW - w - 16 - offset;
     return {
-      x: clamp(stageW - w - 16 - offset, 12, Math.max(12, stageW - w - 16)),
+      x: clamp(x, 12, Math.max(12, stageW - w - 16)),
       y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
       width: w,
       height: h,
@@ -1216,9 +1220,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             summary: localSummary,
           };
 
+      // Pergunta feita pela busca ou pelos Recentes continua no chat já aberto (o mais à frente);
+      // antes cada pergunta abria um chat novo por cima do anterior.
       const existingTarget = targetChatId
         ? stateRef.current.windows.find((w) => w.id === targetChatId)
-        : undefined;
+        : [...stateRef.current.windows]
+            .filter((w) => w.type === "chat")
+            .sort((a, b) => b.zIndex - a.zIndex)[0];
       const resolvedChatId = existingTarget ? existingTarget.id : makeId("win-chat");
       const historySnapshot: Array<{ question: string; answer: string }> = [];
       if (existingTarget?.chat?.messages) {
@@ -1239,6 +1247,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             w.id === resolvedChatId
               ? {
                   ...w,
+                  title:
+                    w.title.split(" · ")[0] +
+                    (isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""),
                   minimized: false,
                   zIndex: z,
                   chat: {
@@ -1255,7 +1266,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             id: resolvedChatId,
             type: "chat",
             title: `Chat ${existingChats.length + 1}${isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""}`,
-            freeRect: getDefaultWindowRect("chat", updatedWindows.length),
+            freeRect: getDefaultWindowRect("chat", updatedWindows.filter((w) => w.type === "chat").length),
             gridOrder: updatedWindows.length,
             zIndex: z,
             pinned: false,
@@ -1618,7 +1629,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         id: newId,
         type: "chat",
         title: `Chat ${chatCount + 1}`,
-        freeRect: getDefaultWindowRect("chat", prev.windows.length),
+        freeRect: getDefaultWindowRect("chat", prev.windows.filter((w) => w.type === "chat").length),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -1647,7 +1658,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         id: newId,
         type: "note",
         title: `Nota ${noteCount + 1}`,
-        freeRect: getDefaultWindowRect("note", prev.windows.length),
+        freeRect: getDefaultWindowRect("note", prev.windows.filter((w) => w.type === "note").length),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -1699,7 +1710,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           : prev.latestPipelineEvidence?.dashboard?.title
             ? `Dashboard · ${prev.latestPipelineEvidence.dashboard.title}`
             : "Dashboard · Evolução anual",
-        freeRect: getDefaultWindowRect("dashboard", prev.windows.length),
+        freeRect: getDefaultWindowRect("dashboard", prev.windows.filter((w) => w.type === "dashboard").length),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -1899,7 +1910,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           id: newId,
           type: "note",
           title: `Nota 1 · ${finding.territory}`,
-          freeRect: getDefaultWindowRect("note", prev.windows.length),
+          freeRect: getDefaultWindowRect("note", prev.windows.filter((w) => w.type === "note").length),
           gridOrder: prev.windows.length,
           zIndex: z,
           pinned: false,

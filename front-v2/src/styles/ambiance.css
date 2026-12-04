@@ -2615,3 +2615,11 @@ button {
 
 .map-nav-btn--text { font-size: 12.5px; font-weight: 700; letter-spacing: 0.02em; }
 .map-nav-btn.is-active { background: var(--forest); color: #fff; }
+
+.chat-text p { margin: 0 0 8px; }
+.chat-text p:last-child { margin-bottom: 0; }
+.chat-text .chat-list { margin: 0 0 8px; padding-left: 18px; }
+.chat-text .chat-list li { margin-bottom: 3px; }
+
+.crash-guard { height: 100dvh; display: grid; place-content: center; gap: 12px; text-align: center; color: var(--ink); font-size: 15px; }
+.crash-guard button { padding: 10px 18px; border-radius: 999px; border: 0; background: var(--forest); color: #fff; font-weight: 600; cursor: pointer; }

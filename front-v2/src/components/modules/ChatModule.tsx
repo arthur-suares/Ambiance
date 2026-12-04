@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   BookOpen,
@@ -18,6 +18,46 @@ interface ChatModuleProps {
   win: WorkspaceWindow;
 }
 
+// Resposta da IA vem em markdown simples: **negrito**, listas com "-" e parágrafos. Antes os
+// asteriscos apareciam no texto. Montado com elementos React (sem HTML cru).
+function inline(text: string): React.ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={i}>{part.slice(2, -2)}</strong>
+    ) : (
+      <React.Fragment key={i}>{part.replace(/^#{1,4}\s+/, "")}</React.Fragment>
+    ),
+  );
+}
+
+const FormattedText: React.FC<{ text: string }> = ({ text }) => {
+  const blocks: React.ReactNode[] = [];
+  let list: string[] = [];
+  const flush = () => {
+    if (!list.length) return;
+    blocks.push(
+      <ul key={`ul-${blocks.length}`} className="chat-list">
+        {list.map((item, i) => (
+          <li key={i}>{inline(item)}</li>
+        ))}
+      </ul>,
+    );
+    list = [];
+  };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const bullet = line.match(/^[-*•]\s+(.*)$/) ?? line.match(/^\d+[.)]\s+(.*)$/);
+    if (bullet) {
+      list.push(bullet[1]);
+      continue;
+    }
+    flush();
+    if (line) blocks.push(<p key={`p-${blocks.length}`}>{inline(line)}</p>);
+  }
+  flush();
+  return <>{blocks}</>;
+};
+
 export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   const {
     runAnalyticalQuestion,
@@ -36,6 +76,20 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   const [generatingUrl, setGeneratingUrl] = useState<Record<string, string>>({});
   const [generatingLoadingId, setGeneratingLoadingId] = useState<string | null>(null);
   const chat = win.chat ?? { messages: [], draft: "" };
+
+  // Pergunta nova: rola até ela, para a resposta aparecer do começo (antes o chat ficava no topo
+  // e a resposta nova ficava escondida embaixo).
+  const threadRef = useRef<HTMLDivElement | null>(null);
+  const lastUserId = [...chat.messages].reverse().find((m) => m.role === "user")?.id;
+  const lastPending = chat.messages[chat.messages.length - 1]?.pending;
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (!thread || !lastUserId) return;
+    const el = thread.querySelector<HTMLElement>(`[data-msg-id="${lastUserId}"]`);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop - 8;
+    thread.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }, [lastUserId, lastPending]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +124,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
 
   return (
     <div className="module-chat">
-      <div className="chat-thread">
+      <div className="chat-thread" ref={threadRef}>
         {chat.messages.length === 0 ? (
           <div className="chat-empty">
             <p className="chat-empty-title">Pronto para analisar território e leis</p>
@@ -128,6 +182,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
             return (
               <div
                 key={msg.id}
+                data-msg-id={msg.id}
                 className={`chat-bubble ${
                   msg.role === "user" ? "chat-bubble--user" : "chat-bubble--assistant"
                 }`}
@@ -138,7 +193,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                       {msg.pending
                         ? "Consultando os dados…"
                         : msg.isLive
-                          ? `Dados ao vivo${msg.seconds != null ? ` · ${msg.seconds}s` : ""}`
+                          ? `Dados ao vivo${msg.seconds ? ` · ${msg.seconds}s` : ""}`
                           : "Síntese analítica"}
                     </span>
                     {msg.isDemo && <span className="demo-pill">Dados de demonstração</span>}
@@ -148,7 +203,9 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                   </div>
                 )}
 
-                <p className={`chat-text ${msg.pending ? "is-pending" : ""}`}>{msg.text}</p>
+                <div className={`chat-text ${msg.pending ? "is-pending" : ""}`}>
+                  <FormattedText text={msg.text} />
+                </div>
 
                 {msg.summary && (
                   <div className="chat-summary-card">

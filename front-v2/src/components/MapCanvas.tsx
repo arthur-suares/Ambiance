@@ -109,6 +109,22 @@ interface TooltipState {
   lines: string[];
 }
 
+type Padding = { top: number; right: number; bottom: number; left: number };
+
+// Reduz a margem para caber no mapa, deixando pelo menos 40% de cada lado livre para o enquadramento.
+function fitPadding(p: Padding, el: HTMLElement): Padding {
+  const w = Math.max(1, el.clientWidth);
+  const h = Math.max(1, el.clientHeight);
+  const sx = Math.min(1, (w * 0.6) / Math.max(1, p.left + p.right));
+  const sy = Math.min(1, (h * 0.6) / Math.max(1, p.top + p.bottom));
+  return {
+    top: Math.floor(p.top * sy),
+    bottom: Math.floor(p.bottom * sy),
+    left: Math.floor(p.left * sx),
+    right: Math.floor(p.right * sx),
+  };
+}
+
 export const MapCanvas: React.FC = () => {
   const {
     camera,
@@ -544,21 +560,29 @@ export const MapCanvas: React.FC = () => {
     if (cameraCommand.kind === "fitBounds" && cameraCommand.bbox) {
       const [minLon, minLat, maxLon, maxLat] = cameraCommand.bbox;
       const isMobile = window.innerWidth <= 768;
-      map.fitBounds(
-        [
-          [minLon, minLat],
-          [maxLon, maxLat],
-        ],
-        {
-          padding: isMobile
-            ? { top: 88, right: 32, bottom: 260, left: 32 }
-            : freeAreaPadding({ top: 92, right: 110, bottom: 110, left: 110 }),
-          maxZoom: 9.2,
-          pitch: map.getPitch(),
-          duration: instant ? 0 : 1400,
-          essential: false,
-        },
-      );
+      const wanted = isMobile
+        ? { top: 88, right: 32, bottom: 260, left: 32 }
+        : freeAreaPadding({ top: 92, right: 110, bottom: 110, left: 110 });
+      // A margem nunca pode ser maior que o mapa: em janela estreita (ou painel escondido) a
+      // biblioteca do mapa falhava e derrubava a página inteira (tela branca).
+      const padding = fitPadding(wanted, map.getContainer());
+      try {
+        map.fitBounds(
+          [
+            [minLon, minLat],
+            [maxLon, maxLat],
+          ],
+          {
+            padding,
+            maxZoom: 9.2,
+            pitch: map.getPitch(),
+            duration: instant ? 0 : 1400,
+            essential: false,
+          },
+        );
+      } catch {
+        map.jumpTo({ center: [(minLon + maxLon) / 2, (minLat + maxLat) / 2] });
+      }
       return;
     }
 
@@ -568,7 +592,7 @@ export const MapCanvas: React.FC = () => {
         zoom: cameraCommand.zoom ?? camera.zoom,
         bearing: cameraCommand.bearing ?? map.getBearing(),
         pitch: cameraCommand.pitch ?? map.getPitch(),
-        padding: freeAreaPadding({ top: 0, right: 0, bottom: 0, left: 0 }),
+        padding: fitPadding(freeAreaPadding({ top: 0, right: 0, bottom: 0, left: 0 }), map.getContainer()),
         duration: instant ? 0 : 1100,
         essential: false,
       });
