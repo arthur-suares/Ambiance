@@ -59,7 +59,7 @@ export const MapPanel: React.FC = () => {
       <section className="panel-section">
         <h3 className="panel-section-title">Mapa de fundo</h3>
         <label className="toggle-row">
-          <span>Mapa de fundo</span>
+          <span>Terras, águas e estradas</span>
           <input
             type="checkbox"
             checked={layers.satellite}

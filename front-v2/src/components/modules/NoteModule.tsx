@@ -88,7 +88,7 @@ export const NoteModule: React.FC<NoteModuleProps> = ({ win }) => {
         className="note-textarea"
         value={note.content}
         onChange={(e) => setNoteContent(win.id, e.target.value)}
-        placeholder="Escreva observações, hipóteses ou contexto territorial. Mesmo fixado, o conteúdo permanece editável."
+        placeholder="Escreva suas observações…"
       />
     </div>
   );

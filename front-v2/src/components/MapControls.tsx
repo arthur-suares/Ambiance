@@ -17,6 +17,8 @@ export const MapControls: React.FC = () => {
     setSelectedAlert,
     stepZoom,
     focusSelection,
+    toggle3D,
+    camera,
     flyToGlobeHome,
   } = useWorkspace();
 
@@ -277,6 +279,16 @@ export const MapControls: React.FC = () => {
           title="Afastar (−)"
         >
           <Minus size={18} strokeWidth={2.2} />
+        </button>
+        <button
+          type="button"
+          className={`map-nav-btn map-nav-btn--text ${camera.pitch > 5 ? "is-active" : ""}`}
+          onClick={toggle3D}
+          aria-pressed={camera.pitch > 5}
+          aria-label={camera.pitch > 5 ? "Voltar ao mapa 2D" : "Ver em 3D"}
+          title={camera.pitch > 5 ? "Voltar ao 2D" : "Ver em 3D"}
+        >
+          {camera.pitch > 5 ? "2D" : "3D"}
         </button>
         {territorySelection && (
           <button

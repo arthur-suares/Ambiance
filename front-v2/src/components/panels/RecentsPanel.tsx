@@ -26,7 +26,9 @@ export const RecentsPanel: React.FC = () => {
                 <Sparkles size={15} className="recent-icon" aria-hidden="true" />
                 <span className="recent-body">
                   <strong>{q.question}</strong>
-                  <small>{q.territoryLabel}</small>
+                  {q.territoryLabel && q.territoryLabel !== "Pipeline Ambiance" && (
+                    <small>{q.territoryLabel}</small>
+                  )}
                 </span>
               </button>
             ))}
@@ -55,7 +57,6 @@ export const RecentsPanel: React.FC = () => {
                   <strong>
                     {t.name}, {t.uf}
                   </strong>
-                  <small>Código IBGE {t.code}</small>
                 </span>
               </button>
             ))}

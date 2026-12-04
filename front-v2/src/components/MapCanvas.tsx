@@ -424,6 +424,19 @@ export const MapCanvas: React.FC = () => {
             "line-width": 2.5,
           },
         },
+        // No 3D o município da pergunta sobe como um bloco e se destaca dos vizinhos.
+        {
+          id: "selection-extrusion",
+          type: "fill-extrusion",
+          source: "selection-source",
+          layout: { visibility: "none" },
+          paint: {
+            "fill-extrusion-color": "#c2620c",
+            "fill-extrusion-height": 9000,
+            "fill-extrusion-base": 0,
+            "fill-extrusion-opacity": 0.88,
+          },
+        },
       ],
     };
 
@@ -439,20 +452,14 @@ export const MapCanvas: React.FC = () => {
       attributionControl: false,
       // Tela retina desenhava 4x mais pixels; 1,5x fica nítido e bem mais leve.
       pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
-      // Mexer sem querer não gira nem inclina o mapa (era difícil voltar ao município).
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
-      maxPitch: 0,
+      // 3D: botão "3D" ou botão direito/Ctrl + arrastar para inclinar e girar.
+      maxPitch: 65,
     });
-    map.touchZoomRotate.disableRotation();
-    map.keyboard.disableRotation();
-    // Menos sensível: zoom pela roda/trackpad ~2x mais lento e arrasto com pouca inércia (o globo
-    // "escorregava" longe ao soltar).
-    map.scrollZoom.setWheelZoomRate(1 / 900);
-    map.scrollZoom.setZoomRate(1 / 220);
+    // Sensibilidade um pouco menor que a padrão (zoom ~1,3x mais lento e menos inércia ao soltar).
+    map.scrollZoom.setWheelZoomRate(1 / 600);
+    map.scrollZoom.setZoomRate(1 / 140);
     map.dragPan.disable();
-    map.dragPan.enable({ linearity: 0.25, maxSpeed: 650, deceleration: 4200 });
+    map.dragPan.enable({ linearity: 0.3, maxSpeed: 1100, deceleration: 3000 });
 
     const overlay = new MapboxOverlay({
       interleaved: false,
@@ -480,6 +487,16 @@ export const MapCanvas: React.FC = () => {
           // Sem o mapa de fundo, as camadas de dados continuam funcionando sobre o globo liso.
         });
     });
+
+    const syncExtrusion = () => {
+      if (!map.getLayer("selection-extrusion")) return;
+      const on = map.getPitch() > 8;
+      if ((map.getLayoutProperty("selection-extrusion", "visibility") === "visible") !== on) {
+        map.setLayoutProperty("selection-extrusion", "visibility", on ? "visible" : "none");
+      }
+    };
+    map.on("pitchend", syncExtrusion);
+    map.on("load", syncExtrusion);
 
     map.on("move", () => {
       const next = map.getZoom() >= 5.5;
@@ -537,6 +554,7 @@ export const MapCanvas: React.FC = () => {
             ? { top: 88, right: 32, bottom: 260, left: 32 }
             : freeAreaPadding({ top: 92, right: 110, bottom: 110, left: 110 }),
           maxZoom: 9.2,
+          pitch: map.getPitch(),
           duration: instant ? 0 : 1400,
           essential: false,
         },
@@ -548,8 +566,8 @@ export const MapCanvas: React.FC = () => {
       map.flyTo({
         center: cameraCommand.center ?? camera.center,
         zoom: cameraCommand.zoom ?? camera.zoom,
-        bearing: cameraCommand.bearing ?? 0,
-        pitch: cameraCommand.pitch ?? 0,
+        bearing: cameraCommand.bearing ?? map.getBearing(),
+        pitch: cameraCommand.pitch ?? map.getPitch(),
         padding: freeAreaPadding({ top: 0, right: 0, bottom: 0, left: 0 }),
         duration: instant ? 0 : 1100,
         essential: false,
@@ -560,8 +578,8 @@ export const MapCanvas: React.FC = () => {
     map.jumpTo({
       center: cameraCommand.center ?? camera.center,
       zoom: cameraCommand.zoom ?? camera.zoom,
-      bearing: cameraCommand.bearing ?? 0,
-      pitch: cameraCommand.pitch ?? 0,
+      bearing: cameraCommand.bearing ?? map.getBearing(),
+      pitch: cameraCommand.pitch ?? map.getPitch(),
     });
   }, [cameraCommand, camera]);
 
@@ -589,6 +607,14 @@ export const MapCanvas: React.FC = () => {
         "measurement-fill",
         "fill-opacity",
         measurementInfo.hasValue ? 0.52 : 0.28,
+      );
+    }
+    if (map.getLayer("selection-extrusion")) {
+      // Laranja-terra contrasta com os verdes do indicador; com medição, usa a cor da legenda.
+      map.setPaintProperty(
+        "selection-extrusion",
+        "fill-extrusion-color",
+        measurementInfo.hasValue ? measurementInfo.color : "#c2620c",
       );
     }
 

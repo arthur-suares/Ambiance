@@ -297,6 +297,7 @@ interface WorkspaceActions {
   updateCameraFromMap: (camera: CameraState) => void;
   flyToGlobeHome: () => void;
   focusSelection: () => void;
+  toggle3D: () => void;
   stepZoom: (delta: number) => void;
   resetNorth: () => void;
   selectTerritory: (code: string, hit?: { name: string; uf: string; lon?: number; lat?: number; bioma?: string }) => void;
@@ -522,6 +523,23 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ...DEFAULT_GLOBE_CAMERA,
       }),
     }));
+  }, [nextCommand]);
+
+  // Botão 3D: inclina o mapa (o município selecionado vira um bloco elevado); de novo volta ao 2D.
+  const toggle3D = useCallback(() => {
+    setState((prev) => {
+      const in3D = prev.camera.pitch > 5;
+      return {
+        ...prev,
+        cameraCommand: nextCommand({
+          kind: "flyTo",
+          center: prev.camera.center,
+          zoom: prev.camera.zoom,
+          pitch: in3D ? 0 : 55,
+          bearing: in3D ? 0 : -18,
+        }),
+      };
+    });
   }, [nextCommand]);
 
   // "Voltar ao foco": volta ao município da pergunta (ou ao planeta, se não houver seleção).
@@ -1309,7 +1327,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 territoryCode: shouldSetMeasurement ? territory.code : "",
                 territoryLabel: shouldSetMeasurement
                   ? `${territory.name}, ${territory.uf}`
-                  : "Pipeline Ambiance",
+                  : "",
                 askedAt: now,
                 isDemo: !shouldUseLivePipeline,
               },
@@ -1515,6 +1533,24 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const focusCode = [res.temporal?.code, ...(res.map_spec?.highlight_codes ?? [])]
           .map((c) => (c == null ? "" : String(c)))
           .find((c) => /^\d{7}$/.test(c));
+        if (focusCode) {
+          const label = [res.temporal?.focus?.name || res.temporal?.scope, res.temporal?.uf]
+            .filter(Boolean)
+            .join(", ");
+          if (label) {
+            setState((prev) => ({
+              ...prev,
+              recents: {
+                ...prev.recents,
+                queries: prev.recents.queries.map((q) =>
+                  q.question === trimmed && !q.territoryCode
+                    ? { ...q, territoryCode: focusCode, territoryLabel: label }
+                    : q,
+                ),
+              },
+            }));
+          }
+        }
         if (focusCode && focusCode !== stateRef.current.territorySelection?.code) {
           selectTerritory(focusCode, {
             name: res.temporal?.focus?.name || focusCode,
@@ -2077,6 +2113,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       updateCameraFromMap,
       flyToGlobeHome,
       focusSelection,
+      toggle3D,
       stepZoom,
       resetNorth,
       selectTerritory,
@@ -2125,6 +2162,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       updateCameraFromMap,
       flyToGlobeHome,
       focusSelection,
+      toggle3D,
       stepZoom,
       resetNorth,
       selectTerritory,

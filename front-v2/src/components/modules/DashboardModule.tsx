@@ -51,7 +51,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
     return (
       <div className="module-empty">
         <BarChart3 size={28} aria-hidden="true" />
-        <h3>Nenhuma série temporal ativa</h3>
+        <h3>Nenhum dado carregado</h3>
         <p>
           Faça uma pergunta como “Quanto a soja avançou em Sorriso desde 2000?” na busca para
           carregar a evolução anual e a tabela municipal.
@@ -96,7 +96,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
 
   const width = 460;
   const height = 220;
-  const padL = 56;
+  const padL = 70; // espaço para o título do eixo não cobrir os números
   const padR = 16;
   const padT = 18;
   const padB = 34;
@@ -258,7 +258,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
             title="Alternar camada espacial MapBiomas 30 m no mapa"
           >
             <Layers size={14} aria-hidden="true" />
-            <span>{layers.mapbiomasRaster ? "Raster 30 m ativo" : "Uso da terra 30 m"}</span>
+            <span>{layers.mapbiomasRaster ? "Uso da terra ligado" : "Uso da terra"}</span>
           </button>
         )}
       </div>

@@ -1,7 +1,7 @@
-import { createSeededInvestigations } from "../data/demoDatasets";
 import type { PersistedStorage } from "../types";
 
 export const STORAGE_KEY = "ambiance_front_v2_state_v1";
+const SEEDED_IDS = new Set(["inv-sorriso-2000", "inv-altamira-demo"]);
 
 export function loadPersistedStorage(): PersistedStorage {
   try {
@@ -11,16 +11,14 @@ export function loadPersistedStorage(): PersistedStorage {
       if (parsed && parsed.version === 1 && Array.isArray(parsed.investigations)) {
         return {
           version: 1,
-          investigations:
-            parsed.investigations.length > 0
-              ? parsed.investigations
-              : createSeededInvestigations(),
+          // Os exemplos de fábrica (dados de demonstração) não aparecem mais para o usuário.
+          investigations: parsed.investigations.filter((inv) => !SEEDED_IDS.has(inv.id)),
           recents: {
             territories: Array.isArray(parsed.recents?.territories)
               ? parsed.recents.territories
               : [],
             queries: Array.isArray(parsed.recents?.queries)
-              ? parsed.recents.queries
+              ? parsed.recents.queries.filter((q) => q.id !== "rq-seed-1")
               : [],
           },
         };
@@ -32,27 +30,8 @@ export function loadPersistedStorage(): PersistedStorage {
 
   return {
     version: 1,
-    investigations: createSeededInvestigations(),
-    recents: {
-      territories: [
-        {
-          code: "5107925",
-          name: "Sorriso",
-          uf: "MT",
-          viewedAt: "2026-12-01T14:30:00-03:00",
-        },
-      ],
-      queries: [
-        {
-          id: "rq-seed-1",
-          question: "Quanto a soja avançou em Sorriso desde 2000?",
-          territoryCode: "5107925",
-          territoryLabel: "Sorriso, MT",
-          askedAt: "2026-12-01T14:25:00-03:00",
-          isDemo: true,
-        },
-      ],
-    },
+    investigations: [],
+    recents: { territories: [], queries: [] },
   };
 }
 
