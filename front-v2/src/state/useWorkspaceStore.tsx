@@ -1247,6 +1247,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             w.id === resolvedChatId
               ? {
                   ...w,
+                  // Pergunta pela busca: o chat reaproveitado volta para o canto direito (se não estiver
+                  // fixado), para não ficar no meio cobrindo o município.
+                  freeRect: !targetChatId && !w.pinned ? getDefaultWindowRect("chat", 0) : w.freeRect,
                   title:
                     w.title.split(" · ")[0] +
                     (isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""),
