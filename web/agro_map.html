@@ -24,6 +24,7 @@
       <div class="heading-actions">
         <a id="explore-timeline" data-view="timeline" href="/?view=timeline" hidden>Ver Linha do Tempo</a>
         <button id="clear-filters" class="secondary" type="button" hidden>Limpar filtros</button>
+        <button id="show-recent-fires" type="button" class="secondary" aria-pressed="false">Focos recentes</button>
         <button id="btn-presentation" type="button" class="secondary">Ampliar mapa</button>
       </div>
     </div>
@@ -99,6 +100,7 @@
           <button id="reset-view" type="button" class="secondary small">Brasil</button>
         </div>
 
+        <span id="fire-map-status" class="meta fire-map-status" role="status" hidden></span>
         <span id="map-status" class="meta status-text">Inicializando mapa…</span>
       </footer>
     </section>
@@ -163,6 +165,24 @@
 
       <!-- ABA 2: CAMADAS & 3D (Único centro de controle visual) -->
       <section id="tab-layers" class="tab-panel" hidden>
+        <div class="layer-card">
+          <div class="layer-head">
+            <label><input type="checkbox" id="toggle-recent-fires"> <strong>Focos recentes</strong></label>
+          </div>
+          <div id="recent-fire-options" hidden>
+            <label class="field-label">Janela dos focos
+              <select id="recent-fire-hours">
+                <option value="1">Última hora</option>
+                <option value="6" selected>Últimas 6 horas</option>
+                <option value="24">Últimas 24 horas</option>
+              </select>
+            </label>
+            <p id="recent-fire-scope" class="meta"></p>
+            <button id="clear-fire-municipality" type="button" class="secondary small" hidden>Limpar município</button>
+          </div>
+          <p class="meta">Pontos laranja mostram sinais de fogo detectados pelo INPE. A localização é aproximada e a janela usa a hora da detecção. Ano e bioma se aplicam às outras camadas. <a href="https://data.inpe.br/queimadas/dados-abertos/index.html" target="_blank" rel="noopener noreferrer">Fonte e dados</a></p>
+        </div>
+
         <div class="layer-card">
           <div class="layer-head">
             <label><input type="checkbox" id="toggle-choro" disabled> <strong>Indicador por território</strong></label>

@@ -110,3 +110,125 @@ def test_aba_dashboard_carrega_o_nosso_painel_e_esconde_o_anterior():
     assert '<iframe id="dash-frame"' in html and 'id="legacy-dash" hidden' in html
     load = _function_source("loadDashboard", is_async=True)
     assert 'activeTab === "charts"' in load
+
+
+@needs_jsc
+def test_mapa_de_abate_usa_os_valores_da_tabela_e_busca_apenas_a_malha(tmp_path):
+    import json
+
+    geojson = json.dumps(str(ROOT / "web" / "data" / "ufs.geojson"))
+    script = """
+var requests = [];
+var elements = {};
+function $(id) { return elements[id] ||= {classList: {toggle() {}}}; }
+function ensureDeck() {}
+function updateLegendAndScope() {}
+function drawMapLayers() {}
+function setView() {}
+function stopMbPlay() {}
+function fetch(url) {
+  requests.push(url);
+  return Promise.resolve({ok: true, json: () => JSON.parse(readFile(GEOMETRY_PATH))});
+}
+var mbRequest, mbRasterRequest, mbTiles, activeSpec, states, choroData;
+var selectedCode, selectedMun, flowsData, deterData, facilitiesData, lastBbox;
+var currentBasemap = "light", BRAZIL_3D = {};
+var spec = {year: 2025, state_ranking: {evidence_label: "D1"}};
+var tables = [{label: "D1", rows: [
+  {uf: "MT", estado: "Mato Grosso", ano: 2025, carcacas_t: 2006212.882},
+  {uf: "SP", estado: "São Paulo", ano: 2025, carcacas_t: 1313284.714},
+  {uf: "GO", estado: "Goiás", ano: 2025, carcacas_t: 1128978.265}
+]}];
+renderMapSpec(spec, tables).then(() => {
+  print(JSON.stringify({requests, values: choroData.values, year: choroData.year, grain: choroData.grain}));
+}).catch(error => print(error.message));
+drainMicrotasks();
+"""
+    functions = "\n".join(_function_source(name, is_async=True) for name in ("renderStateRanking", "renderMapSpec"))
+    output = json.loads(_run_jsc(f"const GEOMETRY_PATH = {geojson};\n{functions}\n{script}", tmp_path))
+    assert output == {
+        "requests": ["/explorar/ufs.geojson"],
+        "values": {"MT": 2006212.882, "SP": 1313284.714, "GO": 1128978.265},
+        "year": 2025,
+        "grain": "state",
+    }
+
+
+@needs_jsc
+def test_grafico_do_ranking_abre_sem_chamar_o_agente_de_dashboard(tmp_path):
+    source = _function_source("loadDashboard", is_async=True)
+    script = """
+var elements = {"agent-dash": {}, "legacy-dash": {}, "dash-frame": {}, "dash-loading": {}};
+function $(id) { return elements[id]; }
+var requests = 0;
+function requestDashboard() { requests++; return Promise.resolve("/painel.html"); }
+var activeTab = "charts";
+var activeTurnObj, activeSpec, mbData;
+function showDashFrame() {}
+(async () => {
+  await loadDashboard({question: "ranking", data: {
+    map_spec: {state_ranking: {}}, charts: [{}]
+  }});
+  print([elements["agent-dash"].hidden, elements["legacy-dash"].hidden, requests].join(","));
+  activeSpec = {mapbiomas_mode: true};
+  mbData = {series: [{}]};
+  await loadDashboard(null);
+  print([elements["agent-dash"].hidden, elements["legacy-dash"].hidden, requests].join(","));
+  activeSpec = null;
+  elements["dash-loading-txt"] = {};
+  await loadDashboard({question: "painel convencional", data: {}});
+  print([elements["agent-dash"].hidden, elements["legacy-dash"].hidden, requests].join(","));
+})();
+drainMicrotasks();
+"""
+    assert _run_jsc(f"{source}\n{script}", tmp_path).splitlines() == ["true,false,0", "true,false,0", "false,true,1"]
+
+
+@needs_jsc
+def test_uso_da_terra_publica_grafico_e_tabela_do_mesmo_recorte(tmp_path):
+    import json
+
+    functions = "\n".join(_function_source(name, is_async=name == "loadMapbiomas")
+                          for name in ("mapbiomasSummary", "buildMapbiomasChart", "loadMapbiomas"))
+    script = """
+const elements = {};
+function $(id) { return elements[id] ||= {}; }
+function renderMapbiomasLegend() {}
+function loadMapbiomasRaster() {}
+function renderCharts(charts) { chart = charts[0]; }
+function renderDataTab(tables) { table = tables[0]; }
+function n(value) { return String(value); }
+class AbortController { signal = {aborted: false}; abort() { this.signal.aborted = true; } }
+class URLSearchParams {
+  constructor(params) { this.params = params; }
+  set(key, value) { this.params[key] = value; }
+  toString() { return JSON.stringify(this.params); }
+}
+let chart, table, params;
+let mbRequest, mbData, activeTurnObj, selectedCode;
+let activeSpec = {mapbiomas_mode: true};
+let mbState = {year: 2025, mode: "share", uf: "MT", bioma: "", classIds: [15]};
+async function fetch(url) {
+  params = JSON.parse(url.split("?")[1]);
+  return {ok: true, json: async () => ({
+    year: 2025, count: 140, uf: "MT", bioma: null, class_ids: [15],
+    classes_meta: {15: {label: "Pastagem"}},
+    series: [{ano: 2024, area_selecionada_ha: 90}, {ano: 2025, area_selecionada_ha: 100}],
+    summary: [{classe_id: 15, label: "Pastagem", area_ha: 100, pct: 8}]
+  })};
+}
+loadMapbiomas().then(() => {
+  print(JSON.stringify({params, chart, table}));
+}).catch(err => print(err.message));
+drainMicrotasks();
+"""
+    output = json.loads(_run_jsc(f"{functions}\n{script}", tmp_path))
+    assert output["params"] == {
+        "year": "2025", "mode": "share", "include_series": "1", "classes": "15", "uf": "MT",
+    }
+    assert output["chart"]["labels"] == ["2024", "2025"]
+    assert output["chart"]["series"][0]["values"] == [90, 100]
+    assert output["table"]["rows"] == [{
+        "Ano": 2025, "Território": "MT", "Código da classe": 15, "Classe": "Pastagem",
+        "Área (ha)": 100, "% da área mapeada": 8,
+    }]

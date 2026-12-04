@@ -20,7 +20,6 @@
         <small id="product-scope">Brasil · Dados socioambientais</small>
       </div>
       <div class="header-actions">
-        <button id="open-mapbiomas-btn" type="button" class="hdr-btn">Uso da terra</button>
         <button id="new-chat-btn" type="button" class="hdr-btn hdr-btn-primary" hidden>Nova conversa</button>
       </div>
     </header>
@@ -160,6 +159,13 @@
               </label>
               <label class="mb-territory"><input type="checkbox" id="mb-pixels"> Mostrar pixels de 30 m</label>
               <small id="mb-pixels-status" role="status" hidden></small>
+              <p id="mb-feedback" class="mb-feedback" role="status"></p>
+              <button type="button" id="mb-retry" class="btn-ghost-sm" hidden>Tentar novamente</button>
+              <div class="mb-share-scale" id="mb-share-scale" hidden>
+                <span id="mb-share-label"></span>
+                <div class="mb-share-gradient"></div>
+                <div class="mb-share-ticks"><span>0%</span><span>50%</span><span>100%</span></div>
+              </div>
               <div id="mb-class-list" class="mb-class-list"></div>
               <a href="/metodologia#mapbiomas">Fonte e método do MapBiomas</a>
             </div>

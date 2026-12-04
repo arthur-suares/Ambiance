@@ -953,7 +953,7 @@ details.sql-details pre {
 /* Nosso painel (agente de dashboard) na aba Dashboard */
 .agent-dash { display: flex; flex-direction: column; min-height: 100%; }
 .dash-loading { display: flex; align-items: center; gap: 10px; padding: 22px; font-size: 13px; color: var(--muted, #5a6a61); }
-.dash-loading[hidden], #dash-frame[hidden], #legacy-dash[hidden] { display: none; }
+.agent-dash[hidden], .dash-loading[hidden], #dash-frame[hidden], #legacy-dash[hidden] { display: none; }
 .dash-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: dash-spin .8s linear infinite; }
 @keyframes dash-spin { to { transform: rotate(360deg); } }
 #dash-frame { width: 100%; flex: 1; min-height: 78vh; border: 0; background: transparent; display: block; }
@@ -962,3 +962,8 @@ details.sql-details pre {
 /* Sem o seletor de modo (agora automático), o botão Perguntar continua à direita. */
 .composer-bar { justify-content: flex-end; }
 #ask-mode[hidden] { display: none; }
+
+.mb-feedback { margin: .35rem 0; color: var(--muted); font-size: .75rem; }
+.mb-share-scale { margin: .45rem 0; font-size: .72rem; }
+.mb-share-gradient { height: .45rem; margin: .2rem 0; border-radius: 100px; background: linear-gradient(90deg, #eef4ec, #115a43); }
+.mb-share-ticks { display: flex; justify-content: space-between; }

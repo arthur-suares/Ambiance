@@ -950,10 +950,9 @@ def get_mapbiomas_coverage(
         mun_params.append(bioma)
     mun_where = " AND ".join(mun_clauses)
 
-    class_clause = "AND c.classe_id = ANY(%s)" if valid_cids else ""
-    year_params: list[Any] = [req_year, *mun_params]
-    if valid_cids:
-        year_params.append(valid_cids)
+    selected_class = "c.classe_id = ANY(%s)" if valid_cids else "TRUE"
+    class_params = [valid_cids] if valid_cids else []
+    year_params = [*class_params, req_year, *mun_params]
 
     with readonly_conn(timeout_ms=15000) as con:
         with con.cursor() as cur:
@@ -968,25 +967,26 @@ def get_mapbiomas_coverage(
                         m.lat,
                         m.area_km2,
                         c.classe_id,
+                        {selected_class} AS is_selected,
                         SUM(c.area_ha) AS area_ha
                     FROM agro.fato_mapbiomas_cobertura c
                     JOIN agro.dim_municipios m ON m.codigo_municipio_ibge = c.codigo_municipio_ibge
-                    WHERE c.ano = %s AND {mun_where} {class_clause}
+                    WHERE c.ano = %s AND {mun_where}
                     GROUP BY c.codigo_municipio_ibge, m.municipio, m.uf, m.lon, m.lat, m.area_km2, c.classe_id
                 ),
                 ranked AS (
                     SELECT
-                        code, municipio, uf, lon, lat, area_km2, classe_id, area_ha,
-                        SUM(area_ha) OVER (PARTITION BY code) AS selected_ha,
-                        ROW_NUMBER() OVER (PARTITION BY code ORDER BY area_ha DESC, classe_id) AS rn
+                        code, municipio, uf, lon, lat, area_km2, classe_id, area_ha, is_selected,
+                        COALESCE(SUM(area_ha) FILTER (WHERE is_selected) OVER (PARTITION BY code), 0) AS selected_ha,
+                        ROW_NUMBER() OVER (PARTITION BY code ORDER BY is_selected DESC, area_ha DESC, classe_id) AS rn
                     FROM mun_cls
                 )
                 SELECT
                     code, municipio, uf, lon, lat,
-                    classe_id AS dominant_id,
-                    ROUND(area_ha::numeric, 1) AS dominant_ha,
+                    CASE WHEN is_selected THEN classe_id END AS dominant_id,
+                    CASE WHEN is_selected THEN ROUND(area_ha::numeric, 1) ELSE 0 END AS dominant_ha,
                     ROUND(selected_ha::numeric, 1) AS selected_ha,
-                    ROUND((100.0 * area_ha / NULLIF(area_km2 * 100.0, 0))::numeric, 2) AS dominant_pct,
+                    ROUND((100.0 * CASE WHEN is_selected THEN area_ha ELSE 0 END / NULLIF(area_km2 * 100.0, 0))::numeric, 2) AS dominant_pct,
                     ROUND((100.0 * selected_ha / NULLIF(area_km2 * 100.0, 0))::numeric, 2) AS selected_pct
                 FROM ranked
                 WHERE rn = 1
@@ -1013,22 +1013,26 @@ def get_mapbiomas_coverage(
             if include_series:
                 cur.execute(
                     f"""
+                    WITH territory AS (
+                        SELECT c.ano, c.classe_id, c.area_ha, {selected_class} AS is_selected
+                        FROM agro.fato_mapbiomas_cobertura c
+                        JOIN agro.dim_municipios m ON m.codigo_municipio_ibge = c.codigo_municipio_ibge
+                        WHERE {mun_where}
+                    )
                     SELECT
                         c.ano,
-                        ROUND(SUM(c.area_ha)::numeric, 1) AS area_selecionada_ha,
-                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE c.classe_id IN (3,4,5,6,7,49)), 0)::numeric, 0) AS floresta_ha,
-                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE c.classe_id = 15), 0)::numeric, 0) AS pastagem_ha,
-                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE c.classe_id IN (39,20,40,41,46,47,48,35,62)), 0)::numeric, 0) AS agricultura_ha,
-                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE c.classe_id IN (9,21)), 0)::numeric, 0) AS mosaico_silv_ha,
-                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE c.classe_id IN (11,12,13,29,32,50,84)), 0)::numeric, 0) AS herbacea_alagada_ha,
-                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE c.classe_id IN (23,24,25,30,31,33,75,91)), 0)::numeric, 0) AS outros_agua_ha
-                    FROM agro.fato_mapbiomas_cobertura c
-                    JOIN agro.dim_municipios m ON m.codigo_municipio_ibge = c.codigo_municipio_ibge
-                    WHERE {mun_where} {class_clause}
+                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE is_selected), 0)::numeric, 1) AS area_selecionada_ha,
+                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE is_selected AND c.classe_id IN (3,4,5,6,7,49)), 0)::numeric, 0) AS floresta_ha,
+                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE is_selected AND c.classe_id = 15), 0)::numeric, 0) AS pastagem_ha,
+                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE is_selected AND c.classe_id IN (39,20,40,41,46,47,48,35,62)), 0)::numeric, 0) AS agricultura_ha,
+                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE is_selected AND c.classe_id IN (9,21)), 0)::numeric, 0) AS mosaico_silv_ha,
+                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE is_selected AND c.classe_id IN (11,12,13,29,32,50,84)), 0)::numeric, 0) AS herbacea_alagada_ha,
+                        ROUND(COALESCE(SUM(c.area_ha) FILTER (WHERE is_selected AND c.classe_id IN (23,24,25,30,31,33,75,91)), 0)::numeric, 0) AS outros_agua_ha
+                    FROM territory c
                     GROUP BY c.ano
                     ORDER BY c.ano
                     """,
-                    [*mun_params, *([valid_cids] if valid_cids else [])],
+                    [*class_params, *mun_params],
                 )
                 series = _clean_rows(cur.fetchall())
 
@@ -1061,7 +1065,7 @@ def get_mapbiomas_coverage(
         values[code] = {
             "name": r["municipio"],
             "uf": r["uf"],
-            "dom": int(r["dominant_id"]),
+            "dom": int(r["dominant_id"]) if r["dominant_id"] is not None else None,
             "dom_ha": float(r["dominant_ha"] or 0),
             "dom_pct": dom_pct,
             "sel_ha": float(r["selected_ha"] or 0),

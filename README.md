@@ -658,3 +658,42 @@ python -m eval.voice_compare --models openai/gpt-audio-mini,gemini-3.5-flash-lit
 - Reranker (cross-encoder) sobre os candidatos da busca híbrida, para resolver o problema das perguntas de definição.
 - Indexar a metodologia do Trase no pgvector e dar ao agente uma ferramenta para consultá-la, para confirmar as interpretações marcadas no dicionário.
 - Ampliar o acervo jurídico (normas estaduais e infralegais).
+
+### Ranking local de abate bovino no Studio
+
+O ranking anual usa o peso de carcaças da Pesquisa Trimestral do Abate de Animais
+(IBGE/SIDRA 1092), por UF do abate sob inspeção. Ele usa quatro trimestres com peso
+publicado e preserva dados sigilosos como ausentes. Com ano explícito, a
+consulta exige aquele ano. Sem ano explícito, usa o último ano com dados anuais.
+
+Em um PostgreSQL local de teste com a role `agro_ro` provisionada pelo
+`sql/agro_schema.sql`, importe o CSV histórico com uma conexão administrativa
+para esse banco. O CSV histórico contém 1997 a 2025, com os quatro trimestres de cada ano:
+
+```sh
+.venv/bin/python scripts/ingest_abate_bovino.py \
+  "../Base de dados/IBGE Abate Bovino/abate_uf_trimestre_1997_2025.csv" \
+  --dsn "host=127.0.0.1 port=5433 dbname=ambiance_pilot user=rag"
+```
+
+O comando cria a tabela desse indicador e atualiza os registros por UF e
+trimestre. Configure o servidor do Studio para apontar para o mesmo banco com
+as variáveis `PG_HOST`, `PG_PORT`, `PG_DATABASE` e `PG_USER`. Abra o Studio e
+pergunte “Quais são os top 3 estados produtores de carne bovina do Brasil em
+2025?”. Perguntas diretas de ranking anual nacional entram nessa rota e a tabela
+resultante alimenta o gráfico de barras e o coroplético estadual. A consulta desse ranking funciona
+sem chave do provedor de LLM.
+
+### Focos recentes no Explorar
+
+Abra `/explorar?focos=1` ou ative **Focos recentes** no mapa. A camada tem
+janelas de 1, 6 e 24 horas e segue a UF e o município selecionados. A
+interface atualiza a consulta enquanto a camada está ativa e indica a
+última publicação do feed, cobertura parcial e atraso.
+
+O endpoint `GET /api/agro/focos-recentes?hours=6&uf=MT` pode receber
+também `code` com o código IBGE do município. O servidor combina os
+arquivos diários do Brasil com os arquivos recentes do Programa Queimadas
+do INPE, remove detecções repetidas e mantém um cache em memória. A
+janela móvel usa o horário UTC da detecção. O painel exibe os horários no
+fuso do navegador.

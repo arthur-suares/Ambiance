@@ -330,6 +330,11 @@ class Handler(BaseHTTPRequestHandler):
                     strict_year=g("strict_year") == "1",
                 ))
                 return True
+            if p == "/api/agro/focos-recentes":
+                from src.recent_fires import get_recent_fires
+
+                self._json(200, get_recent_fires(int(g("hours", "6")), g("uf").upper(), g("code")))
+                return True
             if p == "/api/agro/deter":
                 self._json(200, agro_db.get_deter_alerts(
                     year=int(g("year", "2026")),
@@ -513,9 +518,14 @@ class Handler(BaseHTTPRequestHandler):
                     "history_turns": len(body.get("history") or []),
                 },
             )
+            slaughter_ranking = False
+            if mode == "agro":
+                from src.slaughter_ranking import parse_slaughter_ranking
+
+                slaughter_ranking = parse_slaughter_ranking(question) is not None
             no_cache = (self.headers.get("X-No-Cache") or "").strip() == "1"
             cache_key = None
-            if mode in ("agro", "laws", "map"):
+            if mode in ("agro", "laws", "map") and not slaughter_ranking:
                 cache_key = json.dumps({
                     "mode": mode,
                     "domain": (body.get("domain") or "auto").strip().lower(),
@@ -544,7 +554,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json(200, cached, extra_headers=cookie_headers)
 
             if mode == "agro":
-                if not OPENROUTER_API_KEY:
+                if not OPENROUTER_API_KEY and not slaughter_ranking:
                     return self._json(503, {"error": "Configure OPENROUTER_API_KEY no .env para usar o assistente IA."}, extra_headers=cookie_headers)
                 from src.agro_chat import ask_agro
                 result = ask_agro(

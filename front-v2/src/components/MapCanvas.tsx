@@ -1,0 +1,862 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import maplibregl from "maplibre-gl";
+import { MapboxOverlay } from "@deck.gl/mapbox";
+import { ArcLayer, ScatterplotLayer } from "@deck.gl/layers";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { fetchBrazilGeoJson } from "../api/ambianceClient";
+import ufsData from "../data/ufs.json";
+import { formatCompactHa } from "../data/analytics";
+import { getTerritoryByCode } from "../data/demoDatasets";
+import { useWorkspace } from "../state/useWorkspaceStore";
+import type { DeterPoint, FacilityPoint, FlowArc, RecentFirePoint } from "../types";
+
+const SATELLITE_TILES =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const LABELS_TILES =
+  "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+
+const EMPTY_FC: GeoJSON.FeatureCollection = {
+  type: "FeatureCollection",
+  features: [],
+};
+
+const CHORO_RAMPS: Record<string, [number, number, number][]> = {
+  greens: [
+    [237, 248, 233],
+    [186, 228, 179],
+    [116, 196, 118],
+    [49, 163, 84],
+    [0, 109, 44],
+  ],
+  reds: [
+    [254, 229, 217],
+    [252, 174, 145],
+    [251, 106, 74],
+    [222, 45, 38],
+    [165, 15, 21],
+  ],
+  oranges: [
+    [254, 237, 222],
+    [253, 190, 133],
+    [253, 141, 60],
+    [230, 85, 13],
+    [166, 54, 3],
+  ],
+  blues: [
+    [239, 243, 255],
+    [189, 215, 231],
+    [107, 174, 214],
+    [49, 130, 189],
+    [8, 81, 156],
+  ],
+};
+
+function getMeasurementColor(valueHa: number | null): string {
+  if (valueHa === null || valueHa === undefined) return "#94a3b8";
+  if (valueHa >= 500_000) return "#92400e";
+  if (valueHa >= 350_000) return "#b45309";
+  if (valueHa >= 180_000) return "#d97706";
+  if (valueHa >= 50_000) return "#f59e0b";
+  return "#fcd34d";
+}
+
+function rampColorForValue(val: number, maxVal: number, paletteKey = "greens"): string {
+  const ramp = CHORO_RAMPS[paletteKey] ?? CHORO_RAMPS.greens;
+  const ratio = maxVal > 0 ? Math.min(1, Math.max(0, val / maxVal)) : 0;
+  const idx = Math.min(ramp.length - 1, Math.floor(ratio * ramp.length));
+  const [r, g, b] = ramp[idx];
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+interface TooltipState {
+  x: number;
+  y: number;
+  title: string;
+  lines: string[];
+}
+
+export const MapCanvas: React.FC = () => {
+  const {
+    camera,
+    cameraCommand,
+    territorySelection,
+    activeMeasurement,
+    layers,
+    pipelineLayers,
+    highlightCodes,
+    pipelineHealth,
+    updateCameraFromMap,
+    setRasterStatus,
+    setSelectedAlert,
+  } = useWorkspace();
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const overlayRef = useRef<MapboxOverlay | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [liveZoom, setLiveZoom] = useState(camera.zoom);
+  const [brazilGeo, setBrazilGeo] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const lastHandledSeqRef = useRef<number>(0);
+
+  // Lazily fetch 5,570-municipality GeoJSON when needed by live layers or non-snapshot selection
+  const needsFullGeo =
+    pipelineLayers.choropleth.enabled ||
+    highlightCodes.length > 0 ||
+    (territorySelection != null && !getTerritoryByCode(territorySelection.code));
+
+  useEffect(() => {
+    if (!needsFullGeo || brazilGeo || !pipelineHealth.online) return;
+    let active = true;
+    fetchBrazilGeoJson()
+      .then((fc) => {
+        if (active) setBrazilGeo(fc);
+      })
+      .catch(() => {
+        // Ignore if backend unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [needsFullGeo, brazilGeo, pipelineHealth.online]);
+
+  // Territorial selection GeoJSON (local 12-city snapshot OR full Brazil GeoJSON)
+  const selectionGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
+    if (!territorySelection || !layers.municipalitySelection) return EMPTY_FC;
+    const local = getTerritoryByCode(territorySelection.code);
+    if (local) {
+      return {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { code: local.code, name: local.name, uf: local.uf },
+            geometry: local.geometry,
+          },
+        ],
+      };
+    }
+    if (brazilGeo) {
+      const feat = brazilGeo.features.find(
+        (f) => String(f.properties?.codarea ?? "") === territorySelection.code,
+      );
+      if (feat) {
+        return { type: "FeatureCollection", features: [feat] };
+      }
+    }
+    return EMPTY_FC;
+  }, [territorySelection, layers.municipalitySelection, brazilGeo]);
+
+  // AI SQL highlight codes GeoJSON
+  const highlightGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
+    if (highlightCodes.length === 0 || !brazilGeo) return EMPTY_FC;
+    const set = new Set(highlightCodes);
+    return {
+      type: "FeatureCollection",
+      features: brazilGeo.features.filter((f) => set.has(String(f.properties?.codarea ?? ""))),
+    };
+  }, [highlightCodes, brazilGeo]);
+
+  // Live Choropleth GeoJSON (properties carry precomputed fillColor)
+  const choroplethGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
+    const ch = pipelineLayers.choropleth;
+    if (!ch.enabled || !ch.data || !brazilGeo) return EMPTY_FC;
+    const vals = ch.data.values;
+    const scaleMax = ch.data.p95 || ch.data.max || 1;
+    const palette = ch.data.meta?.palette || "greens";
+    const features: GeoJSON.Feature[] = [];
+    for (const f of brazilGeo.features) {
+      const code = String(f.properties?.codarea ?? "");
+      const v = vals[code];
+      if (v === undefined || v === null) continue;
+      features.push({
+        type: "Feature",
+        properties: {
+          codarea: code,
+          val: v,
+          fillColor: rampColorForValue(v, scaleMax, palette),
+        },
+        geometry: f.geometry,
+      });
+    }
+    return { type: "FeatureCollection", features };
+  }, [pipelineLayers.choropleth, brazilGeo]);
+
+  // Municipal measurement GeoJSON (MapBiomas Sorriso / active series)
+  const measurementInfo = useMemo(() => {
+    if (!activeMeasurement || !layers.measurementChoropleth) {
+      return { geojson: EMPTY_FC, color: "#f59e0b", hasValue: false, valueHa: null as number | null };
+    }
+    const local = getTerritoryByCode(activeMeasurement.territoryCode);
+    const featGeometry =
+      local?.geometry ??
+      brazilGeo?.features.find(
+        (f) => String(f.properties?.codarea ?? "") === activeMeasurement.territoryCode,
+      )?.geometry;
+    if (!featGeometry) {
+      return { geojson: EMPTY_FC, color: "#f59e0b", hasValue: false, valueHa: null as number | null };
+    }
+    const point = activeMeasurement.series.find(
+      (pt) => pt.year === activeMeasurement.selectedYear,
+    );
+    const val = point?.value ?? null;
+    return {
+      geojson: {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: {
+              code: activeMeasurement.territoryCode,
+              name: activeMeasurement.territoryName,
+              uf: activeMeasurement.uf,
+              year: activeMeasurement.selectedYear,
+              valueHa: val,
+            },
+            geometry: featGeometry,
+          },
+        ],
+      } as GeoJSON.FeatureCollection,
+      color: getMeasurementColor(val),
+      hasValue: val !== null,
+      valueHa: val,
+    };
+  }, [activeMeasurement, layers.measurementChoropleth, brazilGeo]);
+
+  // Initialize MapLibre v5 Globe + deck.gl MapboxOverlay once
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
+
+    const isMobile = window.innerWidth <= 768;
+    const initialZoom = isMobile && camera.zoom > 1.6 && !territorySelection ? 1.45 : camera.zoom;
+
+    const style: maplibregl.StyleSpecification = {
+      version: 8,
+      projection: { type: "globe" },
+      sky: {
+        "sky-color": "#06110d",
+        "horizon-color": "#67e8f9",
+        "fog-color": "#06110d",
+        "sky-horizon-blend": 0.45,
+        "horizon-fog-blend": 0.5,
+        "fog-ground-blend": 0.5,
+        "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.85, 5, 0.35, 7, 0],
+      },
+      sources: {
+        "world-satellite": {
+          type: "raster",
+          tiles: [SATELLITE_TILES],
+          tileSize: 256,
+          maxzoom: 17,
+          attribution: "Esri, Maxar, Earthstar Geographics",
+        },
+        "esri-labels": {
+          type: "raster",
+          tiles: [LABELS_TILES],
+          tileSize: 256,
+          minzoom: 3,
+          maxzoom: 13,
+        },
+        "ufs-source": {
+          type: "geojson",
+          data: ufsData as GeoJSON.GeoJSON,
+        },
+        "choropleth-source": {
+          type: "geojson",
+          data: EMPTY_FC,
+        },
+        "highlight-source": {
+          type: "geojson",
+          data: EMPTY_FC,
+        },
+        "selection-source": {
+          type: "geojson",
+          data: EMPTY_FC,
+        },
+        "measurement-source": {
+          type: "geojson",
+          data: EMPTY_FC,
+        },
+      },
+      layers: [
+        {
+          id: "satellite-layer",
+          type: "raster",
+          source: "world-satellite",
+          paint: {
+            "raster-fade-duration": 180,
+          },
+        },
+        {
+          id: "choropleth-fill",
+          type: "fill",
+          source: "choropleth-source",
+          paint: {
+            "fill-color": ["coalesce", ["get", "fillColor"], "#dcf2e4"],
+            "fill-opacity": 0.64,
+          },
+        },
+        {
+          id: "choropleth-line",
+          type: "line",
+          source: "choropleth-source",
+          paint: {
+            "line-color": "rgba(14, 36, 25, 0.22)",
+            "line-width": 0.6,
+          },
+        },
+        {
+          id: "ufs-line",
+          type: "line",
+          source: "ufs-source",
+          paint: {
+            "line-color": "rgba(236, 253, 245, 0.42)",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.8, 7, 1.4],
+          },
+        },
+        {
+          id: "highlight-fill",
+          type: "fill",
+          source: "highlight-source",
+          paint: {
+            "fill-color": "#0d9488",
+            "fill-opacity": 0.25,
+          },
+        },
+        {
+          id: "highlight-line",
+          type: "line",
+          source: "highlight-source",
+          paint: {
+            "line-color": "#14b8a6",
+            "line-width": 2.2,
+          },
+        },
+        {
+          id: "measurement-fill",
+          type: "fill",
+          source: "measurement-source",
+          paint: {
+            "fill-color": "#f59e0b",
+            "fill-opacity": 0.5,
+          },
+        },
+        {
+          id: "measurement-line",
+          type: "line",
+          source: "measurement-source",
+          paint: {
+            "line-color": "#78350f",
+            "line-width": 3,
+            "line-dasharray": [3, 1.5],
+          },
+        },
+        {
+          id: "selection-fill",
+          type: "fill",
+          source: "selection-source",
+          paint: {
+            "fill-color": "#165B3A",
+            "fill-opacity": 0.12,
+          },
+        },
+        {
+          id: "selection-halo",
+          type: "line",
+          source: "selection-source",
+          paint: {
+            "line-color": "rgba(255, 255, 255, 0.9)",
+            "line-width": 5,
+          },
+        },
+        {
+          id: "selection-line",
+          type: "line",
+          source: "selection-source",
+          paint: {
+            "line-color": "#165B3A",
+            "line-width": 2.5,
+          },
+        },
+        {
+          id: "labels-layer",
+          type: "raster",
+          source: "esri-labels",
+          paint: {
+            "raster-opacity": 0.82,
+          },
+        },
+      ],
+    };
+
+    const map = new maplibregl.Map({
+      container: el,
+      style,
+      center: camera.center,
+      zoom: initialZoom,
+      bearing: camera.bearing,
+      pitch: camera.pitch,
+      minZoom: 1.1,
+      maxZoom: 15,
+      attributionControl: false,
+    });
+
+    const overlay = new MapboxOverlay({
+      interleaved: false,
+      layers: [],
+    });
+
+    map.addControl(overlay);
+    mapRef.current = map;
+    overlayRef.current = overlay;
+
+    const cancelFlight = () => {
+      map.stop();
+    };
+    const canvas = map.getCanvas();
+    canvas.addEventListener("pointerdown", cancelFlight, { passive: true });
+    canvas.addEventListener("wheel", cancelFlight, { passive: true });
+    canvas.addEventListener("touchstart", cancelFlight, { passive: true });
+
+    map.on("load", () => {
+      setMapReady(true);
+    });
+
+    map.on("move", () => {
+      setLiveZoom(map.getZoom());
+    });
+
+    map.on("moveend", () => {
+      const c = map.getCenter();
+      updateCameraFromMap({
+        center: [Number(c.lng.toFixed(4)), Number(c.lat.toFixed(4))],
+        zoom: Number(map.getZoom().toFixed(2)),
+        bearing: Number(map.getBearing().toFixed(1)),
+        pitch: Number(map.getPitch().toFixed(1)),
+      });
+    });
+
+    const ro = new ResizeObserver(() => {
+      map.resize();
+    });
+    ro.observe(el);
+
+    return () => {
+      ro.disconnect();
+      canvas.removeEventListener("pointerdown", cancelFlight);
+      canvas.removeEventListener("wheel", cancelFlight);
+      canvas.removeEventListener("touchstart", cancelFlight);
+      map.remove();
+      mapRef.current = null;
+      overlayRef.current = null;
+      setMapReady(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Execute camera commands
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !cameraCommand || cameraCommand.seq === lastHandledSeqRef.current) return;
+    lastHandledSeqRef.current = cameraCommand.seq;
+
+    const instant = prefersReducedMotion();
+    if (cameraCommand.kind === "fitBounds" && cameraCommand.bbox) {
+      const [minLon, minLat, maxLon, maxLat] = cameraCommand.bbox;
+      const isMobile = window.innerWidth <= 768;
+      map.fitBounds(
+        [
+          [minLon, minLat],
+          [maxLon, maxLat],
+        ],
+        {
+          padding: isMobile
+            ? { top: 88, right: 32, bottom: 260, left: 32 }
+            : { top: 92, right: 110, bottom: 110, left: 110 },
+          maxZoom: 9.2,
+          duration: instant ? 0 : 1400,
+          essential: false,
+        },
+      );
+      return;
+    }
+
+    if (cameraCommand.kind === "flyTo") {
+      map.flyTo({
+        center: cameraCommand.center ?? camera.center,
+        zoom: cameraCommand.zoom ?? camera.zoom,
+        bearing: cameraCommand.bearing ?? 0,
+        pitch: cameraCommand.pitch ?? 0,
+        duration: instant ? 0 : 1100,
+        essential: false,
+      });
+      return;
+    }
+
+    map.jumpTo({
+      center: cameraCommand.center ?? camera.center,
+      zoom: cameraCommand.zoom ?? camera.zoom,
+      bearing: cameraCommand.bearing ?? 0,
+      pitch: cameraCommand.pitch ?? 0,
+    });
+  }, [cameraCommand, camera]);
+
+  // Sync GeoJSON sources, paint, and visibility
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    (map.getSource("selection-source") as maplibregl.GeoJSONSource | undefined)?.setData(
+      selectionGeoJson,
+    );
+    (map.getSource("highlight-source") as maplibregl.GeoJSONSource | undefined)?.setData(
+      highlightGeoJson,
+    );
+    (map.getSource("choropleth-source") as maplibregl.GeoJSONSource | undefined)?.setData(
+      choroplethGeoJson,
+    );
+    (map.getSource("measurement-source") as maplibregl.GeoJSONSource | undefined)?.setData(
+      measurementInfo.geojson,
+    );
+
+    if (map.getLayer("measurement-fill")) {
+      map.setPaintProperty("measurement-fill", "fill-color", measurementInfo.color);
+      map.setPaintProperty(
+        "measurement-fill",
+        "fill-opacity",
+        measurementInfo.hasValue ? 0.52 : 0.28,
+      );
+    }
+
+    if (map.getLayer("satellite-layer")) {
+      map.setLayoutProperty(
+        "satellite-layer",
+        "visibility",
+        layers.satellite ? "visible" : "none",
+      );
+    }
+    if (map.getLayer("labels-layer")) {
+      map.setLayoutProperty("labels-layer", "visibility", layers.labels ? "visible" : "none");
+    }
+    if (map.getLayer("ufs-line")) {
+      map.setLayoutProperty("ufs-line", "visibility", layers.ufBorders ? "visible" : "none");
+    }
+  }, [
+    mapReady,
+    selectionGeoJson,
+    highlightGeoJson,
+    choroplethGeoJson,
+    measurementInfo,
+    layers.satellite,
+    layers.labels,
+    layers.ufBorders,
+  ]);
+
+  // Sync deck.gl MapboxOverlay layers (flows, DETER, recent fires, facilities, anchor)
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    if (!overlay || !mapReady) return;
+
+    const deckLayers: unknown[] = [];
+
+    if (pipelineLayers.flows.enabled && pipelineLayers.flows.data?.arcs?.length) {
+      const isSoy = pipelineLayers.flows.product === "soja";
+      deckLayers.push(
+        new ArcLayer<FlowArc>({
+          id: "trase-flows",
+          data: pipelineLayers.flows.data.arcs,
+          pickable: true,
+          getSourcePosition: (d) => d.source,
+          getTargetPosition: (d) => d.target,
+          getSourceColor: isSoy ? [217, 119, 6, 200] : [22, 163, 74, 200],
+          getTargetColor: isSoy ? [251, 191, 36, 175] : [52, 211, 153, 175],
+          getWidth: (d) => Math.max(1.5, Math.min(6, Math.sqrt(d.volume_t / 65000))),
+          onHover: (info) => {
+            if (!info.object) {
+              setTooltip(null);
+              return;
+            }
+            const arc = info.object;
+            setTooltip({
+              x: info.x,
+              y: info.y,
+              title: `${arc.origin_name} → ${arc.target_name}`,
+              lines: [
+                `Volume: ${formatCompactHa(arc.volume_t)} t`,
+                arc.exposicao_ha ? `Exposição: ${formatCompactHa(arc.exposicao_ha)} ha` : "",
+              ].filter(Boolean),
+            });
+          },
+        }),
+      );
+    }
+
+    if (pipelineLayers.deter.enabled && pipelineLayers.deter.data?.points?.length) {
+      deckLayers.push(
+        new ScatterplotLayer<DeterPoint>({
+          id: "inpe-deter-alerts",
+          data: pipelineLayers.deter.data.points,
+          pickable: true,
+          radiusUnits: "pixels",
+          getPosition: (d) => [d.lon, d.lat],
+          getRadius: (d) => Math.max(4, Math.min(11, Math.sqrt((d.area_km2 || 0.2) * 18))),
+          getFillColor: [220, 38, 38, 210],
+          stroked: true,
+          lineWidthMinPixels: 1,
+          getLineColor: [255, 255, 255, 200],
+          onHover: (info) => {
+            if (!info.object) {
+              setTooltip(null);
+              return;
+            }
+            const pt = info.object;
+            setTooltip({
+              x: info.x,
+              y: info.y,
+              title: `Alerta DETER · ${pt.municipio} (${pt.uf})`,
+              lines: [
+                `${pt.classname} · ${pt.area_km2?.toFixed(2) ?? "?"} km²`,
+                `Data: ${pt.view_date} · Clique para comparar Sentinel-2`,
+              ],
+            });
+          },
+          onClick: (info) => {
+            if (info.object) {
+              setSelectedAlert(info.object);
+            }
+          },
+        }),
+      );
+    }
+
+    if (pipelineLayers.recentFires.enabled && pipelineLayers.recentFires.data?.points?.length) {
+      deckLayers.push(
+        new ScatterplotLayer<RecentFirePoint>({
+          id: "inpe-recent-fires",
+          data: pipelineLayers.recentFires.data.points,
+          pickable: true,
+          radiusUnits: "pixels",
+          getPosition: (d) => [d.lon, d.lat],
+          getRadius: 5,
+          getFillColor: [249, 115, 22, 230],
+          stroked: true,
+          lineWidthMinPixels: 1.5,
+          getLineColor: [254, 240, 138, 230],
+          onHover: (info) => {
+            if (!info.object) {
+              setTooltip(null);
+              return;
+            }
+            const f = info.object;
+            setTooltip({
+              x: info.x,
+              y: info.y,
+              title: `Foco de calor · ${f.municipality || "Brasil"} ${f.uf ? `(${f.uf})` : ""}`,
+              lines: [`Satélite: ${f.satellite}`, `Detecção: ${f.detected_at}`],
+            });
+          },
+        }),
+      );
+    }
+
+    if (pipelineLayers.facilities.enabled && pipelineLayers.facilities.data?.points?.length) {
+      const isSoy = pipelineLayers.facilities.chain === "soja";
+      deckLayers.push(
+        new ScatterplotLayer<FacilityPoint>({
+          id: "agro-facilities",
+          data: pipelineLayers.facilities.data.points,
+          pickable: true,
+          radiusUnits: "pixels",
+          getPosition: (d) => [d.lon, d.lat],
+          getRadius: 5.5,
+          getFillColor: isSoy ? [202, 138, 4, 225] : [15, 118, 110, 225],
+          stroked: true,
+          lineWidthMinPixels: 1.5,
+          getLineColor: [255, 255, 255, 240],
+          onHover: (info) => {
+            if (!info.object) {
+              setTooltip(null);
+              return;
+            }
+            const fac = info.object;
+            setTooltip({
+              x: info.x,
+              y: info.y,
+              title: fac.empresa,
+              lines: [
+                `${fac.tipo} · ${fac.municipio} (${fac.uf})`,
+                fac.capacidade_valor
+                  ? `Capacidade: ${formatCompactHa(fac.capacidade_valor)} ${fac.capacidade_unidade ?? ""}`
+                  : fac.nivel_inspecao || "",
+              ].filter(Boolean),
+            });
+          },
+        }),
+      );
+    }
+
+    const anchorTerritory = territorySelection
+      ? getTerritoryByCode(territorySelection.code)
+      : undefined;
+    const anchorPos = anchorTerritory?.centroid ?? territorySelection?.centroid;
+    const showAnchor = Boolean(anchorPos) && liveZoom >= 5.5;
+    const isMeasured =
+      Boolean(activeMeasurement) &&
+      activeMeasurement?.territoryCode === territorySelection?.code &&
+      layers.measurementChoropleth;
+
+    if (showAnchor && anchorPos) {
+      deckLayers.push(
+        new ScatterplotLayer({
+          id: "territory-anchor",
+          data: [{ position: anchorPos }],
+          getPosition: (d: { position: [number, number] }) => d.position,
+          getRadius: 7,
+          radiusUnits: "pixels",
+          stroked: true,
+          lineWidthMinPixels: 2.5,
+          getFillColor: isMeasured ? [217, 119, 6, 235] : [22, 91, 58, 225],
+          getLineColor: [255, 255, 255, 255],
+          pickable: false,
+        }),
+      );
+    }
+
+    overlay.setProps({ layers: deckLayers as never });
+  }, [
+    mapReady,
+    liveZoom,
+    territorySelection,
+    activeMeasurement,
+    layers.measurementChoropleth,
+    pipelineLayers.flows,
+    pipelineLayers.deter,
+    pipelineLayers.recentFires,
+    pipelineLayers.facilities,
+    setSelectedAlert,
+  ]);
+
+  // Contextual MapBiomas 30m raster layer (only inside active investigation)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    const shouldShow = Boolean(activeMeasurement) && layers.mapbiomasRaster;
+    if (!shouldShow || !activeMeasurement) {
+      if (map.getLayer("mapbiomas-raster-layer")) {
+        map.removeLayer("mapbiomas-raster-layer");
+      }
+      if (map.getSource("mapbiomas-raster-source")) {
+        map.removeSource("mapbiomas-raster-source");
+      }
+      setRasterStatus({ loading: false, error: null });
+      return;
+    }
+
+    const controller = new AbortController();
+    const year = Math.min(2025, Math.max(1985, activeMeasurement.selectedYear || 2025));
+    const classes = layers.mapbiomasRasterMode === "soy" ? "39" : "";
+
+    setRasterStatus({ loading: true, error: null });
+
+    fetch(`/api/mapbiomas-tiles?year=${year}&classes=${classes}`, {
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const body = (await res.json()) as { url?: string; error?: string };
+        if (!res.ok || !body.url) {
+          throw new Error(body.error || "Camada raster indisponível.");
+        }
+        if (!mapRef.current) return;
+
+        if (map.getLayer("mapbiomas-raster-layer")) {
+          map.removeLayer("mapbiomas-raster-layer");
+        }
+        if (map.getSource("mapbiomas-raster-source")) {
+          map.removeSource("mapbiomas-raster-source");
+        }
+
+        map.addSource("mapbiomas-raster-source", {
+          type: "raster",
+          tiles: [body.url],
+          tileSize: 256,
+          maxzoom: 14,
+          bounds: [-74, -34, -34, 6],
+        });
+
+        map.addLayer(
+          {
+            id: "mapbiomas-raster-layer",
+            type: "raster",
+            source: "mapbiomas-raster-source",
+            paint: {
+              "raster-opacity": layers.mapbiomasOpacity,
+              "raster-fade-duration": 160,
+            },
+          },
+          "selection-halo",
+        );
+
+        setRasterStatus({ loading: false, error: null });
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setRasterStatus({
+          loading: false,
+          error:
+            err instanceof Error
+              ? err.message
+              : "Não foi possível carregar os tiles 30 m do MapBiomas.",
+        });
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    mapReady,
+    activeMeasurement?.territoryCode,
+    activeMeasurement?.selectedYear,
+    layers.mapbiomasRaster,
+    layers.mapbiomasRasterMode,
+    setRasterStatus,
+  ]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (map.getLayer("mapbiomas-raster-layer")) {
+      map.setPaintProperty("mapbiomas-raster-layer", "raster-opacity", layers.mapbiomasOpacity);
+    }
+  }, [mapReady, layers.mapbiomasOpacity]);
+
+  return (
+    <>
+      <div
+        ref={containerRef}
+        className="map-canvas"
+        aria-label="Globo e mapa geoespacial interativo do Ambiance"
+      />
+      {tooltip && (
+        <div
+          className="map-hover-tooltip"
+          style={{ left: `${tooltip.x + 12}px`, top: `${tooltip.y + 12}px` }}
+          role="status"
+        >
+          <strong>{tooltip.title}</strong>
+          {tooltip.lines.map((line, idx) => (
+            <div key={idx}>{line}</div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+};
