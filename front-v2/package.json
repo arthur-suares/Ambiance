@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:site": "tsc -b && vite build --base /globo/ --outDir ../web/globo --emptyOutDir"
   },
   "dependencies": {
     "@deck.gl/core": "^9.2.6",

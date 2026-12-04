@@ -2261,7 +2261,7 @@
     let linkedScope;
     if ((view === "timeline" || view === "dashboard") && href) {
       const url = new URL(href, location.origin);
-      if (url.origin === location.origin && url.pathname === "/" && url.searchParams.has("metric")) {
+      if (url.origin === location.origin && (url.pathname === "/" || url.pathname === "/studio") && url.searchParams.has("metric")) {
         linkedScope = Object.fromEntries(["metric", "uf", "bioma", "code", "start_year", "end_year"]
           .filter(key => url.searchParams.has(key)).map(key => [key, url.searchParams.get(key)]));
       }

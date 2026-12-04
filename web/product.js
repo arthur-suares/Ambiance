@@ -2,11 +2,11 @@
 
 (() => {
   const pages = {
-    studio: {label: "Studio", href: "/", icon: "✦"},
+    studio: {label: "Studio", href: "/studio", icon: "✦"},
     explore: {label: "Explorar", href: "/explorar", icon: "◇"},
-    timeline: {label: "Linha do Tempo", href: "/?view=timeline", icon: "◷"},
-    dashboard: {label: "Dashboard", href: "/?view=dashboard", icon: "▥"},
-    data: {label: "Dados", href: "/?view=data", icon: "▤"},
+    timeline: {label: "Linha do Tempo", href: "/studio?view=timeline", icon: "◷"},
+    dashboard: {label: "Dashboard", href: "/studio?view=dashboard", icon: "▥"},
+    data: {label: "Dados", href: "/studio?view=data", icon: "▤"},
     method: {label: "Metodologia", href: "/metodologia", icon: "◎"},
     monitor: {label: "Monitor IA", href: "/monitor", icon: "◈"},
   };
@@ -29,7 +29,7 @@
   } else {
     const rail = document.createElement("aside");
     rail.className = "product-rail";
-    rail.innerHTML = '<a href="/" class="product-brand" aria-label="Ambiance · Studio"><i aria-hidden="true"></i>Ambiance</a>';
+    rail.innerHTML = '<a href="/studio" class="product-brand" aria-label="Ambiance · Studio"><i aria-hidden="true"></i>Ambiance</a>';
     rail.firstElementChild.dataset.view = "studio";
     const nav = document.createElement("nav");
     nav.className = "product-nav";

@@ -770,7 +770,7 @@ export const MapCanvas: React.FC = () => {
 
     setRasterStatus({ loading: true, error: null });
 
-    fetch(`/api/mapbiomas-tiles?year=${year}&classes=${classes}`, {
+    fetch(`/api/agro/mapbiomas-tiles?year=${year}&classes=${classes}`, {
       signal: controller.signal,
     })
       .then(async (res) => {

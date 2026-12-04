@@ -545,9 +545,9 @@
       if (AppState.uf) route.set("uf", AppState.uf);
       if (bioma) route.set("bioma", bioma);
       if (lastMunicipality?.code && !municipalityOutside) route.set("code", lastMunicipality.code);
-      $("explore-timeline").href = `/?${route}`;
+      $("explore-timeline").href = `/studio?${route}`;
       route.set("view", "dashboard");
-      $("mun-dashboard").href = `/?${route}`;
+      $("mun-dashboard").href = `/studio?${route}`;
     }
   }
 
