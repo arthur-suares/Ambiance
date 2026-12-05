@@ -177,22 +177,39 @@ summary { cursor: pointer; color: var(--muted); font-weight: 600; }
   font-family: ui-monospace, monospace; font-size: 10.5px; white-space: pre-wrap; border: 1px solid var(--border);
 }
 
-/* ABA CAMADAS & 3D */
-.layer-card { display: flex; flex-direction: column; gap: 7px; }
-.layer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
-.layer-head label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.layer-card select {
-  width: 100%; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--border);
-  background: var(--panel-solid); color: var(--fg); font: inherit; font-size: 12px;
+/* ABA CAMADAS: lista curta de liga/desliga; opções só aparecem com a camada ligada */
+.layer-list {
+  border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2, rgba(22, 37, 32, 0.72));
+  display: flex; flex-direction: column; margin-bottom: 12px; overflow: hidden;
+}
+.layer-row { padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; }
+.layer-row + .layer-row { border-top: 1px solid var(--border); }
+.layer-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.layer-toggle:has(input:disabled) { opacity: 0.45; cursor: default; }
+.layer-opts { display: flex; flex-direction: column; gap: 8px; }
+.layer-opts[hidden] { display: none; }
+.opts-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.layer-list select {
+  width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--panel-solid); color: var(--fg); font: inherit; font-size: 12.5px;
 }
 .field-label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.check-inline { display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
+.check-inline:has(input:disabled) { opacity: 0.45; }
+.layer-opts .meta { margin: 0; }
 .pill-tag { font-size: 10.5px; color: #7ee7c0; background: var(--accent-soft); padding: 1px 7px; border-radius: 999px; }
-.checks-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
-.checks-2col label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
-.hex-controls { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
-.slider-row { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--muted); }
-.slider-row strong { color: #fff; }
-.slider-row input { width: 100%; accent-color: var(--accent); }
+.switch {
+  appearance: none; -webkit-appearance: none; flex: none; width: 34px; height: 20px; margin: 0;
+  border-radius: 999px; background: var(--border); position: relative; cursor: pointer; transition: background 0.15s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(14px); }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.switch:disabled { cursor: default; }
 
 /* ABA RANKING */
 .rank-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -501,3 +518,7 @@ th { color: var(--fg); }
 .dot-queimada { background: rgb(249, 115, 22); }
 .dot-outros { background: rgb(168, 85, 247); }
 .camera-inline { display: flex; gap: 6px; }
+/* Sliders de tamanho/altura dos pontos (a regra antiga saiu junto com os sliders do hexágono). */
+.hex-controls { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.slider-row { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--muted); }
+.slider-row input { width: 100%; accent-color: var(--accent); }

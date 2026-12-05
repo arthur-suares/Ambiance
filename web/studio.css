@@ -214,7 +214,7 @@ body.canvas-open .canvas-pane {
   border: none;
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 16.5px;
   line-height: 1.5;
   outline: none;
 }
@@ -310,16 +310,20 @@ body.has-messages .starter-grid { display: none; }
   padding: 10px 15px;
   color: var(--text);
   font-weight: 500;
+  font-size: 16.5px;
+  line-height: 1.55;
 }
 .msg-assistant {
+  font-size: 16.5px;
+  line-height: 1.65;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 16px 18px;
   box-shadow: var(--shadow-sm);
 }
-.msg-body h4 { margin: 12px 0 6px; font-size: 14.5px; color: var(--text); }
-.msg-body p { margin: 6px 0; }
+.msg-body h4 { margin: 14px 0 6px; font-size: 17.5px; color: var(--text); }
+.msg-body p { margin: 8px 0; }
 .msg-body ul, .msg-body ol { margin: 6px 0 8px 18px; padding: 0; }
 .msg-body li { margin-bottom: 4px; }
 .msg-body code {
@@ -335,11 +339,11 @@ body.has-messages .starter-grid { display: none; }
   border: 1px solid var(--border);
   border-radius: 10px;
 }
-.chat-table-wrap table { font-size: 12.5px; }
+.chat-table-wrap table { font-size: 14px; }
 
 .cite-pill {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12.5px;
   padding: 0 6px;
   border-radius: 999px;
   margin: 0 1px;
@@ -353,12 +357,6 @@ body.has-messages .starter-grid { display: none; }
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
-}
-.view-actions-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  margin-bottom: 8px;
 }
 .view-actions-grid {
   display: grid;
@@ -384,19 +382,14 @@ body.has-messages .starter-grid { display: none; }
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.view-action-btn strong { font-size: 13px; color: var(--text); }
+.view-action-btn strong { font-size: 15px; color: var(--text); }
 .view-action-btn small {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-.view-action-cta {
-  font-size: 11.5px;
-  color: var(--accent);
-  font-weight: 600;
 }
 
 .followup-row {
@@ -422,7 +415,7 @@ body.has-messages .starter-grid { display: none; }
 }
 
 .msg-meta {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 8px;
 }
@@ -522,22 +515,6 @@ body.has-messages .starter-grid { display: none; }
   line-height: 1;
 }
 .icon-btn-sm { width: 24px; height: 24px; font-size: 14px; }
-
-.canvas-desc-bar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  background: var(--accent-soft);
-  border-bottom: 1px solid var(--accent-border);
-  font-size: 12.5px;
-  flex-shrink: 0;
-}
-.canvas-desc-bar[hidden] { display: none; }
-.desc-content { display: flex; flex-direction: column; gap: 3px; }
-.desc-line { color: var(--text); line-height: 1.45; }
-.desc-line strong { color: var(--accent-hover); }
 
 .canvas-body {
   flex: 1;
@@ -919,6 +896,12 @@ details.sql-details pre {
 .law-card-head a { color: var(--accent); font-size: 12px; font-weight: 600; }
 .law-excerpt { margin: 6px 0 0; font-size: 13px; color: #334139; white-space: pre-wrap; }
 
+/* Tela baixa ou estreita: o conteúdo inicial é mais alto que a tela e, centralizado, tinha o título
+   cortado atrás da caixa de pergunta. Começa do topo e rola. */
+@media (max-width: 960px), (max-height: 760px) {
+  body:not(.has-messages):not(.canvas-open) .chat-pane { justify-content: flex-start; overflow-y: auto; padding-top: 18px; }
+  body:not(.has-messages):not(.canvas-open) .chat-scroll { flex: none; }
+}
 @media (max-width: 960px) {
   .starter-grid { grid-template-columns: 1fr; }
   body.canvas-open .studio-workspace { flex-direction: column; }
@@ -958,6 +941,7 @@ details.sql-details pre {
 @keyframes dash-spin { to { transform: rotate(360deg); } }
 #dash-frame { width: 100%; flex: 1; min-height: 78vh; border: 0; background: transparent; display: block; }
 @media (prefers-reduced-motion: reduce) { .dash-spinner { animation: none; } }
+.dash-loading.is-idle .dash-spinner { display: none; }
 
 /* Sem o seletor de modo (agora automático), o botão Perguntar continua à direita. */
 .composer-bar { justify-content: flex-end; }

@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Explorar o território · Ambiance</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -22,7 +23,7 @@
         <p id="explore-scope">Brasil</p>
       </div>
       <div class="heading-actions">
-        <a id="explore-timeline" data-view="timeline" href="/?view=timeline" hidden>Ver Linha do Tempo</a>
+        <a id="explore-timeline" data-view="timeline" href="/studio?view=timeline" hidden>Ver Linha do Tempo</a>
         <button id="clear-filters" class="secondary" type="button" hidden>Limpar filtros</button>
         <button id="show-recent-fires" type="button" class="secondary" aria-pressed="false">Focos recentes</button>
         <button id="btn-presentation" type="button" class="secondary">Ampliar mapa</button>
@@ -131,11 +132,11 @@
           </div>
         </form>
 
-        <div class="chips" aria-label="Exemplos de consultas">
-          <button type="button" class="chip" data-q="Quais os 5 municípios com maior exposição ao desmatamento neste recorte e o que o Código Florestal exige para Reserva Legal?">Top risco + Código Florestal</button>
-          <button type="button" class="chip" data-q="Quais municípios do Pantanal concentraram mais alertas do INPE DETER em 2025 e 2026?">Alertas no Pantanal (2025–2026)</button>
-          <button type="button" class="chip" data-q="Quais municípios do Pará tiveram maiores emissões de Mudança de Uso da Terra no SEEG em 2024 e quantos frigoríficos eles possuem?">SEEG + Frigoríficos (PA)</button>
-          <button type="button" class="chip" data-q="Compare a exportação oficial do Comex Stat com os fluxos rastreados da Trase para soja em 2022.">Comex Stat × Trase (Soja)</button>
+        <div class="chips" aria-label="Exemplos de perguntas">
+          <button type="button" class="chip" data-q="Quais os 5 municípios com maior exposição ao desmatamento neste recorte e o que o Código Florestal exige para Reserva Legal?">Onde há mais risco e o que diz a lei</button>
+          <button type="button" class="chip" data-q="Quais municípios do Pantanal concentraram mais alertas do INPE DETER em 2025 e 2026?">Alertas de desmatamento no Pantanal</button>
+          <button type="button" class="chip" data-q="Quais municípios do Pará tiveram maiores emissões de Mudança de Uso da Terra no SEEG em 2024 e quantos frigoríficos eles possuem?">Emissões e frigoríficos no Pará</button>
+          <button type="button" class="chip" data-q="Para quais países o Brasil mais exportou soja em 2022 e de quais estados ela saiu?">Para onde vai a soja do Brasil</button>
         </div>
 
         <div id="ai-spec-banner" class="spec-banner" hidden>
@@ -165,125 +166,110 @@
 
       <!-- ABA 2: CAMADAS & 3D (Único centro de controle visual) -->
       <section id="tab-layers" class="tab-panel" hidden>
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-recent-fires"> <strong>Focos recentes</strong></label>
+        <div class="layer-list">
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Indicador escolhido</span><input type="checkbox" class="switch" id="toggle-choro" disabled></label>
           </div>
-          <div id="recent-fire-options" hidden>
-            <label class="field-label">Janela dos focos
-              <select id="recent-fire-hours">
-                <option value="1">Última hora</option>
-                <option value="6" selected>Últimas 6 horas</option>
-                <option value="24">Últimas 24 horas</option>
+
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Alertas de desmatamento</span><input type="checkbox" class="switch" id="toggle-deter"></label>
+            <div id="opts-deter" class="layer-opts" hidden>
+              <label class="field-label">Mostrar como
+                <select id="deter-view">
+                  <option value="hex">Hexágonos</option>
+                  <option value="points">Pontos (viram colunas no 3D)</option>
+                  <option value="heat-count">Mancha de calor · quantidade</option>
+                  <option value="heat-area">Mancha de calor · área somada</option>
+                </select>
+              </label>
+              <div hidden>
+                <input type="checkbox" id="toggle-hex-mode" checked aria-hidden="true" tabindex="-1">
+              </div>
+              <fieldset id="deter-classes" class="deter-classes">
+                <legend>Tipos de alerta</legend>
+                <label><input type="checkbox" data-deter-class="desmat" checked> <span class="dot dot-desmat"></span> Desmatamento</label>
+                <label><input type="checkbox" data-deter-class="queimada" checked> <span class="dot dot-queimada"></span> Queimada</label>
+                <label><input type="checkbox" data-deter-class="outros" checked> <span class="dot dot-outros"></span> Outros (degradação, mineração…)</label>
+              </fieldset>
+              <div id="deter-point-controls" class="hex-controls">
+                <label class="slider-row">
+                  <span>Tamanho dos pontos: <strong id="deter-size-val">1,0×</strong></span>
+                  <input id="deter-size" type="range" min="0.5" max="2.5" step="0.1" value="1">
+                </label>
+                <label class="slider-row">
+                  <span>Altura das colunas no 3D: <strong id="deter-height-val">1,0×</strong></span>
+                  <input id="deter-height" type="range" min="0.25" max="4" step="0.25" value="1">
+                </label>
+                <div class="camera-inline">
+                  <button id="deter-cam-2d" type="button" class="small secondary">Ver em 2D</button>
+                  <button id="deter-cam-3d" type="button" class="small">Levantar em 3D</button>
+                </div>
+              </div>
+              <p id="deter-scope" class="meta" hidden></p>
+            </div>
+          </div>
+
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Rotas de exportação</span><input type="checkbox" class="switch" id="toggle-flows"></label>
+            <div id="opts-flows" class="layer-opts" hidden>
+              <div class="opts-2col">
+                <label class="field-label">Produto
+                  <select id="chain-select" disabled>
+                    <option value="soja">Soja</option>
+                    <option value="bovinos">Carne bovina</option>
+                  </select>
+                </label>
+                <label class="field-label">Destino
+                  <select id="flow-country" disabled><option value="">Todos os destinos</option></select>
+                </label>
+              </div>
+              <p id="flow-scope" class="meta" hidden></p>
+            </div>
+          </div>
+
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Frigoríficos e silos</span><input type="checkbox" class="switch" id="toggle-facilities"></label>
+            <div id="opts-facilities" class="layer-opts" hidden>
+              <label class="field-label">Tipo
+                <select id="facility-chain" disabled>
+                  <option value="all">Todos</option>
+                  <option value="soja">Silos de soja</option>
+                  <option value="bovinos">Frigoríficos</option>
+                </select>
+              </label>
+              <p id="facility-scope" class="meta" hidden></p>
+            </div>
+          </div>
+
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Focos de fogo recentes</span><input type="checkbox" class="switch" id="toggle-recent-fires"></label>
+            <div id="recent-fire-options" class="layer-opts" hidden>
+              <label class="field-label">Período
+                <select id="recent-fire-hours">
+                  <option value="1">Última hora</option>
+                  <option value="6" selected>Últimas 6 horas</option>
+                  <option value="24">Últimas 24 horas</option>
+                </select>
+              </label>
+              <p id="recent-fire-scope" class="meta"></p>
+              <button id="clear-fire-municipality" type="button" class="secondary small" hidden>Limpar município</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-list">
+          <div class="layer-row">
+            <label class="field-label">Estilo do mapa
+              <select id="basemap-mode">
+                <option value="light">Claro</option>
+                <option value="dark">Escuro</option>
+                <option value="terrain">Satélite</option>
               </select>
             </label>
-            <p id="recent-fire-scope" class="meta"></p>
-            <button id="clear-fire-municipality" type="button" class="secondary small" hidden>Limpar município</button>
           </div>
-          <p class="meta">Pontos laranja mostram sinais de fogo detectados pelo INPE. A localização é aproximada e a janela usa a hora da detecção. Ano e bioma se aplicam às outras camadas. <a href="https://data.inpe.br/queimadas/dados-abertos/index.html" target="_blank" rel="noopener noreferrer">Fonte e dados</a></p>
-        </div>
-
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-choro" disabled> <strong>Indicador por território</strong></label>
+          <div class="layer-row">
+            <label class="layer-toggle"><span>Estados e municípios em 3D</span><input type="checkbox" class="switch" id="toggle-extrude-mun"></label>
           </div>
-        </div>
-
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-deter"> <strong>Alertas de desmatamento por satélite</strong></label>
-          </div>
-          <p class="meta">Avisos do INPE (DETER). Clique em um ponto para comparar imagens de satélite. <a href="/metodologia#alertas">Como esses alertas são feitos</a></p>
-          <p id="deter-scope" class="meta" hidden></p>
-          <label class="field-label">Exibir como
-            <select id="deter-view">
-              <option value="points">Pontos (viram colunas no 3D)</option>
-              <option value="hex">Hexágonos 3D</option>
-              <option value="heat-count">Mapa de calor · quantidade de registros</option>
-              <option value="heat-area">Mapa de calor · área somada</option>
-            </select>
-          </label>
-          <fieldset id="deter-classes" class="deter-classes">
-            <legend>Tipos de alerta</legend>
-            <label><input type="checkbox" data-deter-class="desmat" checked> <span class="dot dot-desmat"></span> Desmatamento</label>
-            <label><input type="checkbox" data-deter-class="queimada" checked> <span class="dot dot-queimada"></span> Queimada</label>
-            <label><input type="checkbox" data-deter-class="outros" checked> <span class="dot dot-outros"></span> Outros (degradação, mineração…)</label>
-          </fieldset>
-          <div id="deter-point-controls" class="hex-controls">
-            <label class="slider-row">
-              <span>Tamanho dos pontos: <strong id="deter-size-val">1,0×</strong></span>
-              <input id="deter-size" type="range" min="0.5" max="2.5" step="0.1" value="1">
-            </label>
-            <label class="slider-row">
-              <span>Altura das colunas no 3D: <strong id="deter-height-val">1,0×</strong></span>
-              <input id="deter-height" type="range" min="0.25" max="4" step="0.25" value="1">
-            </label>
-            <div class="camera-inline">
-              <button id="deter-cam-2d" type="button" class="small secondary">Ver em 2D</button>
-              <button id="deter-cam-3d" type="button" class="small">Levantar em 3D</button>
-            </div>
-            <p class="meta">O tamanho e a altura acompanham a área do alerta (km²).</p>
-          </div>
-          <div id="hex-controls" class="hex-controls">
-            <label class="slider-row">
-              <span>Raio do hexágono: <strong id="hex-radius-val">18 km</strong></span>
-              <input id="hex-radius" type="range" min="4" max="50" step="2" value="18">
-            </label>
-            <label class="slider-row">
-              <span>Escala de elevação: <strong id="hex-elev-val">120×</strong></span>
-              <input id="hex-elevation" type="range" min="10" max="400" step="10" value="120">
-            </label>
-          </div>
-        </div>
-
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-flows"> <strong>Fluxos Comerciais (Trase)</strong></label>
-          </div>
-          <label class="field-label">Cadeia dos fluxos
-            <select id="chain-select" disabled>
-              <option value="soja">Soja</option>
-              <option value="bovinos">Bovinos</option>
-            </select>
-          </label>
-          <label class="field-label">País de destino
-            <select id="flow-country" disabled><option value="">Todos os destinos</option></select>
-          </label>
-          <p class="meta">Cadeia e destino afetam somente os arcos da Trase. O bioma é o predominante no município produtor.</p>
-          <p id="flow-scope" class="meta" hidden></p>
-        </div>
-
-        <div class="layer-card">
-          <div class="layer-head">
-            <label><input type="checkbox" id="toggle-facilities"> <strong>Frigoríficos &amp; Silos</strong></label>
-          </div>
-          <p class="meta">O ícone de vagem indica instalações de soja. O ícone de gado indica instalações de bovinos. No Brasil, os ícones mostram totais por estado.</p>
-          <label class="field-label">Cadeia das instalações
-            <select id="facility-chain" disabled>
-              <option value="all">Todas</option>
-              <option value="soja">Soja</option>
-              <option value="bovinos">Bovinos</option>
-            </select>
-          </label>
-          <p class="meta">Cadastro sem série histórica. O bioma é o predominante no município cadastrado.</p>
-          <p id="facility-scope" class="meta" hidden></p>
-        </div>
-
-        <div class="layer-card">
-          <div class="layer-head"><strong>Visualização &amp; Relevo 3D</strong></div>
-          <label class="field-label">Base / Terreno
-            <select id="basemap-mode">
-              <option value="dark">Escuro</option>
-              <option value="terrain">Satélite e relevo</option>
-              <option value="light">Claro</option>
-            </select>
-          </label>
-
-          <div class="checks-2col">
-            <label><input type="checkbox" id="toggle-extrude-mun"> Estados/Municípios 3D</label>
-            <label><input type="checkbox" id="toggle-hex-mode" checked> Hexágonos de alertas</label>
-          </div>
-
         </div>
       </section>
 
@@ -327,7 +313,7 @@
         <div id="mun-sparkline" class="sparkline-wrap"></div>
       </div>
 
-      <a id="mun-dashboard" class="explore-method" data-view="dashboard" href="/?view=dashboard">Ver no Dashboard</a>
+      <a id="mun-dashboard" class="explore-method" data-view="dashboard" href="/studio?view=dashboard">Ver no Dashboard</a>
       <a id="mun-method" class="explore-method" href="/metodologia">Metodologia do indicador</a>
       <button id="mun-ask-ai" type="button" class="full">Analisar município</button>
     </aside>

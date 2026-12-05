@@ -18,21 +18,22 @@ const fmtPct = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 
-export function formatHa(value: number | null | undefined, withUnit = true): string {
+// `unit`: a série pode ser em toneladas, cabeças etc.; antes tudo saía como "ha".
+export function formatHa(value: number | null | undefined, withUnit = true, unit = "ha"): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "Sem observação";
   }
   const formatted = fmtHa.format(value);
-  return withUnit ? `${formatted} ha` : formatted;
+  return withUnit && unit ? `${formatted} ${unit}` : formatted;
 }
 
-export function formatSignedHa(value: number | null | undefined, withUnit = true): string {
+export function formatSignedHa(value: number | null | undefined, withUnit = true, unit = "ha"): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return "—";
   }
   const sign = value > 0 ? "+" : value < 0 ? "−" : "";
   const formatted = fmtHa.format(Math.abs(value));
-  return withUnit ? `${sign}${formatted} ha` : `${sign}${formatted}`;
+  return withUnit && unit ? `${sign}${formatted} ${unit}` : `${sign}${formatted}`;
 }
 
 export function formatCompactHa(value: number): string {

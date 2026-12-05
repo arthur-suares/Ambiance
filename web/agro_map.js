@@ -20,6 +20,52 @@
   const SATELLITE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
   const ELEVATION_DECODER = {rScaler: 256, gScaler: 1, bScaler: 1 / 256, offset: -32768};
 
+  // Curva de Bézier entre origem e destino, sempre dentro do mundo principal (-180..180) e longe
+  // dos polos, para a rota não sumir na borda nem aparecer cortada em outro "mundo" repetido.
+  const curveCache = new WeakMap();
+  function flowCurve(flow) {
+    if (curveCache.has(flow)) return curveCache.get(flow);
+    const [x0, y0] = flow.source;
+    const [x1, y1] = flow.target;
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const bend = Math.min(0.25 * len, 25);
+    // Dobra sempre para o "lado de cima" da rota, para as curvas de um mesmo estado não se cruzarem.
+    let nx = -dy / len, ny = dx / len;
+    if (ny < 0) { nx = -nx; ny = -ny; }
+    const cx = (x0 + x1) / 2 + nx * bend;
+    const cy = Math.max(-72, Math.min(72, (y0 + y1) / 2 + ny * bend));
+    const path = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, u = 1 - t;
+      path.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]);
+    }
+    curveCache.set(flow, path);
+    return path;
+  }
+
+  // O mundo nunca fica menor que o mapa (sem cópias lado a lado) e o centro não sai do planeta.
+  function clampView(viewState, width, height) {
+    const minZoom = Math.log2(Math.max(width, 1) / 512);
+    const zoom = Math.max(viewState.zoom, minZoom);
+    const worldPx = 512 * 2 ** zoom;
+    const halfLon = (width / 2) / worldPx * 360;
+    const longitude = Math.max(-180 + halfLon, Math.min(180 - halfLon, viewState.longitude));
+    let latitude = viewState.latitude;
+    if (!viewState.pitch) {
+      const toY = lat => worldPx * (0.5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI));
+      const toLat = y => (360 / Math.PI) * Math.atan(Math.exp((0.5 - y / worldPx) * 2 * Math.PI)) - 90;
+      const y = worldPx <= height ? worldPx / 2
+        : Math.max(height / 2, Math.min(worldPx - height / 2, toY(Math.max(-85, Math.min(85, latitude)))));
+      latitude = toLat(y);
+    }
+    // Sem correção, devolve a mesma visão: retornar um objeto novo interrompia as animações de voo
+    // (o enquadramento das rotas parava no primeiro quadro).
+    if (zoom === viewState.zoom && Math.abs(longitude - viewState.longitude) < 1e-9
+      && Math.abs(latitude - viewState.latitude) < 1e-9) return viewState;
+    return {...viewState, zoom, longitude, latitude};
+  }
+
   const PALETTES = {
     reds: [[254, 229, 217], [252, 174, 145], [251, 106, 74], [222, 45, 38], [165, 15, 21]],
     oranges: [[254, 237, 222], [253, 190, 133], [253, 141, 60], [230, 85, 13], [166, 54, 3]],
@@ -28,9 +74,11 @@
     purples: [[242, 240, 247], [203, 201, 226], [158, 154, 200], [117, 107, 177], [84, 39, 143]],
   };
 
+  // Um tom só, do amarelo-claro ao vermelho-escuro (mais área desmatada = mais escuro); o anterior
+  // começava em azul e se perdia no mapa branco.
   const HEX_DETER_RANGE = [
-    [1, 152, 189], [73, 227, 206], [216, 254, 181],
-    [254, 237, 177], [254, 173, 84], [209, 55, 78],
+    [253, 219, 160], [253, 187, 132], [252, 141, 89],
+    [239, 101, 72], [215, 48, 31], [153, 0, 0],
   ];
 
   const MATERIAL_3D = {ambient: 0.55, diffuse: 0.65, shininess: 36, specularColor: [60, 64, 70]};
@@ -118,6 +166,10 @@
   let fireTimer;
   let fireScopeKey;
   let lastMunicipality = null;
+  let labelFontReady = false;
+  let lastFlat = true;
+  let hexZoomDrawn = 0;
+  let hexRedrawTimer;
   let yearOptions = [];
   let currentView = {...BRAZIL_2D};
   let municipalityRequest;
@@ -169,6 +221,19 @@
     return out.join("");
   }
 
+  // Brasil inteiro na tela: em telas estreitas (celular) o zoom fixo 3,7 mostrava só o centro do país.
+  function brazilView() {
+    const el = $("map-canvas");
+    const width = el?.clientWidth || 800, height = el?.clientHeight || 600;
+    if (width >= 700) return {...BRAZIL_2D};
+    const [minLon, minLat, maxLon, maxLat] = BRAZIL_BOUNDS;
+    const vp = new deck.WebMercatorViewport({width, height})
+      .fitBounds([[minLon, minLat], [maxLon, maxLat]], {padding: 12});
+    return {longitude: vp.longitude, latitude: vp.latitude, zoom: vp.zoom, pitch: 0, bearing: 0};
+  }
+
+  const flatView = () => (currentView.pitch ?? 0) < 1;
+
   function setView(viewState) {
     const next = {
       longitude: viewState.longitude ?? currentView.longitude ?? BRAZIL_3D.longitude,
@@ -198,7 +263,9 @@
     const el = $("map-canvas");
     const width = el.clientWidth || 800;
     const height = el.clientHeight || 600;
-    const padding = Math.round(Math.min(72, width * 0.12, height * 0.14));
+    const pad = Math.round(Math.min(72, width * 0.12, height * 0.14));
+    // Espaço embaixo para a legenda e a barra de ano, que cobriam a origem das rotas.
+    const padding = {top: pad, left: pad, right: pad, bottom: Math.min(height * 0.4, pad + 110)};
     const vp = new deck.WebMercatorViewport({width, height})
       .fitBounds([[minLon, minLat], [maxLon, maxLat]], {padding, maxZoom, minExtent: 0.02});
     setView({
@@ -477,11 +544,9 @@
     $("toggle-extrude-mun").disabled = !layers.choro || AppState.basemap === "terrain";
     $("toggle-hex-mode").checked = AppState.hexMode;
     $("toggle-hex-mode").disabled = !layers.deter || Boolean(AppState.deterHeat);
-    $("hex-controls").hidden = !layers.deter || !AppState.hexMode || Boolean(AppState.deterHeat);
-    $("hex-radius").value = String(AppState.hexRadiusKm);
-    $("hex-radius-val").textContent = `${AppState.hexRadiusKm} km`;
-    $("hex-elevation").value = String(AppState.hexElevation);
-    $("hex-elev-val").textContent = `${AppState.hexElevation}×`;
+    $("opts-deter").hidden = !layers.deter;
+    $("opts-flows").hidden = !layers.flows;
+    $("opts-facilities").hidden = !layers.facilities;
     $("ai-spec-banner").hidden = !AppState.undoSnapshot;
     $("clear-filters").hidden = !(AppState.uf || AppState.bioma || AppState.metric || Object.values(layers).some(Boolean));
 
@@ -512,9 +577,9 @@
       if (AppState.uf) route.set("uf", AppState.uf);
       if (bioma) route.set("bioma", bioma);
       if (lastMunicipality?.code && !municipalityOutside) route.set("code", lastMunicipality.code);
-      $("explore-timeline").href = `/?${route}`;
+      $("explore-timeline").href = `/studio?${route}`;
       route.set("view", "dashboard");
-      $("mun-dashboard").href = `/?${route}`;
+      $("mun-dashboard").href = `/studio?${route}`;
     }
   }
 
@@ -862,24 +927,20 @@
     }
 
     if (AppState.layers.flows && flowsData?.arcs?.length) {
-      layers.push(new deck.ArcLayer({
+      // Rotas como curvas planas (PathLayer): o arco em "grande círculo" passava por cima do polo e
+      // era cortado na borda do mapa Mercator conforme o zoom.
+      layers.push(new deck.PathLayer({
         id: "trade-flows",
         data: flowsData.arcs,
         pickable: true,
-        greatCircle: true,
-        getHeight: 0.35,
-        getSourcePosition: d => d.source,
-        getTargetPosition: d => d.target,
-        // Uma cor só (verde do site), finas e translúcidas: espessura = volume. Antes, vermelho/verde
-        // sem legenda e traços grossos cobriam o mapa.
-        // Azul-petróleo forte na origem: contrasta com a paleta quente dos municípios
-        // (o verde-escuro translúcido sumia sobre o vermelho).
-        getSourceColor: [14, 116, 144, 235],
-        getTargetColor: [14, 116, 144, 90],
+        getPath: d => flowCurve(d),
+        getColor: [14, 116, 144, 200],
         getWidth: d => Math.min(5, 1.2 + Math.log1p(d.volume_t / 20000) * 0.6),
+        widthUnits: "pixels",
+        capRounded: true,
+        jointRounded: true,
         autoHighlight: true,
         highlightColor: [217, 119, 6, 230],
-        widthUnits: "pixels",
         onHover: showTooltip,
         onClick: info => {
           const flow = info.object;
@@ -901,18 +962,29 @@
 
     const deterPoints = visibleDeterPoints();
     if (AppState.layers.deter && deterPoints.length) {
+      // Tamanho do hexágono acompanha o zoom (~18 px de largura na tela): fixo em km, ele virava
+      // pontinho de longe e palito de perto.
+      const hexRadius = Math.max(1500, Math.min(40000, metersPerPixel() * 9));
+      hexZoomDrawn = currentView.zoom;
       if (AppState.hexMode && deck.HexagonLayer) {
         layers.push(new deck.HexagonLayer({
           id: "deter-hex",
           data: deterPoints,
           pickable: true,
-          extruded: true,
+          // 2D: hexágonos deitados e coloridos (vistos de cima, colunas em pé viravam manchas iguais).
+          // 3D: colunas. Células menores: 12 km no Brasil, 6 km dentro de um estado (antes 18 km).
+          extruded: !flatView(),
+          opacity: flatView() ? 0.9 : 0.95,
           gpuAggregation: false,
-          radius: AppState.hexRadiusKm * 1000,
-          coverage: 0.84,
+          radius: hexRadius,
+          coverage: 0.88,
           upperPercentile: 98,
-          elevationScale: AppState.hexElevation * 0.7,
-          elevationRange: [0, 1000],
+          // Coluna mais alta = 4 larguras do hexágono: antes a altura não tinha limite e, de perto,
+          // virava um palito fino e altíssimo.
+          elevationScale: 1,
+          elevationRange: [0, hexRadius * 8],
+          autoHighlight: true,
+          highlightColor: [20, 62, 42, 200],
           colorRange: HEX_DETER_RANGE,
           material: MATERIAL_3D,
           getPosition: d => [d.lon, d.lat],
@@ -996,12 +1068,16 @@
       }), new deck.TextLayer({
         id: "selected-municipality-label", data,
         getPosition: d => [d.lon, d.lat], getText: d => d.municipio,
-        getTextAnchor: "start", getPixelOffset: [9, 0], getSize: 13,
+        // Abaixo e à esquerda do ponto: as rotas de exportação saem para cima/direita e a caixa,
+        // à direita, cobria o começo delas (pareciam nascer da borda do rótulo).
+        getTextAnchor: "end", getAlignmentBaseline: "top", getPixelOffset: [-7, 7], getSize: 13,
         getColor: [20, 62, 42], background: true,
-        getBackgroundColor: [255, 254, 249, 240], backgroundPadding: [6, 3], fontWeight: 650,
+        getBackgroundColor: [255, 254, 249, 240], backgroundPadding: [6, 4], fontWeight: 650,
         // Fonte do site (antes saía a fonte padrão do deck.gl, com cara de máquina de escrever)
         // e caracteres acentuados ("São Félix do Xingu").
-        fontFamily: '"Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif', characterSet: "auto",
+        fontFamily: labelFontReady ? '"Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif'
+          : '-apple-system, "Segoe UI", sans-serif',
+        characterSet: "auto",
         getBorderColor: [20, 62, 42, 90], getBorderWidth: 1,
       }));
     }
@@ -1209,20 +1285,21 @@
     if (choroData && !choroData.count) notes.push(`Indicador sem registros em ${year}`);
     if (flowsData) {
       const scale = flowsData.grain === "state" ? "estados → países" : "municípios → países";
-      $("flow-scope").textContent = flowsData.count ? `${year} · ${n(flowsData.count, 0)} ligações (${scale}).` : `Sem fluxos em ${year} neste recorte.`;
+      $("flow-scope").textContent = flowsData.count ? `${n(flowsData.count, 0)} rotas em ${year}` : `Sem rotas em ${year} neste recorte.`;
       if (!flowsData.count) notes.push(`Sem fluxos em ${year}`);
     }
     $("flow-scope").hidden = !flowsData;
     const alertFrame = deterHeatData?.frames[0];
-    if (deterData) $("deter-scope").textContent = `${year} · ${n(deterData.returned, 0)} de ${n(deterData.total_alerts, 0)} registros com localização exibidos` +
-      (AppState.selectedCode ? " (só no município selecionado; feche o painel do município para ver o território todo)." : ".");
-    if (alertFrame) $("deter-scope").textContent = alertFrame.value == null ? `Sem registros em ${year} neste recorte.`
-      : `${year} · ${n(alertFrame.value)} ${deterHeatData.unit} · ${n(alertFrame.records, 0)} registros na agregação`;
+    // Texto curto; com município aberto, avisa que os alertas são só dele.
+    const deterWhere = AppState.selectedCode ? " no município selecionado" : "";
+    if (deterData) $("deter-scope").textContent = `${n(deterData.returned, 0)} alertas em ${year}${deterWhere}`;
+    if (alertFrame) $("deter-scope").textContent = alertFrame.value == null ? `Sem alertas em ${year} neste recorte.`
+      : `${n(alertFrame.records, 0)} alertas em ${year}${deterWhere}`;
     $("deter-scope").hidden = !deterData && !alertFrame;
     if (deterData?.total_alerts === 0 || (alertFrame && alertFrame.value == null)) notes.push(`Sem alertas registrados em ${year}`);
     $("facility-scope").hidden = !facilitiesData;
     if (facilitiesData) {
-      $("facility-scope").textContent = `${n(facilitiesData.total, 0)} instalações cadastradas neste recorte.`;
+      $("facility-scope").textContent = `${n(facilitiesData.total, 0)} instalações neste recorte`;
       if (!facilitiesData.total) notes.push("Sem instalações cadastradas");
     }
 
@@ -1232,7 +1309,21 @@
     $("map-status").textContent = notes.join(" · ") || (choroData
       ? `${n(choroData.count, 0)} ${byState ? "estados" : "municípios"} com registros`
       : uf ? "Clique no mapa para selecionar um município" : "Clique no mapa para selecionar um estado");
-    if (autoFit) fitBbox((bioma && choroData?.bbox) || territoryBounds(uf));
+    if (autoFit) fitBbox(withRouteDestinations((bioma && choroData?.bbox) || territoryBounds(uf)));
+  }
+
+  // Com as rotas ligadas, o enquadramento inclui os países de destino: antes o mapa ficava no
+  // estado e as linhas saíam da tela sem mostrar para onde vai a exportação.
+  function withRouteDestinations(bbox) {
+    if (!AppState.layers.flows || !flowsData?.arcs?.length || !bbox) return bbox;
+    const out = [...bbox];
+    for (const arc of flowsData.arcs) {
+      for (const [lon, lat] of [arc.source, arc.target]) {
+        out[0] = Math.min(out[0], lon); out[1] = Math.min(out[1], lat);
+        out[2] = Math.max(out[2], lon); out[3] = Math.max(out[3], lat);
+      }
+    }
+    return out;
   }
 
   function renderSparkline(series, metricKey) {
@@ -1579,6 +1670,7 @@
       if (AppState.layers.choro) AppState.deterHeat = "";
       refreshSelection();
     });
+    // Uma escolha só para o usuário: hexágonos, pontos (colunas no 3D) ou mapa de calor.
     $("deter-view").addEventListener("change", () => {
       const view = $("deter-view").value;
       const heat = view.startsWith("heat-") ? view.slice(5) : "";
@@ -1639,7 +1731,7 @@
 
     $("toggle-flows").addEventListener("change", () => {
       AppState.layers.flows = $("toggle-flows").checked;
-      refreshSelection();
+      refreshSelection(AppState.layers.flows);
     });
     $("flow-country").addEventListener("change", () => {
       AppState.flowCountry = $("flow-country").value;
@@ -1672,40 +1764,33 @@
       syncUI();
       drawLayers();
     });
-    $("hex-radius").addEventListener("input", () => {
-      AppState.hexRadiusKm = Number($("hex-radius").value);
-      $("hex-radius-val").textContent = `${AppState.hexRadiusKm} km`;
-      drawLayers();
-    });
-    $("hex-elevation").addEventListener("input", () => {
-      AppState.hexElevation = Number($("hex-elevation").value);
-      $("hex-elev-val").textContent = `${AppState.hexElevation}×`;
-      drawLayers();
-    });
 
     // O botão 3D também levanta os municípios quando há estado + indicador; o 2D achata de volta.
+    // Sempre redesenha: os hexágonos deitam no 2D e viram colunas no 3D.
     $("cam-2d").addEventListener("click", () => {
       setView({pitch: 0, bearing: 0});
+      lastFlat = true;
       if (AppState.extrudeMun) {
         setMun3d(false);
         syncUI();
-        drawLayers();
       }
+      drawLayers();
     });
     $("cam-3d").addEventListener("click", () => {
       setView({pitch: 48, bearing: -12});
+      lastFlat = false;
       if (canExtrudeMun() && !AppState.extrudeMun) {
         setMun3d(true);
         syncUI();
-        drawLayers();
       }
+      drawLayers();
     });
     $("zoom-in").addEventListener("click", () => setView({zoom: currentView.zoom + 1}));
     $("zoom-out").addEventListener("click", () => setView({zoom: Math.max(0, currentView.zoom - 1)}));
     $("reset-view").addEventListener("click", () => {
       AppState.bioma = "";
       AppState.highlightCodes = [];
-      setView(BRAZIL_2D);
+      setView(brazilView());
       drillState("");
     });
     $("clear-filters").addEventListener("click", () => {
@@ -1832,10 +1917,12 @@
       container: "map-canvas",
       mapLib: maplibregl,
       mapStyle: BASEMAPS.light,
-      initialViewState: BRAZIL_2D,
+      initialViewState: brazilView(),
       controller: {maxPitch: 75},
       effects: [makeLighting()],
-      onViewStateChange: ({viewState}) => {
+      onViewStateChange: ({viewState: raw, width, height}) => {
+        const viewState = clampView(raw, width ?? raw.width ?? $("map-canvas").clientWidth,
+          height ?? raw.height ?? $("map-canvas").clientHeight);
         currentView = {
           longitude: viewState.longitude,
           latitude: viewState.latitude,
@@ -1846,9 +1933,20 @@
         $("cam-2d").setAttribute("aria-pressed", String(viewState.pitch < 1));
         $("cam-3d").setAttribute("aria-pressed", String(viewState.pitch >= 1));
         syncDeter3d();
+        if ((viewState.pitch < 1) !== lastFlat) { lastFlat = viewState.pitch < 1; drawLayers(); }
+        if (AppState.layers.deter && AppState.hexMode && Math.abs(viewState.zoom - hexZoomDrawn) > 0.6) {
+          clearTimeout(hexRedrawTimer);
+          hexRedrawTimer = setTimeout(drawLayers, 180);
+        }
+        return viewState === raw ? undefined : viewState;
       },
       layers: [],
     });
+    // A caixa do rótulo é medida com a fonte disponível na hora; se a fonte do site chega depois,
+    // o texto saía cortado. Redesenha quando ela terminar de carregar.
+    document.fonts?.load('650 13px "Plus Jakarta Sans"').then(() => { labelFontReady = true; drawLayers(); }).catch(() => {});
+    // Sem cópias do mundo lado a lado no mapa-base (o deck.gl já não repete as camadas).
+    deckgl.getMapboxMap?.()?.setRenderWorldCopies?.(false);
 
     setupListeners();
     syncUI();

@@ -29,6 +29,7 @@ import {
 } from "../data/demoDatasets";
 import { loadPersistedStorage, savePersistedStorage } from "./storage";
 import type {
+  FlowArc,
   ActiveMeasurement,
   AgroMetaResponse,
   AskPipelineResponse,
@@ -153,14 +154,31 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
+// Janelas nas laterais (Chat à direita; Dashboard e Notas à esquerda) e mais estreitas: o mapa
+// centraliza o foco no espaço livre entre elas (ver padding em MapCanvas). Antes Chat e Dashboard
+// abriam lado a lado à esquerda e cobriam o município da pergunta.
 function getDefaultWindowRect(type: WindowType, countOfSameOrAll: number): WindowRect {
   const stageW = typeof window !== "undefined" ? Math.max(360, window.innerWidth - 84) : 1356;
   const vh = typeof window !== "undefined" ? window.innerHeight : 900;
   const offset = (countOfSameOrAll % 4) * 24;
 
   if (type === "chat") {
-    const w = Math.min(392, Math.max(300, stageW - 32));
-    const h = Math.min(460, Math.max(320, vh - 210));
+    const w = Math.min(360, Math.max(300, stageW - 32));
+    const h = Math.min(440, Math.max(320, vh - 210));
+    // Segundo chat ao lado do primeiro (não em cima); do terceiro em diante, em cascata.
+    const slot = countOfSameOrAll % 4;
+    const sideBySide = slot === 1 && stageW - 2 * (w + 16) > 420;
+    const x = sideBySide ? stageW - 2 * (w + 16) : stageW - w - 16 - offset;
+    return {
+      x: clamp(x, 12, Math.max(12, stageW - w - 16)),
+      y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
+      width: w,
+      height: h,
+    };
+  }
+  if (type === "dashboard") {
+    const w = Math.min(420, Math.max(320, stageW - 32));
+    const h = Math.min(440, Math.max(320, vh - 210));
     return {
       x: clamp(16 + offset, 12, Math.max(12, stageW - w - 16)),
       y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
@@ -168,21 +186,11 @@ function getDefaultWindowRect(type: WindowType, countOfSameOrAll: number): Windo
       height: h,
     };
   }
-  if (type === "dashboard") {
-    const w = Math.min(448, Math.max(340, stageW - 32));
-    const h = Math.min(460, Math.max(340, vh - 210));
-    return {
-      x: clamp(420, 12, Math.max(12, stageW - w - 16)),
-      y: clamp(76, 72, Math.max(72, vh - h - 96)),
-      width: w,
-      height: h,
-    };
-  }
-  const w = Math.min(344, Math.max(280, stageW - 32));
-  const h = Math.min(340, Math.max(260, vh - 240));
+  const w = Math.min(320, Math.max(280, stageW - 32));
+  const h = Math.min(300, Math.max(240, vh - 240));
   return {
-    x: clamp(stageW - w - 72 - offset, 12, Math.max(12, stageW - w - 16)),
-    y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
+    x: clamp(16 + offset, 12, Math.max(12, stageW - w - 16)),
+    y: clamp(vh - h - 110 - offset, 72, Math.max(72, vh - h - 96)),
     width: w,
     height: h,
   };
@@ -292,6 +300,8 @@ interface WorkspaceActions {
   toggleDashboardExpanded: () => void;
   updateCameraFromMap: (camera: CameraState) => void;
   flyToGlobeHome: () => void;
+  focusSelection: () => void;
+  toggle3D: () => void;
   stepZoom: (delta: number) => void;
   resetNorth: () => void;
   selectTerritory: (code: string, hit?: { name: string; uf: string; lon?: number; lat?: number; bioma?: string }) => void;
@@ -333,6 +343,30 @@ interface WorkspaceActions {
 }
 
 const WorkspaceContext = createContext<(WorkspaceState & WorkspaceActions) | null>(null);
+
+// Centro e zoom do globo que mostram a origem e os destinos das rotas, ponderados pelo volume.
+function framingForRoutes(arcs: FlowArc[]): { center: [number, number]; zoom: number } | null {
+  if (!arcs.length) return null;
+  const rad = Math.PI / 180;
+  const mean = (points: Array<[number, number, number]>): [number, number] => {
+    let x = 0, y = 0, z = 0;
+    for (const [lon, lat, w] of points) {
+      x += w * Math.cos(lat * rad) * Math.cos(lon * rad);
+      y += w * Math.cos(lat * rad) * Math.sin(lon * rad);
+      z += w * Math.sin(lat * rad);
+    }
+    return [Math.atan2(y, x) / rad, Math.atan2(z, Math.hypot(x, y)) / rad];
+  };
+  const origin = mean(arcs.map((a) => [a.source[0], a.source[1], Math.max(1, a.volume_t)]));
+  const dest = mean(arcs.map((a) => [a.target[0], a.target[1], Math.max(1, a.volume_t)]));
+  // Centro puxado para a origem: o Brasil não fica na beirada do globo.
+  const center = mean([[origin[0], origin[1], 1.6], [dest[0], dest[1], 1]]);
+  const cosD = Math.sin(origin[1] * rad) * Math.sin(dest[1] * rad)
+    + Math.cos(origin[1] * rad) * Math.cos(dest[1] * rad) * Math.cos((origin[0] - dest[0]) * rad);
+  const distance = Math.acos(Math.max(-1, Math.min(1, cosD))) / rad;
+  const zoom = distance > 110 ? 1.15 : distance > 70 ? 1.45 : distance > 35 ? 2 : 2.8;
+  return { center: [Number(center[0].toFixed(3)), Number(center[1].toFixed(3))], zoom };
+}
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persistedRef = useRef<PersistedStorage | null>(null);
@@ -495,6 +529,39 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   }, [nextCommand]);
 
+  // Botão 3D: inclina o mapa (o município selecionado vira um bloco elevado); de novo volta ao 2D.
+  const toggle3D = useCallback(() => {
+    setState((prev) => {
+      const in3D = prev.camera.pitch > 5;
+      return {
+        ...prev,
+        cameraCommand: nextCommand({
+          kind: "flyTo",
+          center: prev.camera.center,
+          zoom: prev.camera.zoom,
+          pitch: in3D ? 0 : 55,
+          bearing: in3D ? 0 : -18,
+        }),
+      };
+    });
+  }, [nextCommand]);
+
+  // "Voltar ao foco": volta ao município da pergunta (ou ao planeta, se não houver seleção).
+  const focusSelection = useCallback(() => {
+    setState((prev) => {
+      const sel = prev.territorySelection;
+      const local = sel ? getTerritoryByCode(sel.code) : undefined;
+      const bbox = sel?.bbox ?? local?.bbox;
+      const centroid = sel?.centroid ?? local?.centroid;
+      const cameraCommand = bbox
+        ? nextCommand({ kind: "fitBounds", bbox })
+        : centroid
+          ? nextCommand({ kind: "flyTo", center: centroid, zoom: 8.6 })
+          : nextCommand({ kind: "flyTo", ...DEFAULT_GLOBE_CAMERA });
+      return { ...prev, cameraCommand };
+    });
+  }, [nextCommand]);
+
   const stepZoom = useCallback(
     (delta: number) => {
       setState((prev) => ({
@@ -649,8 +716,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           origin: nextCfg.origin || undefined,
           limit: 180,
         });
+        const routesView = framingForRoutes(data.arcs ?? []);
         setState((prev) => ({
           ...prev,
+          // Rotas ligadas: o globo se afasta para mostrar a origem e os países de destino
+          // (antes ficava no município e as linhas saíam da tela).
+          ...(routesView ? { cameraCommand: nextCommand({ kind: "flyTo", ...routesView }) } : {}),
           pipelineLayers: {
             ...prev.pipelineLayers,
             flows: {
@@ -678,8 +749,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }));
       }
     },
-    [],
+    [nextCommand],
   );
+
+  // Trocou o município com as rotas ligadas: recarrega as rotas desse território.
+  const selectedFlowOrigin =
+    state.territorySelection?.code && /^\d{7}$/.test(state.territorySelection.code) ? state.territorySelection.code : "";
+  useEffect(() => {
+    const flows = stateRef.current.pipelineLayers.flows;
+    if (!flows.enabled || selectedFlowOrigin === (flows.origin || "")) return;
+    void loadFlowsLayer({ origin: selectedFlowOrigin, uf: stateRef.current.territorySelection?.uf ?? flows.uf });
+  }, [selectedFlowOrigin, loadFlowsLayer]);
 
   const loadDeterLayer = useCallback(
     async (patch?: Partial<{ enabled: boolean; year: number; uf: string; bioma: string }>) => {
@@ -1140,9 +1220,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             summary: localSummary,
           };
 
+      // Pergunta feita pela busca ou pelos Recentes continua no chat já aberto (o mais à frente);
+      // antes cada pergunta abria um chat novo por cima do anterior.
       const existingTarget = targetChatId
         ? stateRef.current.windows.find((w) => w.id === targetChatId)
-        : undefined;
+        : [...stateRef.current.windows]
+            .filter((w) => w.type === "chat")
+            .sort((a, b) => b.zIndex - a.zIndex)[0];
       const resolvedChatId = existingTarget ? existingTarget.id : makeId("win-chat");
       const historySnapshot: Array<{ question: string; answer: string }> = [];
       if (existingTarget?.chat?.messages) {
@@ -1163,6 +1247,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             w.id === resolvedChatId
               ? {
                   ...w,
+                  // Pergunta pela busca: o chat reaproveitado volta para o canto direito (se não estiver
+                  // fixado), para não ficar no meio cobrindo o município.
+                  freeRect: !targetChatId && !w.pinned ? getDefaultWindowRect("chat", 0) : w.freeRect,
+                  title:
+                    w.title.split(" · ")[0] +
+                    (isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""),
                   minimized: false,
                   zIndex: z,
                   chat: {
@@ -1179,7 +1269,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             id: resolvedChatId,
             type: "chat",
             title: `Chat ${existingChats.length + 1}${isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""}`,
-            freeRect: getDefaultWindowRect("chat", updatedWindows.length),
+            freeRect: getDefaultWindowRect("chat", updatedWindows.filter((w) => w.type === "chat").length),
             gridOrder: updatedWindows.length,
             zIndex: z,
             pinned: false,
@@ -1251,7 +1341,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 territoryCode: shouldSetMeasurement ? territory.code : "",
                 territoryLabel: shouldSetMeasurement
                   ? `${territory.name}, ${territory.uf}`
-                  : "Pipeline Ambiance",
+                  : "",
                 askedAt: now,
                 isDemo: !shouldUseLivePipeline,
               },
@@ -1451,9 +1541,39 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (res.map_spec) {
           applyMapSpec(res.map_spec);
         }
+
+        // O mapa vai ao município da resposta. A lista local só tem 12 municípios; para os outros
+        // (ex.: Formosa) a pergunta ficava presa no município anterior.
+        const focusCode = [res.temporal?.code, ...(res.map_spec?.highlight_codes ?? [])]
+          .map((c) => (c == null ? "" : String(c)))
+          .find((c) => /^\d{7}$/.test(c));
+        if (focusCode) {
+          const label = [res.temporal?.focus?.name || res.temporal?.scope, res.temporal?.uf]
+            .filter(Boolean)
+            .join(", ");
+          if (label) {
+            setState((prev) => ({
+              ...prev,
+              recents: {
+                ...prev.recents,
+                queries: prev.recents.queries.map((q) =>
+                  q.question === trimmed && !q.territoryCode
+                    ? { ...q, territoryCode: focusCode, territoryLabel: label }
+                    : q,
+                ),
+              },
+            }));
+          }
+        }
+        if (focusCode && focusCode !== stateRef.current.territorySelection?.code) {
+          selectTerritory(focusCode, {
+            name: res.temporal?.focus?.name || focusCode,
+            uf: res.temporal?.uf || "",
+          });
+        }
       });
     },
-    [applyMapSpec, nextCommand],
+    [applyMapSpec, nextCommand, selectTerritory],
   );
 
   const selectMeasurementYear = useCallback((year: number) => {
@@ -1512,7 +1632,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         id: newId,
         type: "chat",
         title: `Chat ${chatCount + 1}`,
-        freeRect: getDefaultWindowRect("chat", prev.windows.length),
+        freeRect: getDefaultWindowRect("chat", prev.windows.filter((w) => w.type === "chat").length),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -1541,7 +1661,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         id: newId,
         type: "note",
         title: `Nota ${noteCount + 1}`,
-        freeRect: getDefaultWindowRect("note", prev.windows.length),
+        freeRect: getDefaultWindowRect("note", prev.windows.filter((w) => w.type === "note").length),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -1593,7 +1713,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           : prev.latestPipelineEvidence?.dashboard?.title
             ? `Dashboard · ${prev.latestPipelineEvidence.dashboard.title}`
             : "Dashboard · Evolução anual",
-        freeRect: getDefaultWindowRect("dashboard", prev.windows.length),
+        freeRect: getDefaultWindowRect("dashboard", prev.windows.filter((w) => w.type === "dashboard").length),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -1793,7 +1913,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           id: newId,
           type: "note",
           title: `Nota 1 · ${finding.territory}`,
-          freeRect: getDefaultWindowRect("note", prev.windows.length),
+          freeRect: getDefaultWindowRect("note", prev.windows.filter((w) => w.type === "note").length),
           gridOrder: prev.windows.length,
           zIndex: z,
           pinned: false,
@@ -2006,6 +2126,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       toggleDashboardExpanded,
       updateCameraFromMap,
       flyToGlobeHome,
+      focusSelection,
+      toggle3D,
       stepZoom,
       resetNorth,
       selectTerritory,
@@ -2053,6 +2175,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       toggleDashboardExpanded,
       updateCameraFromMap,
       flyToGlobeHome,
+      focusSelection,
+      toggle3D,
       stepZoom,
       resetNorth,
       selectTerritory,

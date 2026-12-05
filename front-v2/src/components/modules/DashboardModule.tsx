@@ -51,7 +51,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
     return (
       <div className="module-empty">
         <BarChart3 size={28} aria-hidden="true" />
-        <h3>Nenhuma série temporal ativa</h3>
+        <h3>Nenhum dado carregado</h3>
         <p>
           Faça uma pergunta como “Quanto a soja avançou em Sorriso desde 2000?” na busca para
           carregar a evolução anual e a tabela municipal.
@@ -59,7 +59,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
         {pipelineHealth.online && agroMeta && (
           <div className="empty-live-loader">
             <select
-              aria-label="Selecionar indicador PostgreSQL"
+              aria-label="Selecionar indicador"
               value={selectedMetric}
               onChange={(e) => setSelectedMetric(e.target.value)}
             >
@@ -81,7 +81,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               }
             >
               <Database size={14} aria-hidden="true" />
-              <span>Carregar série do PostgreSQL</span>
+              <span>Carregar série</span>
             </button>
           </div>
         )}
@@ -96,7 +96,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
 
   const width = 460;
   const height = 220;
-  const padL = 56;
+  const padL = 70; // espaço para o título do eixo não cobrir os números
   const padR = 16;
   const padT = 18;
   const padB = 34;
@@ -195,14 +195,14 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
           <div className="dash-kpis">
             <div className="dash-kpi">
               <span>Ano selecionado ({activeMeasurement.selectedYear})</span>
-              <strong data-testid="dash-selected-value">{formatHa(selectedVal)}</strong>
+              <strong data-testid="dash-selected-value">{formatHa(selectedVal, true, activeMeasurement.unit)}</strong>
             </div>
             <div className="dash-kpi">
               <span>
                 Variação ({firstYear}–{lastYear})
               </span>
               <strong>
-                {formatSignedHa(stats.deltaHa)} ({formatPct(stats.deltaPct)})
+                {formatSignedHa(stats.deltaHa, true, activeMeasurement.unit)} ({formatPct(stats.deltaPct)})
               </strong>
             </div>
           </div>
@@ -258,7 +258,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
             title="Alternar camada espacial MapBiomas 30 m no mapa"
           >
             <Layers size={14} aria-hidden="true" />
-            <span>{layers.mapbiomasRaster ? "Raster 30 m ativo" : "Uso da terra 30 m"}</span>
+            <span>{layers.mapbiomasRaster ? "Uso da terra ligado" : "Uso da terra"}</span>
           </button>
         )}
       </div>
@@ -291,7 +291,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               textAnchor="middle"
               className="chart-axis-title"
             >
-              Área de soja ({activeMeasurement.unit})
+              {(activeMeasurement.metricLabel || "Valor").replace(/\s*\(.*\)\s*$/, "")} ({activeMeasurement.unit})
             </text>
 
             {yTicks.map((tick) => {
@@ -404,7 +404,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
                       r={isSelected ? 5.5 : 3}
                       className={`chart-dot ${isSelected ? "is-selected" : ""}`}
                     >
-                      <title>{`${row.year}: ${formatHa(row.value)}`}</title>
+                      <title>{`${row.year}: ${formatHa(row.value, true, activeMeasurement.unit)}`}</title>
                     </circle>
                   ) : (
                     <circle
@@ -466,7 +466,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
           {pipelineHealth.online && agroMeta && (
             <div className="pipeline-metric-loader">
               <select
-                aria-label="Consultar outro indicador no PostgreSQL"
+                aria-label="Consultar outro indicador"
                 value={selectedMetric}
                 onChange={(e) => setSelectedMetric(e.target.value)}
               >
@@ -549,8 +549,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
             ))
           ) : (
             <p className="panel-hint">
-              Nenhuma tabela tabular extra foi retornada para esta consulta ainda. Use o seletor
-              acima para consultar qualquer indicador do PostgreSQL.
+              Nenhuma tabela extra para esta consulta. Use o seletor acima para ver outro indicador.
             </p>
           )}
         </div>

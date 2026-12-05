@@ -49,7 +49,7 @@ body,
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: #06110d;
+  background: #eef1ec;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -335,9 +335,9 @@ button {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lg);
-  max-height: 400px;
+  max-height: min(320px, 50vh);
   overflow-y: auto;
-  padding: 8px;
+  padding: 6px;
   animation: popFade var(--dur) var(--ease);
 }
 
@@ -2601,3 +2601,25 @@ button {
   color: var(--ink-muted);
   font-size: 11px;
 }
+
+/* O campo é type="search": o navegador desenhava o próprio "×" ao lado do botão de limpar do site. */
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+
+/* Rodapé de créditos nunca chega ao centro, onde fica o botão "+": antes se sobrepunham em telas
+   médias e no celular. No celular fica só o crédito obrigatório da imagem de satélite. */
+.map-attribution { max-width: calc(50% - 48px); flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+@media (max-width: 768px) {
+  .map-attribution .attr-extra { display: none; }
+}
+
+.map-nav-btn--text { font-size: 12.5px; font-weight: 700; letter-spacing: 0.02em; }
+.map-nav-btn.is-active { background: var(--forest); color: #fff; }
+
+.chat-text p { margin: 0 0 8px; }
+.chat-text p:last-child { margin-bottom: 0; }
+.chat-text .chat-list { margin: 0 0 8px; padding-left: 18px; }
+.chat-text .chat-list li { margin-bottom: 3px; }
+
+.crash-guard { height: 100dvh; display: grid; place-content: center; gap: 12px; text-align: center; color: var(--ink); font-size: 15px; }
+.crash-guard button { padding: 10px 18px; border-radius: 999px; border: 0; background: var(--forest); color: #fff; font-weight: 600; cursor: pointer; }

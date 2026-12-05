@@ -173,10 +173,11 @@ def write_markdown_report(models: list[str], results_by_model: dict[str, list[di
                 continue
             ok = r["campos_ok"]
             mark = lambda b: "✓" if b else "✗"
+            transcricao = r["transcricao"].replace("|", "\\|")  # fora da f-string: Python 3.11 não aceita "\\" dentro dela
             lines.append(
                 f"| {r['id']} | {_fmt(r['wer'], pct=True)} | {_fmt(r['acerto_nomes'], pct=True)} "
                 f"| {mark(ok['local'])} | {mark(ok['commodity'])} | {mark(ok['ano'])} | {mark(ok['tipo'])} "
-                f"| {r['segundos']:.2f} | {r['transcricao'].replace('|', '\\|')} |"
+                f"| {r['segundos']:.2f} | {transcricao} |"
             )
         lines.append("")
 

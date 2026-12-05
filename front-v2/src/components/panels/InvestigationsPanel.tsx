@@ -88,7 +88,11 @@ export const InvestigationsPanel: React.FC = () => {
 
       <div className="inv-list" role="list">
         {filtered.length === 0 ? (
-          <p className="panel-hint">Nenhuma investigação encontrada para “{filter}”.</p>
+          <p className="panel-hint">
+            {filter
+              ? `Nenhuma investigação encontrada para “${filter}”.`
+              : "Nenhuma investigação salva. Faça uma pergunta e use “Salvar” para guardar o que está na tela."}
+          </p>
         ) : (
           filtered.map((inv) => {
             const isActive = inv.id === activeInvestigationId;

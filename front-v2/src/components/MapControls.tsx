@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Compass, Flame, Globe2, Minus, Plus, Route, ShieldAlert, X } from "lucide-react";
+import { Crosshair, Flame, Globe2, Minus, Plus, Route, ShieldAlert, X } from "lucide-react";
 import { fetchSatelliteComparison } from "../api/ambianceClient";
 import { formatCompactHa, formatHa } from "../data/analytics";
 import { useWorkspace } from "../state/useWorkspaceStore";
@@ -7,7 +7,6 @@ import type { SatelliteComparisonResponse } from "../types";
 
 export const MapControls: React.FC = () => {
   const {
-    camera,
     territorySelection,
     activeMeasurement,
     layers,
@@ -17,7 +16,9 @@ export const MapControls: React.FC = () => {
     selectedAlert,
     setSelectedAlert,
     stepZoom,
-    resetNorth,
+    focusSelection,
+    toggle3D,
+    camera,
     flyToGlobeHome,
   } = useWorkspace();
 
@@ -75,7 +76,7 @@ export const MapControls: React.FC = () => {
             <div className="legend-block">
               <div className="legend-header">
                 <span className="legend-badge legend-badge--measure">
-                  Medição municipal agregada
+                  {activeMeasurement.territoryCode && /^\d{7}$/.test(activeMeasurement.territoryCode) ? "Valor do município" : "Valor do território"}
                 </span>
                 {activeMeasurement.isDemo && (
                   <span className="demo-pill">Dados de demonstração</span>
@@ -91,11 +92,9 @@ export const MapControls: React.FC = () => {
               <div className="legend-value">
                 {currentValue !== null ? (
                   <>
-                    <span className="legend-number">{formatHa(currentValue)}</span>
+                    <span className="legend-number">{formatHa(currentValue, true, activeMeasurement.unit)}</span>
                     <span className="legend-caption">
-                      {activeMeasurement.unit === "ha"
-                        ? "área de soja mapeada"
-                        : activeMeasurement.unit}
+                      {(activeMeasurement.metricLabel || "").replace(/\s*\(.*\)\s*$/, "").toLowerCase()}
                     </span>
                   </>
                 ) : (
@@ -283,17 +282,25 @@ export const MapControls: React.FC = () => {
         </button>
         <button
           type="button"
-          className="map-nav-btn"
-          onClick={resetNorth}
-          aria-label="Alinhar orientação ao norte"
-          title="Orientar ao norte"
+          className={`map-nav-btn map-nav-btn--text ${camera.pitch > 5 ? "is-active" : ""}`}
+          onClick={toggle3D}
+          aria-pressed={camera.pitch > 5}
+          aria-label={camera.pitch > 5 ? "Voltar ao mapa 2D" : "Ver em 3D"}
+          title={camera.pitch > 5 ? "Voltar ao 2D" : "Ver em 3D"}
         >
-          <Compass
-            size={18}
-            strokeWidth={2}
-            style={{ transform: `rotate(${-camera.bearing}deg)` }}
-          />
+          {camera.pitch > 5 ? "2D" : "3D"}
         </button>
+        {territorySelection && (
+          <button
+            type="button"
+            className="map-nav-btn"
+            onClick={focusSelection}
+            aria-label={`Voltar para ${territorySelection.name}`}
+            title={`Voltar para ${territorySelection.name}`}
+          >
+            <Crosshair size={18} strokeWidth={2} />
+          </button>
+        )}
         <button
           type="button"
           className="map-nav-btn"
@@ -308,19 +315,19 @@ export const MapControls: React.FC = () => {
       {/* Visible satellite, pipeline & dataset attribution */}
       <div className="map-attribution" aria-label="Atribuição cartográfica">
         <span
-          className={`pipeline-dot ${pipelineHealth.online ? "is-live" : ""}`}
+          className={`pipeline-dot attr-extra ${pipelineHealth.online ? "is-live" : ""}`}
           title={
             pipelineHealth.online
-              ? "Conectado ao pipeline Ambiance (PostgreSQL + RAG + INPE + Trase)"
+              ? "Conectado aos dados do Ambiance"
               : "Modo autônomo / demonstração"
           }
         >
-          {pipelineHealth.online ? "● Pipeline ao vivo" : "○ Demonstração"}
+          {pipelineHealth.online ? "● Dados ao vivo" : "○ Demonstração"}
         </span>
-        <span aria-hidden="true">·</span>
-        <span>Satélite · Esri, Maxar, Earthstar Geographics</span>
-        <span aria-hidden="true">·</span>
-        <span>IBGE · MapBiomas Col. 11</span>
+        <span className="attr-extra" aria-hidden="true">·</span>
+        <span>Mapa · © OpenStreetMap, © CARTO</span>
+        <span className="attr-extra" aria-hidden="true">·</span>
+        <span className="attr-extra">IBGE · MapBiomas Col. 11</span>
       </div>
     </>
   );

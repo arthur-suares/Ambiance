@@ -62,6 +62,7 @@ from src.voice import (
 
 INDEX_HTML = PROJECT_ROOT / "web" / "index.html"
 WEB_ROOT = PROJECT_ROOT / "web"
+GLOBE_ROOT = WEB_ROOT / "globo"
 QUESTIONS_JSONL = PROJECT_ROOT / "eval" / "perguntas.jsonl"
 DASHBOARD_FILENAME_RE = re.compile(r"^[A-Za-z0-9_\-]+\.html$")
 QUESTION_ID_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
@@ -229,9 +230,30 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/explorar")
             self.end_headers()
             return True
+        # Página principal = globo (front novo, já compilado em web/globo). O Studio fica em /studio;
+        # endereços antigos "/?view=..." continuam abrindo o Studio.
+        query = parse_qs(parsed.query)
+        if p in ("/", "/index.html") and (GLOBE_ROOT / "index.html").is_file() and not (
+            {"view", "metric"} & set(query)
+        ):
+            self._send(200, "text/html; charset=utf-8", (GLOBE_ROOT / "index.html").read_bytes())
+            return True
+        if p.startswith("/globo/assets/"):
+            name = p[len("/globo/assets/"):]
+            target = (GLOBE_ROOT / "assets" / name).resolve()
+            ctype = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+                     ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json"}.get(target.suffix)
+            if "/" in name or ".." in name or not ctype or not target.is_file() \
+                    or GLOBE_ROOT.resolve() not in target.parents:
+                self._send(404, "text/plain; charset=utf-8", b"not found")
+                return True
+            self._send(200, ctype, target.read_bytes())
+            return True
         assets = {
             "/": ("studio.html", "text/html; charset=utf-8"),
             "/index.html": ("studio.html", "text/html; charset=utf-8"),
+            "/studio": ("studio.html", "text/html; charset=utf-8"),
+            "/studio/": ("studio.html", "text/html; charset=utf-8"),
             "/studio.css": ("studio.css", "text/css; charset=utf-8"),
             "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
             "/product.css": ("product.css", "text/css; charset=utf-8"),
@@ -250,6 +272,8 @@ class Handler(BaseHTTPRequestHandler):
             "/explorar/agro_map.css": ("agro_map.css", "text/css; charset=utf-8"),
             "/explorar/agro_map.js": ("agro_map.js", "text/javascript; charset=utf-8"),
             "/explorar/ufs.geojson": ("data/ufs.geojson", "application/geo+json; charset=utf-8"),
+            "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+            "/favicon.ico": ("favicon.svg", "image/svg+xml"),
         }
         if p in assets:
             name, ctype = assets[p]

@@ -10,10 +10,37 @@ import { getTerritoryByCode } from "../data/demoDatasets";
 import { useWorkspace } from "../state/useWorkspaceStore";
 import type { DeterPoint, FacilityPoint, FlowArc, RecentFirePoint } from "../types";
 
-const SATELLITE_TILES =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-const LABELS_TILES =
-  "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+// Mundo claro (o mesmo mapa Positron do Explorar), no lugar da imagem de satélite. As imagens
+// prontas (raster) do Carto pedem chave; o estilo vetorial é livre e é o que o Explorar usa.
+const POSITRON_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+
+async function addLightBasemap(
+  map: maplibregl.Map,
+  ids: { base: string[]; labels: string[] },
+): Promise<void> {
+  const res = await fetch(POSITRON_STYLE);
+  if (!res.ok) return;
+  const style = (await res.json()) as maplibregl.StyleSpecification;
+  if (typeof style.glyphs === "string") map.setGlyphs(style.glyphs);
+  if (typeof style.sprite === "string") map.setSprite(style.sprite);
+  for (const [id, source] of Object.entries(style.sources)) {
+    if (!map.getSource(id)) map.addSource(id, source);
+  }
+  // Fundo, terra, água e ruas por baixo das nossas camadas; nomes de lugares por cima delas.
+  const firstOwn = map.getLayer("choropleth-fill") ? "choropleth-fill" : undefined;
+  for (const layer of style.layers) {
+    if (map.getLayer(layer.id)) continue;
+    // Prédios, números de casa e pontos de interesse pesam e não ajudam a ler o território.
+    if (/building|housenum|poi/i.test(layer.id)) continue;
+    if (layer.type === "symbol") {
+      map.addLayer(layer);
+      ids.labels.push(layer.id);
+    } else {
+      map.addLayer(layer, firstOwn);
+      ids.base.push(layer.id);
+    }
+  }
+}
 
 const EMPTY_FC: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
@@ -82,6 +109,22 @@ interface TooltipState {
   lines: string[];
 }
 
+type Padding = { top: number; right: number; bottom: number; left: number };
+
+// Reduz a margem para caber no mapa, deixando pelo menos 40% de cada lado livre para o enquadramento.
+function fitPadding(p: Padding, el: HTMLElement): Padding {
+  const w = Math.max(1, el.clientWidth);
+  const h = Math.max(1, el.clientHeight);
+  const sx = Math.min(1, (w * 0.6) / Math.max(1, p.left + p.right));
+  const sy = Math.min(1, (h * 0.6) / Math.max(1, p.top + p.bottom));
+  return {
+    top: Math.floor(p.top * sy),
+    bottom: Math.floor(p.bottom * sy),
+    left: Math.floor(p.left * sx),
+    right: Math.floor(p.right * sx),
+  };
+}
+
 export const MapCanvas: React.FC = () => {
   const {
     camera,
@@ -95,13 +138,46 @@ export const MapCanvas: React.FC = () => {
     updateCameraFromMap,
     setRasterStatus,
     setSelectedAlert,
+    windows,
+    layoutMode,
   } = useWorkspace();
+
+  // Espaço ocupado pelas janelas abertas (modo Livre): o foco do mapa vai para o meio do espaço
+  // livre entre elas, e não para baixo de uma janela.
+  const windowsRef = useRef({ windows, layoutMode });
+  windowsRef.current = { windows, layoutMode };
+  const freeAreaPadding = (base: { top: number; right: number; bottom: number; left: number }) => {
+    const stageW = containerRef.current?.clientWidth ?? window.innerWidth;
+    const { windows: wins, layoutMode: mode } = windowsRef.current;
+    let left = base.left;
+    let right = base.right;
+    if (mode !== "grid" && stageW > 768) {
+      for (const w of wins) {
+        if (w.minimized) continue;
+        const r = w.freeRect;
+        if (r.x + r.width / 2 < stageW / 2) left = Math.max(left, r.x + r.width + 24);
+        else right = Math.max(right, stageW - r.x + 24);
+      }
+      // Sobra pelo menos 280 px de mapa; se não sobrar, divide a falta entre os dois lados.
+      const excess = left + right + 280 - stageW;
+      if (excess > 0) {
+        left = Math.max(base.left, left - excess / 2);
+        right = Math.max(base.right, right - excess / 2);
+      }
+    }
+    return { ...base, left, right };
+  };
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const overlayRef = useRef<MapboxOverlay | null>(null);
   const [mapReady, setMapReady] = useState(false);
-  const [liveZoom, setLiveZoom] = useState(camera.zoom);
+  const [basemapReady, setBasemapReady] = useState(false);
+  const basemapIds = useRef<{ base: string[]; labels: string[] }>({ base: [], labels: [] });
+  // Só muda ao cruzar o zoom 5,5 (marcador do município). Antes um estado de zoom mudava a cada quadro
+  // do movimento e reconstruía todas as camadas de dados ~60 vezes por segundo: era o travamento.
+  const [zoomedIn, setZoomedIn] = useState(camera.zoom >= 5.5);
+  const zoomedInRef = useRef(camera.zoom >= 5.5);
   const [brazilGeo, setBrazilGeo] = useState<GeoJSON.FeatureCollection | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const lastHandledSeqRef = useRef<number>(0);
@@ -242,29 +318,15 @@ export const MapCanvas: React.FC = () => {
       version: 8,
       projection: { type: "globe" },
       sky: {
-        "sky-color": "#06110d",
-        "horizon-color": "#67e8f9",
-        "fog-color": "#06110d",
+        "sky-color": "#eef1ec",
+        "horizon-color": "#ffffff",
+        "fog-color": "#eef1ec",
         "sky-horizon-blend": 0.45,
         "horizon-fog-blend": 0.5,
         "fog-ground-blend": 0.5,
         "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.85, 5, 0.35, 7, 0],
       },
       sources: {
-        "world-satellite": {
-          type: "raster",
-          tiles: [SATELLITE_TILES],
-          tileSize: 256,
-          maxzoom: 17,
-          attribution: "Esri, Maxar, Earthstar Geographics",
-        },
-        "esri-labels": {
-          type: "raster",
-          tiles: [LABELS_TILES],
-          tileSize: 256,
-          minzoom: 3,
-          maxzoom: 13,
-        },
         "ufs-source": {
           type: "geojson",
           data: ufsData as GeoJSON.GeoJSON,
@@ -288,14 +350,6 @@ export const MapCanvas: React.FC = () => {
       },
       layers: [
         {
-          id: "satellite-layer",
-          type: "raster",
-          source: "world-satellite",
-          paint: {
-            "raster-fade-duration": 180,
-          },
-        },
-        {
           id: "choropleth-fill",
           type: "fill",
           source: "choropleth-source",
@@ -318,7 +372,7 @@ export const MapCanvas: React.FC = () => {
           type: "line",
           source: "ufs-source",
           paint: {
-            "line-color": "rgba(236, 253, 245, 0.42)",
+            "line-color": "rgba(30, 60, 45, 0.38)",
             "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.8, 7, 1.4],
           },
         },
@@ -386,12 +440,17 @@ export const MapCanvas: React.FC = () => {
             "line-width": 2.5,
           },
         },
+        // No 3D o município da pergunta sobe como um bloco e se destaca dos vizinhos.
         {
-          id: "labels-layer",
-          type: "raster",
-          source: "esri-labels",
+          id: "selection-extrusion",
+          type: "fill-extrusion",
+          source: "selection-source",
+          layout: { visibility: "none" },
           paint: {
-            "raster-opacity": 0.82,
+            "fill-extrusion-color": "#c2620c",
+            "fill-extrusion-height": 9000,
+            "fill-extrusion-base": 0,
+            "fill-extrusion-opacity": 0.88,
           },
         },
       ],
@@ -407,10 +466,20 @@ export const MapCanvas: React.FC = () => {
       minZoom: 1.1,
       maxZoom: 15,
       attributionControl: false,
+      // Tela retina desenhava 4x mais pixels; 1,5x fica nítido e bem mais leve.
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      // 3D: botão "3D" ou botão direito/Ctrl + arrastar para inclinar e girar.
+      maxPitch: 65,
     });
+    // Sensibilidade um pouco menor que a padrão (zoom ~1,3x mais lento e menos inércia ao soltar).
+    map.scrollZoom.setWheelZoomRate(1 / 600);
+    map.scrollZoom.setZoomRate(1 / 140);
+    map.dragPan.disable();
+    map.dragPan.enable({ linearity: 0.3, maxSpeed: 1100, deceleration: 3000 });
 
     const overlay = new MapboxOverlay({
       interleaved: false,
+      useDevicePixels: Math.min(window.devicePixelRatio || 1, 1.5),
       layers: [],
     });
 
@@ -428,10 +497,29 @@ export const MapCanvas: React.FC = () => {
 
     map.on("load", () => {
       setMapReady(true);
+      addLightBasemap(map, basemapIds.current)
+        .then(() => setBasemapReady(true))
+        .catch(() => {
+          // Sem o mapa de fundo, as camadas de dados continuam funcionando sobre o globo liso.
+        });
     });
 
+    const syncExtrusion = () => {
+      if (!map.getLayer("selection-extrusion")) return;
+      const on = map.getPitch() > 8;
+      if ((map.getLayoutProperty("selection-extrusion", "visibility") === "visible") !== on) {
+        map.setLayoutProperty("selection-extrusion", "visibility", on ? "visible" : "none");
+      }
+    };
+    map.on("pitchend", syncExtrusion);
+    map.on("load", syncExtrusion);
+
     map.on("move", () => {
-      setLiveZoom(map.getZoom());
+      const next = map.getZoom() >= 5.5;
+      if (next !== zoomedInRef.current) {
+        zoomedInRef.current = next;
+        setZoomedIn(next);
+      }
     });
 
     map.on("moveend", () => {
@@ -472,20 +560,29 @@ export const MapCanvas: React.FC = () => {
     if (cameraCommand.kind === "fitBounds" && cameraCommand.bbox) {
       const [minLon, minLat, maxLon, maxLat] = cameraCommand.bbox;
       const isMobile = window.innerWidth <= 768;
-      map.fitBounds(
-        [
-          [minLon, minLat],
-          [maxLon, maxLat],
-        ],
-        {
-          padding: isMobile
-            ? { top: 88, right: 32, bottom: 260, left: 32 }
-            : { top: 92, right: 110, bottom: 110, left: 110 },
-          maxZoom: 9.2,
-          duration: instant ? 0 : 1400,
-          essential: false,
-        },
-      );
+      const wanted = isMobile
+        ? { top: 88, right: 32, bottom: 260, left: 32 }
+        : freeAreaPadding({ top: 92, right: 110, bottom: 110, left: 110 });
+      // A margem nunca pode ser maior que o mapa: em janela estreita (ou painel escondido) a
+      // biblioteca do mapa falhava e derrubava a página inteira (tela branca).
+      const padding = fitPadding(wanted, map.getContainer());
+      try {
+        map.fitBounds(
+          [
+            [minLon, minLat],
+            [maxLon, maxLat],
+          ],
+          {
+            padding,
+            maxZoom: 9.2,
+            pitch: map.getPitch(),
+            duration: instant ? 0 : 1400,
+            essential: false,
+          },
+        );
+      } catch {
+        map.jumpTo({ center: [(minLon + maxLon) / 2, (minLat + maxLat) / 2] });
+      }
       return;
     }
 
@@ -493,8 +590,9 @@ export const MapCanvas: React.FC = () => {
       map.flyTo({
         center: cameraCommand.center ?? camera.center,
         zoom: cameraCommand.zoom ?? camera.zoom,
-        bearing: cameraCommand.bearing ?? 0,
-        pitch: cameraCommand.pitch ?? 0,
+        bearing: cameraCommand.bearing ?? map.getBearing(),
+        pitch: cameraCommand.pitch ?? map.getPitch(),
+        padding: fitPadding(freeAreaPadding({ top: 0, right: 0, bottom: 0, left: 0 }), map.getContainer()),
         duration: instant ? 0 : 1100,
         essential: false,
       });
@@ -504,8 +602,8 @@ export const MapCanvas: React.FC = () => {
     map.jumpTo({
       center: cameraCommand.center ?? camera.center,
       zoom: cameraCommand.zoom ?? camera.zoom,
-      bearing: cameraCommand.bearing ?? 0,
-      pitch: cameraCommand.pitch ?? 0,
+      bearing: cameraCommand.bearing ?? map.getBearing(),
+      pitch: cameraCommand.pitch ?? map.getPitch(),
     });
   }, [cameraCommand, camera]);
 
@@ -535,16 +633,20 @@ export const MapCanvas: React.FC = () => {
         measurementInfo.hasValue ? 0.52 : 0.28,
       );
     }
-
-    if (map.getLayer("satellite-layer")) {
-      map.setLayoutProperty(
-        "satellite-layer",
-        "visibility",
-        layers.satellite ? "visible" : "none",
+    if (map.getLayer("selection-extrusion")) {
+      // Laranja-terra contrasta com os verdes do indicador; com medição, usa a cor da legenda.
+      map.setPaintProperty(
+        "selection-extrusion",
+        "fill-extrusion-color",
+        measurementInfo.hasValue ? measurementInfo.color : "#c2620c",
       );
     }
-    if (map.getLayer("labels-layer")) {
-      map.setLayoutProperty("labels-layer", "visibility", layers.labels ? "visible" : "none");
+
+    for (const id of basemapIds.current.base) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", layers.satellite ? "visible" : "none");
+    }
+    for (const id of basemapIds.current.labels) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", layers.labels ? "visible" : "none");
     }
     if (map.getLayer("ufs-line")) {
       map.setLayoutProperty("ufs-line", "visibility", layers.ufBorders ? "visible" : "none");
@@ -558,6 +660,7 @@ export const MapCanvas: React.FC = () => {
     layers.satellite,
     layers.labels,
     layers.ufBorders,
+    basemapReady,
   ]);
 
   // Sync deck.gl MapboxOverlay layers (flows, DETER, recent fires, facilities, anchor)
@@ -576,6 +679,10 @@ export const MapCanvas: React.FC = () => {
           pickable: true,
           getSourcePosition: (d) => d.source,
           getTargetPosition: (d) => d.target,
+          // Rota pela superfície do planeta e quase colada nele: com a altura padrão, vistas de longe
+          // as curvas subiam em laços enormes para fora do globo.
+          greatCircle: true,
+          getHeight: 0.08,
           getSourceColor: isSoy ? [217, 119, 6, 200] : [22, 163, 74, 200],
           getTargetColor: isSoy ? [251, 191, 36, 175] : [52, 211, 153, 175],
           getWidth: (d) => Math.max(1.5, Math.min(6, Math.sqrt(d.volume_t / 65000))),
@@ -707,7 +814,7 @@ export const MapCanvas: React.FC = () => {
       ? getTerritoryByCode(territorySelection.code)
       : undefined;
     const anchorPos = anchorTerritory?.centroid ?? territorySelection?.centroid;
-    const showAnchor = Boolean(anchorPos) && liveZoom >= 5.5;
+    const showAnchor = Boolean(anchorPos) && zoomedIn;
     const isMeasured =
       Boolean(activeMeasurement) &&
       activeMeasurement?.territoryCode === territorySelection?.code &&
@@ -733,7 +840,7 @@ export const MapCanvas: React.FC = () => {
     overlay.setProps({ layers: deckLayers as never });
   }, [
     mapReady,
-    liveZoom,
+    zoomedIn,
     territorySelection,
     activeMeasurement,
     layers.measurementChoropleth,
@@ -767,7 +874,7 @@ export const MapCanvas: React.FC = () => {
 
     setRasterStatus({ loading: true, error: null });
 
-    fetch(`/api/mapbiomas-tiles?year=${year}&classes=${classes}`, {
+    fetch(`/api/agro/mapbiomas-tiles?year=${year}&classes=${classes}`, {
       signal: controller.signal,
     })
       .then(async (res) => {
