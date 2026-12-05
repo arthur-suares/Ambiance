@@ -1,0 +1,201 @@
+/* Pergunta na landing, painel de resposta jurídica e véu de nuvens do mergulho. */
+
+.visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---------- Campo de pergunta ---------- */
+.hero-ask {
+    position: relative;
+    width: min(100%, 560px);
+    margin: 4px auto 12px;
+    display: flex;
+    align-items: center;
+    border: 1px solid rgba(215, 237, 159, .38);
+    border-radius: 999px;
+    background: rgba(6, 12, 14, .62);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 0 0 0 rgba(215, 237, 159, 0), 0 18px 50px rgba(0, 0, 0, .35);
+    transition: border-color .25s ease, box-shadow .35s ease, transform .5s ease, opacity .5s ease;
+}
+.hero-ask:focus-within {
+    border-color: rgba(215, 237, 159, .85);
+    box-shadow: 0 0 0 4px rgba(215, 237, 159, .12), 0 18px 50px rgba(0, 0, 0, .35);
+}
+.hero-ask input {
+    flex: 1;
+    min-width: 0;
+    height: 52px;
+    padding: 0 8px 0 24px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--landing-ink);
+    font: 400 14px "DM Sans", sans-serif;
+}
+.hero-ask input::placeholder { color: rgba(193, 203, 194, .62); }
+.hero-ask-submit {
+    width: 40px;
+    height: 40px;
+    margin-right: 6px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    background: var(--landing-accent);
+    color: #182017;
+    cursor: pointer;
+    transition: transform .2s ease, background .2s ease;
+}
+.hero-ask-submit:hover { transform: translateX(2px); background: #e5f4c1; }
+.hero-ask-submit:focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 3px; }
+.hero-ask-submit svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.hero-ask-examples {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 auto 26px;
+}
+.hero-ask-examples button {
+    padding: 6px 12px;
+    border: 1px solid var(--landing-line);
+    border-radius: 999px;
+    background: rgba(6, 12, 14, .4);
+    color: #c1ccc2;
+    font: 400 11px "DM Sans", sans-serif;
+    cursor: pointer;
+    transition: color .2s ease, border-color .2s ease;
+}
+.hero-ask-examples button:hover,
+.hero-ask-examples button:focus-visible { color: var(--landing-accent); border-color: rgba(215, 237, 159, .6); }
+
+/* ---------- Painel de resposta (perguntas só de legislação) ---------- */
+.law-answer {
+    position: fixed;
+    z-index: 6;
+    top: 96px;
+    right: clamp(16px, 3vw, 44px);
+    max-height: calc(100vh - 120px);
+    width: min(460px, 40vw);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 22px;
+    border: 1px solid var(--landing-line);
+    border-radius: 14px;
+    background: rgba(7, 13, 15, .82);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+    color: var(--landing-ink);
+    text-align: left;
+    animation: law-answer-in .45s cubic-bezier(.2, .8, .2, 1);
+}
+.law-answer[hidden] { display: none; }
+@keyframes law-answer-in { from { opacity: 0; transform: translateX(24px); } }
+
+.law-answer-head { display: flex; align-items: center; justify-content: space-between; }
+.law-answer-close {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--landing-line);
+    border-radius: 50%;
+    background: transparent;
+    color: #c1ccc2;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+.law-answer-close:hover { color: var(--landing-accent); border-color: rgba(215, 237, 159, .6); }
+.law-answer-question { margin: 0; font: 500 17px/1.3 "Space Grotesk", sans-serif; }
+.law-answer-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; color: #d5ddd4; font-size: 13.5px; line-height: 1.6; }
+.law-answer-body p, .law-answer-body ul, .law-answer-body ol { margin: 0 0 10px; }
+.law-answer-body ul, .law-answer-body ol { padding-left: 20px; }
+.law-answer-body h3 { margin: 14px 0 6px; font: 600 14px "Space Grotesk", sans-serif; }
+.law-answer-body strong { color: var(--landing-ink); }
+.law-cite {
+    display: inline-block;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: rgba(215, 237, 159, .14);
+    color: var(--landing-accent);
+    font: 500 10px "DM Mono", monospace;
+    text-decoration: none;
+    vertical-align: 1px;
+}
+.law-answer-sources {
+    max-height: 30%;
+    overflow-y: auto;
+    margin: 0;
+    padding: 10px 0 0;
+    list-style: none;
+    border-top: 1px solid var(--landing-line);
+    font-size: 11.5px;
+}
+.law-answer-sources:empty { display: none; }
+.law-answer-sources li { display: flex; gap: 8px; padding: 4px 0; color: #b6c1b7; }
+.law-answer-sources li:target { color: var(--landing-accent); }
+.law-answer-sources a { color: inherit; text-decoration: underline; text-decoration-color: rgba(215, 237, 159, .35); }
+.law-src-label { flex: none; color: var(--landing-accent); font: 500 10px "DM Mono", monospace; padding-top: 2px; }
+.law-answer-foot { color: var(--landing-muted); font: 400 10px "DM Mono", monospace; letter-spacing: .6px; }
+.law-answer-foot:empty { display: none; }
+.law-answer-status { color: var(--landing-muted); }
+.law-answer-error { color: #ef987e; }
+
+.law-answer-wait { display: flex; gap: 6px; margin: 6px 0 10px; }
+.law-answer-wait span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--landing-accent);
+    animation: law-wait 1.1s ease-in-out infinite;
+}
+.law-answer-wait span:nth-child(2) { animation-delay: .15s; }
+.law-answer-wait span:nth-child(3) { animation-delay: .3s; }
+@keyframes law-wait { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+
+/* Com a resposta aberta, o texto do hero abre espaço à esquerda. */
+@media (min-width: 1100px) {
+    .hero-copy { transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
+    body.has-law-answer .hero-copy { transform: translateX(calc(-1 * min(230px, 20vw))); }
+}
+@media (max-width: 1099px) {
+    .law-answer { top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 72vh; }
+}
+
+/* ---------- Mergulho ---------- */
+.dive-veil {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+.dive-veil canvas { width: 100%; height: 100%; display: block; }
+
+body.diving { overflow: hidden; }
+body.diving .landing-header,
+body.diving .hero-copy,
+body.diving .globe-caption,
+body.diving .scroll-cue,
+body.diving .law-answer {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(-14px);
+    pointer-events: none;
+    transition: opacity .6s ease, filter .6s ease, transform .6s ease;
+}
+body.diving::before { opacity: 0; transition: opacity .8s ease; }
+body.diving .landing-hero::before { opacity: 0; transition: opacity .8s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+    .law-answer { animation: none; }
+    .law-answer-wait span { animation: none; opacity: .7; }
+}

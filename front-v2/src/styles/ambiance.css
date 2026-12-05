@@ -2623,3 +2623,46 @@ button {
 
 .crash-guard { height: 100dvh; display: grid; place-content: center; gap: 12px; text-align: center; color: var(--ink); font-size: 15px; }
 .crash-guard button { padding: 10px 18px; border-radius: 999px; border: 0; background: var(--forest); color: #fff; font-weight: 600; cursor: pointer; }
+
+/* Chegada vinda da landing: as nuvens do mergulho se abrem e revelam o globo. */
+.arrival-clouds {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+.arrival-clouds canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity, filter;
+}
+.arrival-clouds-back {
+  transition: transform 2.2s cubic-bezier(0.22, 0.7, 0.2, 1) 0.15s, opacity 1.6s ease-in 0.35s,
+    filter 1.6s ease-in 0.35s;
+}
+.arrival-clouds-front {
+  transition: transform 1.7s cubic-bezier(0.3, 0.6, 0.2, 1), opacity 1.2s ease-in 0.2s;
+}
+.arrival-clouds.is-open .arrival-clouds-back {
+  transform: scale(1.9);
+  opacity: 0;
+  filter: blur(14px);
+}
+.arrival-clouds.is-open .arrival-clouds-front {
+  transform: scale(3.2) rotate(4deg);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrival-clouds canvas {
+    transition: opacity 0.4s ease;
+  }
+  .arrival-clouds.is-open canvas {
+    transform: none;
+    filter: none;
+  }
+}

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { LandingHandoff } from "./components/LandingHandoff";
 import { LayoutSwitcher } from "./components/LayoutSwitcher";
 import { LeftRail } from "./components/LeftRail";
 import { MapCanvas } from "./components/MapCanvas";
@@ -65,6 +66,8 @@ const WorkspaceShell: React.FC = () => {
       </main>
 
       <SideDrawer />
+
+      <LandingHandoff />
 
       {toastMessage && (
         <div className="toast-banner" role="status" aria-live="polite">

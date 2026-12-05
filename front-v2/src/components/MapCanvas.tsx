@@ -495,13 +495,22 @@ export const MapCanvas: React.FC = () => {
     canvas.addEventListener("wheel", cancelFlight, { passive: true });
     canvas.addEventListener("touchstart", cancelFlight, { passive: true });
 
+    // Avisa a chegada vinda da landing (LandingHandoff) quando o mapa já está desenhado.
+    const announceDrawn = () => {
+      map.once("idle", () => {
+        (window as Window & { __ambianceMapDrawn?: boolean }).__ambianceMapDrawn = true;
+        window.dispatchEvent(new Event("ambiance:map-drawn"));
+      });
+    };
+
     map.on("load", () => {
       setMapReady(true);
       addLightBasemap(map, basemapIds.current)
         .then(() => setBasemapReady(true))
         .catch(() => {
           // Sem o mapa de fundo, as camadas de dados continuam funcionando sobre o globo liso.
-        });
+        })
+        .finally(announceDrawn);
     });
 
     const syncExtrusion = () => {

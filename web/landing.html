@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b0d">
+    <meta name="description" content="Ambiance conecta dados territoriais, cadeias produtivas e legislação ambiental brasileira.">
+    <title>Ambiance | Inteligência territorial</title>
+    <link rel="stylesheet" href="css/experience.css">
+    <link rel="stylesheet" href="css/landing.css">
+    <link rel="stylesheet" href="css/landing-ask.css">
+    <script type="importmap">
+        {"imports":{
+            "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+            "gsap":"https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm"
+        }}
+    </script>
+    <script src="js/globe.js" type="module"></script>
+    <script src="js/landing-ask.js" type="module"></script>
+</head>
+<body class="landing-page">
+    <div id="globe-scene" aria-hidden="true"></div>
+    <div class="star-field" aria-hidden="true"></div>
+    <div class="dive-veil" id="dive-veil" aria-hidden="true"><canvas></canvas></div>
+
+    <aside class="law-answer" id="law-answer" aria-live="polite" hidden>
+        <header class="law-answer-head">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> LEGISLAÇÃO AMBIENTAL</span>
+            <button type="button" class="law-answer-close" aria-label="Fechar resposta">×</button>
+        </header>
+        <p class="law-answer-question"></p>
+        <div class="law-answer-body"></div>
+        <ol class="law-answer-sources"></ol>
+        <footer class="law-answer-foot"></footer>
+    </aside>
+
+    <header class="landing-header" id="top">
+        <a class="brand" href="/" aria-label="Ambiance, início">
+            <span class="brand-arrow" aria-hidden="true">↗</span>
+            <span>AMBIANCE</span>
+        </a>
+        <nav class="landing-nav" aria-label="Navegação principal">
+            <a class="nav-hover-button" href="#funcionalidades">Funcionalidades</a>
+            <a class="nav-hover-button" href="#como-funciona">Como funciona</a>
+        </nav>
+        <div class="header-actions">
+            <a class="header-cta" href="/globo/">
+                <span class="header-cta-label">Acessar plataforma</span>
+                <span class="header-cta-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        <path d="M4 12h15m-6-6 6 6-6 6"/>
+                    </svg>
+                </span>
+            </a>
+            <button class="wallpaper-toggle" type="button" aria-label="Trocar para Terra Plana" aria-description="Simulação visual do modelo terraplanista, sem caráter de representação científica comprovada." aria-pressed="false">
+                <span class="wallpaper-toggle-orb" aria-hidden="true"></span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <section class="landing-hero" aria-labelledby="hero-title">
+            <div class="hero-copy">
+                <span class="eyebrow"><span class="eyebrow-dot"></span> INTELIGÊNCIA TERRITORIAL / BRASIL</span>
+                <h1 id="hero-title">O território<br>em perspectiva.</h1>
+                <p>Dados ambientais, cadeias produtivas e legislação em um só lugar.</p>
+                <form class="hero-ask" id="hero-ask" role="search" autocomplete="off">
+                    <label class="visually-hidden" for="hero-ask-input">Faça uma pergunta</label>
+                    <input id="hero-ask-input" name="q" type="text" maxlength="600" required
+                        placeholder="Pergunte sobre um município, uma cadeia ou uma lei…">
+                    <button type="submit" class="hero-ask-submit" aria-label="Perguntar">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+                    </button>
+                </form>
+                <div class="hero-ask-examples" aria-label="Exemplos de pergunta">
+                    <button type="button" data-example="Quanto a soja avançou em Sorriso desde 2000?">Soja em Sorriso desde 2000</button>
+                    <button type="button" data-example="O que é reserva legal segundo o Código Florestal?">O que é reserva legal?</button>
+                    <button type="button" data-example="Quais municípios do Pará tiveram mais alertas de desmatamento em 2024?">Desmatamento no Pará</button>
+                </div>
+                <a class="primary-cta animated-button1" id="explore-platform" href="/globo/">
+                    <span class="button-edge" aria-hidden="true"></span>
+                    <span class="button-edge" aria-hidden="true"></span>
+                    <span class="button-edge" aria-hidden="true"></span>
+                    <span class="button-edge" aria-hidden="true"></span>
+                    <span class="cta-label">Explorar a plataforma</span>
+                    <span class="cta-arrow" aria-hidden="true">↗</span>
+                </a>
+            </div>
+            <div class="globe-caption" aria-hidden="true">
+                <span>BRASIL / AMÉRICA DO SUL</span>
+                <span>INTELIGÊNCIA AMBIENTAL</span>
+            </div>
+            <a class="scroll-cue" href="#funcionalidades"><span></span> CONHEÇA A AMBIANCE</a>
+        </section>
+
+        <section class="feature-section" id="funcionalidades" aria-labelledby="feature-title">
+            <div class="section-intro">
+                <span class="eyebrow">UMA PLATAFORMA, DIFERENTES CAMADAS</span>
+                <h2 id="feature-title">Investigue com contexto.</h2>
+            </div>
+            <div class="feature-list">
+                <article class="feature-row">
+                    <span class="feature-index">01</span>
+                    <div><h3>Perguntas em linguagem natural</h3><p>Investigue informações ambientais e receba respostas com fontes consultadas.</p></div>
+                    <span class="feature-symbol" aria-hidden="true">↗</span>
+                </article>
+                <article class="feature-row">
+                    <span class="feature-index">02</span>
+                    <div><h3>Cadeias e território</h3><p>Explore dados de soja e carne bovina, indicadores regionais e relações entre municípios e mercados.</p></div>
+                    <span class="feature-symbol" aria-hidden="true">⌖</span>
+                </article>
+                <article class="feature-row">
+                    <span class="feature-index">03</span>
+                    <div><h3>Legislação ambiental</h3><p>Consulte normas federais e acompanhe os trechos usados para construir cada resposta.</p></div>
+                    <span class="feature-symbol" aria-hidden="true">§</span>
+                </article>
+            </div>
+        </section>
+
+        <section class="how-section" id="como-funciona" aria-labelledby="how-title">
+            <div class="section-intro">
+                <span class="eyebrow">COMO FUNCIONA</span>
+                <h2 id="how-title">Da pergunta à evidência.</h2>
+            </div>
+            <div class="steps-grid">
+                <article class="step-item"><span>01 / DEFINA</span><h3>Escolha um tema</h3><p>Selecione uma área ou deixe a plataforma identificar o assunto.</p></article>
+                <article class="step-item"><span>02 / PERGUNTE</span><h3>Investigue em contexto</h3><p>Escreva sua pergunta sobre dados, território ou legislação.</p></article>
+                <article class="step-item"><span>03 / EXPLORE</span><h3>Confira as fontes</h3><p>Leia a resposta e abra as referências usadas na consulta.</p></article>
+            </div>
+            <a class="primary-cta animated-button1" href="/globo/">
+                <span class="button-edge" aria-hidden="true"></span>
+                <span class="button-edge" aria-hidden="true"></span>
+                <span class="button-edge" aria-hidden="true"></span>
+                <span class="button-edge" aria-hidden="true"></span>
+                <span class="cta-label">Acessar a plataforma</span>
+                <span class="cta-arrow" aria-hidden="true">↗</span>
+            </a>
+        </section>
+    </main>
+
+    <footer class="landing-footer">
+        <a class="brand" href="/">AMBIANCE</a>
+        <span>INTELIGÊNCIA AMBIENTAL · BRASIL</span>
+        <a href="#top">VOLTAR AO TOPO ↑</a>
+    </footer>
+</body>
+</html>

@@ -63,6 +63,7 @@ from src.voice import (
 INDEX_HTML = PROJECT_ROOT / "web" / "index.html"
 WEB_ROOT = PROJECT_ROOT / "web"
 GLOBE_ROOT = WEB_ROOT / "globo"
+LANDING_HTML = WEB_ROOT / "landing.html"
 QUESTIONS_JSONL = PROJECT_ROOT / "eval" / "perguntas.jsonl"
 DASHBOARD_FILENAME_RE = re.compile(r"^[A-Za-z0-9_\-]+\.html$")
 QUESTION_ID_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
@@ -230,13 +231,26 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/explorar")
             self.end_headers()
             return True
-        # Página principal = globo (front novo, já compilado em web/globo). O Studio fica em /studio;
+        # Página principal = landing (web/landing.html). Perguntas com mapa/gráfico seguem para o
+        # globo (front-v2, já compilado em web/globo), servido em /globo/. O Studio fica em /studio;
         # endereços antigos "/?view=..." continuam abrindo o Studio.
         query = parse_qs(parsed.query)
-        if p in ("/", "/index.html") and (GLOBE_ROOT / "index.html").is_file() and not (
-            {"view", "metric"} & set(query)
-        ):
+        legacy_studio = bool({"view", "metric"} & set(query))
+        if p in ("/", "/index.html") and not legacy_studio and LANDING_HTML.is_file():
+            self._send(200, "text/html; charset=utf-8", LANDING_HTML.read_bytes())
+            return True
+        if p in ("/globo", "/globo/", "/globo/index.html") and (GLOBE_ROOT / "index.html").is_file():
             self._send(200, "text/html; charset=utf-8", (GLOBE_ROOT / "index.html").read_bytes())
+            return True
+        landing_asset = re.fullmatch(r"/(css|js)/([A-Za-z0-9_-]+\.(?:css|js))", p)
+        if landing_asset:
+            folder, name = landing_asset.groups()
+            target = WEB_ROOT / folder / name
+            ctype = "text/css; charset=utf-8" if name.endswith(".css") else "text/javascript; charset=utf-8"
+            if not target.is_file():
+                self._send(404, "text/plain; charset=utf-8", b"not found")
+                return True
+            self._send(200, ctype, target.read_bytes())
             return True
         if p.startswith("/globo/assets/"):
             name = p[len("/globo/assets/"):]
