@@ -1235,6 +1235,98 @@ body[data-product-page="monitor"] .monitor-page {
   color: var(--ow-fg2);
   font-variant-numeric: tabular-nums;
 }
+.ow-plate-quality {
+  height: 100%;
+}
+.ow-quality-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin-top: 16px;
+}
+.ow-quality-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ow-quality-cat-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+.ow-quality-cat-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ow-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.ow-quality-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  flex: none;
+}
+.ow-quality-cat-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ow-fg2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ow-quality-subhead {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ow-hair);
+}
+.ow-quality-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ow-quality-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 8px 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--ow-hair);
+  background: color-mix(in oklab, var(--ow-hi) 86%, var(--ow-lo));
+  color: var(--ow-fg);
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+@media (hover: hover) {
+  .ow-quality-row:not(:disabled):hover {
+    background-color: color-mix(in oklab, var(--ow-hue, #165b3a) 6.5%, var(--ow-hi));
+    border-color: color-mix(in oklab, var(--ow-hue, #165b3a) 26%, transparent);
+  }
+}
+.ow-quality-row:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue, #165b3a) 70%, transparent);
+  outline-offset: 1px;
+}
+.ow-quality-q {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+  min-width: 0;
+}
 
 /* Oversight Supply Light Kit (paleta Ambiance #165b3a) */
 .ow-plate {
@@ -2285,7 +2377,8 @@ body.admin-login-body {
     justify-items: center;
   }
   .ow-plate-wide,
-  .ow-plate-narrow {
+  .ow-plate-narrow,
+  .ow-plate-quality {
     max-width: 560px;
     height: auto;
   }
@@ -2296,10 +2389,40 @@ body.admin-login-body {
   .admin-main { padding: 15px; }
   .ow-plate { border-radius: 26px; padding: 18px 18px 20px; }
   .ow-plate-wide,
-  .ow-plate-narrow { max-width: 100%; }
+  .ow-plate-narrow,
+  .ow-plate-quality { max-width: 100%; }
+  .ow-quality-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ow-quality-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+  .ow-quality-row > .ow-quality-q {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .ow-quality-row > .ow-area-chip {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .ow-quality-row > .ow-date-cell {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .ow-quality-row > .ow-sub-val {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: end;
+  }
   .ow-rp-footer { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .ow-rp-stat-val { font-size: 13px; }
   .ow-hist-chart { gap: 4px; }
   .ow-plate-full .ow-num,
-  .ow-plate-wide .ow-num { font-size: 40px !important; }
+  .ow-plate-wide .ow-num,
+  .ow-plate-credits .ow-num { font-size: 40px !important; }
 }

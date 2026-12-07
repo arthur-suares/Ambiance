@@ -591,3 +591,175 @@ def test_openrouter_credits_cache_alert_zero_spend_and_errors(admin_env, monkeyp
     assert authed["json"]["balance_usd"] == pytest.approx(8.0)
     assert secret_key not in authed["body"].decode("utf-8")
     admin_stats.reset_credits_cache()
+
+
+def test_quality_classification_covers_all_cases():
+    tz = timezone(timedelta(hours=-3))
+    now = datetime(2026, 12, 7, 15, 0, tzinfo=tz)
+
+    events = [
+        {
+            "obs_id": "e-ok",
+            "trace_id": "t-ok",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-07T10:00:00-03:00",
+            "estimated_cost_usd": 0.001,
+            "seconds": 2.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "e-extra",
+            "trace_id": "t-extra",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.synthesis_fallback",
+            "timestamp": "2026-12-07T11:00:00-03:00",
+            "estimated_cost_usd": 0.002,
+            "seconds": 6.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "e-fb",
+            "trace_id": "t-fb",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-07T12:00:00-03:00",
+            "estimated_cost_usd": 0.001,
+            "seconds": 4.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "e-nomap",
+            "trace_id": "t-nomap",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-07T13:00:00-03:00",
+            "estimated_cost_usd": 0.001,
+            "seconds": 3.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "e-err",
+            "trace_id": "t-err",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-07T14:00:00-03:00",
+            "estimated_cost_usd": 0.001,
+            "seconds": 1.0,
+            "ok": False,
+        },
+        {
+            "obs_id": "e-old",
+            "trace_id": "t-old",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-06T09:00:00-03:00",
+            "estimated_cost_usd": 0.001,
+            "seconds": 2.5,
+            "ok": True,
+        },
+    ]
+
+    traces = [
+        {
+            "trace_id": "t-ok",
+            "name": "chatbot-request",
+            "start_timestamp": "2026-12-07T10:00:00-03:00",
+            "seconds": 2.0,
+            "input": {"question": "Qual a produção de soja em Sorriso?"},
+            "output": {"answer": "ok", "used_fallback_answer": False, "has_map_spec": False},
+            "ok": True,
+        },
+        {
+            "trace_id": "t-extra",
+            "name": "chatbot-request",
+            "start_timestamp": "2026-12-07T11:00:00-03:00",
+            "seconds": 6.0,
+            "input": {"question": "Resumo das emissões em MT"},
+            "output": {"answer": "ok", "used_fallback_answer": False, "has_map_spec": True},
+            "ok": True,
+        },
+        {
+            "trace_id": "t-fb",
+            "name": "chatbot-request",
+            "start_timestamp": "2026-12-07T12:00:00-03:00",
+            "seconds": 4.0,
+            "input": {"question": "Exportação de carne no Pará"},
+            "output": {"answer": "resumo", "used_fallback_answer": True, "has_map_spec": True},
+            "ok": True,
+        },
+        {
+            "trace_id": "t-nomap",
+            "name": "chatbot-request",
+            "start_timestamp": "2026-12-07T13:00:00-03:00",
+            "seconds": 3.0,
+            "input": {"question": "Mostre as rotas de soja no mapa em MT"},
+            "output": {"answer": "texto", "used_fallback_answer": False, "has_map_spec": False},
+            "ok": True,
+        },
+        {
+            "trace_id": "t-err",
+            "name": "chatbot-request",
+            "start_timestamp": "2026-12-07T14:00:00-03:00",
+            "seconds": 1.0,
+            "input": {"question": "Onde fica o frigorífico?"},
+            "output": {"answer": "", "used_fallback_answer": False, "has_map_spec": False},
+            "ok": False,
+        },
+        {
+            "trace_id": "t-old",
+            "name": "chatbot-request",
+            "start_timestamp": "2026-12-06T09:00:00-03:00",
+            "seconds": 2.5,
+            "input": {"question": "Registro antigo sem campos novos"},
+            "output": {"answer": "antiga"},
+            "ok": True,
+        },
+    ]
+
+    stats = compute_admin_stats(events, traces, now=now)
+    cats = {c["key"]: c for c in stats["quality"]["categories"]}
+    assert stats["quality"]["total"] == 6
+    assert cats["normal"]["count"] == 1
+    assert cats["extra_step"]["count"] == 1
+    assert cats["fallback_answer"]["count"] == 1
+    assert cats["missing_map"]["count"] == 1
+    assert cats["error"]["count"] == 1
+    assert cats["unknown"]["count"] == 1
+
+    # Lista problemática ordenada dos mais recentes para os mais antigos
+    assert [p["trace_id"] for p in stats["quality"]["problematic"]] == [
+        "t-err",
+        "t-nomap",
+        "t-fb",
+        "t-extra",
+    ]
+    assert stats["quality"]["problematic"][0]["quality_label"] == "Com erro"
+    assert stats["quality"]["problematic"][1]["quality_label"] == "Sem mapa quando pedia"
+
+
+def test_ask_agro_marks_used_fallback_answer(monkeypatch):
+    from types import SimpleNamespace
+    from src import agro_chat
+
+    usage = SimpleNamespace(input_tokens=5, output_tokens=5)
+    query = SimpleNamespace(type="tool_use", name="query_agro_sql", id="sql_1", input={
+        "sql": "SELECT 123 AS total", "purpose": "Teste reserva",
+    })
+    calls = []
+
+    def create_empty_synthesis(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            return SimpleNamespace(content=[query], usage=usage, stop_reason="tool_use")
+        return SimpleNamespace(content=[], usage=usage, stop_reason="end_turn")
+
+    client = SimpleNamespace(messages=SimpleNamespace(create=create_empty_synthesis))
+    client.with_options = lambda **_kwargs: client
+    monkeypatch.setattr("src.rag.get_client", lambda: client)
+    monkeypatch.setattr(agro_chat, "MAX_TURNS", 1)
+    monkeypatch.setattr(agro_chat, "run_readonly_sql", lambda *_a, **_kw: (["total"], [{"total": 123}]))
+    monkeypatch.setattr("src.dashboard.studio.build_studio_dashboard", lambda *_a: None)
+
+    res = agro_chat.ask_agro("Quanto exportou?")
+    assert res["used_fallback_answer"] is True

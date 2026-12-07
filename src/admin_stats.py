@@ -13,7 +13,7 @@ from typing import Any
 from urllib import error as urllib_error
 from urllib import request as urllib_request
 
-from src import config, llm_tracker
+from src import ask_replay, config, llm_tracker
 
 logger = logging.getLogger("ambiance.admin")
 
@@ -30,6 +30,18 @@ PART_LABELS = {
     "dashboard": "Painel (Dashboard)",
     "laws": "Leis",
 }
+
+QUALITY_CATEGORIES = (
+    ("normal", "Respondida normalmente"),
+    ("extra_step", "Precisou de um passo extra"),
+    ("fallback_answer", "Resposta de reserva"),
+    ("missing_map", "Sem mapa quando pedia"),
+    ("error", "Com erro"),
+    ("unknown", "Sem informação"),
+)
+QUALITY_LABELS = dict(QUALITY_CATEGORIES)
+_PROBLEMATIC_QUALITIES = frozenset({"error", "fallback_answer", "missing_map", "extra_step"})
+_MAP_REQUEST_RE = re.compile(r"\b(mapa|mapas|rota|rotas|onde)\b")
 
 _PROMPT_PREFIX_RE = re.compile(r"^(?:Pergunta do usuário|Pedido)\s*:\s*", re.IGNORECASE)
 
@@ -120,6 +132,49 @@ def _extract_question_from_trace(
     return ""
 
 
+def _question_asks_for_map(question: str) -> bool:
+    norm = ask_replay.normalize_question(question or "")
+    return bool(norm and _MAP_REQUEST_RE.search(norm))
+
+
+def _classify_question_quality(
+    *,
+    q_part: str,
+    no_ai: bool,
+    trace_doc: dict[str, Any] | None,
+    has_output: bool,
+    has_error: bool,
+    had_synthesis_fallback: bool,
+    used_fallback_answer: bool | None,
+    asks_map: bool,
+    has_map_spec: bool | None,
+) -> str:
+    if has_error:
+        return "error"
+    if used_fallback_answer is True:
+        return "fallback_answer"
+    if asks_map and has_map_spec is False:
+        return "missing_map"
+    if had_synthesis_fallback:
+        return "extra_step"
+
+    if q_part == "chat":
+        if no_ai:
+            if asks_map and has_map_spec is not True:
+                return "unknown"
+            return "normal"
+        if used_fallback_answer is False and (not asks_map or has_map_spec is True):
+            return "normal"
+        return "unknown"
+
+    if q_part in ("dashboard", "laws"):
+        if trace_doc is not None and has_output:
+            return "normal"
+        return "unknown"
+
+    return "unknown"
+
+
 def _build_question_records(
     events: list[dict[str, Any]],
     traces: list[dict[str, Any]] | None,
@@ -165,9 +220,19 @@ def _build_question_records(
         gen_events: list[dict[str, Any]] = []
         cached = False
         replayed = False
+        had_synthesis_fallback = False
+        used_fallback_answer: bool | None = None
+        has_map_spec: bool | None = None
+        has_error = bool(trace_doc and trace_doc.get("ok") is False)
 
         for ev in raw_events:
+            if ev.get("ok") is False:
+                has_error = True
             st = str(ev.get("stage") or "").strip()
+            if st == "agro_chat.synthesis_fallback":
+                had_synthesis_fallback = True
+            if st == "agro_chat.fallback_answer" or ev.get("used_fallback_answer") is True:
+                used_fallback_answer = True
             if ev.get("cached_response") or st in ("ask_cache_hit", "dashboard_cache_hit"):
                 cached = True
                 continue
@@ -177,8 +242,14 @@ def _build_question_records(
             gen_events.append(ev)
 
         for obs in trace_obs:
+            if obs.get("ok") is False:
+                has_error = True
             otype = obs.get("type")
-            oname = str(obs.get("name") or "")
+            oname = str(obs.get("stage") or obs.get("name") or "").strip()
+            if oname == "agro_chat.synthesis_fallback":
+                had_synthesis_fallback = True
+            if oname == "agro_chat.fallback_answer":
+                used_fallback_answer = True
             if otype == "event":
                 if oname in ("ask_cache_hit", "dashboard_cache_hit"):
                     cached = True
@@ -198,6 +269,17 @@ def _build_question_records(
                     cached = True
                 if out.get("replayed"):
                     replayed = True
+                if "used_fallback_answer" in out:
+                    if out.get("used_fallback_answer") is True:
+                        used_fallback_answer = True
+                    elif used_fallback_answer is None:
+                        used_fallback_answer = False
+                if "has_map_spec" in out:
+                    has_map_spec = bool(out.get("has_map_spec"))
+                elif "map_spec" in out:
+                    has_map_spec = bool(out.get("map_spec"))
+                elif isinstance(out.get("views"), list):
+                    has_map_spec = "map" in out.get("views")
 
         has_output = bool(trace_doc and trace_doc.get("output") is not None)
         if not gen_events and not cached and not replayed and not has_output:
@@ -277,6 +359,18 @@ def _build_question_records(
 
         question_text = _extract_question_from_trace(trace_doc, raw_events)
         no_ai = bool(cached or replayed)
+        asks_map = _question_asks_for_map(question_text)
+        quality = _classify_question_quality(
+            q_part=q_part,
+            no_ai=no_ai,
+            trace_doc=trace_doc,
+            has_output=has_output,
+            has_error=has_error,
+            had_synthesis_fallback=had_synthesis_fallback,
+            used_fallback_answer=used_fallback_answer,
+            asks_map=asks_map,
+            has_map_spec=has_map_spec,
+        )
 
         records.append({
             "trace_id": trace_id,
@@ -292,6 +386,8 @@ def _build_question_records(
             "part": q_part,
             "part_label": PART_LABELS[q_part],
             "event_parts": event_parts,
+            "quality": quality,
+            "quality_label": QUALITY_LABELS[quality],
         })
 
     return records
@@ -446,6 +542,35 @@ def compute_admin_stats(
         )[:10]
     ]
 
+    quality_counts: dict[str, int] = {key: 0 for key, _ in QUALITY_CATEGORIES}
+    for rec in records:
+        qkey = rec.get("quality") or "unknown"
+        if qkey not in quality_counts:
+            qkey = "unknown"
+        quality_counts[qkey] += 1
+
+    quality_categories = [
+        {
+            "key": key,
+            "label": label,
+            "count": quality_counts[key],
+            "pct": round((quality_counts[key] / q_total) * 100.0, 1) if q_total > 0 else 0.0,
+        }
+        for key, label in QUALITY_CATEGORIES
+    ]
+    problematic_rows = [
+        {
+            **_public_row(r),
+            "quality": r["quality"],
+            "quality_label": r["quality_label"],
+        }
+        for r in sorted(
+            (rec for rec in records if rec.get("quality") in _PROBLEMATIC_QUALITIES),
+            key=lambda rec: (rec["timestamp"], rec["seconds"]),
+            reverse=True,
+        )[:15]
+    ]
+
     return {
         "questions": {
             "today": q_today,
@@ -478,6 +603,11 @@ def compute_admin_stats(
         "top_expensive": top_expensive,
         "top_slowest": top_slowest,
         "by_part": by_part,
+        "quality": {
+            "total": q_total,
+            "categories": quality_categories,
+            "problematic": problematic_rows,
+        },
     }
 
 

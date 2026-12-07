@@ -784,7 +784,14 @@ class Handler(BaseHTTPRequestHandler):
                 recorded = ask_replay.load(mode, question, body.get("history"))
                 if recorded is not None:
                     llm_event("ask_replay_hit", input_data={"question": question}, output_data={"replayed": True})
-                    set_trace_io(output_data={"answer": (recorded.get("answer") or "")[:1200], "replayed": True})
+                    set_trace_io(
+                        output_data={
+                            "answer": (recorded.get("answer") or "")[:1200],
+                            "replayed": True,
+                            "used_fallback_answer": bool(recorded.get("used_fallback_answer", False)),
+                            "has_map_spec": bool(recorded.get("map_spec")),
+                        }
+                    )
                     self._persist_turn(token_hash, "studio", question, recorded)
                     return self._json(200, recorded, extra_headers=cookie_headers)
                 if replay == "only":
@@ -817,6 +824,8 @@ class Handler(BaseHTTPRequestHandler):
                             output_data={
                                 "answer": (cached.get("answer") or "")[:1200],
                                 "cached_response": True,
+                                "used_fallback_answer": bool(cached.get("used_fallback_answer", False)),
+                                "has_map_spec": bool(cached.get("map_spec")),
                             }
                         )
                         self._persist_turn(token_hash, "studio", question, cached)
@@ -841,6 +850,8 @@ class Handler(BaseHTTPRequestHandler):
                         "sources_count": len(result.get("sources") or []),
                         "llm_calls": result.get("llm_calls"),
                         "total_tokens": result.get("total_tokens"),
+                        "used_fallback_answer": bool(result.get("used_fallback_answer", False)),
+                        "has_map_spec": bool(result.get("map_spec")),
                     }
                 )
                 if cache_key and not result.get("error"):
@@ -861,6 +872,8 @@ class Handler(BaseHTTPRequestHandler):
                     output_data={
                         "answer": (result.get("answer") or "")[:2000],
                         "sources_count": len(result.get("sources") or []),
+                        "used_fallback_answer": False,
+                        "has_map_spec": bool(result.get("map_spec")),
                     }
                 )
                 if cache_key:

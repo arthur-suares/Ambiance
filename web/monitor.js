@@ -72,6 +72,7 @@
       traces: 10,
       sessions: 10,
       events: 10,
+      problematic: 5,
     },
     drawer: {
       open: false,
@@ -160,6 +161,7 @@
     const raw = String(stage || "").trim();
     if (!raw || raw === "untagged") return "Outras etapas";
     if (raw === "agro_chat.synthesis_fallback") return "Chat · Resumo final";
+    if (raw === "agro_chat.fallback_answer") return "Chat · Resposta de reserva";
     let m = raw.match(/^agro_chat\.loop\.turn_(\d+)$/);
     if (m) return `Chat · Consulta ${m[1]}`;
     if (raw === "dashboard.orchestrator.plan") return "Painel · Planejamento";
@@ -1538,6 +1540,118 @@
     host.replaceChildren(plate);
   }
 
+  // ---------------- 7. Quality -> Qualidade das respostas ----------------
+
+  const QUALITY_COLORS = {
+    normal: "#165b3a",
+    extra_step: "#b07219",
+    fallback_answer: "#c27824",
+    missing_map: "#0f766e",
+    error: "#c84b31",
+    unknown: "#7a827d",
+  };
+
+  function renderOwQuality(stats) {
+    const host = $("ow-quality");
+    if (!host) return;
+    const accent = "#1b6b45";
+    const quality = stats?.quality || {};
+    const categories = (quality.categories || []).filter(c => c.key !== "unknown" || Number(c.count || 0) > 0);
+    const problematic = quality.problematic || [];
+
+    const {plate} = owPlate(accent, problematic.length ? 0.2 : 0.16, "ow-plate-full ow-plate-quality");
+    const badgeHue = problematic.length ? "#b07219" : "#165b3a";
+    const badgeText = problematic.length
+      ? `${fmtInt.format(problematic.length)} com atenção`
+      : "Sem alertas";
+    plate.append(owHead(accent, OW_ICONS.check, "Qualidade das respostas", owChip(badgeHue, [badgeText])));
+
+    if (!categories.length || !quality.total) {
+      const empty = el("p", "monitor-empty", "Ainda não há respostas registradas para avaliar.");
+      plate.append(empty);
+      host.replaceChildren(plate);
+      return;
+    }
+
+    const grid = el("div", "ow-quality-grid");
+    for (const cat of categories) {
+      const hue = QUALITY_COLORS[cat.key] || "#546c5c";
+      const box = el("div", "ow-quality-cat");
+      const top = el("div", "ow-quality-cat-top");
+      const nameWrap = el("span", "ow-quality-cat-name");
+      const dot = document.createElement("span");
+      dot.className = "ow-quality-dot";
+      dot.style.backgroundColor = hue;
+      nameWrap.append(dot, document.createTextNode(cat.label));
+
+      const statsSpan = el(
+        "span",
+        "ow-quality-cat-val",
+        `${fmtInt.format(cat.count || 0)} · ${fmtPct.format(cat.pct || 0)}%`
+      );
+      top.append(nameWrap, statsSpan);
+      box.append(top, owTrack(hue, Number(cat.pct || 0) / 100, null, 6));
+      grid.append(box);
+    }
+    plate.append(grid);
+
+    const subHead = el("div", "ow-quality-subhead");
+    const subTitle = el("span", "ow-label", "Últimas perguntas com atenção");
+    subTitle.style.color = OW_LIGHT.fg3;
+    subHead.append(subTitle);
+    plate.append(subHead);
+
+    if (!problematic.length) {
+      plate.append(el("p", "ow-tbl-hint", "Nenhuma pergunta recente precisou de passo extra, reserva ou deu erro."));
+    } else {
+      const listEl = el("div", "ow-quality-list");
+      const shown = problematic.slice(0, state.limits.problematic);
+      for (const item of shown) {
+        const hue = QUALITY_COLORS[item.quality] || "#b07219";
+        const row = el("button", "ow-quality-row");
+        row.type = "button";
+        row.setAttribute("data-ow-hover", "off");
+        if (!item.trace_id) row.disabled = true;
+
+        const qLabel = item.question || resolveArea(item.part || item.part_label).label || "Pergunta sem texto";
+        const qEl = el("span", "ow-quality-q", qLabel);
+        qEl.title = qLabel;
+
+        const chip = owChip(hue, [item.quality_label || "Com atenção"]);
+        chip.classList.add("ow-area-chip");
+
+        const dtEl = el("span", "ow-date-cell", formatRelativeDate(item.timestamp));
+        dtEl.title = formatTimestamp(item.timestamp);
+
+        const secEl = el("span", "num nowrap ow-sub-val", `${fmtSec.format(item.seconds || 0)} s`);
+        row.append(chip, qEl, dtEl, secEl);
+        if (item.trace_id) {
+          row.addEventListener("click", () => openTraceDrawer(item.trace_id));
+        }
+        listEl.append(row);
+      }
+      plate.append(listEl);
+
+      if (problematic.length > 5) {
+        const footer = owShowMoreFooter(
+          shown.length,
+          problematic.length,
+          () => { state.limits.problematic = problematic.length; renderOwQuality(stats); },
+          () => { state.limits.problematic = 5; renderOwQuality(stats); }
+        );
+        if (footer) {
+          footer.firstElementChild.textContent =
+            shown.length < problematic.length
+              ? `Ver mais (${fmtInt.format(problematic.length - shown.length)} ${problematic.length - shown.length === 1 ? "restante" : "restantes"})`
+              : "Mostrar menos";
+          plate.append(footer);
+        }
+      }
+    }
+
+    host.replaceChildren(plate);
+  }
+
   function renderTopQuestionsTable(containerId, items, opts) {
     const host = $(containerId);
     if (!host) return;
@@ -2433,6 +2547,7 @@
         renderOwRevenuePulse(state.stats);
         renderOwUsageMeters(state.stats);
         renderOwGoalRings(state.stats);
+        renderOwQuality(state.stats);
         renderTopQuestionsTable("admin-top-expensive", state.stats.top_expensive, {
           title: "10 perguntas mais caras",
           hint: "Clique em uma pergunta para ver as etapas da resposta.",

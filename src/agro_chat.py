@@ -664,7 +664,7 @@ def ask_agro(
     if slaughter is not None:
         return answer_slaughter_ranking(*slaughter)
 
-    from src.llm_tracker import current_trace_id, llm_span, llm_stage
+    from src.llm_tracker import current_trace_id, llm_event, llm_span, llm_stage
     from src.rag import get_client
 
     client = get_client()
@@ -894,8 +894,11 @@ def ask_agro(
         except Exception:
             logger.warning("Síntese indisponível. Usando resumo calculado a partir das evidências.", exc_info=True)
 
+    used_fallback_answer = False
     if not final_text:
         final_text = _answer_from_evidence(temporal, tables, law_sources, tool_calls_log, bool(map_spec), charts)
+        used_fallback_answer = True
+        llm_event("agro_chat.fallback_answer", output_data={"used_fallback_answer": True})
 
     if discovered_codes and map_spec and "highlight_codes" not in map_spec:
         map_spec["highlight_codes"] = discovered_codes[:15]
@@ -978,4 +981,5 @@ def ask_agro(
         "map_spec": final_map,
         "available_views": available_views,
         "sources": formatted_sources,
+        "used_fallback_answer": used_fallback_answer,
     }
