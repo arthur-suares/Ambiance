@@ -35,7 +35,6 @@ wallpaperToggle?.addEventListener("click", () => setWallpaper(!flatWallpaper));
 
 const host = document.querySelector("#globe-scene");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const explorePlatform = document.querySelector("#explore-platform");
 
 // Sem WebGL (ou com movimento reduzido) a navegação segue direto; a cena substitui isto abaixo.
 window.ambianceDive = async (href) => {
@@ -45,11 +44,18 @@ window.ambianceDive = async (href) => {
 };
 
 document.addEventListener("click", (event) => {
+<<<<<<< Updated upstream
     const trigger = event.target instanceof Element
         ? event.target.closest("#explore-platform, .js-dive-link")
         : null;
     if (!trigger) return;
     if (
+=======
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest('.landing-page a[href="/globo/"]');
+    if (
+        !link ||
+>>>>>>> Stashed changes
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -61,7 +67,11 @@ document.addEventListener("click", (event) => {
     }
 
     event.preventDefault();
+<<<<<<< Updated upstream
     window.ambianceDive(trigger.getAttribute("href") || "/globo/");
+=======
+    window.ambianceDive(link.getAttribute("href") || "/globo/");
+>>>>>>> Stashed changes
 });
 
 if (host) {
