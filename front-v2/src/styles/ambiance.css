@@ -1264,7 +1264,8 @@ button {
 
 .segmented-mini {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 4px;
   background: var(--surface-solid);
@@ -2154,6 +2155,10 @@ button {
 
   .app-shell.has-open-windows .tool-dock {
     bottom: 136px;
+  }
+
+  .app-shell.has-mobile-sheet .tool-dock {
+    display: none;
   }
 
   .app-shell.has-open-windows .map-legend {

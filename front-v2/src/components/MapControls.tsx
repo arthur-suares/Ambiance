@@ -79,7 +79,7 @@ export const MapControls: React.FC = () => {
                   {activeMeasurement.territoryCode && /^\d{7}$/.test(activeMeasurement.territoryCode) ? "Valor do município" : "Valor do território"}
                 </span>
                 {activeMeasurement.isDemo && (
-                  <span className="demo-pill">Dados de demonstração</span>
+                  <span className="demo-pill">Recorte de exemplo</span>
                 )}
               </div>
               <div className="legend-place">
@@ -117,13 +117,13 @@ export const MapControls: React.FC = () => {
                 <div className="legend-raster-note">
                   <span className="legend-swatch legend-swatch--raster" aria-hidden="true" />
                   <span>
-                    Distribuição espacial · MapBiomas 30 m (
+                    Uso da terra · MapBiomas (
                     {layers.mapbiomasRasterMode === "soy" ? "Soja" : "Uso da terra"})
                   </span>
                 </div>
               )}
               {rasterStatus.loading && (
-                <div className="legend-status">Carregando camada raster 30 m…</div>
+                <div className="legend-status">Carregando camada de uso da terra…</div>
               )}
               {rasterStatus.error && (
                 <div className="legend-status legend-status--warn">
@@ -319,10 +319,10 @@ export const MapControls: React.FC = () => {
           title={
             pipelineHealth.online
               ? "Conectado aos dados do Ambiance"
-              : "Modo autônomo / demonstração"
+              : "Modo local de exemplo"
           }
         >
-          {pipelineHealth.online ? "● Dados ao vivo" : "○ Demonstração"}
+          {pipelineHealth.online ? "● Dados ao vivo" : "○ Modo local"}
         </span>
         <span className="attr-extra" aria-hidden="true">·</span>
         <span>Mapa · © OpenStreetMap, © CARTO</span>

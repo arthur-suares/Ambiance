@@ -125,7 +125,7 @@ export const InvestigationsPanel: React.FC = () => {
                     <h3 className="inv-title">{inv.title}</h3>
                   )}
 
-                  {inv.isDemo && <span className="demo-pill">Dados de demonstração</span>}
+                  {inv.isDemo && <span className="demo-pill">Recorte de exemplo</span>}
                 </div>
 
                 <dl className="inv-meta">

@@ -136,7 +136,7 @@ export const MapPanel: React.FC = () => {
               {pipelineLayers.choropleth.enabled && (
                 <div className="pipeline-subcontrols">
                   <select
-                    aria-label="Indicador coroplético"
+                    aria-label="Indicador por município"
                     value={pipelineLayers.choropleth.metric}
                     onChange={(e) => void loadChoroplethLayer({ metric: e.target.value })}
                   >
@@ -148,7 +148,7 @@ export const MapPanel: React.FC = () => {
                   </select>
                   <div className="pipeline-inline-pair">
                     <select
-                      aria-label="UF do coroplético"
+                      aria-label="Estado do indicador"
                       value={pipelineLayers.choropleth.uf}
                       onChange={(e) => void loadChoroplethLayer({ uf: e.target.value })}
                     >
@@ -161,7 +161,7 @@ export const MapPanel: React.FC = () => {
                     </select>
                     <input
                       type="number"
-                      aria-label="Ano do coroplético"
+                      aria-label="Ano do indicador"
                       min={2000}
                       max={2026}
                       value={pipelineLayers.choropleth.year}
@@ -171,7 +171,7 @@ export const MapPanel: React.FC = () => {
                     />
                   </div>
                   {pipelineLayers.choropleth.loading && (
-                    <small className="panel-status">Carregando mapa coroplético…</small>
+                    <small className="panel-status">Carregando indicador no mapa…</small>
                   )}
                   {pipelineLayers.choropleth.error && (
                     <small className="panel-status panel-status--warn">
@@ -372,7 +372,7 @@ export const MapPanel: React.FC = () => {
 
             {layers.mapbiomasRaster && (
               <div className="raster-controls">
-                <div className="segmented-mini" role="group" aria-label="Classes do raster">
+                <div className="segmented-mini" role="group" aria-label="Classes de uso da terra">
                   <button
                     type="button"
                     className={layers.mapbiomasRasterMode === "soy" ? "is-active" : ""}
@@ -406,7 +406,7 @@ export const MapPanel: React.FC = () => {
             )}
 
             {rasterStatus.loading && (
-              <p className="panel-status">Buscando tiles MapBiomas 30 m…</p>
+              <p className="panel-status">Carregando camada MapBiomas…</p>
             )}
             {rasterStatus.error && (
               <p className="panel-status panel-status--warn">{rasterStatus.error}</p>

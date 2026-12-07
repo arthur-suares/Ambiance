@@ -1032,7 +1032,7 @@ export const MapCanvas: React.FC = () => {
       .then(async (res) => {
         const body = (await res.json()) as { url?: string; error?: string };
         if (!res.ok || !body.url) {
-          throw new Error(body.error || "Camada raster indisponível.");
+          throw new Error(body.error || "Camada de uso da terra indisponível.");
         }
         if (!mapRef.current) return;
 
@@ -1073,7 +1073,7 @@ export const MapCanvas: React.FC = () => {
           error:
             err instanceof Error
               ? err.message
-              : "Não foi possível carregar os tiles 30 m do MapBiomas.",
+              : "Não foi possível carregar a camada de uso da terra do MapBiomas.",
         });
       });
 

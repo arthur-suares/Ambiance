@@ -131,7 +131,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
             <p className="chat-empty-sub">
               {pipelineHealth.online
                 ? "Pergunte sobre produção, exportações, desmatamento, emissões e leis ambientais."
-                : "Modo demonstração local ativo (respostas simuladas usam o selo Dados de demonstração)."}
+                : "Modo local de exemplo ativo (respostas simuladas usam o selo Recorte de exemplo)."}
             </p>
             <div className="chat-starters">
               <button
@@ -196,7 +196,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                           ? `Dados ao vivo${msg.seconds ? ` · ${msg.seconds}s` : ""}`
                           : "Síntese analítica"}
                     </span>
-                    {msg.isDemo && <span className="demo-pill">Dados de demonstração</span>}
+                    {msg.isDemo && <span className="demo-pill">Recorte de exemplo</span>}
                     {msg.isLive && msg.domain && (
                       <span className="live-domain-pill">{msg.domain}</span>
                     )}
@@ -283,8 +283,8 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                           <Layers size={14} aria-hidden="true" />
                           <span>
                             {layers.mapbiomasRaster
-                              ? "Ocultar MapBiomas 30 m"
-                              : "Uso da terra (30 m)"}
+                              ? "Ocultar MapBiomas"
+                              : "Uso da terra (MapBiomas)"}
                           </span>
                         </button>
                       )}

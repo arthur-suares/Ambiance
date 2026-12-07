@@ -157,7 +157,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
                   {activeMeasurement.uf ? ` (${activeMeasurement.uf})` : ""}
                 </strong>
                 {activeMeasurement.isDemo && (
-                  <span className="demo-pill">Dados de demonstração</span>
+                  <span className="demo-pill">Recorte de exemplo</span>
                 )}
               </div>
               <small className="dash-sub">
@@ -255,7 +255,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
             className={`btn-ghost btn-sm ${layers.mapbiomasRaster ? "is-toggled" : ""}`}
             onClick={() => toggleMapbiomasRaster("soy")}
             aria-pressed={layers.mapbiomasRaster}
-            title="Alternar camada espacial MapBiomas 30 m no mapa"
+            title="Alternar camada espacial do MapBiomas no mapa"
           >
             <Layers size={14} aria-hidden="true" />
             <span>{layers.mapbiomasRaster ? "Uso da terra ligado" : "Uso da terra"}</span>
@@ -561,7 +561,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
             <span>Composição do uso da terra em 2025 ({activeMeasurement.territoryName})</span>
             {layers.mapbiomasRaster && (
               <label className="mini-opacity">
-                <span>Opacidade raster</span>
+                <span>Transparência da camada</span>
                 <input
                   type="range"
                   min={0.25}

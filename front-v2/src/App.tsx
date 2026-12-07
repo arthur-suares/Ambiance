@@ -28,15 +28,16 @@ function useIsMobile(breakpoint = 768): boolean {
 }
 
 const WorkspaceShell: React.FC = () => {
-  const { layoutMode, windows, toastMessage, activeDrawer } = useWorkspace();
+  const { layoutMode, windows, toastMessage, activeDrawer, activeMobileModuleId } = useWorkspace();
   const isMobile = useIsMobile(768);
   const visibleFloating = windows.filter((w) => !w.minimized);
+  const hasMobileSheet = isMobile && windows.some((w) => w.id === activeMobileModuleId);
 
   return (
     <div
       className={`app-shell layout-${layoutMode} ${activeDrawer ? "has-drawer" : ""} ${
         windows.length > 0 ? "has-open-windows" : ""
-      }`}
+      } ${hasMobileSheet ? "has-mobile-sheet" : ""}`}
     >
       <LeftRail />
 

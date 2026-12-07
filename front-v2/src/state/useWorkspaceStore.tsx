@@ -1237,9 +1237,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       const parsed = resolveAnalyticalQuestion(trimmed);
       const { territory, series, source, isDemo, requestedStartYear } = parsed;
+      const normalizedQuestion = normalizeText(trimmed);
       const isSoyEvolutionQuery =
         /soja|mapbiomas/i.test(trimmed) &&
-        normalizeText(trimmed).includes(normalizeText(territory.name));
+        /(avanc|evolu|area|hectar|mapbiomas|desde\s*\d{4})/.test(normalizedQuestion) &&
+        !/(para onde|exporta|destino|rota|fluxo|exposicao|exposic)/.test(normalizedQuestion) &&
+        normalizedQuestion.includes(normalizeText(territory.name));
       const { text: localText, summary: localSummary } = buildInvestigationResponse(
         territory,
         series,
@@ -1265,7 +1268,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ? {
             id: assistantMsgId,
             role: "assistant",
-            text: "Consultando bases agroambientais e legislação no pipeline do Ambiance…",
+            text: "Consultando dados e leis do Ambiance…",
             createdAt: now,
             pending: true,
             isLive: true,
@@ -1444,7 +1447,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           history: historySnapshot.slice(-4),
           view_context: Object.keys(viewContext).length > 0 ? viewContext : undefined,
         }).catch((err: unknown) => ({
-          __error: err instanceof Error ? err.message : "Erro ao consultar pipeline.",
+          __error: err instanceof Error ? err.message : "Erro ao consultar os dados.",
         })),
       ]).then(([pgTemporal, askRes]) => {
         let liveSeries = series;
@@ -1457,7 +1460,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             .map((f) => ({ year: Number(f.period), value: f.value }));
           if (framesSeries.length > 0) {
             liveSeries = framesSeries;
-            liveSource = pgTemporal.temporal.source || "MapBiomas Coleção 11 (PostgreSQL)";
+            liveSource = pgTemporal.temporal.source || "MapBiomas Coleção 11";
             const built = buildInvestigationResponse(
               territory,
               liveSeries,

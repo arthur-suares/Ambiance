@@ -31,7 +31,7 @@ const PIPELINE_EXTRA_SUGGESTIONS = [
   {
     id: "q-abate-uf",
     question: "Qual o ranking de abate bovino por UF?",
-    subtitle: "IBGE Abate Trimestral · Pipeline SQL ao vivo",
+    subtitle: "IBGE Abate Trimestral · Dados atualizados",
     isDemo: false,
   },
   {
@@ -51,8 +51,13 @@ const PIPELINE_EXTRA_SUGGESTIONS = [
 function looksLikeQuestion(raw: string): boolean {
   const n = normalizeText(raw);
   if (raw.includes("?")) return true;
-  if (n.split(/\s+/).length >= 4) return true;
-  return /^(quanto|como|qual|quais|onde|o que|evolucao|avanco|compare|por que|ranking)/.test(n);
+  if (/^(quanto|como|qual|quais|onde|o que|evolucao|avanco|compare|por que|ranking|mostre|liste|para onde|de onde)\b/.test(n)) {
+    return true;
+  }
+  if (/(desmatamento|soja|bovin|rebanho|exporta|codigo florestal|reserva legal|emiss|alerta|desde \d{4}|em \d{4})/.test(n)) {
+    return true;
+  }
+  return n.split(/\s+/).length >= 6;
 }
 
 export const SearchBar: React.FC = () => {
