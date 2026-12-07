@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Clock3, MapPin, Search, Trash2 } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { Clock3, Download, MapPin, Search, Trash2, Upload } from "lucide-react";
 import { normalizeText } from "../../data/analytics";
 import { useWorkspace } from "../../state/useWorkspaceStore";
 import type { HistoryItem } from "../../types";
@@ -39,9 +39,17 @@ function formatSeconds(sec: number | undefined): string {
 }
 
 export const HistoryPanel: React.FC = () => {
-  const { historyItems, openHistoryItem, clearAllHistory } = useWorkspace();
+  const {
+    historyItems,
+    openHistoryItem,
+    clearAllHistory,
+    exportHistoryJson,
+    importHistoryJson,
+  } = useWorkspace();
   const [filter, setFilter] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const filtered = useMemo(() => {
     const q = normalizeText(filter);
@@ -65,8 +73,63 @@ export const HistoryPanel: React.FC = () => {
     return Array.from(map.entries());
   }, [filtered]);
 
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImportError(null);
+    try {
+      const text = await file.text();
+      const res = await importHistoryJson(text);
+      if (!res.ok) {
+        setImportError(res.error || "Arquivo inválido");
+      }
+    } catch {
+      setImportError("Arquivo inválido");
+    }
+  };
+
   return (
     <div className="panel-stack history-panel">
+      <div className="history-actions-bar">
+        <button
+          type="button"
+          className="btn-secondary btn-sm"
+          disabled={historyItems.length === 0}
+          onClick={exportHistoryJson}
+        >
+          <Download size={14} aria-hidden="true" />
+          <span>Baixar</span>
+        </button>
+
+        <button
+          type="button"
+          className="btn-secondary btn-sm"
+          onClick={() => {
+            setImportError(null);
+            fileInputRef.current?.click();
+          }}
+        >
+          <Upload size={14} aria-hidden="true" />
+          <span>Carregar</span>
+        </button>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          aria-label="Carregar arquivo de histórico"
+          style={{ display: "none" }}
+          onChange={(e) => void handleFileChange(e)}
+        />
+      </div>
+
+      {importError && (
+        <div className="history-alert" role="alert">
+          {importError}
+        </div>
+      )}
+
       <div className="panel-search">
         <Search size={15} className="panel-search-icon" aria-hidden="true" />
         <input
@@ -147,6 +210,7 @@ export const HistoryPanel: React.FC = () => {
                   className="btn-danger btn-sm"
                   onClick={() => {
                     setConfirmClear(false);
+                    setImportError(null);
                     void clearAllHistory();
                   }}
                 >

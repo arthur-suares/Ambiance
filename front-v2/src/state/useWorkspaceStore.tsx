@@ -29,10 +29,13 @@ import {
 } from "../data/demoDatasets";
 import {
   addHistoryItem,
+  buildHistoryExport,
   clearHistoryStore,
   HISTORY_MAX_ITEMS,
   listHistoryItems,
+  mergeHistoryItems,
   normalizeQuestion,
+  parseHistoryExport,
   sortHistoryItemsDesc,
 } from "./historyDb";
 import { loadPersistedStorage, readLiveCamera, savePersistedStorage } from "./storage";
@@ -500,6 +503,10 @@ interface WorkspaceActions {
   duplicateInvestigation: (id: string) => void;
   openHistoryItem: (item: HistoryItem) => void;
   clearAllHistory: () => Promise<void>;
+  exportHistoryJson: () => void;
+  importHistoryJson: (
+    rawText: string,
+  ) => Promise<{ ok: boolean; error?: string; added?: number; skipped?: number }>;
   showToast: (msg: string) => void;
 }
 
@@ -2749,6 +2756,46 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [showToast],
   );
 
+  const exportHistoryJson = useCallback(() => {
+    const items = historyItemsRef.current;
+    const payload = buildHistoryExport(items);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const datePart = new Date().toISOString().slice(0, 10);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ambiance-historico-${datePart}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Histórico baixado");
+  }, [showToast]);
+
+  const importHistoryJson = useCallback(
+    async (
+      rawText: string,
+    ): Promise<{ ok: boolean; error?: string; added?: number; skipped?: number }> => {
+      const parsed = parseHistoryExport(rawText);
+      if (!parsed.ok) {
+        showToast(parsed.error);
+        return { ok: false, error: parsed.error };
+      }
+      const res = await mergeHistoryItems(parsed.items);
+      historyItemsRef.current = res.items;
+      setState((prev) => ({ ...prev, historyItems: res.items }));
+      if (res.added > 0) {
+        showToast(
+          res.added === 1 ? "1 pergunta carregada" : `${res.added} perguntas carregadas`,
+        );
+      } else {
+        showToast("Histórico já está atualizado");
+      }
+      return { ok: true, added: res.added, skipped: res.skipped };
+    },
+    [showToast],
+  );
+
   const value = useMemo(
     () => ({
       ...state,
@@ -2799,6 +2846,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       duplicateInvestigation,
       openHistoryItem,
       clearAllHistory,
+      exportHistoryJson,
+      importHistoryJson,
       showToast,
     }),
     [
@@ -2850,6 +2899,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       duplicateInvestigation,
       openHistoryItem,
       clearAllHistory,
+      exportHistoryJson,
+      importHistoryJson,
       showToast,
     ],
   );
