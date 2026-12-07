@@ -1,8 +1,11 @@
 import React, { useRef } from "react";
 import {
+  Clock3,
   ArrowDown,
   ArrowUp,
   BarChart3,
+  ChevronsUpDown,
+  LayoutGrid,
   Maximize2,
   MessageSquare,
   Minimize2,
@@ -14,13 +17,16 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "../../state/useWorkspaceStore";
 import { ChatModule } from "../modules/ChatModule";
+import { EvolutionModule } from "../modules/EvolutionModule";
 import { DashboardModule } from "../modules/DashboardModule";
 import { NoteModule } from "../modules/NoteModule";
+import { BobMiniIcon, deriveBobState } from "../ui/ai-agent-mascot";
 
 const ICONS = {
   chat: MessageSquare,
   note: StickyNote,
   dashboard: BarChart3,
+  evolution: Clock3,
 };
 
 export const GridWorkspace: React.FC = () => {
@@ -33,6 +39,9 @@ export const GridWorkspace: React.FC = () => {
     reorderGridWindow,
     togglePin,
     toggleMinimize,
+    toggleMaximize,
+    setLayoutMode,
+    focusWindow,
     closeWindow,
   } = useWorkspace();
 
@@ -41,6 +50,7 @@ export const GridWorkspace: React.FC = () => {
   const visible = [...windows]
     .filter((w) => !w.minimized)
     .sort((a, b) => a.gridOrder - b.gridOrder);
+  const hasMaximized = visible.some((w) => w.maximized);
 
   const onSplitterPointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
@@ -88,7 +98,7 @@ export const GridWorkspace: React.FC = () => {
       </div>
 
       <aside
-        className={`grid-panel ${dashboardExpanded ? "is-dash-expanded" : ""}`}
+        className={`grid-panel ${dashboardExpanded ? "is-dash-expanded" : ""} ${hasMaximized ? "has-maximized" : ""}`}
         style={{ width: `${gridSplitWidth}px` }}
         aria-label="Módulos em modo grade"
       >
@@ -102,16 +112,29 @@ export const GridWorkspace: React.FC = () => {
             {visible.map((win, idx) => {
               const Icon = ICONS[win.type];
               const isDash = win.type === "dashboard";
+              const bobState = win.type === "chat" ? deriveBobState(win) : null;
+              const bobBusy = bobState === "thinking" || bobState === "working" || bobState === "done";
               return (
                 <section
                   key={win.id}
-                  className={`grid-card ${isDash && dashboardExpanded ? "is-expanded" : ""}`}
+                  className={`grid-card ${isDash && dashboardExpanded ? "is-expanded" : ""} ${
+                    win.maximized ? "is-maximized" : ""
+                  }`}
                   aria-label={win.title}
                 >
                   <header className="card-header">
                     <div className="card-title-group">
-                      <span className="card-type-badge" aria-hidden="true">
-                        <Icon size={15} />
+                      <span
+                        className={`card-type-badge ${win.type === "chat" ? "is-bob-badge" : ""} ${
+                          bobBusy ? "is-bob-active" : ""
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {win.type === "chat" && bobState ? (
+                          <BobMiniIcon state={bobState} size={20} />
+                        ) : (
+                          <Icon size={15} />
+                        )}
                       </span>
                       <h3 className="card-title">{win.title}</h3>
                     </div>
@@ -144,16 +167,41 @@ export const GridWorkspace: React.FC = () => {
                           className={`card-action-btn ${dashboardExpanded ? "is-active-pin" : ""}`}
                           onClick={toggleDashboardExpanded}
                           aria-pressed={dashboardExpanded}
-                          aria-label={dashboardExpanded ? "Restaurar altura do dashboard" : "Ampliar dashboard"}
-                          title={dashboardExpanded ? "Restaurar altura" : "Ampliar dashboard"}
+                          aria-label={dashboardExpanded ? "Restaurar altura do dashboard" : "Expandir altura na grade"}
+                          title={dashboardExpanded ? "Restaurar altura na grade" : "Expandir altura na grade"}
                         >
-                          {dashboardExpanded ? (
-                            <Minimize2 size={14} aria-hidden="true" />
-                          ) : (
-                            <Maximize2 size={14} aria-hidden="true" />
-                          )}
+                          <ChevronsUpDown size={14} aria-hidden="true" />
                         </button>
                       )}
+
+                      <button
+                        type="button"
+                        className="card-action-btn is-active-pin"
+                        onClick={() => {
+                          setLayoutMode("free");
+                          focusWindow(win.id);
+                        }}
+                        aria-pressed={true}
+                        aria-label={`Soltar ${win.title} para modo livre`}
+                        title="Na grade (clique para voltar ao modo livre)"
+                      >
+                        <LayoutGrid size={14} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`card-action-btn ${win.maximized ? "is-active-pin" : ""}`}
+                        onClick={() => toggleMaximize(win.id)}
+                        aria-pressed={Boolean(win.maximized)}
+                        aria-label={win.maximized ? `Restaurar ${win.title}` : `Expandir ${win.title} para tela toda`}
+                        title={win.maximized ? "Restaurar na grade" : "Expandir para tela toda"}
+                      >
+                        {win.maximized ? (
+                          <Minimize2 size={14} aria-hidden="true" />
+                        ) : (
+                          <Maximize2 size={14} aria-hidden="true" />
+                        )}
+                      </button>
 
                       <button
                         type="button"
@@ -196,6 +244,7 @@ export const GridWorkspace: React.FC = () => {
                     {win.type === "chat" && <ChatModule win={win} />}
                     {win.type === "note" && <NoteModule win={win} />}
                     {win.type === "dashboard" && <DashboardModule win={win} />}
+                    {win.type === "evolution" && <EvolutionModule win={win} />}
                   </div>
                 </section>
               );

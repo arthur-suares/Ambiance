@@ -1,5 +1,6 @@
 import React from "react";
 import { BookmarkCheck, Check, LayoutGrid, Move } from "lucide-react";
+import { HelpButton } from "./HelpButton";
 import { useWorkspace } from "../state/useWorkspaceStore";
 
 export const LayoutSwitcher: React.FC = () => {
@@ -21,11 +22,11 @@ export const LayoutSwitcher: React.FC = () => {
   return (
     <div className="top-right-controls">
       {canSave && (
-        <button
+        <HelpButton
           type="button"
           className={`save-pill ${!isDirty && activeInvestigationId ? "is-saved" : ""}`}
           onClick={() => saveCurrentInvestigation()}
-          title="Salvar estado completo da investigação no navegador"
+          help="Guarda o mapa, as camadas e os painéis desta investigação no navegador."
         >
           {!isDirty && activeInvestigationId ? (
             <>
@@ -38,31 +39,33 @@ export const LayoutSwitcher: React.FC = () => {
               <span>Salvar{isDirty ? " *" : ""}</span>
             </>
           )}
-        </button>
+        </HelpButton>
       )}
 
       <div className="layout-switcher" role="group" aria-label="Modo de layout da mesa">
         <span className="layout-icon" aria-hidden="true">
           <LayoutGrid size={16} />
         </span>
-        <button
+        <HelpButton
           type="button"
           className={`layout-opt ${layoutMode === "free" ? "is-active" : ""}`}
+          help="Permite mover os painéis livremente pela tela."
           aria-pressed={layoutMode === "free"}
           onClick={() => setLayoutMode("free")}
         >
           <Move size={14} aria-hidden="true" />
           <span>Livre</span>
-        </button>
-        <button
+        </HelpButton>
+        <HelpButton
           type="button"
           className={`layout-opt ${layoutMode === "grid" ? "is-active" : ""}`}
+          help="Organiza os painéis lado a lado."
           aria-pressed={layoutMode === "grid"}
           onClick={() => setLayoutMode("grid")}
         >
           <LayoutGrid size={14} aria-hidden="true" />
           <span>Grade</span>
-        </button>
+        </HelpButton>
       </div>
     </div>
   );

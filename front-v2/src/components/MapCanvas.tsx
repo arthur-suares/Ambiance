@@ -4,10 +4,10 @@ import { StarfieldBackdrop } from "./StarfieldBackdrop";
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import { ArcLayer, ColumnLayer, ScatterplotLayer } from "@deck.gl/layers";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { fetchBrazilGeoJson } from "../api/ambianceClient";
+import { fetchBrazilGeoJson, fetchTerritoryNames } from "../api/ambianceClient";
 import ufsData from "../data/ufs.json";
-import { formatCompactHa } from "../data/analytics";
-import { getTerritoryByCode } from "../data/demoDatasets";
+import { formatCompactHa, getMeasurementColor } from "../data/analytics";
+import { getTerritoryByCode, TERRITORIES } from "../data/demoDatasets";
 import { useWorkspace } from "../state/useWorkspaceStore";
 import type { DeterPoint, FacilityPoint, FlowArc, RecentFirePoint } from "../types";
 
@@ -28,7 +28,7 @@ async function addLightBasemap(
     if (!map.getSource(id)) map.addSource(id, source);
   }
   // Fundo, terra, água e ruas por baixo das nossas camadas; nomes de lugares por cima delas.
-  const firstOwn = map.getLayer("choropleth-fill") ? "choropleth-fill" : undefined;
+  const firstOwn = map.getLayer("ufs-hover") ? "ufs-hover" : undefined;
   for (const original of style.layers) {
     if (map.getLayer(original.id)) continue;
     const layer = recolorBasemapLayer(original);
@@ -170,15 +170,6 @@ const CHORO_RAMPS: Record<string, [number, number, number][]> = {
   ],
 };
 
-function getMeasurementColor(valueHa: number | null): string {
-  if (valueHa === null || valueHa === undefined) return "#94a3b8";
-  if (valueHa >= 500_000) return "#92400e";
-  if (valueHa >= 350_000) return "#b45309";
-  if (valueHa >= 180_000) return "#d97706";
-  if (valueHa >= 50_000) return "#f59e0b";
-  return "#fcd34d";
-}
-
 function rampColorForValue(val: number, maxVal: number, paletteKey = "greens"): string {
   const ramp = CHORO_RAMPS[paletteKey] ?? CHORO_RAMPS.greens;
   const ratio = maxVal > 0 ? Math.min(1, Math.max(0, val / maxVal)) : 0;
@@ -199,6 +190,42 @@ interface TooltipState {
   y: number;
   title: string;
   lines: string[];
+}
+
+const territoryValueFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
+
+function indicatorLines(label: string, year: number | string, unit: string, value: number | null): string[] {
+  return [
+    `${label} · ${year}`,
+    value === null ? "Sem dados neste recorte" : `${territoryValueFormat.format(value)} ${unit}`.trim(),
+  ];
+}
+
+function geometryBounds(geom: GeoJSON.Geometry): {
+  bbox?: [number, number, number, number];
+  centroid?: [number, number];
+} {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const visit = (coords: unknown): void => {
+    if (!Array.isArray(coords) || coords.length === 0) return;
+    if (typeof coords[0] === "number" && typeof coords[1] === "number") {
+      minX = Math.min(minX, coords[0]);
+      minY = Math.min(minY, coords[1]);
+      maxX = Math.max(maxX, coords[0]);
+      maxY = Math.max(maxY, coords[1]);
+      return;
+    }
+    for (const item of coords) visit(item);
+  };
+  if ("coordinates" in geom) visit(geom.coordinates);
+  if (!Number.isFinite(minX)) return {};
+  return {
+    bbox: [minX, minY, maxX, maxY],
+    centroid: [(minX + maxX) / 2, (minY + maxY) / 2],
+  };
 }
 
 type Padding = { top: number; right: number; bottom: number; left: number };
@@ -227,8 +254,14 @@ export const MapCanvas: React.FC = () => {
     pipelineLayers,
     highlightCodes,
     pipelineHealth,
+    agroMeta,
+    evolution,
+    selectionTool,
+    selectedTerritories,
+    toggleTerritoryInSelection,
     updateCameraFromMap,
     setRasterStatus,
+    setMunicipalityGeoLoading,
     setSelectedAlert,
     windows,
     layoutMode,
@@ -271,29 +304,56 @@ export const MapCanvas: React.FC = () => {
   const [zoomedIn, setZoomedIn] = useState(camera.zoom >= 5.5);
   const zoomedInRef = useRef(camera.zoom >= 5.5);
   const [brazilGeo, setBrazilGeo] = useState<GeoJSON.FeatureCollection | null>(null);
+  const [territoryNames, setTerritoryNames] = useState<Awaited<ReturnType<typeof fetchTerritoryNames>> | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const [territoryTooltip, setTerritoryTooltip] = useState<TooltipState | null>(null);
   const lastHandledSeqRef = useRef<number>(0);
+
+  const temporal = evolution?.visible ? evolution.temporal : null;
+  const temporalFrame = temporal && evolution ? temporal.frames[evolution.index] : null;
 
   // Lazily fetch 5,570-municipality GeoJSON when needed by live layers or non-snapshot selection
   const needsFullGeo =
+    (temporal?.mode === "areas" && temporal.grain === "municipality") ||
     pipelineLayers.choropleth.enabled ||
     highlightCodes.length > 0 ||
-    (territorySelection != null && !getTerritoryByCode(territorySelection.code));
+    (territorySelection != null && !getTerritoryByCode(territorySelection.code)) ||
+    (selectionTool.active && selectionTool.granularity === "municipality") ||
+    Boolean(layers.municipalityBorders) ||
+    selectedTerritories.some((t) => t.kind === "municipality");
+
+  useEffect(() => {
+    if (!pipelineHealth.agroPostgres) return;
+    const controller = new AbortController();
+    fetchTerritoryNames(controller.signal)
+      .then((names) => {
+        if (!controller.signal.aborted) setTerritoryNames(names);
+      })
+      .catch(() => {
+        // The geometry remains available when the names index is offline.
+      });
+    return () => controller.abort();
+  }, [pipelineHealth.agroPostgres]);
 
   useEffect(() => {
     if (!needsFullGeo || brazilGeo || !pipelineHealth.online) return;
     let active = true;
+    setMunicipalityGeoLoading(true);
     fetchBrazilGeoJson()
       .then((fc) => {
         if (active) setBrazilGeo(fc);
       })
       .catch(() => {
         // Ignore if backend unavailable
+      })
+      .finally(() => {
+        if (active) setMunicipalityGeoLoading(false);
       });
     return () => {
       active = false;
+      setMunicipalityGeoLoading(false);
     };
-  }, [needsFullGeo, brazilGeo, pipelineHealth.online]);
+  }, [needsFullGeo, brazilGeo, pipelineHealth.online, setMunicipalityGeoLoading]);
 
   // Territorial selection GeoJSON (local 12-city snapshot OR full Brazil GeoJSON)
   const selectionGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
@@ -332,8 +392,101 @@ export const MapCanvas: React.FC = () => {
     };
   }, [highlightCodes, brazilGeo]);
 
+  // Interactive pick layer for municipality selection tool and manual borders toggle
+  const pickMunicipalitiesGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
+    if ((!selectionTool.active || selectionTool.granularity !== "municipality") && !layers.municipalityBorders) {
+      return EMPTY_FC;
+    }
+    if (brazilGeo) return brazilGeo;
+    return {
+      type: "FeatureCollection",
+      features: TERRITORIES.map((t) => ({
+        type: "Feature",
+        properties: { codarea: t.code, name: t.name, uf: t.uf },
+        geometry: t.geometry,
+      })),
+    };
+  }, [selectionTool.active, selectionTool.granularity, layers.municipalityBorders, brazilGeo]);
+
+  // Multi-territory selection GeoJSON (municipalities and/or states)
+  const multiSelectionGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
+    if (selectedTerritories.length === 0) return EMPTY_FC;
+    const features: GeoJSON.Feature[] = [];
+    const stateSet = new Set(selectedTerritories.filter((t) => t.kind === "state").map((t) => t.code));
+    const munSet = new Set(selectedTerritories.filter((t) => t.kind === "municipality").map((t) => t.code));
+    if (stateSet.size > 0) {
+      for (const f of (ufsData as GeoJSON.FeatureCollection).features) {
+        const sigla = String(f.properties?.sigla ?? "");
+        if (stateSet.has(sigla)) {
+          features.push({
+            type: "Feature",
+            properties: { kind: "state", code: sigla, name: String(f.properties?.nome ?? sigla) },
+            geometry: f.geometry,
+          });
+        }
+      }
+    }
+    if (munSet.size > 0) {
+      if (brazilGeo) {
+        for (const f of brazilGeo.features) {
+          const code = String(f.properties?.codarea ?? "");
+          if (munSet.has(code)) features.push(f);
+        }
+      } else {
+        for (const code of munSet) {
+          const local = getTerritoryByCode(code);
+          if (local) {
+            features.push({
+              type: "Feature",
+              properties: { codarea: local.code, name: local.name, uf: local.uf },
+              geometry: local.geometry,
+            });
+          }
+        }
+      }
+    }
+    return { type: "FeatureCollection", features };
+  }, [selectedTerritories, brazilGeo]);
+
   // Live Choropleth GeoJSON (properties carry precomputed fillColor)
   const choroplethGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
+    if (temporal && temporalFrame) {
+      const max = temporal.max || 1;
+      const palette = agroMeta?.metrics[temporal.metric]?.palette
+        || (temporal.mode === "cells" ? "reds" : "greens");
+      if (temporal.mode === "cells") {
+        const half = (temporal.grid_degrees ?? 0.25) / 2;
+        return {
+          type: "FeatureCollection",
+          features: (temporalFrame.cells ?? []).flatMap(({ position: [lon, lat], value }) => value === null ? [] : [{
+            type: "Feature",
+            properties: { val: value, fillColor: rampColorForValue(value, max, palette) },
+            geometry: { type: "Polygon", coordinates: [[
+              [lon - half, lat - half], [lon + half, lat - half],
+              [lon + half, lat + half], [lon - half, lat + half], [lon - half, lat - half],
+            ]] },
+          }]),
+        };
+      }
+      if (temporal.mode === "areas") {
+        const areas = new Map(temporalFrame.areas?.map((area) => [String(area.code), area]));
+        const shapes = temporal.grain === "state" ? (ufsData as GeoJSON.FeatureCollection) : brazilGeo;
+        return {
+          type: "FeatureCollection",
+          features: (shapes?.features ?? []).flatMap((shape) => {
+            const code = String(temporal.grain === "state" ? shape.properties?.sigla : shape.properties?.codarea);
+            const area = areas.get(code);
+            if (!area) return [];
+            return [{
+              type: "Feature",
+              geometry: shape.geometry,
+              properties: { code, name: area.name, val: area.value, fillColor: rampColorForValue(area.value, max, palette) },
+            }];
+          }),
+        };
+      }
+      return EMPTY_FC;
+    }
     const ch = pipelineLayers.choropleth;
     if (!ch.enabled || !ch.data || !brazilGeo) return EMPTY_FC;
     const vals = ch.data.values;
@@ -355,7 +508,7 @@ export const MapCanvas: React.FC = () => {
       });
     }
     return { type: "FeatureCollection", features };
-  }, [pipelineLayers.choropleth, brazilGeo]);
+  }, [pipelineLayers.choropleth, brazilGeo, temporal, temporalFrame, agroMeta]);
 
   // Municipal measurement GeoJSON (MapBiomas Sorriso / active series)
   const measurementInfo = useMemo(() => {
@@ -392,7 +545,7 @@ export const MapCanvas: React.FC = () => {
           },
         ],
       } as GeoJSON.FeatureCollection,
-      color: getMeasurementColor(val),
+      color: getMeasurementColor(val, activeMeasurement.unit),
       hasValue: val !== null,
       valueHa: val,
     };
@@ -425,6 +578,14 @@ export const MapCanvas: React.FC = () => {
           type: "geojson",
           data: ufsData as GeoJSON.GeoJSON,
         },
+        "pick-municipalities-source": {
+          type: "geojson",
+          data: EMPTY_FC,
+        },
+        "pick-hover-source": {
+          type: "geojson",
+          data: EMPTY_FC,
+        },
         "choropleth-source": {
           type: "geojson",
           data: EMPTY_FC,
@@ -437,12 +598,28 @@ export const MapCanvas: React.FC = () => {
           type: "geojson",
           data: EMPTY_FC,
         },
+        "multi-selection-source": {
+          type: "geojson",
+          data: EMPTY_FC,
+        },
         "measurement-source": {
           type: "geojson",
           data: EMPTY_FC,
         },
       },
       layers: [
+        {
+          id: "ufs-hover",
+          type: "fill",
+          source: "ufs-source",
+          paint: { "fill-opacity": 0 },
+        },
+        {
+          id: "pick-municipalities-fill",
+          type: "fill",
+          source: "pick-municipalities-source",
+          paint: { "fill-opacity": 0.01 },
+        },
         {
           id: "choropleth-fill",
           type: "fill",
@@ -459,6 +636,16 @@ export const MapCanvas: React.FC = () => {
           paint: {
             "line-color": "rgba(14, 36, 25, 0.22)",
             "line-width": 0.6,
+          },
+        },
+        {
+          id: "pick-municipalities-line",
+          type: "line",
+          source: "pick-municipalities-source",
+          layout: { visibility: "none" },
+          paint: {
+            "line-color": "rgba(15, 68, 43, 0.55)",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.45, 5, 0.85, 8, 1.35, 11, 1.8],
           },
         },
         {
@@ -508,6 +695,24 @@ export const MapCanvas: React.FC = () => {
           },
         },
         {
+          id: "pick-hover-fill",
+          type: "fill",
+          source: "pick-hover-source",
+          paint: {
+            "fill-color": "#165b3a",
+            "fill-opacity": 0.14,
+          },
+        },
+        {
+          id: "pick-hover-line",
+          type: "line",
+          source: "pick-hover-source",
+          paint: {
+            "line-color": "#165b3a",
+            "line-width": 2,
+          },
+        },
+        {
           id: "selection-fill",
           type: "fill",
           source: "selection-source",
@@ -532,6 +737,33 @@ export const MapCanvas: React.FC = () => {
           paint: {
             "line-color": "#165B3A",
             "line-width": 2.5,
+          },
+        },
+        {
+          id: "multi-selection-fill",
+          type: "fill",
+          source: "multi-selection-source",
+          paint: {
+            "fill-color": "#165b3a",
+            "fill-opacity": 0.24,
+          },
+        },
+        {
+          id: "multi-selection-halo",
+          type: "line",
+          source: "multi-selection-source",
+          paint: {
+            "line-color": "rgba(255, 255, 255, 0.92)",
+            "line-width": 5,
+          },
+        },
+        {
+          id: "multi-selection-line",
+          type: "line",
+          source: "multi-selection-source",
+          paint: {
+            "line-color": "#0f442b",
+            "line-width": 2.6,
           },
         },
         // No 3D o município da pergunta sobe como um bloco e se destaca dos vizinhos.
@@ -653,6 +885,189 @@ export const MapCanvas: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const choropleth = pipelineLayers.choropleth;
+    const comparison = !temporal && choropleth.enabled && !choropleth.loading && !choropleth.error ? choropleth.data : null;
+    const measurement = !temporal && layers.measurementChoropleth ? activeMeasurement : null;
+    const layerIds = [
+      ...(selectionTool.active && selectionTool.granularity === "municipality" ? ["pick-municipalities-fill"] : []),
+      "measurement-fill",
+      "choropleth-fill",
+      "selection-extrusion",
+      "selection-fill",
+      "highlight-fill",
+      "ufs-hover",
+    ];
+
+    function setHoverPolygon(fc: GeoJSON.FeatureCollection) {
+      if (!map) return;
+      (map.getSource("pick-hover-source") as maplibregl.GeoJSONSource | undefined)?.setData(fc);
+    }
+
+    function showTerritory(event: maplibregl.MapMouseEvent) {
+      if (!map || map.isMoving()) return;
+      const features = map.queryRenderedFeatures(event.point, { layers: layerIds });
+      const feature = layerIds
+        .map((id) => features.find((item) => item.layer.id === id))
+        .find(Boolean);
+      if (!feature) {
+        setTerritoryTooltip(null);
+        if (selectionTool.active) setHoverPolygon(EMPTY_FC);
+        return;
+      }
+
+      const { properties } = feature;
+      const x = event.point.x;
+      const y = event.point.y;
+      const hintLine = selectionTool.active
+        ? "Clique para selecionar · Shift/Ctrl para múltiplos"
+        : null;
+      if (feature.layer.id === "ufs-hover") {
+        const uf = String(properties.sigla);
+        if (selectionTool.active && selectionTool.granularity === "state") {
+          const stateShape = (ufsData as GeoJSON.FeatureCollection).features.find(
+            (f) => String(f.properties?.sigla ?? "") === uf,
+          );
+          setHoverPolygon(
+            stateShape ? { type: "FeatureCollection", features: [stateShape] } : EMPTY_FC,
+          );
+        } else if (selectionTool.active) {
+          setHoverPolygon(EMPTY_FC);
+        }
+        setTerritoryTooltip({
+          x,
+          y,
+          title: territoryNames?.states[uf] ?? String(properties.nome ?? uf),
+          lines: hintLine ? [hintLine] : [],
+        });
+        return;
+      }
+
+      if (temporal && temporalFrame && feature.layer.id === "choropleth-fill") {
+        const code = String(properties.code ?? "");
+        const uf = territoryNames?.municipalities[code]?.[1];
+        const title = properties.name ? (uf ? `${properties.name} · ${uf}` : properties.name) : temporal.scope;
+        setTerritoryTooltip({
+          x, y, title,
+          lines: indicatorLines(temporal.label, temporalFrame.period, temporal.unit, properties.val),
+        });
+        return;
+      }
+
+      const code = String(properties.codarea ?? properties.code ?? "");
+      if (selectionTool.active && selectionTool.granularity === "municipality") {
+        const fullFeat = brazilGeo?.features.find((f) => String(f.properties?.codarea ?? "") === code);
+        const localFeat = !fullFeat ? getTerritoryByCode(code) : undefined;
+        setHoverPolygon(
+          fullFeat
+            ? { type: "FeatureCollection", features: [fullFeat] }
+            : localFeat
+              ? {
+                  type: "FeatureCollection",
+                  features: [{ type: "Feature", properties: { codarea: localFeat.code }, geometry: localFeat.geometry }],
+                }
+              : EMPTY_FC,
+        );
+      }
+      const indexed = territoryNames?.municipalities[code];
+      const local = indexed ? undefined : getTerritoryByCode(code);
+      const name = indexed?.[0] ?? properties.name ?? local?.name ?? `Município IBGE ${code}`;
+      const uf = indexed?.[1] ?? properties.uf ?? local?.uf;
+      let lines: string[] = [];
+      if (measurement?.territoryCode === code && feature.layer.id === "measurement-fill") {
+        const value = measurement.series.find((point) => point.year === measurement.selectedYear)?.value ?? null;
+        lines = indicatorLines(measurement.metricLabel, measurement.selectedYear, measurement.unit, value);
+      } else if (comparison && Object.hasOwn(comparison.values, code)) {
+        lines = indicatorLines(comparison.meta.label, comparison.year, comparison.meta.unit, comparison.values[code]);
+      }
+      if (hintLine) lines.push(hintLine);
+      setTerritoryTooltip({ x, y, title: uf ? `${name} · ${uf}` : name, lines });
+    }
+
+    function clearHover() {
+      setTerritoryTooltip(null);
+      setTooltip(null);
+      setHoverPolygon(EMPTY_FC);
+    }
+
+    map.on("mousemove", showTerritory);
+    map.on("mouseout", clearHover);
+    map.on("movestart", clearHover);
+    setTerritoryTooltip(null);
+    return () => {
+      map.off("mousemove", showTerritory);
+      map.off("mouseout", clearHover);
+      map.off("movestart", clearHover);
+    };
+  }, [mapReady, territoryNames, brazilGeo, pipelineLayers.choropleth, activeMeasurement, layers.measurementChoropleth, temporal, temporalFrame, selectionTool.active, selectionTool.granularity]);
+
+  // Interactive territory click selection (single or multi-select with Shift/Ctrl/Cmd)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const canvas = map.getCanvas();
+    if (!selectionTool.active) {
+      canvas.style.cursor = "";
+      map.boxZoom.enable();
+      return;
+    }
+
+    canvas.style.cursor = "crosshair";
+    map.boxZoom.disable();
+
+    const handleSelectionClick = (event: maplibregl.MapMouseEvent) => {
+      const orig = event.originalEvent;
+      const additive = orig.shiftKey || orig.ctrlKey || orig.metaKey || selectionTool.multiMode;
+
+      if (selectionTool.granularity === "state") {
+        const hits = map.queryRenderedFeatures(event.point, { layers: ["ufs-hover"] });
+        const feat = hits[0];
+        if (!feat) return;
+        const sigla = String(feat.properties?.sigla ?? "").trim().toUpperCase();
+        if (!sigla) return;
+        const name = territoryNames?.states[sigla] ?? String(feat.properties?.nome ?? sigla);
+        const stateShape = (ufsData as GeoJSON.FeatureCollection).features.find(
+          (f) => String(f.properties?.sigla ?? "") === sigla,
+        );
+        const bounds = stateShape ? geometryBounds(stateShape.geometry) : {};
+        toggleTerritoryInSelection(
+          { kind: "state", code: sigla, name, uf: sigla, ...bounds },
+          additive,
+        );
+        return;
+      }
+
+      const hits = map.queryRenderedFeatures(event.point, { layers: ["pick-municipalities-fill"] });
+      const feat = hits[0];
+      if (!feat) return;
+      const code = String(feat.properties?.codarea ?? feat.properties?.code ?? "").trim();
+      if (!code) return;
+      const indexed = territoryNames?.municipalities[code];
+      const local = indexed ? undefined : getTerritoryByCode(code);
+      const name = indexed?.[0] ?? String(feat.properties?.name ?? local?.name ?? `Município ${code}`);
+      const uf = indexed?.[1] ?? String(feat.properties?.uf ?? local?.uf ?? "");
+      const fullFeature = brazilGeo?.features.find((f) => String(f.properties?.codarea ?? "") === code);
+      const bounds = fullFeature
+        ? geometryBounds(fullFeature.geometry)
+        : local
+          ? { bbox: local.bbox, centroid: local.centroid }
+          : {};
+      toggleTerritoryInSelection(
+        { kind: "municipality", code, name, uf, ...bounds },
+        additive,
+      );
+    };
+
+    map.on("click", handleSelectionClick);
+    return () => {
+      canvas.style.cursor = "";
+      map.boxZoom.enable();
+      map.off("click", handleSelectionClick);
+    };
+  }, [mapReady, selectionTool.active, selectionTool.granularity, selectionTool.multiMode, territoryNames, brazilGeo, toggleTerritoryInSelection]);
+
   // Execute camera commands
   useEffect(() => {
     const map = mapRef.current;
@@ -664,7 +1079,7 @@ export const MapCanvas: React.FC = () => {
       const [minLon, minLat, maxLon, maxLat] = cameraCommand.bbox;
       const isMobile = window.innerWidth <= 768;
       const wanted = isMobile
-        ? { top: 88, right: 32, bottom: 260, left: 32 }
+        ? { top: 88, right: 32, bottom: temporal ? 480 : 260, left: 32 }
         : freeAreaPadding({ top: 72, right: 56, bottom: 96, left: 56 });
       // A margem nunca pode ser maior que o mapa: em janela estreita (ou painel escondido) a
       // biblioteca do mapa falhava e derrubava a página inteira (tela branca).
@@ -717,17 +1132,36 @@ export const MapCanvas: React.FC = () => {
     if (!map || !mapReady) return;
 
     (map.getSource("selection-source") as maplibregl.GeoJSONSource | undefined)?.setData(
-      selectionGeoJson,
+      temporal ? EMPTY_FC : selectionGeoJson,
+    );
+    (map.getSource("multi-selection-source") as maplibregl.GeoJSONSource | undefined)?.setData(
+      temporal ? EMPTY_FC : multiSelectionGeoJson,
+    );
+    (map.getSource("pick-municipalities-source") as maplibregl.GeoJSONSource | undefined)?.setData(
+      temporal ? EMPTY_FC : pickMunicipalitiesGeoJson,
     );
     (map.getSource("highlight-source") as maplibregl.GeoJSONSource | undefined)?.setData(
-      highlightGeoJson,
+      temporal ? EMPTY_FC : highlightGeoJson,
     );
     (map.getSource("choropleth-source") as maplibregl.GeoJSONSource | undefined)?.setData(
       choroplethGeoJson,
     );
     (map.getSource("measurement-source") as maplibregl.GeoJSONSource | undefined)?.setData(
-      measurementInfo.geojson,
+      temporal ? EMPTY_FC : measurementInfo.geojson,
     );
+
+    if (map.getLayer("pick-municipalities-line")) {
+      map.setLayoutProperty(
+        "pick-municipalities-line",
+        "visibility",
+        !temporal && ((selectionTool.active && selectionTool.granularity === "municipality") || Boolean(layers.municipalityBorders))
+          ? "visible"
+          : "none",
+      );
+    }
+    if (!selectionTool.active) {
+      (map.getSource("pick-hover-source") as maplibregl.GeoJSONSource | undefined)?.setData(EMPTY_FC);
+    }
 
     if (map.getLayer("measurement-fill")) {
       map.setPaintProperty("measurement-fill", "fill-color", measurementInfo.color);
@@ -758,12 +1192,18 @@ export const MapCanvas: React.FC = () => {
   }, [
     mapReady,
     selectionGeoJson,
+    multiSelectionGeoJson,
+    pickMunicipalitiesGeoJson,
+    selectionTool.active,
+    selectionTool.granularity,
     highlightGeoJson,
     choroplethGeoJson,
+    temporal,
     measurementInfo,
     layers.satellite,
     layers.labels,
     layers.ufBorders,
+    layers.municipalityBorders,
     basemapReady,
   ]);
 
@@ -780,12 +1220,15 @@ export const MapCanvas: React.FC = () => {
 
     const deckLayers: unknown[] = [];
 
-    if (pipelineLayers.flows.enabled && pipelineLayers.flows.data?.arcs?.length) {
-      const isSoy = pipelineLayers.flows.product === "soja";
+    const arcs = temporal
+      ? temporalFrame?.arcs
+      : pipelineLayers.flows.enabled ? pipelineLayers.flows.data?.arcs : undefined;
+    if (arcs?.length) {
+      const isSoy = temporal ? temporal.metric === "flows_soja" : pipelineLayers.flows.product === "soja";
       deckLayers.push(
         new ArcLayer<FlowArc>({
           id: "trase-flows",
-          data: pipelineLayers.flows.data.arcs,
+          data: arcs,
           pickable: true,
           getSourcePosition: (d) => d.source,
           getTargetPosition: (d) => d.target,
@@ -808,6 +1251,7 @@ export const MapCanvas: React.FC = () => {
               title: `${arc.origin_name} → ${arc.target_name}`,
               lines: [
                 `Volume: ${formatCompactHa(arc.volume_t)} t`,
+                temporalFrame ? `Período: ${temporalFrame.period}` : "",
                 arc.exposicao_ha ? `Exposição: ${formatCompactHa(arc.exposicao_ha)} ha` : "",
               ].filter(Boolean),
             });
@@ -816,7 +1260,7 @@ export const MapCanvas: React.FC = () => {
       );
     }
 
-    if (pipelineLayers.deter.enabled && pipelineLayers.deter.mode === "hex" && deterHex.bins.length) {
+    if (!temporal && pipelineLayers.deter.enabled && pipelineLayers.deter.mode === "hex" && deterHex.bins.length) {
       const { bins, radiusKm, extentKm, maxCount } = deterHex;
       // Coluna mais alta ~ 1/3 da largura da região: dá para comparar sem tapar o mapa.
       const maxElevation = Math.max(20000, extentKm * 1000 * 0.33);
@@ -856,7 +1300,7 @@ export const MapCanvas: React.FC = () => {
           },
         }),
       );
-    } else if (pipelineLayers.deter.enabled && pipelineLayers.deter.data?.points?.length) {
+    } else if (!temporal && pipelineLayers.deter.enabled && pipelineLayers.deter.data?.points?.length) {
       deckLayers.push(
         new ScatterplotLayer<DeterPoint>({
           id: "inpe-deter-alerts",
@@ -894,7 +1338,7 @@ export const MapCanvas: React.FC = () => {
       );
     }
 
-    if (pipelineLayers.recentFires.enabled && pipelineLayers.recentFires.data?.points?.length) {
+    if (!temporal && pipelineLayers.recentFires.enabled && pipelineLayers.recentFires.data?.points?.length) {
       deckLayers.push(
         new ScatterplotLayer<RecentFirePoint>({
           id: "inpe-recent-fires",
@@ -924,7 +1368,7 @@ export const MapCanvas: React.FC = () => {
       );
     }
 
-    if (pipelineLayers.facilities.enabled && pipelineLayers.facilities.data?.points?.length) {
+    if (!temporal && pipelineLayers.facilities.enabled && pipelineLayers.facilities.data?.points?.length) {
       const isSoy = pipelineLayers.facilities.chain === "soja";
       deckLayers.push(
         new ScatterplotLayer<FacilityPoint>({
@@ -964,7 +1408,7 @@ export const MapCanvas: React.FC = () => {
       ? getTerritoryByCode(territorySelection.code)
       : undefined;
     const anchorPos = anchorTerritory?.centroid ?? territorySelection?.centroid;
-    const showAnchor = Boolean(anchorPos) && zoomedIn;
+    const showAnchor = !temporal && Boolean(anchorPos) && zoomedIn;
     const isMeasured =
       Boolean(activeMeasurement) &&
       activeMeasurement?.territoryCode === territorySelection?.code &&
@@ -995,6 +1439,8 @@ export const MapCanvas: React.FC = () => {
     activeMeasurement,
     layers.measurementChoropleth,
     pipelineLayers.flows,
+    temporal,
+    temporalFrame,
     pipelineLayers.deter,
     deterHex,
     in3D,
@@ -1003,26 +1449,33 @@ export const MapCanvas: React.FC = () => {
     setSelectedAlert,
   ]);
 
-  // Contextual MapBiomas 30m raster layer (only inside active investigation)
+  // MapBiomas raster uses the requested year, land_cover temporal frame, or active investigation year.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
-    const shouldShow = Boolean(activeMeasurement) && layers.mapbiomasRaster;
-    if (!shouldShow || !activeMeasurement) {
-      if (map.getLayer("mapbiomas-raster-layer")) {
-        map.removeLayer("mapbiomas-raster-layer");
-      }
-      if (map.getSource("mapbiomas-raster-source")) {
-        map.removeSource("mapbiomas-raster-source");
-      }
+    const isLandCoverTemporal = temporal?.metric === "land_cover";
+    const temporalYear =
+      isLandCoverTemporal && temporalFrame && /^\d{4}$/.test(temporalFrame.period)
+        ? Number(temporalFrame.period)
+        : undefined;
+    const requestedYear = temporalYear ?? layers.mapbiomasRasterYear ?? activeMeasurement?.selectedYear ?? 2025;
+    if (map.getLayer("mapbiomas-raster-layer")) map.removeLayer("mapbiomas-raster-layer");
+    if (map.getSource("mapbiomas-raster-source")) map.removeSource("mapbiomas-raster-source");
+    if ((temporal && !isLandCoverTemporal) || !layers.mapbiomasRaster || !requestedYear) {
       setRasterStatus({ loading: false, error: null });
       return;
     }
 
     const controller = new AbortController();
-    const year = Math.min(2025, Math.max(1985, activeMeasurement.selectedYear || 2025));
-    const classes = layers.mapbiomasRasterMode === "soy" ? "39" : "";
+    const year = Math.min(2025, Math.max(1985, requestedYear));
+    const classes = isLandCoverTemporal && temporal?.classes?.length
+      ? temporal.classes.join(",")
+      : layers.mapbiomasRasterClasses && layers.mapbiomasRasterClasses.length > 0
+        ? layers.mapbiomasRasterClasses.join(",")
+        : layers.mapbiomasRasterMode === "soy"
+          ? "39"
+          : "";
 
     setRasterStatus({ loading: true, error: null });
 
@@ -1034,14 +1487,7 @@ export const MapCanvas: React.FC = () => {
         if (!res.ok || !body.url) {
           throw new Error(body.error || "Camada raster indisponível.");
         }
-        if (!mapRef.current) return;
-
-        if (map.getLayer("mapbiomas-raster-layer")) {
-          map.removeLayer("mapbiomas-raster-layer");
-        }
-        if (map.getSource("mapbiomas-raster-source")) {
-          map.removeSource("mapbiomas-raster-source");
-        }
+        if (controller.signal.aborted || mapRef.current !== map) return;
 
         map.addSource("mapbiomas-raster-source", {
           type: "raster",
@@ -1051,6 +1497,11 @@ export const MapCanvas: React.FC = () => {
           bounds: [-74, -34, -34, 6],
         });
 
+        const beforeLayer = map.getLayer("pick-municipalities-line")
+          ? "pick-municipalities-line"
+          : map.getLayer("ufs-line")
+            ? "ufs-line"
+            : "selection-halo";
         map.addLayer(
           {
             id: "mapbiomas-raster-layer",
@@ -1061,7 +1512,7 @@ export const MapCanvas: React.FC = () => {
               "raster-fade-duration": 160,
             },
           },
-          "selection-halo",
+          beforeLayer,
         );
 
         setRasterStatus({ loading: false, error: null });
@@ -1086,6 +1537,10 @@ export const MapCanvas: React.FC = () => {
     activeMeasurement?.selectedYear,
     layers.mapbiomasRaster,
     layers.mapbiomasRasterMode,
+    layers.mapbiomasRasterYear,
+    layers.mapbiomasRasterClasses,
+    temporal,
+    temporalFrame,
     setRasterStatus,
   ]);
 
@@ -1097,6 +1552,10 @@ export const MapCanvas: React.FC = () => {
     }
   }, [mapReady, layers.mapbiomasOpacity]);
 
+  const hover = tooltip ?? territoryTooltip;
+  const hoverOnLeft = hover && hover.x + 290 > (containerRef.current?.clientWidth ?? window.innerWidth);
+  const hoverAbove = hover && hover.y + 125 > (containerRef.current?.clientHeight ?? window.innerHeight);
+
   return (
     <>
       <StarfieldBackdrop />
@@ -1105,14 +1564,18 @@ export const MapCanvas: React.FC = () => {
         className="map-canvas"
         aria-label="Globo e mapa geoespacial interativo do Ambiance"
       />
-      {tooltip && (
+      {hover && (
         <div
           className="map-hover-tooltip"
-          style={{ left: `${tooltip.x + 12}px`, top: `${tooltip.y + 12}px` }}
+          style={{
+            left: hover.x + (hoverOnLeft ? -12 : 12),
+            top: hover.y + (hoverAbove ? -12 : 12),
+            transform: `translate(${hoverOnLeft ? "-100%" : "0"}, ${hoverAbove ? "-100%" : "0"})`,
+          }}
           role="status"
         >
-          <strong>{tooltip.title}</strong>
-          {tooltip.lines.map((line, idx) => (
+          <strong>{hover.title}</strong>
+          {hover.lines.map((line, idx) => (
             <div key={idx}>{line}</div>
           ))}
         </div>

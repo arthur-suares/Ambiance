@@ -1,14 +1,17 @@
 import React from "react";
-import { BarChart3, Map as MapIcon, MessageSquare, StickyNote, X } from "lucide-react";
+import { Clock3, BarChart3, Map as MapIcon, MessageSquare, StickyNote, X } from "lucide-react";
 import { useWorkspace } from "../../state/useWorkspaceStore";
 import { ChatModule } from "../modules/ChatModule";
+import { EvolutionModule } from "../modules/EvolutionModule";
 import { DashboardModule } from "../modules/DashboardModule";
 import { NoteModule } from "../modules/NoteModule";
+import { BobMiniIcon, deriveBobState } from "../ui/ai-agent-mascot";
 
 const ICONS = {
   chat: MessageSquare,
   note: StickyNote,
   dashboard: BarChart3,
+  evolution: Clock3,
 };
 
 export const MobileModuleBar: React.FC = () => {
@@ -49,7 +52,11 @@ export const MobileModuleBar: React.FC = () => {
               className={`mobile-mod-pill ${selected ? "is-active" : ""}`}
               onClick={() => setActiveMobileModuleId(w.id)}
             >
-              <Icon size={15} aria-hidden="true" />
+              {w.type === "chat" ? (
+                <BobMiniIcon state={deriveBobState(w)} size={17} />
+              ) : (
+                <Icon size={15} aria-hidden="true" />
+              )}
               <span>{w.title}</span>
             </button>
           );
@@ -85,6 +92,7 @@ export const MobileModuleBar: React.FC = () => {
             {activeWin.type === "chat" && <ChatModule win={activeWin} />}
             {activeWin.type === "note" && <NoteModule win={activeWin} />}
             {activeWin.type === "dashboard" && <DashboardModule win={activeWin} />}
+            {activeWin.type === "evolution" && <EvolutionModule win={activeWin} />}
           </div>
         </section>
       )}

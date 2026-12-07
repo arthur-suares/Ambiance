@@ -108,7 +108,7 @@ export function resolveAnalyticalQuestion(question: string): ParsedQuestion {
 
   const forceGapDemo =
     matched.code === "1500602" &&
-    (norm.includes("lacuna") || norm.includes("demo") || norm.includes("altamira"));
+    (norm.includes("lacuna") || norm.includes("demo"));
 
   if (forceGapDemo) {
     return {

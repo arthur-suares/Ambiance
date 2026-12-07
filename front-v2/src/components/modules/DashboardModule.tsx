@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { BarChart3, Database, Layers, StickyNote, Table2 } from "lucide-react";
 import {
   computeSeriesStats,
@@ -28,10 +28,49 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
     latestPipelineEvidence,
     loadLiveTemporalMetric,
     territorySelection,
+    selectedTerritories,
+    openSelectionStudio,
   } = useWorkspace();
 
   const activeTab = win.dashboard?.activeTab ?? "chart";
   const [selectedMetric, setSelectedMetric] = useState<string>("ibge_soja_producao_t");
+  const defaultUf = useMemo(() => {
+    if (selectedTerritories.length === 1) return selectedTerritories[0].uf || "";
+    return territorySelection?.uf || "";
+  }, [selectedTerritories, territorySelection]);
+  const [selectedUf, setSelectedUf] = useState<string>(defaultUf);
+  const [startYear, setStartYear] = useState<number>(2015);
+  const [endYear, setEndYear] = useState<number>(2025);
+  const [loadingSeries, setLoadingSeries] = useState<boolean>(false);
+
+  useEffect(() => {
+    setSelectedUf(defaultUf);
+  }, [defaultUf]);
+
+  const targetCode = useMemo(() => {
+    if (selectedTerritories.length === 1 && selectedTerritories[0].kind === "municipality") {
+      return selectedTerritories[0].code;
+    }
+    if (selectedTerritories.length === 0 && territorySelection?.code && /^\d{7}$/.test(territorySelection.code)) {
+      return territorySelection.code;
+    }
+    return undefined;
+  }, [selectedTerritories, territorySelection]);
+
+  const handleLoadSeries = async () => {
+    setLoadingSeries(true);
+    try {
+      await loadLiveTemporalMetric(
+        selectedMetric,
+        selectedUf && selectedUf !== defaultUf ? undefined : targetCode,
+        selectedUf || undefined,
+        startYear,
+        endYear,
+      );
+    } finally {
+      setLoadingSeries(false);
+    }
+  };
 
   const stats = useMemo(() => {
     if (!activeMeasurement) return null;
@@ -51,37 +90,76 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
     return (
       <div className="module-empty">
         <BarChart3 size={28} aria-hidden="true" />
-        <h3>Nenhum dado carregado</h3>
+        <h3>Criar dashboard</h3>
         <p>
-          Faça uma pergunta como “Quanto a soja avançou em Sorriso desde 2000?” na busca para
-          carregar a evolução anual e a tabela municipal.
+          Configure o indicador, recorte e período abaixo ou faça uma pergunta no chat da IA.
         </p>
-        {pipelineHealth.online && agroMeta && (
-          <div className="empty-live-loader">
+        {selectedTerritories.length > 0 && (
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => openSelectionStudio("dashboard")}
+          >
+            <Layers size={14} aria-hidden="true" />
+            <span>Abrir Dashboard completo da seleção ({selectedTerritories.length})</span>
+          </button>
+        )}
+        {pipelineHealth.online && (
+          <div className="empty-live-loader dash-builder-grid">
             <select
               aria-label="Selecionar indicador"
               value={selectedMetric}
               onChange={(e) => setSelectedMetric(e.target.value)}
             >
-              {Object.entries(agroMeta.metrics).map(([id, m]) => (
+              {Object.entries(agroMeta?.metrics ?? {
+                ibge_soja_producao_t: { label: "Produção de soja (IBGE PAM)", unit: "t" },
+                mapbiomas_desmatamento_ha: { label: "Desmatamento anual (MapBiomas)", unit: "ha" },
+                ibge_bovinos_rebanho_cab: { label: "Rebanho bovino (IBGE PPM)", unit: "cabeças" },
+                seeg_emissao_mut_tco2e: { label: "Emissões MUT (SEEG)", unit: "tCO2e" },
+              }).map(([id, m]) => (
                 <option key={id} value={id}>
                   {m.label} ({m.unit})
                 </option>
               ))}
             </select>
+            <div className="dash-builder-row">
+              <select
+                aria-label="Selecionar estado"
+                value={selectedUf}
+                onChange={(e) => setSelectedUf(e.target.value)}
+              >
+                <option value="">Todo o Brasil</option>
+                {(agroMeta?.ufs ?? ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"]).map((uf) => (
+                  <option key={uf} value={uf}>
+                    {uf}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                aria-label="Ano inicial"
+                min={1985}
+                max={endYear}
+                value={startYear}
+                onChange={(e) => setStartYear(Math.max(1985, Math.min(endYear, Number(e.target.value) || 2015)))}
+              />
+              <input
+                type="number"
+                aria-label="Ano final"
+                min={startYear}
+                max={2026}
+                value={endYear}
+                onChange={(e) => setEndYear(Math.max(startYear, Math.min(2026, Number(e.target.value) || 2025)))}
+              />
+            </div>
             <button
               type="button"
               className="btn-primary btn-sm"
-              onClick={() =>
-                void loadLiveTemporalMetric(
-                  selectedMetric,
-                  territorySelection?.code,
-                  territorySelection?.uf,
-                )
-              }
+              disabled={loadingSeries}
+              onClick={() => void handleLoadSeries()}
             >
               <Database size={14} aria-hidden="true" />
-              <span>Carregar série</span>
+              <span>{loadingSeries ? "Gerando dashboard…" : "Gerar dashboard"}</span>
             </button>
           </div>
         )}
@@ -479,15 +557,10 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               <button
                 type="button"
                 className="btn-secondary btn-sm"
-                onClick={() =>
-                  void loadLiveTemporalMetric(
-                    selectedMetric,
-                    territorySelection?.code,
-                    territorySelection?.uf,
-                  )
-                }
+                disabled={loadingSeries}
+                onClick={() => void handleLoadSeries()}
               >
-                Consultar série
+                {loadingSeries ? "Consultando…" : "Consultar série"}
               </button>
             </div>
           )}

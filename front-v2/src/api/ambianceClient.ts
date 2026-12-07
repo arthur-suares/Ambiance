@@ -12,6 +12,10 @@ import type {
   RecentFiresResponse,
   SatelliteComparisonResponse,
   TemporalResponse,
+  TemporalQuery,
+  TerritorySummaryItem,
+  TerritorySummaryResponse,
+  TerritorySummarySeriesPoint,
 } from "../types";
 
 async function jsonFetch<T>(url: string, init?: RequestInit, timeoutMs = 15000): Promise<T> {
@@ -94,11 +98,20 @@ export function fetchBrazilGeoJson(): Promise<GeoJSON.FeatureCollection> {
   return cachedGeoJsonPromise;
 }
 
+export function fetchTerritoryNames(signal: AbortSignal): Promise<{
+  municipalities: Record<string, [name: string, uf: string]>;
+  states: Record<string, string>;
+}> {
+  return jsonFetch("/api/agro/territory-names", { signal }, 10000);
+}
+
 export async function searchMunicipalitiesApi(
   q: string,
   signal?: AbortSignal,
+  uf?: string,
 ): Promise<MunicipalitySearchHit[]> {
   const qs = new URLSearchParams({ q });
+  if (uf) qs.set("uf", uf);
   const data = await jsonFetch<{ results?: MunicipalitySearchHit[] }>(
     `/api/agro/search?${qs.toString()}`,
     { signal },
@@ -124,6 +137,8 @@ export function fetchChoropleth(params: {
   uf?: string;
   bioma?: string;
   grain?: "municipality" | "state";
+  code?: string;
+  strictYear?: boolean;
 }): Promise<ChoroplethResponse> {
   const qs = new URLSearchParams({
     metric: params.metric,
@@ -132,6 +147,8 @@ export function fetchChoropleth(params: {
   });
   if (params.uf) qs.set("uf", params.uf);
   if (params.bioma) qs.set("bioma", params.bioma);
+  if (params.code) qs.set("codes", params.code);
+  if (params.strictYear) qs.set("strict_year", "1");
   return jsonFetch<ChoroplethResponse>(`/api/agro/choropleth?${qs.toString()}`, undefined, 15000);
 }
 
@@ -139,8 +156,10 @@ export function fetchFlows(params: {
   product: "soja" | "bovinos";
   year: number;
   uf?: string;
+  bioma?: string;
   origin?: string;
   limit?: number;
+  strictYear?: boolean;
 }): Promise<FlowsResponse> {
   const qs = new URLSearchParams({
     product: params.product,
@@ -148,7 +167,9 @@ export function fetchFlows(params: {
     limit: String(params.limit ?? 180),
   });
   if (params.uf) qs.set("uf", params.uf);
+  if (params.bioma) qs.set("bioma", params.bioma);
   if (params.origin) qs.set("origin", params.origin);
+  if (params.strictYear) qs.set("strict_year", "1");
   return jsonFetch<FlowsResponse>(`/api/agro/flows?${qs.toString()}`, undefined, 15000);
 }
 
@@ -158,6 +179,7 @@ export function fetchDeterAlerts(params: {
   bioma?: string;
   code?: string;
   limit?: number;
+  strictYear?: boolean;
 }): Promise<DeterResponse> {
   const qs = new URLSearchParams({
     year: String(params.year),
@@ -166,6 +188,7 @@ export function fetchDeterAlerts(params: {
   if (params.uf) qs.set("uf", params.uf);
   if (params.bioma) qs.set("bioma", params.bioma);
   if (params.code) qs.set("code", params.code);
+  if (params.strictYear) qs.set("strict_year", "1");
   return jsonFetch<DeterResponse>(`/api/agro/deter?${qs.toString()}`, undefined, 15000);
 }
 
@@ -183,30 +206,167 @@ export function fetchRecentFires(params: {
 export function fetchFacilities(params: {
   chain: "soja" | "bovinos";
   uf?: string;
+  bioma?: string;
   limit?: number;
+  code?: string;
 }): Promise<FacilitiesResponse> {
   const qs = new URLSearchParams({
     chain: params.chain,
     limit: String(params.limit ?? 4000),
   });
   if (params.uf) qs.set("uf", params.uf);
+  if (params.bioma) qs.set("bioma", params.bioma);
+  if (params.code) qs.set("code", params.code);
   return jsonFetch<FacilitiesResponse>(`/api/agro/facilities?${qs.toString()}`, undefined, 15000);
 }
 
-export function fetchTemporal(body: {
-  metric: string;
-  start_year: number;
-  end_year: number;
-  uf?: string;
-  bioma?: string;
-  code?: string;
-  classes?: number[];
-}): Promise<{ temporal: TemporalResponse; dashboard: AskPipelineResponse["dashboard"] }> {
+export function fetchTemporal(
+  body: TemporalQuery,
+  signal?: AbortSignal,
+): Promise<{ temporal: TemporalResponse; dashboard: AskPipelineResponse["dashboard"] }> {
   return jsonFetch("/api/agro/temporal", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  }, 20000);
+  }, 35000);
+}
+
+async function buildFallbackSummary(
+  body: { codes?: string[]; ufs?: string[]; start_year?: number; end_year?: number },
+  signal?: AbortSignal,
+): Promise<TerritorySummaryResponse> {
+  const startYear = body.start_year ?? 2015;
+  const endYear = body.end_year ?? 2025;
+  const codes = (body.codes ?? []).slice(0, 15);
+  const ufs = (body.ufs ?? []).slice(0, 10);
+  const items: TerritorySummaryItem[] = [];
+  const seriesByYear = new Map<number, TerritorySummarySeriesPoint>();
+
+  if (codes.length > 0) {
+    const profiles = await Promise.allSettled(
+      codes.map((code) => fetchMunicipalityProfile(code, endYear)),
+    );
+    for (const res of profiles) {
+      if (res.status !== "fulfilled") continue;
+      const raw = res.value as {
+        municipality?: Record<string, unknown>;
+        snapshot?: Record<string, unknown>;
+        series?: Array<Record<string, unknown>>;
+      };
+      const m = raw.municipality ?? {};
+      const snap = raw.snapshot ?? {};
+      const code = String(m.code ?? "");
+      const name = String(m.municipio ?? code);
+      const uf = String(m.uf ?? "");
+      const metrics: Record<string, number | null> = {};
+      const metricYears: Record<string, number> = {};
+      const snapYear = Number(snap.ano ?? endYear);
+      for (const [k, v] of Object.entries(snap)) {
+        if (typeof v === "number" && k !== "ano") {
+          metrics[k] = v;
+          metricYears[k] = snapYear;
+        }
+      }
+      items.push({
+        kind: "municipality",
+        code,
+        name,
+        uf,
+        uf_nome: typeof m.uf_nome === "string" ? m.uf_nome : undefined,
+        regiao: typeof m.regiao === "string" ? m.regiao : undefined,
+        bioma: typeof m.bioma === "string" ? m.bioma : undefined,
+        metrics,
+        metric_years: metricYears,
+      });
+      for (const row of raw.series ?? []) {
+        const ano = Number(row.ano);
+        if (!Number.isFinite(ano) || ano < startYear || ano > endYear) continue;
+        const acc = seriesByYear.get(ano) ?? { ano };
+        for (const [k, v] of Object.entries(row)) {
+          if (k === "ano" || typeof v !== "number") continue;
+          acc[k] = (Number(acc[k] ?? 0) || 0) + v;
+        }
+        seriesByYear.set(ano, acc);
+      }
+    }
+  }
+
+  if (ufs.length > 0) {
+    const ufTemporals = await Promise.allSettled(
+      ufs.map((uf) =>
+        fetchTemporal(
+          {
+            metric: "mapbiomas_desmatamento_ha",
+            start_year: startYear,
+            end_year: endYear,
+            uf,
+            include_dashboard: false,
+          },
+          signal,
+        ),
+      ),
+    );
+    ufTemporals.forEach((res, idx) => {
+      const uf = ufs[idx];
+      if (res.status !== "fulfilled") return;
+      const t = res.value.temporal;
+      const lastFrame = [...t.frames].reverse().find((f) => f.value !== null);
+      items.push({
+        kind: "state",
+        code: uf,
+        name: t.focus?.name || uf,
+        uf,
+        metrics: {
+          mapbiomas_desmatamento_ha: lastFrame?.value ?? null,
+        },
+        metric_years: lastFrame ? { mapbiomas_desmatamento_ha: Number(lastFrame.period) || endYear } : {},
+      });
+      for (const f of t.frames) {
+        const ano = Number(f.period);
+        if (!Number.isFinite(ano) || f.value === null) continue;
+        const acc = seriesByYear.get(ano) ?? { ano };
+        acc.mapbiomas_desmatamento_ha = (Number(acc.mapbiomas_desmatamento_ha ?? 0) || 0) + f.value;
+        seriesByYear.set(ano, acc);
+      }
+    });
+  }
+
+  const labels = items.map((it) => `${it.name} (${it.uf})`);
+  return {
+    scope_label: labels.slice(0, 4).join(", ") + (labels.length > 4 ? ` (+${labels.length - 4})` : ""),
+    start_year: startYear,
+    end_year: endYear,
+    items,
+    series: [...seriesByYear.values()].sort((a, b) => a.ano - b.ano),
+    deter_recent: [],
+    sources: {},
+  };
+}
+
+export async function fetchTerritorySummary(
+  body: {
+    codes?: string[];
+    ufs?: string[];
+    start_year?: number;
+    end_year?: number;
+  },
+  signal?: AbortSignal,
+): Promise<TerritorySummaryResponse> {
+  try {
+    return await jsonFetch<TerritorySummaryResponse>("/api/agro/territory-summary", {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }, 25000);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (/404|não encontrado/i.test(msg)) {
+      return buildFallbackSummary(body, signal);
+    }
+    throw err;
+  }
 }
 
 const LAW_TERMS = /\b(lei|leis|artigo|artigos|c[oó]digo florestal|app|reserva legal|car|embargo|ibama|icmbio|multa|infra[cç][aã]o|crime ambiental|decreto|resolu[cç][aã]o|conama|constitui[cç][aã]o|legisla[cç][aã]o|prodes|jur[ií]dic|norma)\b/i;
@@ -235,13 +395,17 @@ function takePrefetchedAnswer(question: string, history?: unknown[]): AskPipelin
   }
 }
 
-export function askPipeline(body: {
-  question: string;
-  mode?: "laws" | "agro";
-  history?: Array<{ question: string; answer: string }>;
-  view_context?: Record<string, unknown>;
-}): Promise<AskPipelineResponse> {
-  const prefetched = takePrefetchedAnswer(body.question, body.history);
+export function askPipeline(
+  body: {
+    question: string;
+    mode?: "laws" | "agro";
+    thinking?: boolean;
+    history?: Array<{ question: string; answer: string }>;
+    view_context?: Record<string, unknown>;
+  },
+  signal?: AbortSignal,
+): Promise<AskPipelineResponse> {
+  const prefetched = body.thinking ? null : takePrefetchedAnswer(body.question, body.history);
   if (prefetched) return Promise.resolve(prefetched);
   const mode = body.mode ?? detectAskMode(body.question);
   return jsonFetch<AskPipelineResponse>(
@@ -249,9 +413,11 @@ export function askPipeline(body: {
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal,
       body: JSON.stringify({
         question: body.question,
         mode,
+        thinking: Boolean(body.thinking),
         k: 6,
         history: body.history ?? [],
         view_context: body.view_context,
@@ -301,7 +467,51 @@ export function fetchMethodology(): Promise<MethodologyResponse> {
   return jsonFetch<MethodologyResponse>("/api/agro/methodology", undefined, 10000);
 }
 
-export async function speakText(text: string): Promise<Blob> {
+export interface VoiceTranscriptionResponse {
+  transcricao: string;
+  local?: string | null;
+  commodity?: string | null;
+  ano?: number | null;
+  tipo?: string;
+  provedor?: string;
+  modelo?: string;
+  fallback_motivo?: string | null;
+}
+
+export async function transcribeVoice(wavBlob: Blob): Promise<VoiceTranscriptionResponse> {
+  const res = await fetch("/api/voice", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "audio/wav" },
+    body: wavBlob,
+  });
+  let parsed: unknown = null;
+  try {
+    parsed = await res.json();
+  } catch {
+    parsed = null;
+  }
+  if (!res.ok) {
+    const errMsg =
+      parsed && typeof parsed === "object" && "error" in parsed && typeof (parsed as { error?: unknown }).error === "string"
+        ? (parsed as { error: string }).error
+        : `HTTP ${res.status}`;
+    throw new Error(errMsg);
+  }
+  return parsed as VoiceTranscriptionResponse;
+}
+
+export type VoiceProviderKind = "edge" | "gemini" | "openrouter" | "neural" | "browser";
+
+function normalizeVoiceProvider(raw: string | null): VoiceProviderKind {
+  const val = (raw || "").trim().toLowerCase();
+  if (val === "edge" || val === "gemini" || val === "openrouter" || val === "browser") {
+    return val;
+  }
+  return "neural";
+}
+
+export async function speakTextWithMeta(text: string): Promise<{ blob: Blob; provider: VoiceProviderKind }> {
   const res = await fetch("/api/voice/speak", {
     method: "POST",
     credentials: "include",
@@ -311,5 +521,11 @@ export async function speakText(text: string): Promise<Blob> {
   if (!res.ok) {
     throw new Error("Síntese de voz indisponível.");
   }
-  return res.blob();
+  const provider = normalizeVoiceProvider(res.headers.get("X-Voice-Provider"));
+  return { blob: await res.blob(), provider };
+}
+
+export async function speakText(text: string): Promise<Blob> {
+  const { blob } = await speakTextWithMeta(text);
+  return blob;
 }
