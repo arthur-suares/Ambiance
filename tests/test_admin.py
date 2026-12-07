@@ -763,3 +763,89 @@ def test_ask_agro_marks_used_fallback_answer(monkeypatch):
 
     res = agro_chat.ask_agro("Quanto exportou?")
     assert res["used_fallback_answer"] is True
+
+
+def test_frequent_questions_grouping_and_recorded_detection(tmp_path):
+    from src import ask_replay
+
+    tz = timezone(timedelta(hours=-3))
+    now = datetime(2026, 12, 7, 15, 0, tzinfo=tz)
+
+    # Salva apenas uma gravação no diretório temporário usando o padrão do ask_replay
+    rec_path = ask_replay.recording_path("agro", "Quanto a soja avançou em Sorriso?")
+    target = tmp_path / "agro" / rec_path.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text('{"question": "Quanto a soja avançou em Sorriso?", "response": {"answer": "ok"}}', encoding="utf-8")
+
+    # Variações com/sem acento, pontuação e caixa devem cair no mesmo grupo
+    events = [
+        {
+            "obs_id": "f1",
+            "trace_id": "tf1",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-07T10:00:00-03:00",
+            "estimated_cost_usd": 0.004,
+            "seconds": 3.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "f2",
+            "trace_id": "tf2",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-07T11:00:00-03:00",
+            "estimated_cost_usd": 0.006,
+            "seconds": 4.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "f3",
+            "trace_id": "tf3",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-07T12:00:00-03:00",
+            "estimated_cost_usd": 0.025,
+            "seconds": 8.0,
+            "ok": True,
+        },
+    ]
+    traces = [
+        {"trace_id": "tf1", "name": "chatbot-request", "input": {"question": "Quanto a soja avançou em Sorriso?"}, "output": {"answer": "a"}, "ok": True},
+        {"trace_id": "tf2", "name": "chatbot-request", "input": {"question": "  quanto a soja avancou em sorriso  ! "}, "output": {"answer": "b"}, "ok": True},
+        {"trace_id": "tf3", "name": "chatbot-request", "input": {"question": "Pergunta cara sem gravação"}, "output": {"answer": "c"}, "ok": True},
+    ]
+
+    # Mais 16 perguntas baratas para conferir o corte em Top 15
+    for i in range(16):
+        tid = f"t-extra-{i}"
+        events.append({
+            "obs_id": f"fx-{i}",
+            "trace_id": tid,
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": f"2026-12-06T10:{i:02d}:00-03:00",
+            "estimated_cost_usd": 0.0001 * (i + 1),
+            "seconds": 1.0,
+            "ok": True,
+        })
+        traces.append({"trace_id": tid, "name": "chatbot-request", "input": {"question": f"Pergunta extra {i}"}, "output": {"answer": "ok"}, "ok": True})
+
+    files_before = sorted(p.name for p in tmp_path.rglob("*"))
+    stats = compute_admin_stats(events, traces, now=now, replay_dir=tmp_path)
+    files_after = sorted(p.name for p in tmp_path.rglob("*"))
+    assert files_before == files_after  # Não grava nada novo
+
+    freq = stats["frequent_questions"]
+    assert len(freq) == 15
+    # 1ª deve ser a pergunta cara sem gravação (0.025)
+    assert freq[0]["question"] == "Pergunta cara sem gravação"
+    assert freq[0]["count"] == 1
+    assert freq[0]["total_cost_usd"] == pytest.approx(0.025)
+    assert freq[0]["recorded"] is False
+
+    # 2ª deve agrupar os 2 pedidos da pergunta sobre Sorriso (0.004 + 0.006 = 0.010), gravada
+    assert freq[1]["normalized"] == "quanto a soja avancou em sorriso"
+    assert freq[1]["count"] == 2
+    assert freq[1]["total_cost_usd"] == pytest.approx(0.01)
+    assert freq[1]["recorded"] is True

@@ -132,6 +132,18 @@ def _extract_question_from_trace(
     return ""
 
 
+def _is_question_recorded(normalized_question: str, replay_dir: Path | None = None) -> bool:
+    """Verifica se existe resposta gravada em disco para a pergunta normalizada (somente leitura)."""
+    if not normalized_question:
+        return False
+    base_dir = replay_dir if replay_dir is not None else ask_replay.REPLAY_DIR
+    for mode in ask_replay.REPLAY_MODES:
+        filename = ask_replay.recording_path(mode, normalized_question).name
+        if (base_dir / mode / filename).is_file():
+            return True
+    return False
+
+
 def _question_asks_for_map(question: str) -> bool:
     norm = ask_replay.normalize_question(question or "")
     return bool(norm and _MAP_REQUEST_RE.search(norm))
@@ -398,6 +410,7 @@ def compute_admin_stats(
     traces: list[dict[str, Any]] | None = None,
     *,
     now: datetime | None = None,
+    replay_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Calcula métricas resumidas para o painel administrativo a partir de eventos e traces."""
     now_dt = now if now is not None else datetime.now().astimezone()
@@ -571,6 +584,60 @@ def compute_admin_stats(
         )[:15]
     ]
 
+    freq_groups: dict[str, dict[str, Any]] = {}
+    for rec in records:
+        q_raw = str(rec.get("question") or "").strip()
+        if not q_raw:
+            continue
+        norm = ask_replay.normalize_question(q_raw)
+        if not norm:
+            continue
+        ts = str(rec.get("timestamp") or "")
+        grp = freq_groups.get(norm)
+        if grp is None:
+            freq_groups[norm] = {
+                "normalized": norm,
+                "question": q_raw,
+                "count": 1,
+                "total_cost_usd": float(rec.get("cost_usd") or 0.0),
+                "total_seconds": float(rec.get("seconds") or 0.0),
+                "latest_timestamp": ts,
+                "latest_trace_id": rec.get("trace_id") or "",
+                "part": rec.get("part") or "chat",
+                "part_label": rec.get("part_label") or PART_LABELS["chat"],
+            }
+        else:
+            grp["count"] += 1
+            grp["total_cost_usd"] += float(rec.get("cost_usd") or 0.0)
+            grp["total_seconds"] += float(rec.get("seconds") or 0.0)
+            if ts >= grp["latest_timestamp"]:
+                grp["latest_timestamp"] = ts
+                grp["question"] = q_raw
+                if rec.get("trace_id"):
+                    grp["latest_trace_id"] = rec["trace_id"]
+                grp["part"] = rec.get("part") or grp["part"]
+                grp["part_label"] = rec.get("part_label") or grp["part_label"]
+
+    frequent_questions = [
+        {
+            "question": g["question"],
+            "normalized": g["normalized"],
+            "count": g["count"],
+            "total_cost_usd": round(g["total_cost_usd"], 6),
+            "total_seconds": round(g["total_seconds"], 2),
+            "latest_timestamp": g["latest_timestamp"],
+            "latest_trace_id": g["latest_trace_id"],
+            "part": g["part"],
+            "part_label": g["part_label"],
+            "recorded": _is_question_recorded(g["normalized"], replay_dir=replay_dir),
+        }
+        for g in sorted(
+            freq_groups.values(),
+            key=lambda g: (round(g["total_cost_usd"], 6), g["count"], g["latest_timestamp"]),
+            reverse=True,
+        )[:15]
+    ]
+
     return {
         "questions": {
             "today": q_today,
@@ -608,6 +675,7 @@ def compute_admin_stats(
             "categories": quality_categories,
             "problematic": problematic_rows,
         },
+        "frequent_questions": frequent_questions,
     }
 
 

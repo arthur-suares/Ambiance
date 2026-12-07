@@ -1807,6 +1807,88 @@
     return footer;
   }
 
+  function renderFrequentQuestionsTable(items) {
+    const host = $("admin-frequent-questions");
+    if (!host) return;
+    const accent = "#165b3a";
+    const list = items || [];
+
+    const {plate} = owPlate(accent, 0.16, "ow-plate-full ow-plate-list");
+    plate.append(
+      owHead(
+        accent,
+        OW_ICONS.target,
+        "Perguntas mais feitas",
+        owChip(accent, [`Top ${fmtInt.format(list.length)}`])
+      )
+    );
+    plate.append(el("p", "ow-tbl-hint", "Agrupadas pela mesma pergunta e ordenadas pelo maior custo total."));
+
+    const maxCost = Math.max(1e-9, ...list.map(it => Number(it.total_cost_usd || 0)));
+    const rows = list.map((item, idx) => {
+      const tr = document.createElement("tr");
+      const qLabel = item.question || "Pergunta sem texto registrado";
+      const area = resolveArea(item.part || item.part_label);
+      const count = Number(item.count || 0);
+      const cost = Number(item.total_cost_usd || 0);
+      const recLabel = item.recorded ? "Gravada" : "Não gravada";
+
+      if (item.latest_trace_id) {
+        makeInteractiveRow(tr, {
+          onActivate: () => openTraceDrawer(item.latest_trace_id),
+          ariaLabel: `Posição ${idx + 1}: ${qLabel}, ${count} vezes, ${formatUsdTotal(cost)}, ${recLabel}`,
+        });
+      } else {
+        tr.className = "ow-tbl-row";
+      }
+
+      const qCell = el("td", "ow-cell-main");
+      const qSpan = el("span", "ow-q-text", qLabel);
+      qSpan.title = qLabel;
+      qCell.append(qSpan);
+
+      const areaCell = el("td", "ow-cell-area");
+      areaCell.append(owAreaChip(item.part || item.part_label));
+
+      const countCell = el("td", "num ow-cell-date ow-sub-val");
+      countCell.append(document.createTextNode(fmtInt.format(count)));
+      countCell.append(el("span", "ow-mob-suffix", count === 1 ? " vez" : " vezes"));
+
+      const statusCell = el("td", "ow-cell-status");
+      statusCell.setAttribute("data-label", "Gravação");
+      const recChip = owChip(item.recorded ? "#165b3a" : "#b07219", [recLabel]);
+      recChip.classList.add("ow-area-chip");
+      statusCell.append(recChip);
+
+      const metricCell = owMetricCell({
+        valueText: formatUsdTotal(cost),
+        ratio: maxCost > 0 ? cost / maxCost : 0,
+        hue: area.hue,
+        label: "Custo total",
+      });
+
+      tr.append(owRankCell(idx), qCell, areaCell, statusCell, countCell, metricCell);
+      return tr;
+    });
+
+    const table = buildOwTable(
+      [
+        {label: "#", className: "ow-col-rank"},
+        {label: "Pergunta", className: "ow-col-q"},
+        {label: "Área", className: "ow-col-area"},
+        {label: "Gravação", className: "ow-col-status"},
+        {label: "Vezes", num: true, className: "ow-col-date"},
+        {label: "Custo total", num: true, className: "ow-col-metric"},
+      ],
+      rows,
+      "Ainda não há perguntas registradas."
+    );
+    const wrap = el("div", "ow-table-wrap");
+    wrap.append(table);
+    plate.append(wrap);
+    host.replaceChildren(plate);
+  }
+
   function buildOwTable(headers, rows, emptyText, tableClass = "") {
     if (!rows.length) {
       return el("p", "monitor-empty", emptyText);
@@ -2548,6 +2630,7 @@
         renderOwUsageMeters(state.stats);
         renderOwGoalRings(state.stats);
         renderOwQuality(state.stats);
+        renderFrequentQuestionsTable(state.stats.frequent_questions);
         renderTopQuestionsTable("admin-top-expensive", state.stats.top_expensive, {
           title: "10 perguntas mais caras",
           hint: "Clique em uma pergunta para ver as etapas da resposta.",
