@@ -209,8 +209,8 @@ body[data-product-view="explore"] .studio-header { display: none; }
   .product-rail { width: 100%; padding: 8px 10px; flex: none; }
   .product-brand { margin: 0 0 4px 4px; font-size: 17px; }
   .product-brand i { width: 21px; }
-  .product-nav { display: flex; overflow-x: auto; }
-  .product-nav a { min-height: 34px; padding: 4px 9px; }
+  .product-nav { display: flex; flex-wrap: wrap; gap: 4px; overflow-x: visible; }
+  .product-nav a { width: auto; flex: none; height: auto; min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
   .product-nav a span { display: none; }
   .studio-shell { height: auto; }
   body[data-product-page="method"] .methods { min-height: 0; }

@@ -721,7 +721,7 @@
       mbTiles = result.url;
       $("mb-share-scale").hidden = mbState.mode !== "share" || Boolean(mbTiles);
       status.textContent = result.url
-        ? "MapBiomas · Coleção 11 · cobertura de 30 m"
+        ? "MapBiomas · Coleção 11 · uso e cobertura da terra"
         : "A seleção só tem classes das estatísticas municipais.";
       if (result.url && result.omitted.length) {
         status.textContent += ". Algumas classes selecionadas aparecem só nas estatísticas.";

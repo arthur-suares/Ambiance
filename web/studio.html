@@ -163,7 +163,7 @@
               <label class="mb-territory">Território
                 <select id="mb-uf"><option value="">Brasil</option></select>
               </label>
-              <label class="mb-territory"><input type="checkbox" id="mb-pixels"> Mostrar pixels de 30 m</label>
+              <label class="mb-territory"><input type="checkbox" id="mb-pixels"> Mostrar mapa de uso da terra</label>
               <small id="mb-pixels-status" role="status" hidden></small>
               <p id="mb-feedback" class="mb-feedback" role="status"></p>
               <button type="button" id="mb-retry" class="btn-ghost-sm" hidden>Tentar novamente</button>
@@ -204,7 +204,7 @@
                 <form id="timeline-scope">
                   <label>Indicador <select name="metric" id="timeline-metric" required></select></label>
                   <label>UF <input name="uf" maxlength="2" placeholder="Brasil"></label>
-                  <label>Município (código IBGE) <input name="code" inputmode="numeric" pattern="[0-9]{7}"></label>
+                  <label>Município (identificador) <input name="code" inputmode="numeric" pattern="[0-9]{7}"></label>
                   <label>Bioma <input name="bioma"></label>
                   <label>De <input name="start_year" type="number" min="1985" max="2100" required></label>
                   <label>Até <input name="end_year" type="number" min="1985" max="2100" required></label>

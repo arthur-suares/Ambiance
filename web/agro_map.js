@@ -1565,7 +1565,7 @@
     switchTab("ai");
     $("ask-btn").disabled = true;
     const mode = $("ask-mode").value;
-    $("ask-status").textContent = mode === "laws" ? "Buscando nas 29 leis…" : "Consultando PostgreSQL + Leis…";
+    $("ask-status").textContent = mode === "laws" ? "Buscando nas 29 leis…" : "Consultando dados e leis…";
 
     const viewContext = {
       preset: AppState.preset,

@@ -179,6 +179,7 @@ summary { cursor: pointer; color: var(--muted); font-weight: 600; }
 
 /* ABA CAMADAS: lista curta de liga/desliga; opções só aparecem com a camada ligada */
 .layer-list {
+  flex-shrink: 0;
   border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2, rgba(22, 37, 32, 0.72));
   display: flex; flex-direction: column; margin-bottom: 12px; overflow: hidden;
 }
@@ -471,6 +472,8 @@ th { color: var(--fg); }
 }
 @media (max-width: 650px) {
   .topbar { gap: 8px; padding-block: 10px; }
+  .presets { flex-wrap: wrap; width: 100%; overflow: visible; }
+  .preset-btn { font-size: 12px; padding: 5px 8px; }
   .stage { grid-template-columns: minmax(0, 1fr); }
   .left-drawer, .right-drawer {
     position: absolute;

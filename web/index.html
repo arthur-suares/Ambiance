@@ -278,7 +278,7 @@
         <div class="inner"><ol id="sources"></ol></div>
       </details>
       <details id="context-details">
-        <summary>Trechos enviados ao LLM</summary>
+        <summary>Trechos usados na resposta</summary>
         <div class="inner"><pre id="context"></pre></div>
       </details>
     </div>
@@ -430,8 +430,7 @@ function showResult(question, data, animate) {
   }).join("");
   $("sources-count").textContent = sources.length ? `(${sources.length})` : "";
   $("usage").textContent =
-    `${data.intent ? data.intent + " · " : ""}${data.domain || "auto"} · ${data.input_tokens ?? 0} tokens de entrada, ${data.output_tokens ?? 0} de saída · ${data.seconds}s` +
-    (data.stop_reason ? ` · stop_reason: ${data.stop_reason}` : "") + (data.trace_id ? ` · trace: ${data.trace_id}` : "");
+    `${data.intent ? data.intent + " · " : ""}${data.domain || "auto"} · ${data.input_tokens ?? 0} tokens de entrada, ${data.output_tokens ?? 0} de saída · ${data.seconds}s`;
   const calls = data.tool_calls || [];
   $("calls").innerHTML = calls.map((c) =>
     `<details class="call"><summary>[${escapeHtml(c.label)}] <code>${escapeHtml(c.summary)}</code> ` +
