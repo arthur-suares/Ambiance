@@ -189,12 +189,14 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
               >
                 {msg.role === "assistant" && (
                   <div className="chat-assistant-head">
-                    <span className="assistant-badge">
+                    <span className={`assistant-badge${msg.interrupted ? " is-interrupted" : ""}`}>
                       {msg.pending
                         ? "Consultando os dados…"
-                        : msg.isLive
-                          ? `Dados ao vivo${msg.seconds ? ` · ${msg.seconds}s` : ""}`
-                          : "Síntese analítica"}
+                        : msg.interrupted
+                          ? "Interrompida"
+                          : msg.isLive
+                            ? `Dados ao vivo${msg.seconds ? ` · ${msg.seconds}s` : ""}`
+                            : "Síntese analítica"}
                     </span>
                     {msg.isDemo && <span className="demo-pill">Recorte de exemplo</span>}
                     {msg.isLive && msg.domain && (
@@ -293,7 +295,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                 )}
 
                 {/* Live pipeline actions when no MapBiomas soy summary card was shown OR extra studio dashboard */}
-                {msg.role === "assistant" && !msg.pending && (
+                {msg.role === "assistant" && !msg.pending && !msg.interrupted && (
                   <div className="chat-live-extras">
                     {!msg.summary && hasEvidence && (
                       <div className="summary-actions">

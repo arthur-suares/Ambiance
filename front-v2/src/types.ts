@@ -451,6 +451,7 @@ export interface ChatMessage {
   isDemo?: boolean;
   isLive?: boolean;
   pending?: boolean;
+  interrupted?: boolean;
   seconds?: number;
   domain?: string;
   summary?: ChatMetricsSummary;
@@ -512,7 +513,7 @@ export interface InvestigationSnapshot {
   pipelineConfig?: {
     choropleth?: { enabled: boolean; metric: string; year: number; uf: string; bioma: string };
     flows?: { enabled: boolean; product: "soja" | "bovinos"; year: number; uf: string; origin: string };
-    deter?: { enabled: boolean; year: number; uf: string; bioma: string };
+    deter?: { enabled: boolean; year: number; uf: string; bioma: string; mode?: "points" | "hex" };
     recentFires?: { enabled: boolean; hours: 1 | 6 | 24; uf: string };
     facilities?: { enabled: boolean; chain: "soja" | "bovinos"; uf: string };
   };
@@ -548,6 +549,25 @@ export interface RecentQuery {
   isDemo: boolean;
 }
 
+export interface PersistedSession {
+  windows: WorkspaceWindow[];
+  camera: CameraState;
+  territorySelection: TerritorySelection | null;
+  activeMeasurement: ActiveMeasurement | null;
+  highlightCodes?: string[];
+  pipelineConfig?: InvestigationSnapshot["pipelineConfig"];
+  activeMobileModuleId?: string | null;
+  layoutMode?: LayoutMode;
+  latestPipelineEvidence?: {
+    question: string;
+    answer: string;
+    tables: PipelineTable[];
+    dashboard: StudioDashboard | null;
+    isLive: boolean;
+  } | null;
+  savedAt: string;
+}
+
 export interface PersistedStorage {
   version: 1;
   investigations: SavedInvestigation[];
@@ -555,4 +575,5 @@ export interface PersistedStorage {
     territories: RecentTerritory[];
     queries: RecentQuery[];
   };
+  session?: PersistedSession;
 }

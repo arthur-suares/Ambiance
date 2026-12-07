@@ -27,7 +27,7 @@ import {
   getTerritoryByCode,
   resolveAnalyticalQuestion,
 } from "../data/demoDatasets";
-import { loadPersistedStorage, savePersistedStorage } from "./storage";
+import { loadPersistedStorage, readLiveCamera, savePersistedStorage } from "./storage";
 import type {
   FlowArc,
   ActiveMeasurement,
@@ -262,6 +262,63 @@ function pointsBbox(points: DeterPoint[]): [number, number, number, number] | nu
   return box;
 }
 
+function buildPipelineConfig(pl: PipelineLayersState): InvestigationSnapshot["pipelineConfig"] {
+  return {
+    choropleth: {
+      enabled: pl.choropleth.enabled,
+      metric: pl.choropleth.metric,
+      year: pl.choropleth.year,
+      uf: pl.choropleth.uf,
+      bioma: pl.choropleth.bioma,
+    },
+    flows: {
+      enabled: pl.flows.enabled,
+      product: pl.flows.product,
+      year: pl.flows.year,
+      uf: pl.flows.uf,
+      origin: pl.flows.origin,
+    },
+    deter: {
+      enabled: pl.deter.enabled,
+      year: pl.deter.year,
+      uf: pl.deter.uf,
+      bioma: pl.deter.bioma,
+      mode: pl.deter.mode,
+    },
+    recentFires: {
+      enabled: pl.recentFires.enabled,
+      hours: pl.recentFires.hours,
+      uf: pl.recentFires.uf,
+    },
+    facilities: {
+      enabled: pl.facilities.enabled,
+      chain: pl.facilities.chain,
+      uf: pl.facilities.uf,
+    },
+  };
+}
+
+function buildPersistedData(st: WorkspaceState): PersistedStorage {
+  const camera = readLiveCamera() ?? st.camera;
+  return {
+    version: 1,
+    investigations: st.investigations,
+    recents: st.recents,
+    session: {
+      windows: st.windows,
+      camera,
+      territorySelection: st.territorySelection,
+      activeMeasurement: st.activeMeasurement,
+      highlightCodes: st.highlightCodes,
+      pipelineConfig: buildPipelineConfig(st.pipelineLayers),
+      activeMobileModuleId: st.activeMobileModuleId,
+      layoutMode: st.layoutMode,
+      latestPipelineEvidence: st.latestPipelineEvidence,
+      savedAt: new Date().toISOString(),
+    },
+  };
+}
+
 function cloneSnapshot(state: WorkspaceState): InvestigationSnapshot {
   return JSON.parse(
     JSON.stringify({
@@ -270,39 +327,7 @@ function cloneSnapshot(state: WorkspaceState): InvestigationSnapshot {
       activeMeasurement: state.activeMeasurement,
       layers: state.layers,
       highlightCodes: state.highlightCodes,
-      pipelineConfig: {
-        choropleth: {
-          enabled: state.pipelineLayers.choropleth.enabled,
-          metric: state.pipelineLayers.choropleth.metric,
-          year: state.pipelineLayers.choropleth.year,
-          uf: state.pipelineLayers.choropleth.uf,
-          bioma: state.pipelineLayers.choropleth.bioma,
-        },
-        flows: {
-          enabled: state.pipelineLayers.flows.enabled,
-          product: state.pipelineLayers.flows.product,
-          year: state.pipelineLayers.flows.year,
-          uf: state.pipelineLayers.flows.uf,
-          origin: state.pipelineLayers.flows.origin,
-        },
-        deter: {
-          enabled: state.pipelineLayers.deter.enabled,
-          year: state.pipelineLayers.deter.year,
-          uf: state.pipelineLayers.deter.uf,
-          bioma: state.pipelineLayers.deter.bioma,
-          mode: state.pipelineLayers.deter.mode,
-        },
-        recentFires: {
-          enabled: state.pipelineLayers.recentFires.enabled,
-          hours: state.pipelineLayers.recentFires.hours,
-          uf: state.pipelineLayers.recentFires.uf,
-        },
-        facilities: {
-          enabled: state.pipelineLayers.facilities.enabled,
-          chain: state.pipelineLayers.facilities.chain,
-          uf: state.pipelineLayers.facilities.uf,
-        },
-      },
+      pipelineConfig: buildPipelineConfig(state.pipelineLayers),
       windows: state.windows,
       layoutMode: state.layoutMode,
       gridSplitWidth: state.gridSplitWidth,
@@ -330,10 +355,17 @@ interface WorkspaceActions {
   setRasterStatus: (status: { loading: boolean; error: string | null }) => void;
   setSelectedAlert: (alert: DeterPoint | null) => void;
   setHighlightCodes: (codes: string[]) => void;
-  loadChoroplethLayer: (patch?: Partial<{ enabled: boolean; metric: string; year: number; uf: string; bioma: string }>) => Promise<void>;
-  loadFlowsLayer: (patch?: Partial<{ enabled: boolean; product: "soja" | "bovinos"; year: number; uf: string; origin: string }>) => Promise<void>;
+  loadChoroplethLayer: (
+    patch?: Partial<{ enabled: boolean; metric: string; year: number; uf: string; bioma: string }>,
+    options?: { preserveCamera?: boolean },
+  ) => Promise<void>;
+  loadFlowsLayer: (
+    patch?: Partial<{ enabled: boolean; product: "soja" | "bovinos"; year: number; uf: string; origin: string }>,
+    options?: { preserveCamera?: boolean },
+  ) => Promise<void>;
   loadDeterLayer: (
     patch?: Partial<{ enabled: boolean; year: number; uf: string; bioma: string; mode: "points" | "hex" }>,
+    options?: { preserveCamera?: boolean },
   ) => Promise<DeterResponse | null>;
   loadRecentFiresLayer: (patch?: Partial<{ enabled: boolean; hours: 1 | 6 | 24; uf: string }>) => Promise<void>;
   loadFacilitiesLayer: (patch?: Partial<{ enabled: boolean; chain: "soja" | "bovinos"; uf: string }>) => Promise<void>;
@@ -393,44 +425,60 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   if (!persistedRef.current) {
     persistedRef.current = loadPersistedStorage();
   }
+  const initialSession = persistedRef.current.session;
+  const restoredPipelineConfigRef = useRef<InvestigationSnapshot["pipelineConfig"] | null>(
+    initialSession?.pipelineConfig ?? null,
+  );
 
-  const [state, setState] = useState<WorkspaceState>(() => ({
-    activeDrawer: null,
-    layoutMode: "free",
-    gridSplitWidth: 460,
-    dashboardExpanded: false,
-    camera: DEFAULT_GLOBE_CAMERA,
-    cameraCommand: null,
-    territorySelection: null,
-    activeMeasurement: null,
-    layers: DEFAULT_LAYERS,
-    pipelineHealth: {
-      online: false,
-      agroPostgres: false,
-      analytics: false,
-      voice: false,
-      tts: false,
-    },
-    agroMeta: null,
-    pipelineLayers: DEFAULT_PIPELINE_LAYERS,
-    highlightCodes: [],
-    selectedAlert: null,
-    latestPipelineEvidence: null,
-    windows: [],
-    activeMobileModuleId: null,
-    investigations: persistedRef.current!.investigations,
-    activeInvestigationId: null,
-    isDirty: false,
-    recents: persistedRef.current!.recents,
-    rasterStatus: { loading: false, error: null },
-    toastMessage: null,
-  }));
+  const [state, setState] = useState<WorkspaceState>(() => {
+    const restoredWindows = (initialSession?.windows ?? []).map((w) => ({
+      ...w,
+      freeRect: clampRectToViewport(w.freeRect),
+    }));
+    const restoredMobileId =
+      initialSession?.activeMobileModuleId &&
+      restoredWindows.some((w) => w.id === initialSession.activeMobileModuleId)
+        ? initialSession.activeMobileModuleId
+        : (restoredWindows[0]?.id ?? null);
+    return {
+      activeDrawer: null,
+      layoutMode: initialSession?.layoutMode ?? "free",
+      gridSplitWidth: 460,
+      dashboardExpanded: false,
+      camera: initialSession?.camera ?? DEFAULT_GLOBE_CAMERA,
+      cameraCommand: null,
+      territorySelection: initialSession?.territorySelection ?? null,
+      activeMeasurement: initialSession?.activeMeasurement ?? null,
+      layers: DEFAULT_LAYERS,
+      pipelineHealth: {
+        online: false,
+        agroPostgres: false,
+        analytics: false,
+        voice: false,
+        tts: false,
+      },
+      agroMeta: null,
+      pipelineLayers: DEFAULT_PIPELINE_LAYERS,
+      highlightCodes: initialSession?.highlightCodes ?? [],
+      selectedAlert: null,
+      latestPipelineEvidence: initialSession?.latestPipelineEvidence ?? null,
+      windows: restoredWindows,
+      activeMobileModuleId: restoredMobileId,
+      investigations: persistedRef.current!.investigations,
+      activeInvestigationId: null,
+      isDirty: false,
+      recents: persistedRef.current!.recents,
+      rasterStatus: { loading: false, error: null },
+      toastMessage: null,
+    };
+  });
 
   const stateRef = useRef(state);
   stateRef.current = state;
 
   const seqRef = useRef(1);
   const toastTimerRef = useRef<number | null>(null);
+  const persistTimerRef = useRef<number | null>(null);
 
   const nextCommand = useCallback(
     (cmd: Omit<CameraCommand, "seq">): CameraCommand => ({
@@ -472,14 +520,98 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
   }, []);
 
-  // Persist investigations & recents on change
+  // Persist investigations, recents & active session (critical structural updates save immediately;
+  // high-frequency camera/drag/draft updates use a short debounce + synchronous flush on page leave).
+  const criticalSessionSignature = useMemo(
+    () =>
+      JSON.stringify({
+        w: state.windows.map((w) => [
+          w.id,
+          w.minimized,
+          w.pinned,
+          w.gridOrder,
+          w.chat?.messages.length ?? 0,
+          w.chat?.messages.map((m) => (m.pending ? 1 : m.interrupted ? 2 : 0)) ?? [],
+          w.note?.findings.length ?? 0,
+          w.dashboard?.activeTab ?? "",
+        ]),
+        ts: state.territorySelection?.code ?? "",
+        am: state.activeMeasurement
+          ? `${state.activeMeasurement.territoryCode}:${state.activeMeasurement.metricId}:${state.activeMeasurement.selectedYear}`
+          : "",
+        hc: state.highlightCodes,
+        lm: state.layoutMode,
+        mm: state.activeMobileModuleId,
+        le: state.latestPipelineEvidence?.question ?? "",
+        pl: [
+          state.pipelineLayers.choropleth.enabled,
+          state.pipelineLayers.choropleth.metric,
+          state.pipelineLayers.choropleth.year,
+          state.pipelineLayers.flows.enabled,
+          state.pipelineLayers.flows.product,
+          state.pipelineLayers.flows.origin,
+          state.pipelineLayers.deter.enabled,
+          state.pipelineLayers.deter.mode,
+          state.pipelineLayers.recentFires.enabled,
+          state.pipelineLayers.facilities.enabled,
+        ],
+      }),
+    [
+      state.windows,
+      state.territorySelection,
+      state.activeMeasurement,
+      state.highlightCodes,
+      state.layoutMode,
+      state.activeMobileModuleId,
+      state.latestPipelineEvidence,
+      state.pipelineLayers,
+    ],
+  );
+
   useEffect(() => {
-    savePersistedStorage({
-      version: 1,
-      investigations: state.investigations,
-      recents: state.recents,
-    });
-  }, [state.investigations, state.recents]);
+    if (persistTimerRef.current) {
+      window.clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    savePersistedStorage(buildPersistedData(stateRef.current));
+  }, [state.investigations, state.recents, criticalSessionSignature]);
+
+  useEffect(() => {
+    if (persistTimerRef.current) {
+      window.clearTimeout(persistTimerRef.current);
+    }
+    persistTimerRef.current = window.setTimeout(() => {
+      persistTimerRef.current = null;
+      savePersistedStorage(buildPersistedData(stateRef.current));
+    }, 150);
+    return () => {
+      if (persistTimerRef.current) {
+        window.clearTimeout(persistTimerRef.current);
+        persistTimerRef.current = null;
+      }
+    };
+  }, [state.camera, state.windows]);
+
+  useEffect(() => {
+    const flushNow = () => {
+      if (persistTimerRef.current) {
+        window.clearTimeout(persistTimerRef.current);
+        persistTimerRef.current = null;
+      }
+      savePersistedStorage(buildPersistedData(stateRef.current));
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushNow();
+    };
+    window.addEventListener("beforeunload", flushNow);
+    window.addEventListener("pagehide", flushNow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", flushNow);
+      window.removeEventListener("pagehide", flushNow);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   // Clamp floating windows when browser resizes
   useEffect(() => {
@@ -623,6 +755,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const loadChoroplethLayer = useCallback(
     async (
       patch?: Partial<{ enabled: boolean; metric: string; year: number; uf: string; bioma: string }>,
+      options?: { preserveCamera?: boolean },
     ) => {
       const cur = stateRef.current.pipelineLayers.choropleth;
       const nextCfg = {
@@ -674,7 +807,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             },
           },
           cameraCommand:
-            data.bbox && nextCfg.uf
+            !options?.preserveCamera && data.bbox && nextCfg.uf
               ? nextCommand({ kind: "fitBounds", bbox: data.bbox })
               : prev.cameraCommand,
         }));
@@ -699,6 +832,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const loadFlowsLayer = useCallback(
     async (
       patch?: Partial<{ enabled: boolean; product: "soja" | "bovinos"; year: number; uf: string; origin: string }>,
+      options?: { preserveCamera?: boolean },
     ) => {
       const cur = stateRef.current.pipelineLayers.flows;
       const nextCfg = {
@@ -736,7 +870,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           origin: nextCfg.origin || undefined,
           limit: 180,
         });
-        const routesView = framingForRoutes(data.arcs ?? []);
+        const routesView = options?.preserveCamera ? null : framingForRoutes(data.arcs ?? []);
         setState((prev) => ({
           ...prev,
           // Rotas ligadas: o globo se afasta para mostrar a origem e os países de destino
@@ -784,6 +918,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const loadDeterLayer = useCallback(
     async (
       patch?: Partial<{ enabled: boolean; year: number; uf: string; bioma: string; mode: "points" | "hex" }>,
+      _options?: { preserveCamera?: boolean },
     ): Promise<DeterResponse | null> => {
       const cur = stateRef.current.pipelineLayers.deter;
       const nextCfg = {
@@ -989,6 +1124,25 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     },
     [],
   );
+
+  // Rehydrate live pipeline layers from restored browser session once backend is online
+  useEffect(() => {
+    if (!state.pipelineHealth.online || !restoredPipelineConfigRef.current) return;
+    const pc = restoredPipelineConfigRef.current;
+    restoredPipelineConfigRef.current = null;
+    if (pc.choropleth?.enabled) void loadChoroplethLayer(pc.choropleth, { preserveCamera: true });
+    if (pc.flows?.enabled) void loadFlowsLayer(pc.flows, { preserveCamera: true });
+    if (pc.deter?.enabled) void loadDeterLayer(pc.deter, { preserveCamera: true });
+    if (pc.recentFires?.enabled) void loadRecentFiresLayer(pc.recentFires);
+    if (pc.facilities?.enabled) void loadFacilitiesLayer(pc.facilities);
+  }, [
+    state.pipelineHealth.online,
+    loadChoroplethLayer,
+    loadFlowsLayer,
+    loadDeterLayer,
+    loadRecentFiresLayer,
+    loadFacilitiesLayer,
+  ]);
 
   const selectTerritory = useCallback(
     (code: string, hit?: { name: string; uf: string; lon?: number; lat?: number; bioma?: string }) => {
@@ -1295,7 +1449,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (existingTarget?.chat?.messages) {
         const msgs = existingTarget.chat.messages;
         for (let i = 0; i < msgs.length - 1; i++) {
-          if (msgs[i].role === "user" && msgs[i + 1].role === "assistant" && !msgs[i + 1].pending) {
+          if (msgs[i].role === "user" && msgs[i + 1].role === "assistant" && !msgs[i + 1].pending && !msgs[i + 1].interrupted) {
             historySnapshot.push({ question: msgs[i].text, answer: msgs[i + 1].text });
           }
         }
@@ -2065,6 +2219,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const openInvestigation = useCallback(
     (id: string) => {
+      restoredPipelineConfigRef.current = null;
       const inv = stateRef.current.investigations.find((item) => item.id === id);
       if (!inv) return;
       const snap = JSON.parse(JSON.stringify(inv.snapshot)) as InvestigationSnapshot;
@@ -2121,6 +2276,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const createNewInvestigation = useCallback(() => {
+    restoredPipelineConfigRef.current = null;
     setState((prev) => ({
       ...prev,
       activeDrawer: null,

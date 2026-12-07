@@ -1569,6 +1569,16 @@ button {
   letter-spacing: 0.03em;
 }
 
+.assistant-badge.is-interrupted {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--measure-bg);
+  color: var(--measure-ink);
+  border: 1px solid var(--measure-border);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 .chat-text {
   margin: 0;
 }
