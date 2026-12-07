@@ -108,6 +108,64 @@ button {
   inset: 0;
   width: 100%;
   height: 100%;
+  opacity: 1;
+  transform: scale(1);
+  clip-path: circle(120% at 50% 50%);
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform, clip-path;
+}
+
+/* Plano -> Globo: dobra suavemente o mapa plano em silhueta esférica e abre pausadamente no globo 3D */
+.map-canvas.is-to-globe-folding {
+  transform: scale(0.88) perspective(1200px) rotateX(4deg);
+  clip-path: circle(45% at 50% 50%);
+  opacity: 0.72;
+  transition:
+    transform 480ms cubic-bezier(0.37, 0, 0.22, 1),
+    clip-path 480ms cubic-bezier(0.37, 0, 0.22, 1),
+    opacity 460ms ease-in-out;
+}
+
+.map-canvas.is-to-globe-settling {
+  transform: scale(1);
+  clip-path: circle(120% at 50% 50%);
+  opacity: 1;
+  transition:
+    transform 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 680ms ease-out;
+}
+
+/* Globo -> Plano: desdobra suavemente para o mapa plano */
+.map-canvas.is-to-flat-folding {
+  transform: scale(0.95);
+  opacity: 0.45;
+  transition:
+    transform 300ms cubic-bezier(0.37, 0, 0.22, 1),
+    opacity 300ms ease-in-out;
+}
+
+.map-canvas.is-to-flat-settling {
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 480ms ease-out;
+}
+
+.map-starfield-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 780ms ease-in-out;
+}
+
+.map-starfield-wrap.is-hidden {
+  opacity: 0;
 }
 
 /* Landmark 1: Left Rail */
@@ -1392,6 +1450,11 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 100%;
+}
+
+.grid-cards-list.is-single {
+  flex: 1 1 auto;
 }
 
 .grid-card {
@@ -1401,9 +1464,16 @@ button {
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
+  flex: 0 0 auto;
   min-height: 260px;
-  max-height: 420px;
+  max-height: 460px;
   overflow: hidden;
+}
+
+.grid-card.is-single-fill {
+  flex: 1 1 auto;
+  height: 100%;
+  max-height: none;
 }
 
 .grid-card .card-header {
@@ -1412,7 +1482,32 @@ button {
 
 .grid-card.is-expanded {
   min-height: 520px;
-  max-height: 76dvh;
+  max-height: 78dvh;
+}
+
+.grid-card-resizer {
+  height: 10px;
+  flex: 0 0 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-soft);
+  cursor: row-resize;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.grid-card-resizer:hover,
+.grid-card-resizer:focus-visible {
+  background: var(--selection-bg);
+}
+
+.grid-card-resizer-grip {
+  width: 36px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ink-muted);
+  opacity: 0.45;
 }
 
 .grid-empty {

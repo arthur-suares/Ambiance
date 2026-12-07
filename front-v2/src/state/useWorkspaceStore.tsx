@@ -69,6 +69,7 @@ import type {
 export interface WorkspaceState {
   activeDrawer: DrawerTab;
   layoutMode: LayoutMode;
+  mapProjection: "globe" | "mercator";
   gridSplitWidth: number;
   dashboardExpanded: boolean;
   camera: CameraState;
@@ -403,6 +404,7 @@ interface WorkspaceActions {
   flyToGlobeHome: () => void;
   focusSelection: () => void;
   toggle3D: () => void;
+  toggleMapProjection: () => void;
   stepZoom: (delta: number) => void;
   resetNorth: () => void;
   selectTerritory: (code: string, hit?: { name: string; uf: string; lon?: number; lat?: number; bioma?: string }) => void;
@@ -555,6 +557,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [state, setState] = useState<WorkspaceState>(() => ({
     activeDrawer: null,
     layoutMode: "free",
+    mapProjection: "globe",
     gridSplitWidth: 460,
     dashboardExpanded: false,
     camera: DEFAULT_GLOBE_CAMERA,
@@ -784,6 +787,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   }, [nextCommand]);
 
+  // Alterna entre projeção globo 3D e mapa plano (Mercator).
+  const toggleMapProjection = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      mapProjection: prev.mapProjection === "globe" ? "mercator" : "globe",
+    }));
+  }, []);
+
   // Botão 3D: inclina o mapa (o município selecionado vira um bloco elevado); de novo volta ao 2D.
   const toggle3D = useCallback(() => {
     setState((prev) => {
@@ -857,9 +868,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Live pipeline layer loaders
   const loadChoroplethLayer = useCallback(
     async (
-      patch?: Partial<PipelineLayerConfig<"choropleth">>,
+      patch?: Partial<PipelineLayerConfig<"choropleth">> & { skipCamera?: boolean },
     ) => {
       const cur = stateRef.current.pipelineLayers.choropleth;
+      const skipCamera = Boolean(patch?.skipCamera);
       const nextCfg = {
         enabled: patch?.enabled ?? cur.enabled,
         metric: patch?.metric ?? cur.metric,
@@ -875,7 +887,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ...prev,
           pipelineLayers: {
             ...prev.pipelineLayers,
-            choropleth: { ...prev.pipelineLayers.choropleth, ...nextCfg, loading: false, error: null },
+            choropleth: { ...prev.pipelineLayers.choropleth, ...nextCfg, data: null, loading: false, error: null },
           },
           isDirty: true,
         }));
@@ -915,7 +927,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             },
           },
           cameraCommand:
-            data.bbox && (nextCfg.uf || nextCfg.bioma || nextCfg.code)
+            !skipCamera && data.bbox && (nextCfg.uf || nextCfg.bioma || nextCfg.code)
               ? nextCommand({ kind: "fitBounds", bbox: data.bbox })
               : prev.cameraCommand,
         }));
@@ -981,7 +993,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           strictYear: nextCfg.strictYear,
           bioma: nextCfg.bioma || undefined,
           origin: nextCfg.origin || undefined,
-          limit: 180,
+          // Mantém apenas as principais rotas para evitar poluição visual no globo.
+          limit: nextCfg.origin ? 12 : 20,
         });
         if (request !== layerRequests.current.flows) return;
         const routesView = framingForRoutes(data.arcs ?? []);
@@ -1021,12 +1034,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [nextCommand],
   );
 
-  // Trocou o município com as rotas ligadas: recarrega as rotas desse território.
+  // Trocou o município manualmente com as rotas ligadas: recarrega as rotas desse território
+  // (nunca sobrescreve origin com vazio quando territorySelection ainda não foi resolvido).
   const selectedFlowOrigin =
     state.territorySelection?.code && /^\d{7}$/.test(state.territorySelection.code) ? state.territorySelection.code : "";
   useEffect(() => {
     const flows = stateRef.current.pipelineLayers.flows;
-    if (!flows.enabled || selectedFlowOrigin === (flows.origin || "")) return;
+    if (!flows.enabled || !selectedFlowOrigin || selectedFlowOrigin === (flows.origin || "")) return;
     void loadFlowsLayer({ origin: selectedFlowOrigin, uf: stateRef.current.territorySelection?.uf ?? flows.uf });
   }, [selectedFlowOrigin, loadFlowsLayer]);
 
@@ -1435,6 +1449,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       const highlights = (spec.highlight_codes ?? []).map(String).filter((code) => /^\d{7}$/.test(code));
       const code = spec.municipality_code || (!spec.uf && spec.show_deter && highlights.length === 1 ? highlights[0] : "");
+      const singleMunFlowFocus = Boolean(spec.show_flows && code && /^\d{7}$/.test(code));
       const uf = spec.uf ?? (code === current.territorySelection?.code ? current.territorySelection?.uf : "") ?? "";
       const bioma = spec.bioma ?? "";
       const stateShape = uf && statesGeoJson.features.find((feature) => feature.properties.sigla === uf);
@@ -1448,9 +1463,39 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         activeDrawer: affectsLayers ? null : prev.activeDrawer,
         activeMobileModuleId: null,
         selectedAlert: affectsLayers ? null : prev.selectedAlert,
+        activeMeasurement:
+          code && prev.activeMeasurement?.territoryCode === code ? prev.activeMeasurement : null,
         evolution: affectsLayers && prev.evolution ? { ...prev.evolution, visible: false } : prev.evolution,
         highlightCodes: code ? [...new Set([code, ...highlights])] : highlights,
         territorySelection: affectsLayers && !code ? null : prev.territorySelection,
+        pipelineLayers: affectsLayers
+          ? {
+              ...prev.pipelineLayers,
+              ...(!spec.metric || singleMunFlowFocus
+                ? {
+                    choropleth: {
+                      ...prev.pipelineLayers.choropleth,
+                      enabled: false,
+                      data: null,
+                      loading: false,
+                      error: null,
+                    },
+                  }
+                : {}),
+              ...(!spec.show_flows
+                ? { flows: { ...prev.pipelineLayers.flows, enabled: false, data: null, origin: "", loading: false, error: null } }
+                : {}),
+              ...(!spec.show_deter
+                ? { deter: { ...prev.pipelineLayers.deter, enabled: false, data: null, loading: false, error: null } }
+                : {}),
+              ...(!spec.show_recent_fires
+                ? { recentFires: { ...prev.pipelineLayers.recentFires, enabled: false, data: null, loading: false, error: null } }
+                : {}),
+              ...(!spec.show_facilities
+                ? { facilities: { ...prev.pipelineLayers.facilities, enabled: false, data: null, loading: false, error: null } }
+                : {}),
+            }
+          : prev.pipelineLayers,
         cameraCommand: affectsLayers && !code
           ? nextCommand({
               kind: "fitBounds",
@@ -1473,7 +1518,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       if (!affectsLayers) return;
 
-      if (spec.metric) {
+      if (spec.metric && !singleMunFlowFocus) {
         const years = current.agroMeta?.metric_years?.[spec.metric];
         void loadChoroplethLayer({
           enabled: true,
@@ -1483,6 +1528,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           uf,
           code,
           bioma,
+          skipCamera: Boolean(singleMunFlowFocus || spec.show_flows),
         });
       } else {
         void loadChoroplethLayer({ enabled: false, code: "", strictYear: false });
@@ -1794,6 +1840,15 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 measurementChoropleth: true,
               }
             : prev.layers,
+          pipelineLayers: !shouldUseLivePipeline
+            ? {
+                ...prev.pipelineLayers,
+                choropleth: { ...prev.pipelineLayers.choropleth, enabled: false, data: null, loading: false, error: null },
+                flows: { ...prev.pipelineLayers.flows, enabled: false, data: null, origin: "", loading: false, error: null },
+                deter: { ...prev.pipelineLayers.deter, enabled: false, data: null, loading: false, error: null },
+                facilities: { ...prev.pipelineLayers.facilities, enabled: false, data: null, loading: false, error: null },
+              }
+            : prev.pipelineLayers,
           windows: updatedWindows,
           activeMobileModuleId: resolvedChatId,
           isDirty: true,
@@ -3346,6 +3401,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       flyToGlobeHome,
       focusSelection,
       toggle3D,
+      toggleMapProjection,
       stepZoom,
       resetNorth,
       selectTerritory,
@@ -3426,6 +3482,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       flyToGlobeHome,
       focusSelection,
       toggle3D,
+      toggleMapProjection,
       stepZoom,
       resetNorth,
       selectTerritory,

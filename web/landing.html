@@ -73,10 +73,12 @@
                 <p>Desmatamento, expansão da pastagem, rebanho e exportação de carne bovina, focos de incêndio e emissões estimadas de CO₂ em um único hub analítico.</p>
                 <form class="hero-ask" id="hero-ask" role="search" autocomplete="off">
                     <label class="visually-hidden" for="hero-ask-input">Faça uma pergunta</label>
-                    <input id="hero-ask-input" name="q" type="text" maxlength="600" required
-                        placeholder="Pergunte sobre desmatamento, cadeia bovina, CO₂, rotas ou leis…">
-                    <button type="submit" class="hero-ask-submit" aria-label="Perguntar">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+                    <textarea id="hero-ask-input" name="q" rows="1" maxlength="600" required placeholder="Pergunte sobre um município, uma cadeia ou uma lei…"></textarea>
+                    <button type="submit" class="hero-ask-submit" aria-label="Enviar pergunta">
+                        <span class="hero-ask-submit-sign" aria-hidden="true">
+                            <svg viewBox="0 0 512 512" focusable="false"><path d="M377.9 105.9L500.7 228.7c7.2 7.2 11.3 17.1 11.3 27.3s-4.1 20.1-11.3 27.3L377.9 406.1c-6.4 6.4-15 9.9-24 9.9c-18.7 0-33.9-15.2-33.9-33.9l0-62.1-128 0c-17.7 0-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32l128 0 0-62.1c0-18.7 15.2-33.9 33.9-33.9c9 0 17.6 3.6 24 9.9zM160 96L96 96c-17.7 0-32 14.3-32 32l0 256c0 17.7 14.3 32 32 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c-53 0-96-43-96-96L0 128C0 75 43 32 96 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32z"/></svg>
+                        </span>
+                        <span class="hero-ask-submit-label" aria-hidden="true">Enviar</span>
                     </button>
                 </form>
                 <p class="hero-ask-status" id="hero-ask-status" role="status" aria-live="polite" hidden></p>

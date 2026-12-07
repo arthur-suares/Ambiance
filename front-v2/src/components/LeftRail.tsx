@@ -10,16 +10,16 @@ const ITEMS: Array<{ id: Exclude<DrawerTab, null>; label: string; Icon: React.FC
 ];
 
 export const LeftRail: React.FC = () => {
-  const { activeDrawer, setActiveDrawer, flyToGlobeHome, openTutorials, tutorialsOpen } = useWorkspace();
+  const { activeDrawer, setActiveDrawer, openTutorials, tutorialsOpen } = useWorkspace();
 
   return (
     <nav className="left-rail" aria-label="Navegação principal">
       <button
         type="button"
         className="rail-brand"
-        onClick={flyToGlobeHome}
-        title="Ambiance · Voltar ao globo"
-        aria-label="Ambiance · Voltar à visão do planeta"
+        onClick={() => window.location.assign("/")}
+        title="Ambiance · Voltar à página inicial"
+        aria-label="Ambiance · Voltar à página inicial"
       >
         <span className="brand-orb" aria-hidden="true" />
       </button>

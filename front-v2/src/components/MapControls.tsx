@@ -7,6 +7,7 @@ import {
   Globe2,
   GripHorizontal,
   Layers,
+  Map as MapIcon,
   Minus,
   Plus,
   Route,
@@ -37,6 +38,8 @@ export const MapControls: React.FC = () => {
     stepZoom,
     focusSelection,
     toggle3D,
+    toggleMapProjection,
+    mapProjection,
     camera,
     flyToGlobeHome,
   } = useWorkspace();
@@ -564,6 +567,17 @@ export const MapControls: React.FC = () => {
             </ul>
           </div>
         </details>
+        <HelpButton
+          placement="left"
+          type="button"
+          className={`map-nav-btn ${mapProjection === "mercator" ? "is-active" : ""}`}
+          onClick={toggleMapProjection}
+          aria-pressed={mapProjection === "mercator"}
+          aria-label={mapProjection === "mercator" ? "Voltar para visão de globo" : "Alternar para mapa plano"}
+          help={mapProjection === "mercator" ? "Volta à projeção de globo." : "Mostra o mapa em projeção plana."}
+        >
+          <MapIcon size={18} strokeWidth={2} />
+        </HelpButton>
       </div>
 
       {/* Visible satellite, pipeline & dataset attribution */}
