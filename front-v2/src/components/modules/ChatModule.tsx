@@ -4,6 +4,7 @@ import {
   BookOpen,
   ExternalLink,
   Layers,
+  RefreshCw,
   Send,
   Sparkles,
   StickyNote,
@@ -58,9 +59,18 @@ const FormattedText: React.FC<{ text: string }> = ({ text }) => {
   return <>{blocks}</>;
 };
 
+function formatDayMonth(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return "";
+  const dd = String(dt.getDate()).padStart(2, "0");
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}`;
+}
+
 export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   const {
     runAnalyticalQuestion,
+    refreshChatMessage,
     setChatDraft,
     openDashboard,
     addFindingToNotes,
@@ -173,7 +183,14 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
           </div>
         ) : (
           chat.messages.map((msg, idx) => {
-            const prevUserMsg = idx > 0 ? chat.messages[idx - 1]?.text : msg.text;
+            let prevUserMsg = msg.text;
+            for (let j = idx - 1; j >= 0; j--) {
+              if (chat.messages[j]?.role === "user") {
+                prevUserMsg = chat.messages[j].text;
+                break;
+              }
+            }
+            const savedDate = msg.savedFromHistoryAt ? formatDayMonth(msg.savedFromHistoryAt) : "";
             const hasEvidence = Boolean(
               msg.summary ||
                 msg.dashboard ||
@@ -201,6 +218,23 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                     {msg.isDemo && <span className="demo-pill">Recorte de exemplo</span>}
                     {msg.isLive && msg.domain && (
                       <span className="live-domain-pill">{msg.domain}</span>
+                    )}
+                    {savedDate && !msg.pending && !msg.interrupted && (
+                      <div className="chat-saved-notice">
+                        <span className="saved-history-badge">
+                          Resposta salva em {savedDate}
+                        </span>
+                        <button
+                          type="button"
+                          className="chat-refresh-btn"
+                          disabled={!pipelineHealth.online}
+                          onClick={() => refreshChatMessage(win.id, msg.id, prevUserMsg)}
+                          title="Perguntar de novo"
+                        >
+                          <RefreshCw size={12} aria-hidden="true" />
+                          <span>Atualizar</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}

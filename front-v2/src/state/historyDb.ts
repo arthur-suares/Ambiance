@@ -4,6 +4,7 @@ export const HISTORY_DB_NAME = "ambiance_historico";
 export const HISTORY_DB_VERSION = 1;
 export const HISTORY_STORE_NAME = "items";
 export const HISTORY_MAX_ITEMS = 500;
+export const HISTORY_SHORTCUT_DAYS = 30;
 export const HISTORY_EXPORT_FORMAT = "ambiance-historico";
 export const HISTORY_EXPORT_VERSION = 1;
 const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
@@ -411,4 +412,35 @@ export async function mergeHistoryItems(
   const merged = sortHistoryItemsDesc([...existing, ...toAdd]).slice(0, HISTORY_MAX_ITEMS);
   await replaceAllHistoryItems(merged);
   return { items: merged, added: toAdd.length, skipped };
+}
+
+export function findRecentHistoryMatch(
+  items: HistoryItem[],
+  question: string,
+  maxAgeDays = HISTORY_SHORTCUT_DAYS,
+  nowMs = Date.now(),
+): HistoryItem | null {
+  const norm = normalizeQuestion(question);
+  if (!norm) return null;
+  const maxAgeMs = maxAgeDays * 86_400_000;
+
+  let best: HistoryItem | null = null;
+  let bestMs = -Infinity;
+
+  for (const item of items) {
+    if (item.isDemo || item.isFollowUp) continue;
+    if (item.normalizedQuestion !== norm && normalizeQuestion(item.question) !== norm) {
+      continue;
+    }
+    const askedMs = Date.parse(item.askedAt);
+    if (!Number.isFinite(askedMs)) continue;
+    const age = nowMs - askedMs;
+    if (age < 0 || age > maxAgeMs) continue;
+    if (askedMs > bestMs) {
+      best = item;
+      bestMs = askedMs;
+    }
+  }
+
+  return best;
 }

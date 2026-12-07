@@ -31,7 +31,9 @@ import {
   addHistoryItem,
   buildHistoryExport,
   clearHistoryStore,
+  findRecentHistoryMatch,
   HISTORY_MAX_ITEMS,
+  HISTORY_SHORTCUT_DAYS,
   listHistoryItems,
   mergeHistoryItems,
   normalizeQuestion,
@@ -459,6 +461,7 @@ interface WorkspaceActions {
   resetNorth: () => void;
   selectTerritory: (code: string, hit?: { name: string; uf: string; lon?: number; lat?: number; bioma?: string }) => void;
   runAnalyticalQuestion: (question: string, targetChatId?: string) => void;
+  refreshChatMessage: (chatId: string, messageId: string, question: string) => void;
   selectMeasurementYear: (year: number) => void;
   setLayerSetting: <K extends keyof LayerSettings>(key: K, value: LayerSettings[K]) => void;
   toggleMapbiomasRaster: (mode?: RasterMode) => void;
@@ -599,6 +602,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const historyItemsRef = useRef<HistoryItem[]>([]);
   historyItemsRef.current = state.historyItems;
   const historyReadyRef = useRef<Promise<void>>(Promise.resolve());
+  const historyLoadedRef = useRef(false);
 
   const persistHistoryEntry = useCallback((item: HistoryItem) => {
     void addHistoryItem(item).then((saved) => {
@@ -663,6 +667,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       })
       .catch(() => {
         // Safe fallback when IndexedDB is unavailable
+      })
+      .finally(() => {
+        historyLoadedRef.current = true;
       });
     historyReadyRef.current = ready;
     return () => {
@@ -1748,217 +1755,32 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     showToast("Histórico apagado");
   }, [showToast]);
 
-  const runAnalyticalQuestion = useCallback(
-    (question: string, targetChatId?: string) => {
-      const trimmed = question.trim();
-      if (!trimmed) return;
-
-      const parsed = resolveAnalyticalQuestion(trimmed);
-      const { territory, series, source, isDemo, requestedStartYear } = parsed;
-      const normalizedQuestion = normalizeText(trimmed);
+  const executeLiveRequest = useCallback(
+    (params: {
+      chatId: string;
+      assistantMsgId: string;
+      question: string;
+      historySnapshot: Array<{ question: string; answer: string }>;
+      isFollowUp: boolean;
+      restoreOnError?: ChatMessage;
+    }) => {
+      const { chatId, assistantMsgId, question, historySnapshot, isFollowUp, restoreOnError } = params;
+      const parsed = resolveAnalyticalQuestion(question);
+      const { territory, series, source, requestedStartYear } = parsed;
+      const normalizedQuestion = normalizeText(question);
       const isSoyEvolutionQuery =
-        /soja|mapbiomas/i.test(trimmed) &&
+        /soja|mapbiomas/i.test(question) &&
         /(avanc|evolu|area|hectar|mapbiomas|desde\s*\d{4})/.test(normalizedQuestion) &&
         !/(para onde|exporta|destino|rota|fluxo|exposicao|exposic)/.test(normalizedQuestion) &&
         normalizedQuestion.includes(normalizeText(territory.name));
-      const { text: localText, summary: localSummary } = buildInvestigationResponse(
+      const { summary: localSummary } = buildInvestigationResponse(
         territory,
         series,
         source,
-        isDemo,
+        false,
         requestedStartYear,
       );
-      const stats = computeSeriesStats(series, requestedStartYear);
-      const lastYear = stats.lastObserved?.year ?? 2025;
-      const now = new Date().toISOString();
-
       const health = stateRef.current.pipelineHealth;
-      const shouldUseLivePipeline = health.online && !isDemo;
-
-      const userMsg: ChatMessage = {
-        id: makeId("msg-u"),
-        role: "user",
-        text: trimmed,
-        createdAt: now,
-      };
-      const assistantMsgId = makeId("msg-a");
-      const initialAssistantMsg: ChatMessage = shouldUseLivePipeline
-        ? {
-            id: assistantMsgId,
-            role: "assistant",
-            text: "Consultando dados e leis do Ambiance…",
-            createdAt: now,
-            pending: true,
-            isLive: true,
-            summary: isSoyEvolutionQuery ? localSummary : undefined,
-          }
-        : {
-            id: assistantMsgId,
-            role: "assistant",
-            text: localText,
-            createdAt: now,
-            isDemo: true,
-            summary: localSummary,
-          };
-
-      // Pergunta feita pela busca ou pelos Recentes continua no chat já aberto (o mais à frente);
-      // antes cada pergunta abria um chat novo por cima do anterior.
-      const existingTarget = targetChatId
-        ? stateRef.current.windows.find((w) => w.id === targetChatId)
-        : [...stateRef.current.windows]
-            .filter((w) => w.type === "chat")
-            .sort((a, b) => b.zIndex - a.zIndex)[0];
-      const resolvedChatId = existingTarget ? existingTarget.id : makeId("win-chat");
-      const historySnapshot: Array<{ question: string; answer: string }> = [];
-      if (existingTarget?.chat?.messages) {
-        const msgs = existingTarget.chat.messages;
-        for (let i = 0; i < msgs.length - 1; i++) {
-          if (msgs[i].role === "user" && msgs[i + 1].role === "assistant" && !msgs[i + 1].pending && !msgs[i + 1].interrupted) {
-            historySnapshot.push({ question: msgs[i].text, answer: msgs[i + 1].text });
-          }
-        }
-      }
-      const isFollowUpInChat = Boolean(targetChatId) && historySnapshot.length > 0;
-
-      setState((prev) => {
-        const z = nextZIndex(prev.windows);
-        let updatedWindows = [...prev.windows];
-
-        if (existingTarget && updatedWindows.some((w) => w.id === resolvedChatId)) {
-          updatedWindows = updatedWindows.map((w) =>
-            w.id === resolvedChatId
-              ? {
-                  ...w,
-                  // Pergunta pela busca: o chat reaproveitado volta para o canto direito (se não estiver
-                  // fixado), para não ficar no meio cobrindo o município.
-                  freeRect: !targetChatId && !w.pinned ? getDefaultWindowRect("chat", 0) : w.freeRect,
-                  title:
-                    w.title.split(" · ")[0] +
-                    (isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""),
-                  minimized: false,
-                  zIndex: z,
-                  chat: {
-                    territoryCode: isSoyEvolutionQuery || !shouldUseLivePipeline ? territory.code : w.chat?.territoryCode,
-                    draft: "",
-                    messages: [...(w.chat?.messages ?? []), userMsg, initialAssistantMsg],
-                  },
-                }
-              : w,
-          );
-        } else {
-          const existingChats = updatedWindows.filter((w) => w.type === "chat");
-          const chatWin: WorkspaceWindow = {
-            id: resolvedChatId,
-            type: "chat",
-            title: `Chat ${existingChats.length + 1}${isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""}`,
-            freeRect: getDefaultWindowRect("chat", updatedWindows.filter((w) => w.type === "chat").length),
-            gridOrder: updatedWindows.length,
-            zIndex: z,
-            pinned: false,
-            minimized: false,
-            chat: {
-              territoryCode: isSoyEvolutionQuery || !shouldUseLivePipeline ? territory.code : undefined,
-              draft: "",
-              messages: [userMsg, initialAssistantMsg],
-            },
-          };
-          updatedWindows.push(chatWin);
-        }
-
-        const shouldSetMeasurement = isSoyEvolutionQuery || !shouldUseLivePipeline;
-        const newMeasurement: ActiveMeasurement | null = shouldSetMeasurement
-          ? {
-              territoryCode: territory.code,
-              territoryName: territory.name,
-              uf: territory.uf,
-              metricId: "mapbiomas_soja_ha",
-              metricLabel: "Área de soja (MapBiomas)",
-              unit: "ha",
-              source,
-              isDemo,
-              requestedStartYear,
-              series,
-              selectedYear: lastYear,
-              landUseLatest: territory.landUseLatest,
-            }
-          : prev.activeMeasurement;
-
-        return {
-          ...prev,
-          territorySelection: shouldSetMeasurement
-            ? {
-                code: territory.code,
-                name: territory.name,
-                uf: territory.uf,
-                bbox: territory.bbox,
-                centroid: territory.centroid,
-                bioma: territory.biomes.join(" / "),
-              }
-            : prev.territorySelection,
-          activeMeasurement: newMeasurement,
-          cameraCommand: shouldSetMeasurement
-            ? nextCommand({ kind: "fitBounds", bbox: territory.bbox })
-            : prev.cameraCommand,
-          layers: shouldSetMeasurement
-            ? {
-                ...prev.layers,
-                municipalitySelection: true,
-                measurementChoropleth: true,
-              }
-            : prev.layers,
-          windows: updatedWindows,
-          activeMobileModuleId: resolvedChatId,
-          isDirty: true,
-          recents: {
-            territories: shouldSetMeasurement
-              ? [
-                  { code: territory.code, name: territory.name, uf: territory.uf, viewedAt: now },
-                  ...prev.recents.territories.filter((item) => item.code !== territory.code),
-                ].slice(0, 8)
-              : prev.recents.territories,
-            queries: [
-              {
-                id: makeId("rq"),
-                question: trimmed,
-                territoryCode: shouldSetMeasurement ? territory.code : "",
-                territoryLabel: shouldSetMeasurement
-                  ? `${territory.name}, ${territory.uf}`
-                  : "",
-                askedAt: now,
-                isDemo: !shouldUseLivePipeline,
-              },
-              ...prev.recents.queries.filter((q) => q.question !== trimmed),
-            ].slice(0, 8),
-          },
-        };
-      });
-
-      if (!shouldUseLivePipeline) {
-        persistHistoryEntry({
-          id: assistantMsgId,
-          question: trimmed,
-          normalizedQuestion: normalizeQuestion(trimmed),
-          askedAt: now,
-          territoryCode: territory.code,
-          territoryLabel: `${territory.name}, ${territory.uf}`,
-          territorySelection: {
-            code: territory.code,
-            name: territory.name,
-            uf: territory.uf,
-            bbox: territory.bbox,
-            centroid: territory.centroid,
-            bioma: territory.biomes.join(" / "),
-          },
-          camera: readLiveCamera() ?? stateRef.current.camera,
-          answer: localText,
-          seconds: 0,
-          isDemo: true,
-          isLive: false,
-          isFollowUp: isFollowUpInChat,
-          summary: localSummary,
-        });
-        return;
-      }
 
       // Live backend execution: in parallel fetch PostgreSQL temporal (for soy evolution queries) + /api/ask
       const temporalPromise =
@@ -1981,13 +1803,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         viewContext.year = stateRef.current.pipelineLayers.choropleth.year;
       }
 
-      const askMode = detectAskMode(trimmed);
+      const askMode = detectAskMode(question);
       const startedAtMs = Date.now();
 
       Promise.all([
         temporalPromise,
         askPipeline({
-          question: trimmed,
+          question,
           mode: askMode,
           history: historySnapshot.slice(-4),
           view_context: Object.keys(viewContext).length > 0 ? viewContext : undefined,
@@ -2018,6 +1840,26 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
 
         if ("__error" in askRes) {
+          if (restoreOnError) {
+            setState((prev) => ({
+              ...prev,
+              windows: prev.windows.map((w) =>
+                w.id === chatId && w.chat
+                  ? {
+                      ...w,
+                      chat: {
+                        ...w.chat,
+                        messages: w.chat.messages.map((m) =>
+                          m.id === assistantMsgId ? restoreOnError : m,
+                        ),
+                      },
+                    }
+                  : w,
+              ),
+            }));
+            showToast(askRes.__error);
+            return;
+          }
           // Graceful fallback to local/PostgreSQL answer if LLM endpoint is unavailable (e.g. missing key)
           const fallbackBuilt = buildInvestigationResponse(
             territory,
@@ -2029,7 +1871,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           setState((prev) => ({
             ...prev,
             windows: prev.windows.map((w) =>
-              w.id === resolvedChatId && w.chat
+              w.id === chatId && w.chat
                 ? {
                     ...w,
                     chat: {
@@ -2091,14 +1933,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             ...prev,
             activeMeasurement: nextMeasurement,
             latestPipelineEvidence: {
-              question: trimmed,
+              question,
               answer: res.answer,
               tables: res.tables ?? [],
               dashboard: returnedDashboard,
               isLive: true,
             },
             windows: prev.windows.map((w) =>
-              w.id === resolvedChatId && w.chat
+              w.id === chatId && w.chat
                 ? {
                     ...w,
                     chat: {
@@ -2108,6 +1950,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                           ? {
                               ...m,
                               pending: false,
+                              interrupted: false,
                               isLive: true,
                               isDemo: false,
                               text: res.answer,
@@ -2121,6 +1964,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                               mapSpec: res.map_spec,
                               llmTraceId: res.llm_trace_id,
                               summary: liveSummary,
+                              savedFromHistoryAt: undefined,
+                              savedFromHistoryId: undefined,
                             }
                           : m,
                       ),
@@ -2150,7 +1995,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               recents: {
                 ...prev.recents,
                 queries: prev.recents.queries.map((q) =>
-                  q.question === trimmed && !q.territoryCode
+                  q.question === question && !q.territoryCode
                     ? { ...q, territoryCode: focusCode, territoryLabel: label }
                     : q,
                 ),
@@ -2176,8 +2021,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             : Number(((Date.now() - startedAtMs) / 1000).toFixed(1));
         persistHistoryEntry({
           id: assistantMsgId,
-          question: trimmed,
-          normalizedQuestion: normalizeQuestion(trimmed),
+          question,
+          normalizedQuestion: normalizeQuestion(question),
           askedAt: new Date().toISOString(),
           territoryCode: resolvedInfo.focusCode || (isSoyEvolutionQuery ? territory.code : undefined),
           territoryLabel: resolvedInfo.territoryLabel || undefined,
@@ -2199,7 +2044,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           domain: res.domain,
           isLive: true,
           isDemo: false,
-          isFollowUp: isFollowUpInChat,
+          isFollowUp,
           tables: res.tables ?? [],
           sources: res.sources ?? [],
           toolCalls: res.tool_calls ?? [],
@@ -2210,7 +2055,311 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         });
       });
     },
-    [applyMapSpec, nextCommand, persistHistoryEntry, selectTerritory],
+    [applyMapSpec, persistHistoryEntry, selectTerritory, showToast],
+  );
+
+  const runAnalyticalQuestion = useCallback(
+    (question: string, targetChatId?: string) => {
+      const trimmed = question.trim();
+      if (!trimmed) return;
+
+      const parsed = resolveAnalyticalQuestion(trimmed);
+      const { territory, series, source, isDemo, requestedStartYear } = parsed;
+      const normalizedQuestion = normalizeText(trimmed);
+      const isSoyEvolutionQuery =
+        /soja|mapbiomas/i.test(trimmed) &&
+        /(avanc|evolu|area|hectar|mapbiomas|desde\s*\d{4})/.test(normalizedQuestion) &&
+        !/(para onde|exporta|destino|rota|fluxo|exposicao|exposic)/.test(normalizedQuestion) &&
+        normalizedQuestion.includes(normalizeText(territory.name));
+      const { text: localText, summary: localSummary } = buildInvestigationResponse(
+        territory,
+        series,
+        source,
+        isDemo,
+        requestedStartYear,
+      );
+      const stats = computeSeriesStats(series, requestedStartYear);
+      const lastYear = stats.lastObserved?.year ?? 2025;
+      const health = stateRef.current.pipelineHealth;
+      const shouldUseLivePipeline = health.online && !isDemo;
+
+      const existingTargetSnapshot = targetChatId
+        ? stateRef.current.windows.find((w) => w.id === targetChatId)
+        : [...stateRef.current.windows]
+            .filter((w) => w.type === "chat")
+            .sort((a, b) => b.zIndex - a.zIndex)[0];
+      const historySnapshot: Array<{ question: string; answer: string }> = [];
+      if (existingTargetSnapshot?.chat?.messages) {
+        const msgs = existingTargetSnapshot.chat.messages;
+        for (let i = 0; i < msgs.length - 1; i++) {
+          if (msgs[i].role === "user" && msgs[i + 1].role === "assistant" && !msgs[i + 1].pending && !msgs[i + 1].interrupted) {
+            historySnapshot.push({ question: msgs[i].text, answer: msgs[i + 1].text });
+          }
+        }
+      }
+      const isFollowUpInChat = Boolean(targetChatId) && historySnapshot.length > 0;
+      const canUseShortcut = shouldUseLivePipeline && !isFollowUpInChat;
+
+      const dispatchFreshQuestion = () => {
+        const now = new Date().toISOString();
+        const userMsg: ChatMessage = {
+          id: makeId("msg-u"),
+          role: "user",
+          text: trimmed,
+          createdAt: now,
+        };
+        const assistantMsgId = makeId("msg-a");
+        const initialAssistantMsg: ChatMessage = shouldUseLivePipeline
+          ? {
+              id: assistantMsgId,
+              role: "assistant",
+              text: "Consultando dados e leis do Ambiance…",
+              createdAt: now,
+              pending: true,
+              isLive: true,
+              summary: isSoyEvolutionQuery ? localSummary : undefined,
+            }
+          : {
+              id: assistantMsgId,
+              role: "assistant",
+              text: localText,
+              createdAt: now,
+              isDemo: true,
+              summary: localSummary,
+            };
+
+        const existingTarget = targetChatId
+          ? stateRef.current.windows.find((w) => w.id === targetChatId)
+          : [...stateRef.current.windows]
+              .filter((w) => w.type === "chat")
+              .sort((a, b) => b.zIndex - a.zIndex)[0];
+        const resolvedChatId = existingTarget ? existingTarget.id : makeId("win-chat");
+
+        setState((prev) => {
+          const z = nextZIndex(prev.windows);
+          let updatedWindows = [...prev.windows];
+
+          if (existingTarget && updatedWindows.some((w) => w.id === resolvedChatId)) {
+            updatedWindows = updatedWindows.map((w) =>
+              w.id === resolvedChatId
+                ? {
+                    ...w,
+                    // Pergunta pela busca: o chat reaproveitado volta para o canto direito (se não estiver
+                    // fixado), para não ficar no meio cobrindo o município.
+                    freeRect: !targetChatId && !w.pinned ? getDefaultWindowRect("chat", 0) : w.freeRect,
+                    title:
+                      w.title.split(" · ")[0] +
+                      (isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""),
+                    minimized: false,
+                    zIndex: z,
+                    chat: {
+                      territoryCode: isSoyEvolutionQuery || !shouldUseLivePipeline ? territory.code : w.chat?.territoryCode,
+                      draft: "",
+                      messages: [...(w.chat?.messages ?? []), userMsg, initialAssistantMsg],
+                    },
+                  }
+                : w,
+            );
+          } else {
+            const existingChats = updatedWindows.filter((w) => w.type === "chat");
+            const chatWin: WorkspaceWindow = {
+              id: resolvedChatId,
+              type: "chat",
+              title: `Chat ${existingChats.length + 1}${isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""}`,
+              freeRect: getDefaultWindowRect("chat", updatedWindows.filter((w) => w.type === "chat").length),
+              gridOrder: updatedWindows.length,
+              zIndex: z,
+              pinned: false,
+              minimized: false,
+              chat: {
+                territoryCode: isSoyEvolutionQuery || !shouldUseLivePipeline ? territory.code : undefined,
+                draft: "",
+                messages: [userMsg, initialAssistantMsg],
+              },
+            };
+            updatedWindows.push(chatWin);
+          }
+
+          const shouldSetMeasurement = isSoyEvolutionQuery || !shouldUseLivePipeline;
+          const newMeasurement: ActiveMeasurement | null = shouldSetMeasurement
+            ? {
+                territoryCode: territory.code,
+                territoryName: territory.name,
+                uf: territory.uf,
+                metricId: "mapbiomas_soja_ha",
+                metricLabel: "Área de soja (MapBiomas)",
+                unit: "ha",
+                source,
+                isDemo,
+                requestedStartYear,
+                series,
+                selectedYear: lastYear,
+                landUseLatest: territory.landUseLatest,
+              }
+            : prev.activeMeasurement;
+
+          return {
+            ...prev,
+            territorySelection: shouldSetMeasurement
+              ? {
+                  code: territory.code,
+                  name: territory.name,
+                  uf: territory.uf,
+                  bbox: territory.bbox,
+                  centroid: territory.centroid,
+                  bioma: territory.biomes.join(" / "),
+                }
+              : prev.territorySelection,
+            activeMeasurement: newMeasurement,
+            cameraCommand: shouldSetMeasurement
+              ? nextCommand({ kind: "fitBounds", bbox: territory.bbox })
+              : prev.cameraCommand,
+            layers: shouldSetMeasurement
+              ? {
+                  ...prev.layers,
+                  municipalitySelection: true,
+                  measurementChoropleth: true,
+                }
+              : prev.layers,
+            windows: updatedWindows,
+            activeMobileModuleId: resolvedChatId,
+            isDirty: true,
+            recents: {
+              territories: shouldSetMeasurement
+                ? [
+                    { code: territory.code, name: territory.name, uf: territory.uf, viewedAt: now },
+                    ...prev.recents.territories.filter((item) => item.code !== territory.code),
+                  ].slice(0, 8)
+                : prev.recents.territories,
+              queries: [
+                {
+                  id: makeId("rq"),
+                  question: trimmed,
+                  territoryCode: shouldSetMeasurement ? territory.code : "",
+                  territoryLabel: shouldSetMeasurement
+                    ? `${territory.name}, ${territory.uf}`
+                    : "",
+                  askedAt: now,
+                  isDemo: !shouldUseLivePipeline,
+                },
+                ...prev.recents.queries.filter((q) => q.question !== trimmed),
+              ].slice(0, 8),
+            },
+          };
+        });
+
+        if (!shouldUseLivePipeline) {
+          persistHistoryEntry({
+            id: assistantMsgId,
+            question: trimmed,
+            normalizedQuestion: normalizeQuestion(trimmed),
+            askedAt: now,
+            territoryCode: territory.code,
+            territoryLabel: `${territory.name}, ${territory.uf}`,
+            territorySelection: {
+              code: territory.code,
+              name: territory.name,
+              uf: territory.uf,
+              bbox: territory.bbox,
+              centroid: territory.centroid,
+              bioma: territory.biomes.join(" / "),
+            },
+            camera: readLiveCamera() ?? stateRef.current.camera,
+            answer: localText,
+            seconds: 0,
+            isDemo: true,
+            isLive: false,
+            isFollowUp: isFollowUpInChat,
+            summary: localSummary,
+          });
+          return;
+        }
+
+        executeLiveRequest({
+          chatId: resolvedChatId,
+          assistantMsgId,
+          question: trimmed,
+          historySnapshot,
+          isFollowUp: isFollowUpInChat,
+        });
+      };
+
+      const tryServeFromHistory = () => {
+        const matched = findRecentHistoryMatch(
+          historyItemsRef.current,
+          trimmed,
+          HISTORY_SHORTCUT_DAYS,
+        );
+        if (!matched) return false;
+        openSavedItemInWorkspace(
+          { ...matched, question: trimmed },
+          { targetChatId, addRecent: true },
+        );
+        return true;
+      };
+
+      if (canUseShortcut) {
+        if (historyLoadedRef.current) {
+          if (tryServeFromHistory()) return;
+        } else {
+          void historyReadyRef.current.then(() => {
+            if (tryServeFromHistory()) return;
+            dispatchFreshQuestion();
+          });
+          return;
+        }
+      }
+
+      dispatchFreshQuestion();
+    },
+    [executeLiveRequest, nextCommand, openSavedItemInWorkspace, persistHistoryEntry],
+  );
+
+  const refreshChatMessage = useCallback(
+    (chatId: string, messageId: string, question: string) => {
+      const trimmed = question.trim();
+      if (!trimmed) return;
+      const win = stateRef.current.windows.find((w) => w.id === chatId);
+      const prevMsg = win?.chat?.messages.find((m) => m.id === messageId);
+      if (!win || !prevMsg || prevMsg.pending) return;
+
+      const backupMsg: ChatMessage = { ...prevMsg };
+      setState((prev) => ({
+        ...prev,
+        windows: prev.windows.map((w) =>
+          w.id === chatId && w.chat
+            ? {
+                ...w,
+                chat: {
+                  ...w.chat,
+                  messages: w.chat.messages.map((m) =>
+                    m.id === messageId
+                      ? {
+                          ...m,
+                          pending: true,
+                          interrupted: false,
+                          text: "Consultando dados e leis do Ambiance…",
+                          savedFromHistoryAt: undefined,
+                          savedFromHistoryId: undefined,
+                        }
+                      : m,
+                  ),
+                },
+              }
+            : w,
+        ),
+      }));
+
+      executeLiveRequest({
+        chatId,
+        assistantMsgId: messageId,
+        question: trimmed,
+        historySnapshot: [],
+        isFollowUp: false,
+        restoreOnError: backupMsg,
+      });
+    },
+    [executeLiveRequest],
   );
 
   const selectMeasurementYear = useCallback((year: number) => {
@@ -2811,6 +2960,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       resetNorth,
       selectTerritory,
       runAnalyticalQuestion,
+      refreshChatMessage,
       selectMeasurementYear,
       setLayerSetting,
       toggleMapbiomasRaster,
@@ -2864,6 +3014,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       resetNorth,
       selectTerritory,
       runAnalyticalQuestion,
+      refreshChatMessage,
       selectMeasurementYear,
       setLayerSetting,
       toggleMapbiomasRaster,
