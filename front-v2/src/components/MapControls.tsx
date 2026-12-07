@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Crosshair, Flame, Globe2, Minus, Plus, Route, ShieldAlert, X } from "lucide-react";
+import { Crosshair, Flame, Globe2, Map as MapIcon, Minus, Plus, Route, ShieldAlert, X } from "lucide-react";
 import { fetchSatelliteComparison } from "../api/ambianceClient";
 import { formatCompactHa, formatHa } from "../data/analytics";
 import { useWorkspace } from "../state/useWorkspaceStore";
@@ -18,6 +18,8 @@ export const MapControls: React.FC = () => {
     stepZoom,
     focusSelection,
     toggle3D,
+    toggleMapProjection,
+    mapProjection,
     camera,
     flyToGlobeHome,
   } = useWorkspace();
@@ -290,25 +292,46 @@ export const MapControls: React.FC = () => {
         >
           {camera.pitch > 5 ? "2D" : "3D"}
         </button>
-        {territorySelection && (
-          <button
-            type="button"
-            className="map-nav-btn"
-            onClick={focusSelection}
-            aria-label={`Voltar para ${territorySelection.name}`}
-            title={`Voltar para ${territorySelection.name}`}
-          >
-            <Crosshair size={18} strokeWidth={2} />
-          </button>
-        )}
+        {(() => {
+          const isFocusedOnTerritory = Boolean(territorySelection) && camera.zoom >= 4.2;
+          const canFocusTerritory = Boolean(territorySelection);
+          const onToggleView = () => {
+            if (canFocusTerritory && !isFocusedOnTerritory) {
+              focusSelection();
+            } else {
+              flyToGlobeHome();
+            }
+          };
+          const showGlobeIcon = !canFocusTerritory || isFocusedOnTerritory;
+          const label = showGlobeIcon
+            ? "Voltar para visão do planeta"
+            : `Focar em ${territorySelection!.name}`;
+          return (
+            <button
+              type="button"
+              className={`map-nav-btn ${isFocusedOnTerritory ? "is-active" : ""}`}
+              onClick={onToggleView}
+              aria-pressed={isFocusedOnTerritory}
+              aria-label={label}
+              title={label}
+            >
+              {showGlobeIcon ? (
+                <Globe2 size={18} strokeWidth={2} />
+              ) : (
+                <Crosshair size={18} strokeWidth={2} />
+              )}
+            </button>
+          );
+        })()}
         <button
           type="button"
-          className="map-nav-btn"
-          onClick={flyToGlobeHome}
-          aria-label="Voltar para visão do planeta"
-          title="Ver planeta Terra"
+          className={`map-nav-btn ${mapProjection === "mercator" ? "is-active" : ""}`}
+          onClick={toggleMapProjection}
+          aria-pressed={mapProjection === "mercator"}
+          aria-label={mapProjection === "mercator" ? "Voltar para visão de globo" : "Alternar para mapa plano"}
+          title={mapProjection === "mercator" ? "Voltar ao globo" : "Mapa plano"}
         >
-          <Globe2 size={18} strokeWidth={2} />
+          <MapIcon size={18} strokeWidth={2} />
         </button>
       </div>
 

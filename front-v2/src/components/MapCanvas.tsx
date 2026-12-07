@@ -3,7 +3,7 @@ import maplibregl from "maplibre-gl";
 import { StarfieldBackdrop } from "./StarfieldBackdrop";
 import { LayerExtension } from "@deck.gl/core";
 import { MapboxOverlay } from "@deck.gl/mapbox";
-import { ArcLayer, ColumnLayer, ScatterplotLayer } from "@deck.gl/layers";
+import { ArcLayer, ColumnLayer, IconLayer, PathLayer, ScatterplotLayer } from "@deck.gl/layers";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { fetchBrazilGeoJson } from "../api/ambianceClient";
 import ufsData from "../data/ufs.json";
@@ -186,6 +186,156 @@ if (vGlobeClearance < 0.0) {
 
 const GLOBE_OCCLUSION_EXTENSIONS = [new GlobeOcclusionExtension()];
 
+// Módulo de shader GPU para animar pulsos direcionais (cometa com cauda) saindo da origem
+// (uv.x = 0) em direção ao destino (uv.x = 1) ao longo de cada arco de exportação.
+const flowAnimationModule = {
+  name: "flowAnimation",
+  fs: /* glsl */ `uniform flowAnimationUniforms { float phase; } flowAnimation;`,
+  uniformTypes: { phase: "f32" as const },
+  inject: {
+    "fs:DECKGL_FILTER_COLOR": /* glsl */ `
+if (picking.isActive < 0.5) {
+  float wave = fract(geometry.uv.x * 2.0 - flowAnimation.phase);
+  // Cauda longa atrás (0..0.85) e frente brilhante apontando para o destino (0.85..1.0)
+  float tail = smoothstep(0.15, 0.86, wave) * smoothstep(1.0, 0.88, wave);
+  color.rgb = mix(color.rgb, vec3(1.0, 0.97, 0.86), tail * 0.62);
+  color.a = mix(color.a * 0.48, min(1.0, color.a * 1.25 + 0.18), tail);
+}
+`,
+  },
+};
+
+class AnimatedFlowArcLayer<DataT = FlowArc> extends ArcLayer<DataT, { phase?: number }> {
+  static layerName = "AnimatedFlowArcLayer";
+  static defaultProps = {
+    ...ArcLayer.defaultProps,
+    phase: 0,
+  };
+
+  getShaders() {
+    const shaders = super.getShaders();
+    return {
+      ...shaders,
+      modules: [...(shaders.modules || []), flowAnimationModule],
+    };
+  }
+
+  draw(options: Parameters<ArcLayer<DataT>["draw"]>[0]) {
+    const model = (this.state as { model?: { shaderInputs?: { setProps: (p: unknown) => void } } }).model;
+    model?.shaderInputs?.setProps({ flowAnimation: { phase: this.props.phase ?? 0 } });
+    super.draw(options);
+  }
+}
+
+// Satélite minimalista de observação terrestre em órbita inclinada ao redor do globo.
+const SAT_ALTITUDE_M = 900_000;
+const SAT_INCLINATION_RAD = (58 * Math.PI) / 180;
+const SAT_ORBIT_PERIOD_MS = 56_000;
+const SAT_BASE_SIZE = 40;
+const SAT_ICON_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+    <g transform="rotate(-24 32 32)">
+      <rect x="4" y="25" width="18" height="14" rx="2" fill="#2563eb" stroke="#dbeafe" stroke-width="1.6"/>
+      <line x1="10" y1="25" x2="10" y2="39" stroke="#93c5fd" stroke-width="1"/>
+      <line x1="16" y1="25" x2="16" y2="39" stroke="#93c5fd" stroke-width="1"/>
+      <line x1="4" y1="32" x2="22" y2="32" stroke="#93c5fd" stroke-width="1"/>
+      <rect x="42" y="25" width="18" height="14" rx="2" fill="#2563eb" stroke="#dbeafe" stroke-width="1.6"/>
+      <line x1="48" y1="25" x2="48" y2="39" stroke="#93c5fd" stroke-width="1"/>
+      <line x1="54" y1="25" x2="54" y2="39" stroke="#93c5fd" stroke-width="1"/>
+      <line x1="42" y1="32" x2="60" y2="32" stroke="#93c5fd" stroke-width="1"/>
+      <line x1="22" y1="32" x2="42" y2="32" stroke="#e2e8f0" stroke-width="2.4"/>
+      <rect x="26" y="24" width="12" height="16" rx="2.5" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/>
+      <rect x="28.5" y="27" width="7" height="5" rx="1" fill="#f59e0b"/>
+      <circle cx="32" cy="36.5" r="2.2" fill="#38bdf8"/>
+    </g>
+  </svg>`,
+)}`;
+
+function satellitePositionAt(timeMs: number): [number, number, number] {
+  const phase = (timeMs / SAT_ORBIT_PERIOD_MS) * Math.PI * 2;
+  const nodeLon = -0.95 + (timeMs / (SAT_ORBIT_PERIOD_MS * 18)) * Math.PI * 2;
+  const cosP = Math.cos(phase);
+  const sinP = Math.sin(phase);
+  const xOrb = cosP;
+  const yOrb = sinP * Math.cos(SAT_INCLINATION_RAD);
+  const zOrb = sinP * Math.sin(SAT_INCLINATION_RAD);
+  const lat = (Math.asin(Math.max(-1, Math.min(1, zOrb))) * 180) / Math.PI;
+  let lon = ((Math.atan2(yOrb, xOrb) + nodeLon) * 180) / Math.PI;
+  lon = ((((lon + 180) % 360) + 360) % 360) - 180;
+  return [lon, lat, SAT_ALTITUDE_M];
+}
+
+function buildSatelliteLayers(timeMs: number, showTrail: boolean, sizePx = SAT_BASE_SIZE): unknown[] {
+  const pos = satellitePositionAt(timeMs);
+  const layers: unknown[] = [];
+
+  if (showTrail) {
+    const trailPoints: [number, number, number][] = [];
+    const steps = 22;
+    const spanMs = 7500;
+    for (let i = steps; i >= 0; i--) {
+      trailPoints.push(satellitePositionAt(timeMs - (i / steps) * spanMs));
+    }
+    const segments: [number, number, number][][] = [];
+    let current: [number, number, number][] = [trailPoints[0]];
+    for (let i = 1; i < trailPoints.length; i++) {
+      if (Math.abs(trailPoints[i][0] - trailPoints[i - 1][0]) > 180) {
+        if (current.length > 1) segments.push(current);
+        current = [trailPoints[i]];
+      } else {
+        current.push(trailPoints[i]);
+      }
+    }
+    if (current.length > 1) segments.push(current);
+
+    if (segments.length > 0) {
+      layers.push(
+        new PathLayer<[number, number, number][]>({
+          id: "orbiting-satellite-trail",
+          data: segments,
+          pickable: false,
+          getPath: (d) => d,
+          getColor: [147, 197, 253, 115],
+          getWidth: 1.6,
+          widthUnits: "pixels",
+          capRounded: true,
+          extensions: GLOBE_OCCLUSION_EXTENSIONS,
+          parameters: {
+            depthCompare: "less-equal",
+            depthWriteEnabled: false,
+          },
+        }),
+      );
+    }
+  }
+
+  layers.push(
+    new IconLayer<{ position: [number, number, number] }>({
+      id: "orbiting-satellite",
+      data: [{ position: pos }],
+      pickable: false,
+      billboard: true,
+      getPosition: (d) => d.position,
+      getIcon: () => ({
+        url: SAT_ICON_URL,
+        width: 64,
+        height: 64,
+        anchorX: 32,
+        anchorY: 32,
+      }),
+      sizeUnits: "pixels",
+      getSize: sizePx,
+      getColor: [255, 255, 255, 240],
+      parameters: {
+        depthCompare: "less-equal",
+        depthWriteEnabled: false,
+      },
+    }),
+  );
+
+  return layers;
+}
+
 function arcAngularDegrees(source: [number, number], target: [number, number]): number {
   const rad = Math.PI / 180;
   const lat1 = source[1] * rad;
@@ -288,6 +438,7 @@ export const MapCanvas: React.FC = () => {
     setSelectedAlert,
     windows,
     layoutMode,
+    mapProjection,
   } = useWorkspace();
 
   // Espaço ocupado pelas janelas abertas (modo Livre): o foco do mapa vai para o meio do espaço
@@ -319,6 +470,9 @@ export const MapCanvas: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const overlayRef = useRef<MapboxOverlay | null>(null);
+  const baseDeckLayersRef = useRef<unknown[]>([]);
+  const satActiveRef = useRef(false);
+  const showSatTrailRef = useRef(true);
   const [mapReady, setMapReady] = useState(false);
   const [basemapReady, setBasemapReady] = useState(false);
   const basemapIds = useRef<{ base: string[]; labels: string[] }>({ base: [], labels: [] });
@@ -328,6 +482,12 @@ export const MapCanvas: React.FC = () => {
   const zoomedInRef = useRef(camera.zoom >= 5.5);
   const [brazilGeo, setBrazilGeo] = useState<GeoJSON.FeatureCollection | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const [projAnim, setProjAnim] = useState<
+    | null
+    | { kind: "to-flat"; phase: "folding" | "settling" }
+    | { kind: "to-globe"; phase: "folding" | "settling" }
+  >(null);
+  const prevProjectionRef = useRef(mapProjection);
   const lastHandledSeqRef = useRef<number>(0);
 
   // Lazily fetch 5,570-municipality GeoJSON when needed by live layers or non-snapshot selection
@@ -839,6 +999,78 @@ export const MapCanvas: React.FC = () => {
     basemapReady,
   ]);
 
+  // Alterna projeção entre Globo e Mapa Plano (Mercator) com transição suave nos dois sentidos.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (prevProjectionRef.current === mapProjection) {
+      try {
+        map.setProjection({ type: mapProjection });
+      } catch {
+        // Ignora se o estilo ainda estiver carregando
+      }
+      return;
+    }
+    prevProjectionRef.current = mapProjection;
+
+    if (prefersReducedMotion()) {
+      try {
+        map.setProjection({ type: mapProjection });
+        map.redraw();
+      } catch {
+        // Ignora se o estilo ainda estiver carregando
+      }
+      return;
+    }
+
+    const timers: number[] = [];
+    const rafs: number[] = [];
+    const kind = mapProjection === "mercator" ? "to-flat" : "to-globe";
+    const foldMs = mapProjection === "mercator" ? 320 : 480;
+    const settleTotalMs = mapProjection === "mercator" ? 900 : 1280;
+
+    setProjAnim({ kind, phase: "folding" });
+
+    timers.push(
+      window.setTimeout(() => {
+        if (mapRef.current) {
+          try {
+            const currentZoom = map.getZoom();
+            map.setProjection({ type: mapProjection });
+            map.redraw();
+            map.easeTo({
+              center: map.getCenter(),
+              zoom: mapProjection === "mercator" ? Math.max(currentZoom, 1.85) : currentZoom,
+              pitch: map.getPitch(),
+              bearing: map.getBearing(),
+              duration: mapProjection === "mercator" ? 600 : 900,
+              easing: (t) => 1 - Math.pow(1 - t, 3),
+            });
+          } catch {
+            // Ignora se o estilo ainda estiver carregando
+          }
+        }
+        rafs.push(
+          requestAnimationFrame(() => {
+            setProjAnim({ kind, phase: "settling" });
+          }),
+        );
+      }, foldMs),
+    );
+
+    timers.push(
+      window.setTimeout(() => {
+        setProjAnim(null);
+      }, settleTotalMs),
+    );
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      rafs.forEach((id) => cancelAnimationFrame(id));
+      setProjAnim(null);
+    };
+  }, [mapReady, mapProjection]);
+
   const in3D = camera.pitch > 5;
   const deterHex = useMemo(
     () => binDeterHexagons(pipelineLayers.deter.data?.points ?? []),
@@ -876,9 +1108,10 @@ export const MapCanvas: React.FC = () => {
 
       if (validArcs.length > 0) {
         deckLayers.push(
-          new ArcLayer<FlowArc>({
+          new AnimatedFlowArcLayer<FlowArc>({
             id: "trase-flows",
             data: validArcs,
+            phase: 0,
             pickable: true,
             getSourcePosition: (d) => d.source,
             getTargetPosition: (d) => d.target,
@@ -1159,7 +1392,11 @@ export const MapCanvas: React.FC = () => {
       );
     }
 
-    overlay.setProps({ layers: deckLayers as never });
+    baseDeckLayersRef.current = deckLayers;
+    const satLayers = satActiveRef.current
+      ? buildSatelliteLayers(performance.now(), showSatTrailRef.current)
+      : [];
+    overlay.setProps({ layers: [...deckLayers, ...satLayers] as never });
   }, [
     mapReady,
     zoomedIn,
@@ -1174,6 +1411,54 @@ export const MapCanvas: React.FC = () => {
     pipelineLayers.facilities,
     setSelectedAlert,
   ]);
+
+  // Loop leve de animação na GPU: satélite em órbita (no modo globo) + fluxo animado nos arcos de exportação.
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    const flowsActive = Boolean(pipelineLayers.flows.enabled && pipelineLayers.flows.data?.arcs?.length);
+    const shouldShowSat = mapReady && mapProjection === "globe" && !zoomedIn;
+    satActiveRef.current = shouldShowSat;
+    showSatTrailRef.current = !flowsActive;
+
+    const buildAnimatedLayers = (now: number) => {
+      const phase = prefersReducedMotion() ? 0 : (now / 2600) % 1;
+      const base = flowsActive
+        ? baseDeckLayersRef.current.map((layer) =>
+            layer instanceof AnimatedFlowArcLayer ? layer.clone({ phase }) : layer,
+          )
+        : baseDeckLayersRef.current;
+      const sat = shouldShowSat ? buildSatelliteLayers(prefersReducedMotion() ? 0 : now, showSatTrailRef.current) : [];
+      return [...base, ...sat];
+    };
+
+    if (!overlay || (!shouldShowSat && !flowsActive)) {
+      if (overlay && mapReady) {
+        overlay.setProps({ layers: [...baseDeckLayersRef.current] as never });
+      }
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      overlay.setProps({ layers: buildAnimatedLayers(0) as never });
+      return;
+    }
+
+    let rafId = 0;
+    let lastTick = 0;
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (document.hidden || now - lastTick < 28) return;
+      lastTick = now;
+      const ov = overlayRef.current;
+      if (!ov) return;
+      ov.setProps({ layers: buildAnimatedLayers(now) as never });
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+    };
+  }, [mapReady, mapProjection, zoomedIn, pipelineLayers.flows.enabled, pipelineLayers.flows.data]);
 
   // Contextual MapBiomas 30m raster layer (only inside active investigation)
   useEffect(() => {
@@ -1269,12 +1554,18 @@ export const MapCanvas: React.FC = () => {
     }
   }, [mapReady, layers.mapbiomasOpacity]);
 
+  const mapCanvasClass = projAnim
+    ? `map-canvas is-${projAnim.kind}-${projAnim.phase}`
+    : "map-canvas";
+
   return (
     <>
-      <StarfieldBackdrop />
+      <div className={`map-starfield-wrap ${mapProjection === "mercator" ? "is-hidden" : ""}`} aria-hidden="true">
+        <StarfieldBackdrop />
+      </div>
       <div
         ref={containerRef}
-        className="map-canvas"
+        className={mapCanvasClass}
         aria-label="Globo e mapa geoespacial interativo do Ambiance"
       />
       {tooltip && (
