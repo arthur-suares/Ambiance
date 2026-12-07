@@ -14,6 +14,13 @@ const detectAskMode = (question) =>
 
 const form = document.querySelector("#hero-ask");
 const input = document.querySelector("#hero-ask-input");
+const resizeInput = () => {
+    if (!(input instanceof HTMLTextAreaElement)) return;
+    input.style.height = "auto";
+    const maxHeight = 136;
+    input.style.height = `${Math.min(input.scrollHeight, maxHeight)}px`;
+    input.style.overflowY = input.scrollHeight > maxHeight ? "auto" : "hidden";
+};
 const panel = document.querySelector("#law-answer");
 const panelQuestion = panel?.querySelector(".law-answer-question");
 const panelBody = panel?.querySelector(".law-answer-body");
@@ -203,6 +210,20 @@ form?.addEventListener("submit", (event) => {
     event.preventDefault();
     submitQuestion(input?.value || "");
 });
+
+input?.addEventListener("input", resizeInput);
+input?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    if (event.ctrlKey) {
+        if (!(input instanceof HTMLTextAreaElement)) return;
+        input.setRangeText("\n", input.selectionStart, input.selectionEnd, "end");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+    }
+    form?.requestSubmit();
+});
+resizeInput();
 
 document.querySelectorAll("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {
