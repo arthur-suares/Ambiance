@@ -10,6 +10,13 @@
   const BRAZIL_2D = {longitude: -53.2, latitude: -14.2, zoom: 3.7, pitch: 0, bearing: 0};
   const BRAZIL_BOUNDS = [-74, -34, -34, 6];
 
+  const DETER_VIEW_HELP = {
+    hex: "Cada hexágono agrupa alertas próximos. Em 3D, a altura indica a quantidade de alertas.",
+    points: "Cada ponto é um alerta. Toque ou clique para comparar imagens de antes e depois.",
+    "heat-count": "As cores mostram onde há maior concentração de alertas.",
+    "heat-area": "As cores mostram onde a soma da área dos alertas é maior.",
+  };
+
   const BASEMAPS = {
     dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
     light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
@@ -131,6 +138,7 @@
     flowCountry: "",
     fireHours: 6,
     selectedCode: null,
+    aiMunicipalityCode: "",
     highlightCodes: [],
     undoSnapshot: null,
     activeTab: "ranking",
@@ -320,6 +328,9 @@
       deterClasses: {...AppState.deterClasses},
       layers: {...AppState.layers},
       flowCountry: AppState.flowCountry,
+      fireHours: AppState.fireHours,
+      selectedCode: AppState.selectedCode,
+      aiMunicipalityCode: AppState.aiMunicipalityCode,
       highlightCodes: [...AppState.highlightCodes],
     };
   }
@@ -520,6 +531,7 @@
     $("toggle-choro").disabled = !AppState.metric;
     $("toggle-deter").checked = layers.deter;
     const deterView = AppState.deterHeat ? `heat-${AppState.deterHeat}` : AppState.hexMode ? "hex" : "points";
+    $("deter-view-help").textContent = DETER_VIEW_HELP[deterView];
     $("deter-view").value = deterView;
     $("deter-view").disabled = !layers.deter;
     $("deter-classes").disabled = !layers.deter || deterView.startsWith("heat");
@@ -603,6 +615,7 @@
   }
 
   function clearMunicipality() {
+    AppState.aiMunicipalityCode = "";
     municipalityRequest?.abort();
     AppState.selectedCode = null;
     lastMunicipality = null;
@@ -630,14 +643,16 @@
       const {uf, name} = o.properties;
       const value = choroData?.values?.[uf];
       html = `<strong>${escapeHtml(name)}</strong><br>` +
-        `${choroData ? (value == null ? "Sem registros no recorte" : n(value) + " " + escapeHtml(choroData.meta.unit)) + "<br>" : ""}` +
+        (choroData ? `${escapeHtml(choroData.meta.label)} · ${choroData.year}<br>` +
+          `${value == null ? "Sem registros no recorte" : AmbianceMap.formatTerritoryValue(value) + " " + escapeHtml(choroData.meta.unit)}<br>` : "") +
         "<small>Clique para ver os municípios</small>";
     } else if (info.layer.id === "municipalities") {
       const code = String(o.properties?.codarea || "");
       const val = choroData?.values?.[code];
       const unit = choroData?.meta?.unit || "";
-      html = `<strong>Município IBGE ${escapeHtml(code)}</strong><br>` +
-        `${choroData ? `<strong>${val != null ? n(val) + " " + escapeHtml(unit) : "Sem registros no recorte"}</strong><br>` : ""}` +
+      html = `<strong>${escapeHtml(AmbianceMap.municipalityLabel(code))}</strong><br>` +
+        (choroData ? `${escapeHtml(choroData.meta.label)} · ${choroData.year}<br>` +
+          `<strong>${val != null ? AmbianceMap.formatTerritoryValue(val) + " " + escapeHtml(unit) : "Sem registros no recorte"}</strong><br>` : "") +
         `<small>Clique para abrir o Raio-X</small>`;
     } else if (info.layer.id === "deter-hex") {
       const pts = o.points || [];
@@ -1245,13 +1260,13 @@
     layersRequest?.abort();
     const request = new AbortController();
     layersRequest = request;
-    const {uf, bioma, year, chain, facilityChain, metric, layers, flowCountry, deterHeat} = AppState;
-    const byState = !uf && !AppState.highlightCodes.length;
+    const {uf, bioma, year, chain, facilityChain, metric, layers, flowCountry, deterHeat, aiMunicipalityCode} = AppState;
+    const byState = !uf && !AppState.highlightCodes.length && !aiMunicipalityCode;
     const scope = {uf, bioma};
     const grain = byState ? "state" : "municipality";
     const annualScope = {...scope, year, strict_year: "1"};
     const tasks = {};
-    if (year != null && layers.choro && metric) tasks.indicator = ["choropleth", {...annualScope, metric, grain}];
+    if (year != null && layers.choro && metric) tasks.indicator = ["choropleth", {...annualScope, metric, grain, codes: aiMunicipalityCode}];
     if (year != null && layers.flows) tasks.flows = ["flows", {
       ...annualScope, product: chain, country: flowCountry, origin: AppState.selectedCode || "",
       // Só as maiores rotas: 15 no recorte geral; 20 quando um município está selecionado.
@@ -1260,7 +1275,7 @@
     if (year != null && layers.deter) tasks.alerts = deterHeat
       ? ["deter-grid", {...annualScope, weight: deterHeat, code: AppState.selectedCode || ""}]
       : ["deter", {...annualScope, code: AppState.selectedCode || "", limit: 10000}];
-    if (layers.facilities) tasks.facilities = ["facilities", {...scope, chain: facilityChain, grain, limit: 10000}];
+    if (layers.facilities) tasks.facilities = ["facilities", {...scope, chain: facilityChain, grain, code: aiMunicipalityCode, limit: 10000}];
 
     const entries = Object.entries(tasks);
     if (entries.length) $("map-status").textContent = "Atualizando camadas…";
@@ -1285,7 +1300,7 @@
     if (choroData && !choroData.count) notes.push(`Indicador sem registros em ${year}`);
     if (flowsData) {
       const scale = flowsData.grain === "state" ? "estados → países" : "municípios → países";
-      $("flow-scope").textContent = flowsData.count ? `${n(flowsData.count, 0)} rotas em ${year}` : `Sem rotas em ${year} neste recorte.`;
+      $("flow-scope").textContent = flowsData.count ? `${n(flowsData.count, 0)} rotas em ${year} · ${scale} · Trase` : `Sem rotas em ${year} neste recorte.`;
       if (!flowsData.count) notes.push(`Sem fluxos em ${year}`);
     }
     $("flow-scope").hidden = !flowsData;
@@ -1371,6 +1386,7 @@
   }
 
   async function openMunicipality(code, reloadFlows = true) {
+    if (AppState.aiMunicipalityCode !== code) AppState.aiMunicipalityCode = "";
     AppState.selectedCode = code;
     refreshRecentFires();
     if (reloadFlows) {
@@ -1472,6 +1488,13 @@
   async function applyMapSpec(spec) {
     if (!spec) return;
     AppState.undoSnapshot = snapshotState();
+    if (spec.metric || spec.show_flows || spec.show_deter || spec.show_facilities || spec.show_recent_fires) {
+      AppState.layers = {choro: false, deter: false, flows: false, facilities: false, fires: false};
+      AppState.flowCountry = "";
+      AppState.uf = spec.uf || "";
+      AppState.bioma = spec.bioma || "";
+      clearMunicipality();
+    }
     if (spec.metric && meta?.metrics?.[spec.metric]) selectMetric(spec.metric);
     if (spec.year || spec.deter_year) {
       AppState.year = spec.year || spec.deter_year;
@@ -1488,6 +1511,15 @@
     }
     if (typeof spec.show_deter === "boolean") {
       AppState.layers.deter = spec.show_deter;
+      AppState.deterHeat = "";
+      if (["hex", "points"].includes(spec.deter_mode)) {
+        AppState.hexMode = spec.deter_mode === "hex";
+        AppState.deterViewPinned = true;
+      }
+    }
+    if (typeof spec.show_recent_fires === "boolean") {
+      AppState.layers.fires = spec.show_recent_fires;
+      if ([1, 6, 24].includes(spec.fire_hours)) AppState.fireHours = spec.fire_hours;
     }
     if (typeof spec.show_facilities === "boolean") AppState.layers.facilities = spec.show_facilities;
     if (["all", "soja", "bovinos"].includes(spec.facilities_chain)) AppState.facilityChain = spec.facilities_chain;
@@ -1502,8 +1534,15 @@
       setMun3d(spec.view_3d && canExtrudeMun());
       setView(spec.view_3d ? {pitch: 48, bearing: -12} : {pitch: 0, bearing: 0});
     }
+    const code = /^\d{7}$/.test(spec.municipality_code || "") ? spec.municipality_code : "";
+    if (code) {
+      AppState.selectedCode = code;
+      AppState.aiMunicipalityCode = code;
+      const bounds = municipalityBounds(code);
+      if (bounds) fitBbox(bounds, 11);
+    }
     syncUI();
-    await refreshActiveLayers(Boolean(spec.uf || spec.bioma));
+    await refreshActiveLayers(!code);
   }
 
   function renderAIResponse(data) {
@@ -1913,6 +1952,8 @@
 
   async function init() {
     setPanel(!matchMedia("(max-width: 650px)").matches);
+    void AmbianceMap.loadTerritoryNames();
+    $("map-canvas").addEventListener("pointerleave", () => showTooltip(null));
     deckgl = new deck.DeckGL({
       container: "map-canvas",
       mapLib: maplibregl,
@@ -1948,6 +1989,16 @@
     // Sem cópias do mundo lado a lado no mapa-base (o deck.gl já não repete as camadas).
     deckgl.getMapboxMap?.()?.setRenderWorldCopies?.(false);
 
+    for (const help of document.querySelectorAll(".explore-layer-help")) {
+      help.addEventListener("pointerleave", () => help.classList.remove("help-dismissed"));
+      help.addEventListener("focusout", () => help.classList.remove("help-dismissed"));
+      help.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          help.open = false;
+          help.classList.add("help-dismissed");
+        }
+      });
+    }
     setupListeners();
     syncUI();
 

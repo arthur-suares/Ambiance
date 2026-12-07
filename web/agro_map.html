@@ -102,7 +102,7 @@
         </div>
 
         <span id="fire-map-status" class="meta fire-map-status" role="status" hidden></span>
-        <span id="map-status" class="meta status-text">Inicializando mapa…</span>
+        <span id="map-status" role="status" class="meta status-text">Inicializando mapa…</span>
       </footer>
     </section>
     <!-- ZONA 2: GAVETA ESQUERDA COLAPSÁVEL (3 Abas Limpas) -->
@@ -168,20 +168,35 @@
       <section id="tab-layers" class="tab-panel" hidden>
         <div class="layer-list">
           <div class="layer-row">
-            <label class="layer-toggle"><span>Indicador escolhido</span><input type="checkbox" class="switch" id="toggle-choro" disabled></label>
+            <div class="explore-layer-toggle">
+              <label class="layer-toggle"><span>Comparar municípios</span><input type="checkbox" class="switch" id="toggle-choro" aria-describedby="toggle-choro-help" disabled></label>
+              <details class="explore-layer-help">
+                <summary aria-label="Sobre a camada Comparar municípios">?</summary>
+                <span class="explore-layer-tooltip" role="tooltip">A cor representa o valor do indicador. Consulte a legenda para ver unidade, fonte e ano.</span>
+              </details>
+            </div>
+            <p id="toggle-choro-help" class="layer-description">Mostra valores por estado na visão Brasil e por município ao escolher um estado. Selecione o indicador e o ano acima.</p>
           </div>
 
           <div class="layer-row">
-            <label class="layer-toggle"><span>Alertas de desmatamento</span><input type="checkbox" class="switch" id="toggle-deter"></label>
+            <div class="explore-layer-toggle">
+              <label class="layer-toggle"><span>Alertas de desmatamento</span><input type="checkbox" class="switch" id="toggle-deter" aria-describedby="toggle-deter-help"></label>
+              <details class="explore-layer-help">
+                <summary aria-label="Sobre a camada Alertas de desmatamento">?</summary>
+                <span class="explore-layer-tooltip" role="tooltip">Pontos mostram alertas individuais. Os modos de calor destacam concentrações, e os hexágonos agrupam alertas próximos.</span>
+              </details>
+            </div>
+            <p id="toggle-deter-help" class="layer-description">Mostra alertas de alteração da vegetação do INPE por local, grupo ou concentração.</p>
             <div id="opts-deter" class="layer-opts" hidden>
               <label class="field-label">Mostrar como
-                <select id="deter-view">
+                <select id="deter-view" aria-describedby="deter-view-help">
                   <option value="hex">Hexágonos</option>
                   <option value="points">Pontos (viram colunas no 3D)</option>
                   <option value="heat-count">Mancha de calor · quantidade</option>
                   <option value="heat-area">Mancha de calor · área somada</option>
                 </select>
               </label>
+              <p id="deter-view-help" class="layer-description"></p>
               <div hidden>
                 <input type="checkbox" id="toggle-hex-mode" checked aria-hidden="true" tabindex="-1">
               </div>
@@ -210,7 +225,14 @@
           </div>
 
           <div class="layer-row">
-            <label class="layer-toggle"><span>Rotas de exportação</span><input type="checkbox" class="switch" id="toggle-flows"></label>
+            <div class="explore-layer-toggle">
+              <label class="layer-toggle"><span>Rotas de exportação</span><input type="checkbox" class="switch" id="toggle-flows" aria-describedby="toggle-flows-help"></label>
+              <details class="explore-layer-help">
+                <summary aria-label="Sobre a camada Rotas de exportação">?</summary>
+                <span class="explore-layer-tooltip" role="tooltip">As linhas ligam a origem ao destino registrado pela Trase. Linhas mais largas indicam maior volume.</span>
+              </details>
+            </div>
+            <p id="toggle-flows-help" class="layer-description">Liga a origem ao destino registrado pela Trase. Traços mais largos indicam maior volume.</p>
             <div id="opts-flows" class="layer-opts" hidden>
               <div class="opts-2col">
                 <label class="field-label">Produto
@@ -228,7 +250,14 @@
           </div>
 
           <div class="layer-row">
-            <label class="layer-toggle"><span>Frigoríficos e silos</span><input type="checkbox" class="switch" id="toggle-facilities"></label>
+            <div class="explore-layer-toggle">
+              <label class="layer-toggle"><span>Frigoríficos e silos</span><input type="checkbox" class="switch" id="toggle-facilities" aria-describedby="toggle-facilities-help"></label>
+              <details class="explore-layer-help">
+                <summary aria-label="Sobre a camada Frigoríficos e silos">?</summary>
+                <span class="explore-layer-tooltip" role="tooltip">Cada ponto marca uma instalação cadastrada do tipo selecionado.</span>
+              </details>
+            </div>
+            <p id="toggle-facilities-help" class="layer-description">Marca a localização dos silos de soja ou frigoríficos cadastrados.</p>
             <div id="opts-facilities" class="layer-opts" hidden>
               <label class="field-label">Tipo
                 <select id="facility-chain" disabled>
@@ -242,7 +271,14 @@
           </div>
 
           <div class="layer-row">
-            <label class="layer-toggle"><span>Focos de fogo recentes</span><input type="checkbox" class="switch" id="toggle-recent-fires"></label>
+            <div class="explore-layer-toggle">
+              <label class="layer-toggle"><span>Focos de fogo recentes</span><input type="checkbox" class="switch" id="toggle-recent-fires" aria-describedby="toggle-recent-fires-help"></label>
+              <details class="explore-layer-help">
+                <summary aria-label="Sobre a camada Focos de fogo recentes">?</summary>
+                <span class="explore-layer-tooltip" role="tooltip">Cada ponto representa uma detecção por satélite na janela selecionada.</span>
+              </details>
+            </div>
+            <p id="toggle-recent-fires-help" class="layer-description">Mostra detecções de fogo por satélite nas últimas 1, 6 ou 24 horas.</p>
             <div id="recent-fire-options" class="layer-opts" hidden>
               <label class="field-label">Período
                 <select id="recent-fire-hours">
@@ -268,7 +304,14 @@
             </label>
           </div>
           <div class="layer-row">
-            <label class="layer-toggle"><span>Estados e municípios em 3D</span><input type="checkbox" class="switch" id="toggle-extrude-mun"></label>
+            <div class="explore-layer-toggle">
+              <label class="layer-toggle"><span>Estados e municípios em 3D</span><input type="checkbox" class="switch" id="toggle-extrude-mun" aria-describedby="toggle-extrude-mun-help"></label>
+              <details class="explore-layer-help">
+                <summary aria-label="Sobre a camada Estados e municípios em 3D">?</summary>
+                <span class="explore-layer-tooltip" role="tooltip">A altura de cada área ajuda a comparar os valores no recorte.</span>
+              </details>
+            </div>
+            <p id="toggle-extrude-mun-help" class="layer-description">Eleva as áreas no mapa. Com um indicador selecionado, a altura ajuda a comparar valores.</p>
           </div>
         </div>
       </section>

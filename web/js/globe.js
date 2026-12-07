@@ -44,23 +44,25 @@ window.ambianceDive = async (href) => {
     window.location.assign(href);
 };
 
-if (explorePlatform) {
-    explorePlatform.addEventListener("click", (event) => {
-        if (
-            event.defaultPrevented ||
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-        ) {
-            return;
-        }
+document.addEventListener("click", (event) => {
+    const trigger = event.target instanceof Element
+        ? event.target.closest("#explore-platform, .js-dive-link")
+        : null;
+    if (!trigger) return;
+    if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+    ) {
+        return;
+    }
 
-        event.preventDefault();
-        window.ambianceDive(explorePlatform.getAttribute("href") || "/globo/");
-    });
-}
+    event.preventDefault();
+    window.ambianceDive(trigger.getAttribute("href") || "/globo/");
+});
 
 if (host) {
     const scene = new THREE.Scene();
@@ -1036,7 +1038,9 @@ if (host) {
         updateEarthShaders();
         skyUniforms.uTime.value = time;
         if (!reducedMotion) sky.rotation.y += 0.000025;
-        renderer.render(scene, camera);
+        if (diving || !document.body.classList.contains("flight-covers-globe")) {
+            renderer.render(scene, camera);
+        }
         if (!reducedMotion) requestAnimationFrame(animate);
     };
     animate();

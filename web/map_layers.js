@@ -38,7 +38,30 @@
   }
 
   let statesRequest;
+  let namesRequest;
+  let municipalityNames = {};
+  const territoryValueFormat = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 3});
   const municipalityScopes = new WeakMap();
+
+  function loadTerritoryNames() {
+    if (!namesRequest) {
+      namesRequest = fetch("/api/agro/territory-names")
+        .then(response => response.ok ? response.json() : null)
+        .then(data => { if (data) municipalityNames = data.municipalities; })
+        .catch(() => { namesRequest = null; });
+    }
+    return namesRequest;
+  }
+
+  function municipalityLabel(code) {
+    const place = municipalityNames[code];
+    return place ? place.join(" · ") : `Município IBGE ${code}`;
+  }
+
+  function formatTerritoryValue(value) {
+    return territoryValueFormat.format(value);
+  }
+
   function loadStates() {
     if (!statesRequest) {
       statesRequest = fetch("/api/agro/states").then(res => {
@@ -172,5 +195,5 @@
     }
   }
 
-  window.AmbianceMap = {facilityLayer, loadStates, municipalitiesIn, compareAlert};
+  window.AmbianceMap = {facilityLayer, loadStates, loadTerritoryNames, municipalityLabel, formatTerritoryValue, municipalitiesIn, compareAlert};
 })();

@@ -132,6 +132,7 @@
   }
 
   async function ensureGeojson() {
+    void AmbianceMap.loadTerritoryNames();
     if (geojson) return geojson;
     if (!geojsonPromise) {
       geojsonPromise = fetch("/api/agro/geojson")
@@ -153,6 +154,7 @@
   function ensureDeck() {
     const container = $("canvas-map-container");
     if (deckgl) return deckgl;
+    container.addEventListener("pointerleave", () => showTooltip(null));
     deckgl = new deck.DeckGL({
       container,
       mapLib: maplibregl,
@@ -272,16 +274,18 @@
       const value = choroData?.values?.[uf];
       const ranking = activeSpec?.state_ranking;
       const label = ranking && value == null ? "Fora do ranking exibido" : "Sem registro";
-      const formatted = value == null ? label : `${ranking ? fmtRanking.format(value) : n(value)} ${escapeHtml(choroData?.meta?.unit)}`;
-      html = `<strong>${escapeHtml(name)}</strong><br>${formatted}<br>`
+      const formatted = value == null ? label : `${ranking ? fmtRanking.format(value) : AmbianceMap.formatTerritoryValue(value)} ${escapeHtml(choroData?.meta?.unit)}`;
+      const indicator = choroData?.meta?.label ? `${escapeHtml(choroData.meta.label)} · ${choroData.year}<br>` : "";
+      html = `<strong>${escapeHtml(name)}</strong><br>${indicator}${formatted}<br>`
         + (ranking ? "" : "<small>Clique para ver os municípios</small>");
     } else if (info.layer.id === "municipalities") {
       const code = String(o.properties?.codarea || "");
+      const place = escapeHtml(AmbianceMap.municipalityLabel(code));
       if (activeSpec?.mapbiomas_mode && mbData) {
         const v = mbData.values?.[code];
         const domMeta = v ? mbData.classes_meta?.[String(v.dom)] : null;
         if (!v) {
-          html = `<strong>Município (código ${escapeHtml(code)})</strong><br>Sem dados neste recorte`;
+          html = `<strong>${place}</strong><br>Sem dados neste recorte`;
         } else {
           const swatch = domMeta ? `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${domMeta.color};margin-right:5px;"></span>` : "";
           const principal = domMeta
@@ -294,9 +298,9 @@
         }
       } else {
         const val = choroData?.values?.[code];
-        const unit = choroData?.meta?.unit || "";
-        html = `<strong>Município (código ${escapeHtml(code)})</strong><br>` +
-          `${escapeHtml(choroData?.meta?.label || "")}: <strong>${val != null ? n(val) + " " + escapeHtml(unit) : "Sem registro"}</strong><br>` +
+        html = `<strong>${place}</strong><br>` +
+          (choroData ? `${escapeHtml(choroData.meta.label)} · ${choroData.year}<br>` +
+            `<strong>${val != null ? AmbianceMap.formatTerritoryValue(val) + " " + escapeHtml(choroData.meta.unit) : "Sem registro"}</strong><br>` : "") +
           `<small>Clique para ver o resumo</small>`;
       }
     } else if (info.layer.id === "deter-hex") {

@@ -1,0 +1,55 @@
+.flight { position: relative; background: #07100e; color: #f8f8ec; }
+.flight-shot { position: relative; margin: 0; height: 74svh; overflow: hidden; }
+.flight-shot > img { width: 100%; height: 100%; object-fit: cover; object-position: 61% center; }
+.flight-shot::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(3,12,11,.82), transparent 49%); }
+.flight-shot figcaption { position: absolute; z-index: 1; left: clamp(24px,6vw,100px); bottom: max(100px,15%); }
+.flight-shot small, .flight-footer { font: 500 11px/1.4 "DM Mono",monospace; letter-spacing: .13em; text-transform: uppercase; }
+.flight-shot small { display: flex; gap: 12px; align-items: center; }
+.flight-shot small::before { content: ""; width: 30px; height: 2px; background: #d7ed9f; }
+.flight-shot h2 { margin: .12em 0 0; color: inherit; font: 500 clamp(62px,9vw,160px)/.98 "Space Grotesk",sans-serif; letter-spacing: -.065em; }
+.flight-footer { display: flex; align-items: center; gap: 22px; padding: 20px clamp(24px,6vw,100px); }
+.flight-footer a { margin-left: auto; color: inherit; text-decoration: none; padding-block: 10px; }
+.flight-footer b { color: #d7ed9f; }
+.flight-mist, .flight-track { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .flight.is-moving { height: 565svh; background: transparent; }
+    .is-moving .flight-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; opacity: var(--arrival,0); transform: translateY(var(--entry-offset,0)); }
+    .landing-page:not(.diving) #globe-scene canvas { transform-origin: 50% 65%; transform: scale(var(--flight-globe-scale,1)); }
+    .is-moving .flight-stage.is-entering { pointer-events: none; }
+    .is-moving .flight-frames, .is-moving .flight-shot { position: absolute; inset: 0; height: 100%; }
+    .is-moving .flight-shot { perspective: 1100px; }
+    .is-moving .flight-shot > img { transform: translateZ(var(--depth,0px)) rotateX(var(--tilt,0deg)); }
+    .is-moving .flight-footer { position: absolute; inset: auto 0 2svh; z-index: 2; }
+    .is-moving .flight-mist { display: block; position: absolute; width: 135%; height: 82%; object-fit: fill; top: 0; left: -18%; pointer-events: none; }
+    .is-moving .flight-track { display: block; flex: 1; height: 1px; background: #ffffff50; }
+    .flight-track i { display: block; height: 2px; background: #d7ed9f; transform: scaleX(var(--progress,0)); transform-origin: left; }
+}
+@media (max-width:600px) {
+    .flight-footer { gap: 12px; font-size: 9px; }
+    .flight-shot figcaption { bottom: 19%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.flight-product figcaption { max-width: min(620px, 84%); }
+.flight-product figcaption p { max-width: 37ch; margin: 14px 0 0; font: 400 clamp(14px,1.25vw,20px)/1.45 "DM Sans", sans-serif; }
+.flight-product::after { background: linear-gradient(0deg,rgba(3,12,11,.88),transparent 52%),linear-gradient(90deg,rgba(2,12,10,.44),transparent 62%); pointer-events: none; }
+.flight-objects, .flight-render { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.flight-render { opacity: 0; }
+.flight-product.has-render .flight-render { opacity: 1; }
+.flight-product.has-render .flight-objects { visibility: hidden; }
+.flight-objects > * { position: absolute; height: auto; }
+.actor-vaca { width: min(29%,48vh); aspect-ratio: 384/260; left: 56%; bottom: 26%; background: url("../img/sobrevoo-vaca.webp") 0 0 / 400% 200%; }
+.actor-soja { width: min(48%,84vh); right: -3%; bottom: -3%; }
+.actor-navio { width: 44%; right: 9%; top: 34%; }
+.actor-esteira { width: 35%; right: 49%; top: 43%; opacity: .8; }
+@media(max-width:700px) {
+    .flight-product h2 { font-size: clamp(42px,12vw,72px); }
+    .flight-product figcaption { bottom: 12%; }
+    .actor-vaca { width: 54%; left: 33%; bottom: 43%; }
+    .actor-navio { width: 74%; right: 6%; }
+    .actor-soja { width: 82%; bottom: 21%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .is-moving .flight-product > img { transform: translateZ(var(--depth,0px)) translateX(var(--pan,0%)) rotateX(var(--tilt,0deg)) scale(1.04); }
+    .is-moving .flight-product.has-render .flight-render, .is-moving .flight-objects { opacity: var(--presence,0); }
+}
