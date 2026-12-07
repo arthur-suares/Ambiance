@@ -13,6 +13,8 @@
 .hero-ask {
     position: relative;
     width: min(100%, 560px);
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
     margin: 4px auto 12px;
     display: flex;
     align-items: center;
@@ -39,8 +41,10 @@
     font: 400 14px "DM Sans", sans-serif;
 }
 .hero-ask input::placeholder { color: rgba(193, 203, 194, .62); }
+button.hero-ask-submit[type="submit"],
 .hero-ask-submit {
     width: 40px;
+    min-width: 40px;
     height: 40px;
     margin-right: 6px;
     display: grid;
