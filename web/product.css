@@ -1089,10 +1089,41 @@ body.drawer-open { overflow: hidden; }
 
 /* Admin shell, login & summary */
 .admin-shell {
+  width: 100%;
+  flex: 1;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: var(--product-paper);
+}
+body[data-product-page="admin"]:not([data-embedded]),
+body[data-product-page="monitor"]:not([data-embedded]) {
+  --ow-font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --ow-font-text: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --ow-font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ow-hi: #ffffff;
+  --ow-lo: #f4f3ef;
+  --ow-fg: #151514;
+  --ow-fg2: #5f5e59;
+  --ow-fg3: #94928b;
+  --ow-hair: rgba(20, 18, 10, 0.08);
+  --ow-tick: rgba(20, 18, 10, 0.14);
+  --ow-well: rgba(20, 18, 10, 0.045);
+  --ow-sel: #ffffff;
+  --ow-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(20, 18, 10, 0.07);
+  --ow-drop: 0 30px 60px -32px rgba(20, 45, 30, 0.35);
+  --ow-accent: #165b3a;
+  --ow-up: #165b3a;
+  --ow-down: #e04a1c;
+  --ow-amber: #d98a18;
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  background: var(--product-paper);
+}
+body[data-product-page="admin"] .monitor-page,
+body[data-product-page="monitor"] .monitor-page {
+  background: transparent;
 }
 .admin-topbar {
   background: var(--product-rail);
@@ -1170,27 +1201,282 @@ body.drawer-open { overflow: hidden; }
 }
 .admin-main {
   flex: 1;
-  max-width: 1400px;
+  max-width: 1208px;
   width: 100%;
   min-width: 0;
   margin: 0 auto;
-  padding: clamp(16px, 3vw, 32px);
+  padding: clamp(18px, 3vw, 32px);
 }
 .admin-summary {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
+  margin-top: 8px;
   min-width: 0;
 }
-.admin-charts-grid {
+.admin-ow-wide {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 560px));
+  justify-content: space-between;
+  gap: 24px;
+  align-items: start;
+}
+.admin-ow-narrow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 360px));
+  justify-content: space-between;
+  gap: 24px;
+  align-items: start;
+}
+.ow-slot {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* Oversight Supply Light Kit (paleta Ambiance #165b3a) */
+.ow-plate {
+  --ow-hue: var(--ow-accent, #165b3a);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  border-radius: 32px;
+  padding: 22px 22px 24px;
+  color: var(--ow-fg);
+  font-family: var(--ow-font-text);
+  font-size: 14px;
+  line-height: 1.4;
+  background-color: var(--ow-lo);
+  background-image: linear-gradient(180deg, var(--ow-hi), var(--ow-lo));
+  box-shadow: var(--ow-rim), var(--ow-drop);
+  -webkit-font-smoothing: antialiased;
+}
+.ow-plate-wide { max-width: 560px; }
+.ow-plate-narrow { max-width: 360px; }
+.ow-plate-table {
+  border-radius: 28px;
+  padding: 22px 22px 24px;
+}
+.ow-plate-table .ow-glow { opacity: 0.12; }
+.ow-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.2;
+  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  background-image: radial-gradient(
+    130% 78% at 50% 120%,
+    var(--ow-hue) 0%,
+    color-mix(in oklab, var(--ow-hue) 34%, transparent) 46%,
+    transparent 74%
+  );
+}
+.ow-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 9px;
+  row-gap: 10px;
+  min-height: 26px;
+}
+.ow-head-title {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: calc(100% - 30px);
+}
+.ow-head-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ow-fg3);
+  flex: none;
+}
+.ow-num {
+  font-family: var(--ow-font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  font-variant-numeric: tabular-nums;
+}
+.ow-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ow-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background-color: var(--ow-well);
+  box-shadow: inset 0 0 0 1px var(--ow-hair);
+}
+.ow-seg button {
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ow-fg3);
+  background-color: transparent;
+  box-shadow: none;
+  transition: color 0.2s, background-color 0.2s;
+}
+.ow-seg button[aria-checked="true"] {
+  color: var(--ow-fg);
+  background-color: var(--ow-sel);
+  box-shadow: 0 1px 2px rgba(20, 18, 10, 0.1);
+}
+.ow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ow-track {
+  position: relative;
+  height: 8px;
+  border-radius: 99px;
+  background-image: repeating-linear-gradient(90deg, var(--ow-tick) 0 2px, transparent 2px 6px);
+}
+.ow-track-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 99px;
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ow-track-marker {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  border-radius: 2px;
+  background-color: var(--ow-fg);
+  transition: left 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Oversight hover & press feedback */
+.ow-plate :is(button,[role=button],[role=tab],[role=radio],[role=option],[role=checkbox],[role=switch],[data-ow-tap]):not([data-ow-hover="off"]) {
+  position: relative;
+}
+.ow-plate :is(button,[role=button],[role=tab],[role=radio],[role=option],[role=checkbox],[role=switch],[data-ow-tap]):not([data-ow-hover="off"]):not(:disabled,[aria-disabled="true"]) {
+  cursor: pointer;
+}
+.ow-plate :is(button,[role=button],[role=tab],[role=radio],[role=option],[role=checkbox],[role=switch],[data-ow-tap]):not([data-ow-hover="off"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+@media (hover: hover) {
+  .ow-plate :is(button,[role=button],[role=tab],[role=radio],[role=option],[role=checkbox],[role=switch],[data-ow-tap]):not([data-ow-hover="off"]):not(:disabled,[aria-disabled="true"]):hover::after {
+    opacity: 0.08;
+  }
+}
+.ow-plate :is(button,[role=button],[role=tab],[role=radio],[role=option],[role=checkbox],[role=switch],[data-ow-tap]):not([data-ow-hover="off"]):not(:disabled,[aria-disabled="true"]):active::after {
+  opacity: 0.14;
+}
+
+/* Widget-specific focus & animations (verbatim from Oversight Supply) */
+.ow-tu-chart:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+.ow-tu-btn:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 2px;
+}
+.ow-um-row:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 4px;
+}
+.ow-rp-chart:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+.ow-ah-btn:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 2px;
+}
+.ow-gr-row {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  cursor: pointer;
+  padding: 7px 10px;
+  border-radius: 14px;
+  background-color: transparent;
+  transition: opacity 0.2s, background-color 0.2s;
+  min-width: 0;
+}
+.ow-gr-row:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 1px;
+}
+@keyframes ow-um-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes ow-rp-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes ow-ah-ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes ow-ah-spin {
+  to { transform: rotate(360deg); }
+}
+.ow-ah-ring {
+  animation: ow-ah-ping 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+.ow-ah-spin {
+  animation: ow-ah-spin 0.45s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ow-ah-ring, .ow-ah-spin { animation: none; }
+}
+
+body[data-product-page="admin"] .admin-detail-block .product-card.monitor-section,
+body[data-product-page="monitor"] .admin-detail-block .product-card.monitor-section {
+  border-radius: 26px;
+  border: 0;
+  background-color: var(--ow-lo);
+  background-image: linear-gradient(180deg, var(--ow-hi), var(--ow-lo));
+  box-shadow: var(--ow-rim), 0 24px 50px -32px rgba(20, 45, 30, 0.28);
+  padding: 20px 22px 22px;
 }
 .admin-top-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 24px;
 }
 .admin-period-switch {
   display: inline-flex;
@@ -1451,13 +1737,31 @@ body.admin-login-body {
 }
 .admin-login-footer a:hover { text-decoration: underline; }
 
-@media (max-width: 900px) {
-  .admin-charts-grid, .admin-top-grid {
+@media (max-width: 1180px) {
+  .admin-ow-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-ow-narrow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
+  .admin-ow-wide,
+  .admin-ow-narrow,
+  .admin-top-grid {
     grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .ow-plate-wide,
+  .ow-plate-narrow {
+    max-width: 560px;
   }
 }
 @media (max-width: 600px) {
   .admin-topbar { padding-inline: 14px; }
   .admin-topbar-tag { display: none; }
-  .admin-main { padding: 14px; }
+  .admin-main { padding: 15px; }
+  .ow-plate { border-radius: 26px; padding: 18px 18px 20px; }
+  .ow-plate-wide,
+  .ow-plate-narrow { max-width: 100%; }
 }

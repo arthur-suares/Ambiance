@@ -221,243 +221,1110 @@
     $("monitor-tab-generations").hidden = tabName !== "generations";
   }
 
-  // ---------------- Resumo administrativo (topo) ----------------
+  const owState = {
+    statsSig: "",
+    eventsSig: "",
+    tuRange: "14D",
+    tuOff: [],
+    tuHover: null,
+    tuLastNum: 0,
+    rpPeriod: "30D",
+    rpHover: null,
+    rpLastVal: 0,
+    rpRevealPeriod: "",
+    umFlip: {},
+    grFocus: null,
+    grPinned: null,
+    grLastPct: 0,
+    grDrawn: false,
+    ahPinging: null,
+    ahLastUp: 100,
+    rafs: new WeakMap(),
+  };
 
-  function renderAdminSummaryKpis(stats) {
-    const container = $("admin-summary-kpis");
-    container.replaceChildren();
-    const q = stats?.questions || {};
-    const cost = stats?.cost || {};
-    const lat = stats?.latency || {};
+  const OW_LIGHT = {
+    hi: "#ffffff",
+    lo: "#f4f3ef",
+    fg: "#151514",
+    fg2: "#5f5e59",
+    fg3: "#94928b",
+    hair: "rgba(20,18,10,0.08)",
+    tick: "rgba(20,18,10,0.14)",
+    well: "rgba(20,18,10,0.045)",
+    sel: "#ffffff",
+    up: "#165b3a",
+    down: "#e04a1c",
+    amber: "#d98a18",
+  };
+
+  const OW_ICONS = {
+    coins: "M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM56,146.87C36.41,141.4,24,132.39,24,124V109.93c8.16,5.78,19.09,10.44,32,13.57Zm80-23.37c12.91-3.13,23.84-7.79,32-13.57V124c0,8.39-12.41,17.4-32,22.87Zm-16,71.37C100.41,189.4,88,180.39,88,172v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41Zm0-44.62A163,163,0,0,1,96,152a163,163,0,0,1-24-1.75V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54Zm64,48a165.45,165.45,0,0,1-48,0V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54ZM232,172c0,8.39-12.41,17.4-32,22.87V171.5c12.91-3.13,23.84-7.79,32-13.57Z",
+    gauge: "M240,152v24a16,16,0,0,1-16,16H115.93a4,4,0,0,1-3.24-6.35L174.27,101a8.21,8.21,0,0,0-1.37-11.3,8,8,0,0,0-11.37,1.61l-72,99.06A4,4,0,0,1,86.25,192H32a16,16,0,0,1-16-16V153.13c0-1.79,0-3.57.13-5.33a4,4,0,0,1,4-3.8H48a8,8,0,0,0,8-8.53A8.17,8.17,0,0,0,47.73,128H23.92a4,4,0,0,1-3.87-5c12-43.84,49.66-77.13,95.52-82.28a4,4,0,0,1,4.43,4V72a8,8,0,0,0,8.53,8A8.17,8.17,0,0,0,136,71.73V44.67a4,4,0,0,1,4.43-4A112.18,112.18,0,0,1,236.23,123a4,4,0,0,1-3.88,5H208.27a8.17,8.17,0,0,0-8.25,7.47,8,8,0,0,0,8,8.53h27.92a4,4,0,0,1,4,3.86C240,149.23,240,150.61,240,152Z",
+    seats: "M164.47,195.63a8,8,0,0,1-6.7,12.37H10.23a8,8,0,0,1-6.7-12.37,95.83,95.83,0,0,1,47.22-37.71,60,60,0,1,1,66.5,0A95.83,95.83,0,0,1,164.47,195.63Zm87.91-.15a95.87,95.87,0,0,0-47.13-37.56A60,60,0,0,0,144.7,54.59a4,4,0,0,0-1.33,6A75.83,75.83,0,0,1,147,150.53a4,4,0,0,0,1.07,5.53,112.32,112.32,0,0,1,29.85,30.83,23.92,23.92,0,0,1,3.65,16.47,4,4,0,0,0,3.95,4.64h60.3a8,8,0,0,0,7.73-5.93A8.22,8.22,0,0,0,252.38,195.48Z",
+    bolt: "M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z",
+    api: "M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM88,155.84c.29,14.26.41,20.16,16,20.16a8,8,0,0,1,0,16c-31.27,0-31.72-22.43-32-35.84C71.71,141.9,71.59,136,56,136a8,8,0,0,1,0-16c15.59,0,15.71-5.9,16-20.16C72.28,86.43,72.73,64,104,64a8,8,0,0,1,0,16c-15.59,0-15.71,5.9-16,20.16-.17,8.31-.41,20.09-8,27.84C87.59,135.75,87.83,147.53,88,155.84ZM200,136c-15.59,0-15.71,5.9-16,20.16-.28,13.41-.73,35.84-32,35.84a8,8,0,0,1,0-16c15.59,0,15.71-5.9,16-20.16.17-8.31.41-20.09,8-27.84-7.6-7.75-7.84-19.53-8-27.84C167.71,85.9,167.59,80,152,80a8,8,0,0,1,0-16c31.27,0,31.72,22.43,32,35.84.29,14.26.41,20.16,16,20.16a8,8,0,0,1,0,16Z",
+    coin: "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm12,152h-4v8a8,8,0,0,1-16,0v-8H104a8,8,0,0,1,0-16h36a12,12,0,0,0,0-24H116a28,28,0,0,1,0-56h4V72a8,8,0,0,1,16,0v8h16a8,8,0,0,1,0,16H116a12,12,0,0,0,0,24h24a28,28,0,0,1,0,56Z",
+    trendUp: "M244,56v64a12,12,0,0,1-24,0V85l-75.51,75.52a12,12,0,0,1-17,0L96,129,32.49,192.49a12,12,0,0,1-17-17l72-72a12,12,0,0,1,17,0L136,135l67-67H168a12,12,0,0,1,0-24h64A12,12,0,0,1,244,56Z",
+    trendDown: "M244,128v64a12,12,0,0,1-12,12H168a12,12,0,0,1,0-24h35l-67-67-31.51,31.52a12,12,0,0,1-17,0l-72-72a12,12,0,0,1,17-17L96,119l31.51-31.52a12,12,0,0,1,17,0L220,163V128a12,12,0,0,1,24,0Z",
+    pulse: "M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0c-3.35-1.8-63.55-34.69-92.68-80.89A4,4,0,0,1,34.92,144H72a8,8,0,0,0,6.66-3.56l9.34-14,25.34,38a8,8,0,0,0,9.16,3.16,8.23,8.23,0,0,0,4.28-3.34L140.28,144H160a8,8,0,0,0,8-8.53,8.18,8.18,0,0,0-8.25-7.47H136a8,8,0,0,0-6.66,3.56l-9.34,14-25.34-38a8,8,0,0,0-9.17-3.16,8.25,8.25,0,0,0-4.27,3.34L67.72,128H23.53a4,4,0,0,1-3.83-2.81A76.93,76.93,0,0,1,16,102,62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z",
+    ping: "M244,56v48a12,12,0,0,1-12,12H184a12,12,0,1,1,0-24H201.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76,76,0,1,0,127,204h1a75.53,75.53,0,0,0,52.15-20.72,12,12,0,0,1,16.49,17.45A99.45,99.45,0,0,1,128,228h-1.37A100,100,0,1,1,198.51,57.06L220,76.72V56a12,12,0,0,1,24,0Z",
+    target: "M221.87,83.16A104.1,104.1,0,1,1,195.67,49l22.67-22.68a8,8,0,0,1,11.32,11.32L167.6,99.71h0l-37.71,37.71-23.95,23.95a40,40,0,0,0,62-35.67,8,8,0,1,1,16-.9,56,56,0,0,1-95.5,42.79h0a56,56,0,0,1,73.13-84.43L184.3,60.39a87.88,87.88,0,1,0,23.13,29.67,8,8,0,0,1,14.44-6.9Z",
+    check: "M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z",
+  };
+
+  const owMix = (c, pct, base = "transparent") => `color-mix(in oklab, ${c} ${pct}%, ${base})`;
+  const owInk = c => owMix(c, 72, "#000");
+
+  function owIcon(d, size = 20, color = "currentColor") {
+    const svg = svgEl("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 256 256",
+      fill: color,
+      "aria-hidden": "true",
+    });
+    svg.style.flex = "none";
+    svg.style.display = "block";
+    svg.append(svgEl("path", {d}));
+    return svg;
+  }
+
+  function owPlate(hue, glow = 0.2, sizeClass = "ow-plate-wide") {
+    const plate = el("div", `ow-plate ${sizeClass}`);
+    plate.setAttribute("data-ow-theme", "light");
+    plate.style.setProperty("--ow-hue", hue);
+    const glowDiv = el("div", "ow-glow");
+    glowDiv.setAttribute("aria-hidden", "true");
+    glowDiv.style.opacity = String(glow);
+    plate.append(glowDiv);
+    return {plate, glowDiv};
+  }
+
+  function owHead(hue, iconPath, title, rightNode) {
+    const head = el("div", "ow-head");
+    const titleSpan = el("span", "ow-head-title", title);
+    head.append(owIcon(iconPath, 20, owInk(hue)), titleSpan);
+    if (rightNode) {
+      const right = el("div", "ow-head-right");
+      right.append(rightNode);
+      head.append(right);
+    }
+    return head;
+  }
+
+  function owSegmented(options, value, onChange, ariaLabel) {
+    const grp = el("div", "ow-seg");
+    grp.setAttribute("role", "radiogroup");
+    grp.setAttribute("aria-label", ariaLabel);
+    for (const opt of options) {
+      const btn = el("button", "", opt);
+      btn.type = "button";
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(opt === value));
+      btn.addEventListener("click", () => {
+        if (opt !== value) onChange(opt);
+      });
+      grp.append(btn);
+    }
+    return grp;
+  }
+
+  function owChip(hue, children) {
+    const chip = el("span", "ow-chip");
+    chip.style.color = owInk(hue);
+    chip.style.backgroundColor = owMix(hue, 12);
+    chip.style.boxShadow = `inset 0 0 0 1px ${owMix(hue, 24)}`;
+    for (const child of children) {
+      if (typeof child === "string") chip.append(document.createTextNode(child));
+      else if (child) chip.append(child);
+    }
+    return chip;
+  }
+
+  function owTrack(hue, value, marker = null, height = 8) {
+    const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+    const track = el("div", "ow-track");
+    track.style.height = `${height}px`;
+    const fill = el("div", "ow-track-fill");
+    fill.style.width = `${clamp(value) * 100}%`;
+    fill.style.backgroundImage = `linear-gradient(90deg, ${owMix(hue, 55, OW_LIGHT.lo)}, ${hue})`;
+    fill.style.boxShadow = `0 0 18px -3px ${owMix(hue, 75)}`;
+    track.append(fill);
+    if (marker !== null && marker !== undefined) {
+      const mk = el("div", "ow-track-marker");
+      mk.style.left = `calc(${clamp(marker) * 100}% - 1px)`;
+      track.append(mk);
+    }
+    return track;
+  }
+
+  function tweenNumber(node, from, to, ms, formatFn, onDone) {
+    const prevRaf = owState.rafs.get(node);
+    if (prevRaf) cancelAnimationFrame(prevRaf);
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || Math.abs(to - from) < 1e-9 || ms <= 0) {
+      node.textContent = formatFn(to);
+      if (onDone) onDone(to);
+      return;
+    }
+    const t0 = performance.now();
+    const step = now => {
+      const p = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - p, 3);
+      const cur = from + (to - from) * e;
+      node.textContent = formatFn(cur);
+      if (p < 1) {
+        owState.rafs.set(node, requestAnimationFrame(step));
+      } else {
+        owState.rafs.delete(node);
+        node.textContent = formatFn(to);
+        if (onDone) onDone(to);
+      }
+    };
+    owState.rafs.set(node, requestAnimationFrame(step));
+  }
+
+  const PT_MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  function formatDayPt(dayObj, isLast) {
+    if (isLast) return "Hoje";
+    if (dayObj?.date) {
+      const parts = String(dayObj.date).split("-");
+      if (parts.length === 3) {
+        const m = Number(parts[1]) - 1;
+        const d = Number(parts[2]);
+        if (m >= 0 && m < 12 && d > 0) return `${d} ${PT_MONTHS[m]}`;
+      }
+    }
+    return dayObj?.label || "—";
+  }
+
+  function formatUsdCompact(v) {
+    const n = Number(v || 0);
+    if (n >= 100) return `$${n.toLocaleString("en-US", {minimumFractionDigits: 0, maximumFractionDigits: 0})}`;
+    if (n >= 1) return `$${n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    if (n === 0) return "$0.00";
+    return `$${n.toLocaleString("en-US", {minimumFractionDigits: 4, maximumFractionDigits: 4})}`;
+  }
+
+  function smoothCurve(pts, minY, maxY) {
+    const clampY = y => Math.max(minY, Math.min(maxY, y));
+    return pts.reduce((d, p, i, a) => {
+      if (i === 0) return `M${p[0]},${p[1]}`;
+      const p0 = a[i - 2] ?? a[i - 1];
+      const p1 = a[i - 1];
+      const p3 = a[i + 1] ?? p;
+      const c1x = p1[0] + (p[0] - p0[0]) / 6;
+      const c1y = clampY(p1[1] + (p[1] - p0[1]) / 6);
+      const c2x = p[0] - (p3[0] - p1[0]) / 6;
+      const c2y = clampY(p[1] - (p3[1] - p1[1]) / 6);
+      return `${d} C${c1x},${c1y} ${c2x},${c2y} ${p[0]},${p[1]}`;
+    }, "");
+  }
+
+  // ---------------- 1. TokenUsage -> Perguntas por dia ----------------
+
+  function renderOwTokenUsage(stats) {
+    const host = $("ow-token-usage");
+    if (!host) return;
+    const accent = "#165b3a";
+    const tints = [100, 48];
+    const daysMap = {"7D": 7, "14D": 14, "30D": 30};
+    const range = owState.tuRange;
+    const allDays = stats?.daily || [];
+    const slice = allDays.slice(-daysMap[range]);
+
+    const seriesMeta = [
+      {name: "Com IA", key: "ai"},
+      {name: "Sem gastar IA", key: "saved"},
+    ];
+    const rows = slice.map(d => {
+      const q = Math.max(0, Number(d.questions || 0));
+      const sv = Math.min(q, Math.max(0, Number(d.saved_count || 0)));
+      return [q - sv, sv];
+    });
+    const shown = rows.map(r => r.map((v, m) => (owState.tuOff.includes(m) ? 0 : v)));
+    const rowSum = r => r.reduce((a, b) => a + b, 0);
+    const peak = Math.max(1, ...shown.map(rowSum));
+
+    const h = owState.tuHover !== null && owState.tuHover < slice.length ? owState.tuHover : null;
+    const totalShown = shown.reduce((a, r) => a + rowSum(r), 0);
+    const totalCostRange = slice.reduce((a, d) => a + Number(d.cost_usd || 0), 0);
+    const shownCount = h !== null ? rowSum(shown[h]) : totalShown;
+    const shownCost = h !== null ? Number(slice[h]?.cost_usd || 0) : totalCostRange;
     const cr = stats?.cache_replay || {};
+    const savedRatio = cr.total_questions > 0 ? cr.saved_count / cr.total_questions : 0;
 
-    const cards = [
+    const {plate, glowDiv} = owPlate(accent, h !== null ? 0.28 : 0.2, "ow-plate-wide");
+    const seg = owSegmented(["7D", "14D", "30D"], range, next => {
+      owState.tuRange = next;
+      owState.tuHover = null;
+      renderOwTokenUsage(state.stats);
+    }, "Período");
+    plate.append(owHead(accent, OW_ICONS.coins, "Perguntas por dia", seg));
+
+    const labelEl = el("div", "ow-label", h !== null ? formatDayPt(slice[h], h === slice.length - 1) : `Últimos ${slice.length || daysMap[range]} dias`);
+    labelEl.style.color = OW_LIGHT.fg3;
+    labelEl.style.marginTop = "18px";
+    labelEl.style.fontVariantNumeric = "tabular-nums";
+    plate.append(labelEl);
+
+    const statusRow = document.createElement("div");
+    statusRow.setAttribute("role", "status");
+    statusRow.style.cssText = "display:flex;align-items:baseline;column-gap:10px;row-gap:4px;margin-top:8px;flex-wrap:wrap;";
+    const numSpan = el("span", "ow-num", fmtInt.format(shownCount));
+    numSpan.style.fontSize = "52px";
+    const unitSpan = el("span", "", shownCount === 1 ? "pergunta" : "perguntas");
+    unitSpan.style.cssText = `font-size:14px;font-weight:500;color:${OW_LIGHT.fg2};`;
+    const costSpan = el("span", "", `· ${formatUsdCompact(shownCost)}`);
+    costSpan.style.cssText = `font-size:14px;font-weight:600;color:${OW_LIGHT.fg};font-variant-numeric:tabular-nums;`;
+    statusRow.append(numSpan, unitSpan, costSpan);
+    plate.append(statusRow);
+
+    tweenNumber(numSpan, owState.tuLastNum, shownCount, h !== null ? 240 : 550, v => fmtInt.format(Math.round(v)), v => {
+      owState.tuLastNum = v;
+    });
+
+    const chart = el("div", "ow-tu-chart");
+    chart.tabIndex = slice.length ? 0 : -1;
+    chart.setAttribute("role", "group");
+    chart.setAttribute("aria-label", "Perguntas por dia. Use as setas esquerda e direita para ler cada dia.");
+    chart.style.cssText = `position:relative;display:flex;align-items:flex-end;gap:${slice.length > 14 ? 3 : 6}px;height:132px;margin-top:20px;outline:none;`;
+
+    const barCols = [];
+    const barSegs = [];
+    const legendReadouts = [];
+
+    const applyHover = nextIdx => {
+      owState.tuHover = nextIdx;
+      const active = nextIdx !== null && nextIdx < slice.length ? nextIdx : null;
+      glowDiv.style.opacity = String(active !== null ? 0.28 : 0.2);
+      labelEl.textContent = active !== null
+        ? formatDayPt(slice[active], active === slice.length - 1)
+        : `Últimos ${slice.length || daysMap[range]} dias`;
+      const targetN = active !== null ? rowSum(shown[active]) : totalShown;
+      const targetC = active !== null ? Number(slice[active]?.cost_usd || 0) : totalCostRange;
+      unitSpan.textContent = targetN === 1 ? "pergunta" : "perguntas";
+      costSpan.textContent = `· ${formatUsdCompact(targetC)}`;
+      tweenNumber(numSpan, owState.tuLastNum, targetN, 220, v => fmtInt.format(Math.round(v)), v => {
+        owState.tuLastNum = v;
+      });
+      barSegs.forEach((segs, idx) => {
+        const lit = active === null || active === idx;
+        segs.forEach(({node, isTop}) => {
+          node.style.opacity = lit ? "1" : "0.32";
+          node.style.boxShadow = active === idx && isTop ? `0 -6px 16px -6px ${owMix(accent, 80)}` : "none";
+        });
+      });
+      legendReadouts.forEach((node, m) => {
+        const val = active !== null
+          ? rows[active][m]
+          : rows.reduce((acc, r) => acc + r[m], 0);
+        node.textContent = fmtInt.format(val);
+      });
+    };
+
+    if (!slice.length) {
+      const empty = el("div", "", "Ainda sem uso neste período");
+      empty.style.cssText = `position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:${OW_LIGHT.fg3};`;
+      chart.append(empty);
+    } else {
+      shown.forEach((r, i) => {
+        const t = rowSum(r);
+        const lit = h === null || h === i;
+        let topMost = -1;
+        r.forEach((v, m) => { if (v > 0) topMost = m; });
+        const col = document.createElement("div");
+        col.setAttribute("data-ow-hover", "off");
+        col.style.cssText = "flex:1;height:100%;display:flex;flex-direction:column-reverse;gap:1px;cursor:default;";
+        col.addEventListener("pointerenter", () => applyHover(i));
+        const segNodes = [];
+        r.forEach((v, m) => {
+          if (v > 0) {
+            const segEl = document.createElement("span");
+            const isTop = m === topMost;
+            segEl.style.cssText = `height:${(v / peak) * 100}%;min-height:2px;border-radius:${isTop ? "4px 4px 1px 1px" : "1px"};background-color:${owMix(accent, tints[m], OW_LIGHT.lo)};opacity:${lit ? 1 : 0.32};box-shadow:${h === i && isTop ? `0 -6px 16px -6px ${owMix(accent, 80)}` : "none"};transition:height .8s cubic-bezier(.2,.8,.2,1),opacity .2s;`;
+            col.append(segEl);
+            segNodes.push({node: segEl, isTop});
+          }
+        });
+        if (t === 0) {
+          const zero = document.createElement("span");
+          zero.style.cssText = `height:2px;border-radius:1px;background-color:${OW_LIGHT.tick};`;
+          col.append(zero);
+        }
+        barCols.push(col);
+        barSegs.push(segNodes);
+        chart.append(col);
+      });
+    }
+
+    chart.addEventListener("pointerleave", () => applyHover(null));
+    chart.addEventListener("blur", () => applyHover(null));
+    chart.addEventListener("keydown", e => {
+      if (!slice.length) return;
+      if (e.key === "Escape") { applyHover(null); return; }
+      if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        applyHover(e.key === "Home" ? 0 : slice.length - 1);
+        return;
+      }
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const cur = owState.tuHover;
+      const next = Math.max(0, Math.min(slice.length - 1, (cur ?? slice.length - 1) + (cur === null ? 0 : d)));
+      applyHover(next);
+    });
+    plate.append(chart);
+
+    const ruler = document.createElement("div");
+    ruler.setAttribute("aria-hidden", "true");
+    ruler.style.cssText = `height:8px;margin-top:8px;border-radius:99px;background-image:repeating-linear-gradient(90deg,${OW_LIGHT.tick} 0 2px,transparent 2px 6px);`;
+    plate.append(ruler);
+
+    const datesRow = document.createElement("div");
+    datesRow.setAttribute("aria-hidden", "true");
+    datesRow.style.cssText = `display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:${OW_LIGHT.fg3};font-variant-numeric:tabular-nums;`;
+    if (slice.length > 0) {
+      const midIdx = Math.floor((slice.length - 1) / 2);
+      datesRow.append(
+        el("span", "", formatDayPt(slice[0], false)),
+        el("span", "", formatDayPt(slice[midIdx], false)),
+        el("span", "", formatDayPt(slice[slice.length - 1], true))
+      );
+    }
+    plate.append(datesRow);
+
+    const legend = document.createElement("div");
+    legend.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;";
+    seriesMeta.forEach((md, m) => {
+      const on = !owState.tuOff.includes(m);
+      const btn = el("button", "ow-tu-btn");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(on));
+      btn.style.cssText = `display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 10px;border:0;border-radius:999px;font:inherit;font-size:12px;font-weight:600;color:${on ? OW_LIGHT.fg : OW_LIGHT.fg3};background-color:${on ? OW_LIGHT.well : "transparent"};box-shadow:inset 0 0 0 1px ${OW_LIGHT.hair};transition:color .2s,background-color .2s;`;
+      const sw = document.createElement("span");
+      sw.setAttribute("aria-hidden", "true");
+      sw.style.cssText = `width:9px;height:9px;border-radius:3px;background-color:${on ? owMix(accent, tints[m], OW_LIGHT.lo) : "transparent"};box-shadow:${on ? "none" : `inset 0 0 0 1.5px ${OW_LIGHT.tick}`};`;
+      const totM = h !== null ? rows[h][m] : rows.reduce((acc, r) => acc + r[m], 0);
+      const valSpan = el("span", "", fmtInt.format(totM));
+      valSpan.style.cssText = `font-weight:500;color:${OW_LIGHT.fg3};font-variant-numeric:tabular-nums;`;
+      legendReadouts.push(valSpan);
+      btn.append(sw, document.createTextNode(md.name), valSpan);
+      btn.addEventListener("click", () => {
+        if (owState.tuOff.includes(m)) {
+          owState.tuOff = owState.tuOff.filter(x => x !== m);
+        } else if (owState.tuOff.length < seriesMeta.length - 1) {
+          owState.tuOff = [...owState.tuOff, m];
+        }
+        renderOwTokenUsage(state.stats);
+      });
+      legend.append(btn);
+    });
+    plate.append(legend);
+
+    // Rodapé com trilha real: % de respostas economizadas sem IA
+    const foot = document.createElement("div");
+    foot.style.marginTop = "20px";
+    const footTop = document.createElement("div");
+    footTop.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;";
+    const footLbl = el("span", "ow-label", "Economia sem IA");
+    footLbl.style.color = OW_LIGHT.fg3;
+    const footNum = document.createElement("span");
+    footNum.style.cssText = `font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:${OW_LIGHT.fg};`;
+    footNum.append(document.createTextNode(`${fmtInt.format(cr.saved_count || 0)} `));
+    const footDen = el("span", "", `/ ${fmtInt.format(cr.total_questions || 0)}`);
+    footDen.style.cssText = `color:${OW_LIGHT.fg3};font-weight:500;`;
+    footNum.append(footDen);
+    footTop.append(footLbl, footNum);
+
+    const trackWrap = document.createElement("div");
+    trackWrap.style.marginTop = "10px";
+    trackWrap.append(owTrack(accent, savedRatio, null, 8));
+
+    const footSub = el(
+      "div",
+      "",
+      `${fmtPct.format(cr.pct || 0)}% sem gastar IA (${fmtInt.format(cr.cached_count || 0)} do cache · ${fmtInt.format(cr.replayed_count || 0)} gravadas).`
+    );
+    footSub.style.cssText = `margin-top:9px;font-size:12.5px;color:${OW_LIGHT.fg2};`;
+    foot.append(footTop, trackWrap, footSub);
+    plate.append(foot);
+
+    host.replaceChildren(plate);
+  }
+
+  // ---------------- 2. RevenuePulse -> Custo estimado ----------------
+
+  function renderOwRevenuePulse(stats) {
+    const host = $("ow-revenue-pulse");
+    if (!host) return;
+    const accent = "#1f7a4d";
+    const stroke = owInk(accent);
+    const daysMap = {"7D": 7, "14D": 14, "30D": 30};
+    const period = owState.rpPeriod;
+    const allDays = stats?.daily || [];
+    const slice = allDays.slice(-daysMap[period]);
+    const series = slice.map(d => Number(d.cost_usd || 0));
+    const ok = series.length >= 2;
+
+    const total = series.reduce((a, b) => a + b, 0);
+    const half = Math.floor(series.length / 2);
+    const before = series.slice(0, half).reduce((a, b) => a + b, 0);
+    const after = series.slice(-half).reduce((a, b) => a + b, 0);
+    const delta = before > 0 ? ((after - before) / before) * 100 : 0;
+    const costInfo = stats?.cost || {};
+
+    const W = 520;
+    const H = 140;
+    const maxV = ok ? Math.max(...series) : 0;
+    const minV = ok ? Math.min(...series) : 0;
+    const span = maxV - minV || maxV || 1;
+    const topV = maxV + span * 0.12;
+    const bottomV = Math.max(0, minV - span * 0.45);
+    const pts = ok
+      ? series.map((v, i) => [
+          (i / (series.length - 1)) * W,
+          maxV === 0 ? H - 2 : H - ((v - bottomV) / (topV - bottomV || 1)) * H,
+        ])
+      : [];
+    const lineD = ok ? smoothCurve(pts, 2, H - 1) : "";
+    const areaD = ok ? `${lineD} L${W},${H} L0,${H} Z` : "";
+
+    const h = owState.rpHover !== null && owState.rpHover < series.length ? owState.rpHover : null;
+    const {plate, glowDiv} = owPlate(accent, h === null ? 0.2 : 0.32, "ow-plate-wide");
+    const seg = owSegmented(["7D", "14D", "30D"], period, next => {
+      owState.rpPeriod = next;
+      owState.rpHover = null;
+      owState.rpRevealPeriod = "";
+      renderOwRevenuePulse(state.stats);
+    }, "Período");
+    plate.append(owHead(accent, OW_ICONS.coin, "Custo estimado", seg));
+
+    const heroRow = document.createElement("div");
+    heroRow.style.cssText = "margin-top:20px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;";
+    const heroVal = el("div", "ow-num", formatUsdCompact(h === null ? total : series[h]));
+    heroVal.style.fontSize = "52px";
+    heroRow.append(heroVal);
+
+    const chipSlot = document.createElement("div");
+    chipSlot.style.marginBottom = "6px";
+    if (ok && before > 0) {
+      const up = delta >= 0;
+      const chipHue = up ? OW_LIGHT.down : OW_LIGHT.up;
+      chipSlot.append(owChip(chipHue, [
+        owIcon(up ? OW_ICONS.trendUp : OW_ICONS.trendDown, 14),
+        `${up ? "+" : "−"}${Math.abs(delta).toFixed(1).replace(".", ",")}%`,
+      ]));
+    } else if (ok) {
+      chipSlot.append(owChip(accent, [`Hoje ${formatUsdCompact(costInfo.today_usd || 0)}`]));
+    }
+    chipSlot.hidden = h !== null;
+    heroRow.append(chipSlot);
+    plate.append(heroRow);
+
+    const targetVal = h === null ? total : series[h];
+    tweenNumber(heroVal, owState.rpLastVal, targetVal, h === null ? 800 : 180, formatUsdCompact, v => {
+      owState.rpLastVal = v;
+    });
+
+    const defaultSub = !ok
+      ? "Ainda sem histórico de custo"
+      : before > 0
+        ? `vs os ${half} dias anteriores · Média ${fmtUsd.format(costInfo.avg_per_question_usd || 0)}/pergunta`
+        : `Média ${fmtUsd.format(costInfo.avg_per_question_usd || 0)}/pergunta · 7 dias: ${formatUsdCompact(costInfo.last_7d_usd || 0)}`;
+    const subEl = el("div", "", h === null ? defaultSub : `${formatDayPt(slice[h], h === slice.length - 1)} · ${fmtInt.format(slice[h]?.questions || 0)} pergunta(s)`);
+    subEl.style.cssText = `font-size:13px;color:${OW_LIGHT.fg2};margin-top:8px;min-height:18px;font-variant-numeric:tabular-nums;`;
+    plate.append(subEl);
+
+    if (ok) {
+      const chartBox = el("div", "ow-rp-chart");
+      chartBox.tabIndex = 0;
+      chartBox.setAttribute("role", "img");
+      chartBox.setAttribute("aria-label", `Custo estimado, ${period}: ${formatUsdCompact(total)}. Use as setas para ler cada dia.`);
+      chartBox.style.cssText = `position:relative;margin-top:18px;height:${H}px;cursor:crosshair;touch-action:pan-y;outline:none;`;
+
+      const revealWrap = document.createElement("div");
+      const shouldReveal = owState.rpRevealPeriod !== period;
+      owState.rpRevealPeriod = period;
+      revealWrap.style.cssText = `position:absolute;inset:0;${shouldReveal ? "animation:ow-rp-reveal 1s cubic-bezier(.3,.7,.2,1) both;" : ""}`;
+
+      const gid = `ow-rp-grad-${period}`;
+      const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none"});
+      svg.style.cssText = `width:100%;height:${H}px;display:block;overflow:visible;`;
+      const defs = svgEl("defs");
+      const grad = svgEl("linearGradient", {id: gid, x1: 0, x2: 0, y1: 0, y2: 1});
+      grad.append(
+        svgEl("stop", {offset: "0", "stop-color": accent, "stop-opacity": "0.24"}),
+        svgEl("stop", {offset: "1", "stop-color": accent, "stop-opacity": "0"})
+      );
+      defs.append(grad);
+      svg.append(defs);
+      svg.append(svgEl("path", {d: areaD, fill: `url(#${gid})`}));
+      svg.append(svgEl("path", {
+        d: lineD,
+        fill: "none",
+        stroke,
+        "stroke-width": "2.4",
+        "stroke-linejoin": "round",
+        "vector-effect": "non-scaling-stroke",
+      }));
+
+      const guideLine = svgEl("line", {
+        x1: 0,
+        x2: 0,
+        y1: 0,
+        y2: H,
+        stroke,
+        "stroke-opacity": "0.45",
+        "stroke-dasharray": "2 4",
+        "vector-effect": "non-scaling-stroke",
+      });
+      guideLine.style.display = "none";
+      svg.append(guideLine);
+      revealWrap.append(svg);
+
+      const dot = document.createElement("span");
+      dot.style.cssText = `position:absolute;width:10px;height:10px;border-radius:99px;background-color:${stroke};transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 4px ${owMix(accent, 22)},0 0 12px ${owMix(accent, 55)};display:none;`;
+      chartBox.append(revealWrap, dot);
+      plate.append(chartBox);
+
+      const rulerSvg = svgEl("svg", {viewBox: `0 0 ${W} 14`, preserveAspectRatio: "none", "aria-hidden": "true"});
+      rulerSvg.style.cssText = "width:100%;height:14px;display:block;margin-top:6px;";
+      const rulerLines = [];
+      series.forEach((_, i) => {
+        const x = (i / (series.length - 1)) * W;
+        const major = (series.length - 1 - i) % 7 === 0;
+        const ln = svgEl("line", {
+          x1: x,
+          x2: x,
+          y1: major ? 3 : 7,
+          y2: 14,
+          stroke: OW_LIGHT.tick,
+          "stroke-width": "1.4",
+          "stroke-linecap": "round",
+          "vector-effect": "non-scaling-stroke",
+        });
+        rulerLines.push({ln, major});
+        rulerSvg.append(ln);
+      });
+      plate.append(rulerSvg);
+
+      const dates = el("div", "ow-label");
+      dates.style.cssText = `display:flex;justify-content:space-between;color:${OW_LIGHT.fg3};margin-top:8px;`;
+      dates.append(
+        el("span", "", formatDayPt(slice[0], false)),
+        el("span", "", formatDayPt(slice[half], false)),
+        el("span", "", formatDayPt(slice[slice.length - 1], true))
+      );
+      plate.append(dates);
+
+      const applyScrub = idx => {
+        const next = idx === null ? null : Math.max(0, Math.min(series.length - 1, idx));
+        owState.rpHover = next;
+        glowDiv.style.opacity = String(next === null ? 0.2 : 0.32);
+        chipSlot.hidden = next !== null;
+        if (next === null) {
+          heroVal.textContent = formatUsdCompact(total);
+          owState.rpLastVal = total;
+          subEl.textContent = defaultSub;
+          guideLine.style.display = "none";
+          dot.style.display = "none";
+        } else {
+          const v = series[next];
+          heroVal.textContent = formatUsdCompact(v);
+          owState.rpLastVal = v;
+          subEl.textContent = `${formatDayPt(slice[next], next === slice.length - 1)} · ${fmtInt.format(slice[next]?.questions || 0)} pergunta(s)`;
+          const [px, py] = pts[next];
+          guideLine.setAttribute("x1", px);
+          guideLine.setAttribute("x2", px);
+          guideLine.setAttribute("y1", py);
+          guideLine.style.display = "";
+          dot.style.left = `${(px / W) * 100}%`;
+          dot.style.top = `${py}px`;
+          dot.style.display = "";
+        }
+        rulerLines.forEach(({ln, major}, i) => {
+          const on = i === next;
+          ln.setAttribute("y1", on ? 0 : major ? 3 : 7);
+          ln.setAttribute("stroke", on ? stroke : OW_LIGHT.tick);
+          ln.setAttribute("stroke-width", on ? "2" : "1.4");
+        });
+      };
+
+      chartBox.addEventListener("pointermove", e => {
+        const r = chartBox.getBoundingClientRect();
+        if (r.width <= 0) return;
+        applyScrub(Math.round(((e.clientX - r.left) / r.width) * (series.length - 1)));
+      });
+      chartBox.addEventListener("pointerleave", () => applyScrub(null));
+      chartBox.addEventListener("blur", () => applyScrub(null));
+      chartBox.addEventListener("keydown", e => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          const step = e.key === "ArrowLeft" ? -1 : 1;
+          applyScrub(owState.rpHover === null ? (step < 0 ? series.length - 1 : 0) : owState.rpHover + step);
+        } else if (e.key === "Escape") {
+          applyScrub(null);
+        }
+      });
+    } else {
+      const empty = document.createElement("div");
+      empty.style.cssText = `margin-top:18px;height:${H + 42}px;border-radius:20px;display:grid;place-items:center;`;
+      const msg = el("span", "", "O custo diário aparecerá aqui conforme o uso.");
+      msg.style.cssText = `font-size:13px;color:${OW_LIGHT.fg3};`;
+      empty.append(msg);
+      plate.append(empty);
+    }
+
+    host.replaceChildren(plate);
+  }
+
+  // ---------------- 3. UsageMeters -> Resumo de uso ----------------
+
+  function renderOwUsageMeters(stats) {
+    const host = $("ow-usage-meters");
+    if (!host) return;
+    const accent = "#1b6b45";
+    const q = stats?.questions || {};
+    const cr = stats?.cache_replay || {};
+    const lat = stats?.latency || {};
+
+    const items = [
       {
-        label: "Perguntas respondidas",
-        value: `${fmtInt.format(q.last_30d || 0)} nos últimos 30 dias`,
-        sub: `Hoje: ${fmtInt.format(q.today || 0)} · 7 dias: ${fmtInt.format(q.last_7d || 0)} · Total: ${fmtInt.format(q.total || 0)}`,
-      },
-      {
-        label: "Custo estimado (US$)",
-        value: fmtUsdShort.format(cost.last_30d_usd || 0),
-        sub: `Hoje: ${fmtUsd.format(cost.today_usd || 0)} · 7 dias: ${fmtUsd.format(cost.last_7d_usd || 0)} · Média: ${fmtUsd.format(cost.avg_per_question_usd || 0)}/pergunta`,
-      },
-      {
-        label: "Tempo de resposta",
-        value: `${fmtSec.format(lat.avg_seconds || 0)} s em média`,
-        sub: `Mais lento: ${fmtSec.format(lat.max_seconds || 0)} s`,
+        label: "Perguntas hoje",
+        icon: OW_ICONS.seats,
+        used: Number(q.today || 0),
+        limit: Math.max(Number(q.last_30d || 0), Number(q.today || 0)),
+        usedText: fmtInt.format(q.today || 0),
+        limitText: `/ ${fmtInt.format(q.last_30d || 0)} (30d)`,
+        flipMain: fmtInt.format(q.last_7d || 0),
+        flipSub: `nos últimos 7 dias · total ${fmtInt.format(q.total || 0)}`,
+        pct: q.last_30d > 0 ? (q.today / q.last_30d) * 100 : 0,
       },
       {
         label: "Sem gastar IA",
-        value: `${fmtPct.format(cr.pct || 0)}%`,
-        sub: `${fmtInt.format(cr.cached_count || 0)} do cache · ${fmtInt.format(cr.replayed_count || 0)} de respostas gravadas (${fmtInt.format(cr.saved_count || 0)}/${fmtInt.format(cr.total_questions || 0)})`,
+        icon: OW_ICONS.bolt,
+        used: Number(cr.saved_count || 0),
+        limit: Number(cr.total_questions || 0),
+        usedText: fmtInt.format(cr.saved_count || 0),
+        limitText: `/ ${fmtInt.format(cr.total_questions || 0)}`,
+        flipMain: fmtInt.format(cr.cached_count || 0),
+        flipSub: `cache · ${fmtInt.format(cr.replayed_count || 0)} gravadas`,
+        pct: Number(cr.pct || 0),
+      },
+      {
+        label: "Tempo médio",
+        icon: OW_ICONS.api,
+        used: Number(lat.avg_seconds || 0),
+        limit: Math.max(Number(lat.max_seconds || 0), Number(lat.avg_seconds || 0)),
+        usedText: fmtSec.format(lat.avg_seconds || 0),
+        limitText: `/ ${fmtSec.format(lat.max_seconds || 0)} s`,
+        flipMain: fmtSec.format(lat.max_seconds || 0),
+        flipSub: "s na pergunta mais lenta",
+        pct: lat.max_seconds > 0 ? (lat.avg_seconds / lat.max_seconds) * 100 : 0,
       },
     ];
 
-    for (const card of cards) {
-      const box = document.createElement("div");
-      box.append(el("small", "", card.label), el("strong", "", card.value), el("small", "", card.sub));
-      container.append(box);
-    }
+    const {plate} = owPlate(accent, 0.2, "ow-plate-narrow");
+    const chip = owChip(accent, [`Hoje · ${fmtInt.format(q.today || 0)}`]);
+    plate.append(owHead(accent, OW_ICONS.gauge, "Resumo de uso", chip));
+
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;margin-top:8px;";
+
+    items.forEach((it, i) => {
+      const flipped = Boolean(owState.umFlip[i]);
+      const btn = el("button", "ow-um-row");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(flipped));
+      btn.setAttribute("aria-label", `${it.label}: ${it.usedText} ${it.limitText}. Clique para alternar detalhe.`);
+      btn.style.cssText = `display:block;width:100%;padding:16px 0 18px;border:0;border-top:${i ? `1px solid ${OW_LIGHT.hair}` : "0"};border-radius:0;background:transparent;color:${OW_LIGHT.fg};font:inherit;text-align:left;cursor:pointer;`;
+
+      const top = document.createElement("span");
+      top.style.cssText = `display:flex;align-items:center;gap:8px;font-size:13px;color:${OW_LIGHT.fg2};`;
+      const iconWrap = document.createElement("span");
+      iconWrap.style.cssText = `display:flex;color:${OW_LIGHT.fg3};`;
+      iconWrap.append(owIcon(it.icon, 16));
+      const lbl = el("span", "", it.label);
+      lbl.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+      top.append(iconWrap, lbl);
+
+      const vals = document.createElement("span");
+      vals.style.cssText = "display:flex;align-items:baseline;gap:8px;margin-top:10px;animation:ow-um-in .3s ease both;";
+      const mainN = el("span", "ow-num", flipped ? it.flipMain : it.usedText);
+      mainN.style.fontSize = "32px";
+      const subN = el("span", "", flipped ? it.flipSub : it.limitText);
+      subN.style.cssText = `font-size:14px;color:${OW_LIGHT.fg3};font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
+      const pctSpan = el("span", "", `${Math.round(it.pct)}%`);
+      pctSpan.style.cssText = `margin-left:auto;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:${OW_LIGHT.fg2};`;
+      vals.append(mainN, subN, pctSpan);
+
+      const trackWrap = document.createElement("span");
+      trackWrap.style.cssText = "display:block;margin-top:12px;";
+      trackWrap.append(owTrack(accent, it.pct / 100, null, 8));
+
+      btn.append(top, vals, trackWrap);
+      btn.addEventListener("click", () => {
+        owState.umFlip[i] = !owState.umFlip[i];
+        renderOwUsageMeters(state.stats);
+      });
+      grid.append(btn);
+    });
+
+    plate.append(grid);
+    host.replaceChildren(plate);
   }
 
-  function renderDailyChart(stats) {
-    const container = $("admin-daily-chart");
-    const readout = $("admin-daily-readout");
-    const allDays = stats?.daily || [];
-    const slice = allDays.slice(-state.dailyDays);
+  // ---------------- 4. GoalRings -> Custo por área ----------------
 
-    if (!slice.length) {
-      container.replaceChildren(el("p", "monitor-empty", "Ainda não há histórico diário registrado."));
-      return;
-    }
+  function renderOwGoalRings(stats) {
+    const host = $("ow-goal-rings");
+    if (!host) return;
+    const accent = "#24724a";
+    const base = owInk(accent);
+    const SHADES = [100, 66, 40];
+    const SIZE = 156;
+    const TICKS = 48;
+    const thickness = 10;
+    const c = SIZE / 2;
+    const r0 = c - thickness / 2 - 2;
 
-    const totalQ = slice.reduce((acc, d) => acc + Number(d.questions || 0), 0);
-    const totalCost = slice.reduce((acc, d) => acc + Number(d.cost_usd || 0), 0);
-    readout.textContent = `${slice.length} dias · ${fmtInt.format(totalQ)} pergunta(s) · ${fmtUsd.format(totalCost)}. Passe o mouse ou toque em um dia para detalhar.`;
-
-    const W = 680;
-    const H = 210;
-    const padL = 34;
-    const padR = 54;
-    const padT = 18;
-    const padB = 30;
-    const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-
-    const maxQ = Math.max(1, ...slice.map(d => Number(d.questions || 0)));
-    const maxCost = Math.max(0.0001, ...slice.map(d => Number(d.cost_usd || 0)));
-
-    const svg = svgEl("svg", {
-      viewBox: `0 0 ${W} ${H}`,
-      class: "admin-daily-svg",
-      role: "img",
-      "aria-label": "Gráfico de perguntas e custo por dia",
-    });
-
-    // Linhas horizontais discretas
-    for (let step = 0; step <= 3; step++) {
-      const ratio = step / 3;
-      const y = padT + plotH * (1 - ratio);
-      svg.append(svgEl("line", {
-        x1: padL,
-        y1: y.toFixed(1),
-        x2: W - padR,
-        y2: y.toFixed(1),
-        stroke: "#e0e3d6",
-        "stroke-width": 1,
-      }));
-      const qTick = Math.round(maxQ * ratio);
-      const tLeft = svgEl("text", {
-        x: padL - 6,
-        y: (y + 3).toFixed(1),
-        "text-anchor": "end",
-        class: "admin-svg-axis",
-      });
-      tLeft.textContent = String(qTick);
-      svg.append(tLeft);
-
-      const cTick = maxCost * ratio;
-      const tRight = svgEl("text", {
-        x: W - padR + 6,
-        y: (y + 3).toFixed(1),
-        "text-anchor": "start",
-        class: "admin-svg-axis is-cost",
-      });
-      tRight.textContent = `$${cTick.toFixed(cTick >= 0.01 ? 2 : 4)}`;
-      svg.append(tRight);
-    }
-
-    const n = slice.length;
-    const slotW = plotW / n;
-    const barW = Math.max(4, Math.min(24, slotW * 0.6));
-    const labelEvery = n <= 10 ? 1 : (n <= 18 ? 2 : 5);
-    const linePts = [];
-
-    slice.forEach((day, idx) => {
-      const cx = padL + slotW * idx + slotW / 2;
-      const qVal = Number(day.questions || 0);
-      const cVal = Number(day.cost_usd || 0);
-      const barH = qVal > 0 ? Math.max(3, (qVal / maxQ) * plotH) : 0;
-      const barY = padT + plotH - barH;
-      const costY = padT + plotH - (cVal / maxCost) * plotH;
-      linePts.push(`${cx.toFixed(1)},${costY.toFixed(1)}`);
-
-      if (barH > 0) {
-        svg.append(svgEl("rect", {
-          x: (cx - barW / 2).toFixed(1),
-          y: barY.toFixed(1),
-          width: barW.toFixed(1),
-          height: barH.toFixed(1),
-          rx: 3,
-          fill: "#216247",
-          opacity: "0.86",
-        }));
-      }
-
-      if (idx % labelEvery === 0 || idx === n - 1) {
-        const lbl = svgEl("text", {
-          x: cx.toFixed(1),
-          y: H - 8,
-          "text-anchor": "middle",
-          class: "admin-svg-axis",
-        });
-        lbl.textContent = day.label;
-        svg.append(lbl);
-      }
-    });
-
-    if (linePts.length > 1) {
-      svg.append(svgEl("polyline", {
-        fill: "none",
-        stroke: "#d97706",
-        "stroke-width": 2.2,
-        "stroke-linejoin": "round",
-        "stroke-linecap": "round",
-        points: linePts.join(" "),
-      }));
-    }
-
-    slice.forEach((day, idx) => {
-      const cx = padL + slotW * idx + slotW / 2;
-      const cVal = Number(day.cost_usd || 0);
-      const costY = padT + plotH - (cVal / maxCost) * plotH;
-
-      if (cVal > 0 || Number(day.questions || 0) > 0) {
-        svg.append(svgEl("circle", {
-          cx: cx.toFixed(1),
-          cy: costY.toFixed(1),
-          r: 3.2,
-          fill: "#d97706",
-          stroke: "#fffef9",
-          "stroke-width": 1.2,
-        }));
-      }
-
-      const hit = svgEl("rect", {
-        x: (padL + slotW * idx).toFixed(1),
-        y: padT,
-        width: slotW.toFixed(1),
-        height: plotH,
-        fill: "transparent",
-        class: "admin-svg-hit",
-        tabindex: "0",
-      });
-      const titleNode = svgEl("title");
-      titleNode.textContent = `${day.label}: ${fmtInt.format(day.questions)} pergunta(s) · ${fmtUsd.format(cVal)}`;
-      hit.append(titleNode);
-      const showDay = () => {
-        readout.textContent = `${day.label}: ${fmtInt.format(day.questions || 0)} pergunta(s) · Custo ${fmtUsd.format(cVal)} · ${fmtInt.format(day.saved_count || 0)} sem gastar IA`;
-      };
-      hit.addEventListener("mouseenter", showDay);
-      hit.addEventListener("focus", showDay);
-      hit.addEventListener("click", showDay);
-      svg.append(hit);
-    });
-
-    const legend = el("div", "admin-chart-legend");
-    const lQ = el("span", "admin-legend-item");
-    lQ.append(el("i", "is-q"), "Perguntas (barras)");
-    const lC = el("span", "admin-legend-item");
-    lC.append(el("i", "is-c"), "Custo em US$ (linha)");
-    legend.append(lQ, lC);
-
-    container.replaceChildren(svg, legend);
-  }
-
-  function renderPartsBreakdown(stats) {
-    const container = $("admin-parts-breakdown");
     const byPart = stats?.by_part || {};
-    const ordered = ["chat", "dashboard", "laws"].map(k => byPart[k]).filter(Boolean);
+    const ordered = [
+      {key: "chat", short: "Chat", part: byPart.chat},
+      {key: "dashboard", short: "Painel", part: byPart.dashboard},
+      {key: "laws", short: "Leis", part: byPart.laws},
+    ].map(item => ({
+      key: item.key,
+      label: item.short,
+      cost: Number(item.part?.cost_usd || 0),
+      pct: Number(item.part?.pct || 0),
+      questions: Number(item.part?.questions || 0),
+    }));
+    const totalCost = ordered.reduce((s, g) => s + g.cost, 0);
+    const shade = i => (i === 0 ? base : owMix(base, SHADES[i], OW_LIGHT.lo));
+    const activeIdx = owState.grFocus ?? owState.grPinned ?? 0;
+    const avgShare = ordered.length ? ordered.reduce((s, g) => s + Math.min(1, g.pct / 100), 0) / ordered.length : 0;
 
-    if (!ordered.length) {
-      container.replaceChildren(el("p", "monitor-empty", "Sem dados por área até o momento."));
-      return;
-    }
+    const {plate} = owPlate(accent, 0.14 + avgShare * 0.28, "ow-plate-narrow");
+    const rightLbl = el("span", "ow-label", `${formatUsdCompact(totalCost)} total`);
+    plate.append(owHead(accent, OW_ICONS.target, "Custo por área", rightLbl));
 
-    const rows = ordered.map(part => {
-      const row = el("div", "admin-part-row");
-      const top = el("div", "admin-part-head");
-      top.append(
-        el("strong", "", part.label),
-        el("span", "num admin-part-cost", `${fmtUsd.format(part.cost_usd || 0)} (${fmtPct.format(part.pct || 0)}%)`)
-      );
+    const body = document.createElement("div");
+    body.style.cssText = "display:flex;align-items:center;gap:14px;margin-top:18px;";
 
-      const track = el("div", "admin-part-track");
-      const fill = el("div", `admin-part-fill is-${part.key}`);
-      fill.style.width = `${part.pct > 0 ? Math.max(4, Math.round(part.pct)) : 0}%`;
-      track.append(fill);
+    const ringWrap = document.createElement("div");
+    ringWrap.style.cssText = `position:relative;width:${SIZE}px;height:${SIZE}px;flex:none;`;
+    const svg = svgEl("svg", {width: SIZE, height: SIZE, viewBox: `0 0 ${SIZE} ${SIZE}`, "aria-hidden": "true"});
 
-      const meta = el(
-        "small",
-        "monitor-hint",
-        `${fmtInt.format(part.questions || 0)} pergunta(s) · ${fmtInt.format(part.calls || 0)} chamada(s) · ${fmtSec.format(part.seconds || 0)} s`
-      );
-      row.append(top, track, meta);
-      return row;
+    const ringGroups = [];
+    const litLines = [];
+    const legendButtons = [];
+
+    const centerWrap = document.createElement("div");
+    centerWrap.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;";
+    const centerInner = document.createElement("div");
+    const centerPct = el("div", "ow-num", `${Math.round(ordered[activeIdx]?.pct || 0)}%`);
+    centerPct.style.fontSize = "26px";
+    const centerLbl = el("div", "ow-label", ordered[activeIdx]?.label || "");
+    centerLbl.style.cssText = `font-size:9px;letter-spacing:0.08em;color:${OW_LIGHT.fg3};margin-top:4px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
+    centerInner.append(centerPct, centerLbl);
+    centerWrap.append(centerInner);
+
+    const syncFocus = () => {
+      const sel = owState.grFocus ?? owState.grPinned;
+      const shown = sel ?? 0;
+      ringGroups.forEach((g, idx) => {
+        const dim = sel !== null && sel !== idx;
+        g.setAttribute("opacity", dim ? "0.28" : "1");
+      });
+      legendButtons.forEach((btn, idx) => {
+        const dim = sel !== null && sel !== idx;
+        btn.style.opacity = dim ? "0.42" : "1";
+        btn.style.backgroundColor = sel === idx ? OW_LIGHT.well : "transparent";
+        btn.setAttribute("aria-pressed", String(owState.grPinned === idx));
+      });
+      const item = ordered[shown] || ordered[0];
+      const targetPct = Math.round(item?.pct || 0);
+      centerLbl.textContent = item?.label || "";
+      tweenNumber(centerPct, owState.grLastPct, targetPct, 420, v => `${Math.round(v)}%`, v => {
+        owState.grLastPct = v;
+      });
+    };
+
+    ordered.forEach((g, i) => {
+      const r = r0 - i * (thickness + 6);
+      const lit = Math.round(Math.min(1, g.pct / 100) * TICKS);
+      const w = i === 0 ? 2.6 : i === 1 ? 2.2 : 1.9;
+      const grp = svgEl("g", {opacity: "1"});
+      grp.style.transition = "opacity .25s";
+      grp.addEventListener("pointerenter", () => { owState.grFocus = i; syncFocus(); });
+      grp.addEventListener("pointerleave", () => { owState.grFocus = null; syncFocus(); });
+
+      for (let j = 0; j < TICKS; j++) {
+        const a = (j / TICKS) * Math.PI * 2 - Math.PI / 2;
+        const x1 = c + Math.cos(a) * (r - thickness / 2);
+        const y1 = c + Math.sin(a) * (r - thickness / 2);
+        const x2 = c + Math.cos(a) * (r + thickness / 2);
+        const y2 = c + Math.sin(a) * (r + thickness / 2);
+        const cell = svgEl("g");
+        cell.append(svgEl("line", {x1, y1, x2, y2, stroke: OW_LIGHT.tick, "stroke-width": w, "stroke-linecap": "round"}));
+        if (j < lit) {
+          const onLine = svgEl("line", {x1, y1, x2, y2, stroke: shade(i), "stroke-width": w, "stroke-linecap": "round"});
+          onLine.style.opacity = owState.grDrawn ? "1" : "0";
+          onLine.style.transition = `opacity 0.25s ${j * 14}ms`;
+          litLines.push(onLine);
+          cell.append(onLine);
+        }
+        grp.append(cell);
+      }
+      ringGroups.push(grp);
+      svg.append(grp);
     });
 
-    container.replaceChildren(...rows);
+    ringWrap.append(svg, centerWrap);
+
+    const legend = document.createElement("div");
+    legend.style.cssText = "display:grid;gap:4px;min-width:0;flex:1;";
+    ordered.forEach((g, i) => {
+      const btn = el("button", "ow-gr-row");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(owState.grPinned === i));
+      const top = document.createElement("div");
+      top.style.cssText = `display:flex;align-items:center;gap:7px;font-size:12px;color:${OW_LIGHT.fg2};`;
+      const sw = document.createElement("span");
+      sw.style.cssText = `width:8px;height:8px;border-radius:3px;flex:none;background-color:${shade(i)};`;
+      const nameSpan = el("span", "", g.label);
+      nameSpan.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      top.append(sw, nameSpan);
+
+      const valRow = document.createElement("div");
+      valRow.style.cssText = `font-size:15px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;color:${OW_LIGHT.fg};`;
+      valRow.append(document.createTextNode(formatUsdCompact(g.cost)));
+      const qSub = el("span", "", ` / ${fmtInt.format(g.questions)} perg.`);
+      qSub.style.cssText = `color:${OW_LIGHT.fg3};font-weight:500;font-size:12px;`;
+      valRow.append(qSub);
+
+      btn.append(top, valRow);
+      btn.addEventListener("pointerenter", () => { owState.grFocus = i; syncFocus(); });
+      btn.addEventListener("pointerleave", () => { owState.grFocus = null; syncFocus(); });
+      btn.addEventListener("focus", () => { owState.grFocus = i; syncFocus(); });
+      btn.addEventListener("blur", () => { owState.grFocus = null; syncFocus(); });
+      btn.addEventListener("click", () => {
+        owState.grPinned = owState.grPinned === i ? null : i;
+        syncFocus();
+      });
+      legendButtons.push(btn);
+      legend.append(btn);
+    });
+
+    body.append(ringWrap, legend);
+    plate.append(body);
+    host.replaceChildren(plate);
+
+    syncFocus();
+    if (!owState.grDrawn) {
+      requestAnimationFrame(() => {
+        owState.grDrawn = true;
+        for (const ln of litLines) ln.style.opacity = "1";
+      });
+    }
+  }
+
+  // ---------------- 5. ApiHealth -> Saúde das respostas ----------------
+
+  function classifyEventPart(ev) {
+    const st = String(ev?.stage || "").trim().toLowerCase();
+    const rt = String(ev?.route || "").trim().toLowerCase();
+    if (st.startsWith("dashboard.") || rt.includes("/api/dashboard")) return "dashboard";
+    if (st.startsWith("rag.") || st.includes("law") || st.includes("lei")) return "laws";
+    return "chat";
+  }
+
+  function renderOwApiHealth(stats, payload) {
+    const host = $("ow-api-health");
+    if (!host) return;
+    const accent = "#1e8250";
+    const N = 30;
+    const slowMs = 30000;
+    const events = payload?.events || [];
+
+    const grouped = {chat: [], dashboard: [], laws: []};
+    for (const ev of events) {
+      const part = classifyEventPart(ev);
+      const ms = ev.ms != null && Number.isFinite(Number(ev.ms))
+        ? Math.max(1, Math.round(Number(ev.ms)))
+        : Math.max(1, Math.round(Number(ev.seconds || 0) * 1000));
+      grouped[part].push({ms, ok: ev.ok !== false});
+    }
+
+    const list = [
+      {key: "chat", label: "Chat"},
+      {key: "dashboard", label: "Painel (Dashboard)"},
+      {key: "laws", label: "Leis"},
+    ]
+      .filter(a => grouped[a.key].length > 0)
+      .map(a => {
+        const items = grouped[a.key].slice(-N);
+        return {
+          path: a.label,
+          latency: items.map(x => x.ms),
+          up: items.map(x => x.ok),
+        };
+      });
+
+    const statusOf = e => {
+      if (!e.up.length) return "up";
+      if (!e.up[e.up.length - 1]) return "down";
+      return (e.latency[e.latency.length - 1] ?? 0) > slowMs ? "slow" : "up";
+    };
+    const statuses = list.map(statusOf);
+    const worst = statuses.includes("down") ? "down" : statuses.includes("slow") ? "slow" : "up";
+    const tone = s => (s === "down" ? OW_LIGHT.down : s === "slow" ? OW_LIGHT.amber : accent);
+    const hue = tone(worst);
+    const checks = list.reduce((a, e) => a + e.up.length, 0);
+    const ups = list.reduce((a, e) => a + e.up.filter(Boolean).length, 0);
+    const uptime = checks ? (ups / checks) * 100 : 100;
+    const labelMap = {up: "Operacional", slow: "Lento", down: "Com erros"};
+    const glowMap = {up: 0.2, slow: 0.36, down: 0.48};
+
+    const {plate} = owPlate(hue, glowMap[worst], "ow-plate-narrow");
+    plate.append(owHead(hue, OW_ICONS.pulse, "Saúde das respostas", owChip(hue, [labelMap[worst]])));
+
+    const hero = document.createElement("div");
+    hero.style.cssText = "display:flex;align-items:baseline;gap:10px;margin-top:18px;flex-wrap:wrap;";
+    const upSpan = el("span", "ow-num", `${uptime >= 99.995 ? "100" : uptime.toFixed(2).replace(".", ",")}%`);
+    upSpan.style.fontSize = "52px";
+    const subU = el("span", "", "de sucesso");
+    subU.style.cssText = `font-size:14px;font-weight:500;color:${OW_LIGHT.fg2};`;
+    hero.append(upSpan, subU);
+    plate.append(hero);
+
+    tweenNumber(upSpan, owState.ahLastUp, uptime, 550, v => `${v >= 99.995 ? "100" : v.toFixed(2).replace(".", ",")}%`, v => {
+      owState.ahLastUp = v;
+    });
+
+    const statusLine = document.createElement("div");
+    statusLine.style.cssText = `display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:${OW_LIGHT.fg2};`;
+    const dotBox = document.createElement("span");
+    dotBox.setAttribute("aria-hidden", "true");
+    dotBox.style.cssText = "position:relative;width:8px;height:8px;flex:none;";
+    const ring = el("span", "ow-ah-ring");
+    ring.style.cssText = `position:absolute;inset:0;border-radius:99px;background-color:${hue};`;
+    const dot = document.createElement("span");
+    dot.style.cssText = `position:absolute;inset:0;border-radius:99px;background-color:${hue};`;
+    dotBox.append(ring, dot);
+    const maxChecks = Math.max(0, ...list.map(e => e.up.length));
+    const avgSec = stats?.latency?.avg_seconds ?? 0;
+    statusLine.append(
+      dotBox,
+      document.createTextNode(`${list.length} ${list.length === 1 ? "área" : "áreas"} · últimas ${maxChecks} chamadas · ${fmtSec.format(avgSec)} s`)
+    );
+    plate.append(statusLine);
+
+    const listEl = document.createElement("div");
+    listEl.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr);margin-top:16px;";
+
+    if (!list.length) {
+      const empty = el("div", "", "Ainda não há chamadas registradas");
+      empty.style.cssText = `padding:18px 0;text-align:center;font-size:13px;color:${OW_LIGHT.fg3};`;
+      listEl.append(empty);
+    } else {
+      list.forEach((e, i) => {
+        const s = statuses[i];
+        const ms = e.latency[e.latency.length - 1];
+        const peak = Math.max(1, ...e.latency.slice(-N)) * 1.15;
+        const pctUp = e.up.length ? (e.up.filter(Boolean).length / e.up.length) * 100 : 100;
+        const bars = e.latency.slice(-N);
+        const oks = e.up.slice(-N);
+
+        const row = document.createElement("div");
+        row.style.cssText = `padding:12px 0;border-top:${i ? `1px solid ${OW_LIGHT.hair}` : "0"};`;
+
+        const top = document.createElement("div");
+        top.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;";
+        const name = el("span", "", e.path);
+        name.style.cssText = `font-family:var(--ow-font-mono);font-size:12.5px;color:${OW_LIGHT.fg};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;`;
+        top.append(name);
+
+        if (s !== "up") {
+          const stLbl = el("span", "", s === "down" ? "Erro" : "Lento");
+          stLbl.style.cssText = `font-size:11.5px;font-weight:600;color:${owInk(tone(s))};white-space:nowrap;`;
+          top.append(stLbl);
+        }
+
+        const latSpan = document.createElement("span");
+        latSpan.style.cssText = `margin-left:auto;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:${s === "down" ? owInk(OW_LIGHT.down) : OW_LIGHT.fg};`;
+        if (s === "down" || ms == null) {
+          latSpan.textContent = "—";
+        } else if (ms >= 1000) {
+          latSpan.append(document.createTextNode(fmtSec.format(ms / 1000)));
+          const u = el("span", "", " s");
+          u.style.cssText = `font-weight:500;color:${OW_LIGHT.fg3};`;
+          latSpan.append(u);
+        } else {
+          latSpan.append(document.createTextNode(String(ms)));
+          const u = el("span", "", " ms");
+          u.style.cssText = `font-weight:500;color:${OW_LIGHT.fg3};`;
+          latSpan.append(u);
+        }
+
+        const pingBtn = el("button", "ow-ah-btn");
+        pingBtn.type = "button";
+        pingBtn.setAttribute("aria-label", `Atualizar ${e.path}`);
+        pingBtn.disabled = owState.ahPinging === e.path;
+        pingBtn.style.cssText = `display:grid;place-items:center;width:28px;height:28px;flex:none;padding:0;border:0;border-radius:10px;color:${OW_LIGHT.fg2};background-color:transparent;margin-right:-6px;`;
+        const iconSpan = el("span", owState.ahPinging === e.path ? "ow-ah-spin" : "");
+        iconSpan.style.display = "flex";
+        iconSpan.append(owIcon(OW_ICONS.ping, 13));
+        pingBtn.append(iconSpan);
+        pingBtn.addEventListener("click", () => {
+          owState.ahPinging = e.path;
+          renderOwApiHealth(state.stats, state.payload);
+          refresh().finally(() => {
+            setTimeout(() => {
+              owState.ahPinging = null;
+              if (state.stats && state.payload) renderOwApiHealth(state.stats, state.payload);
+            }, 450);
+          });
+        });
+
+        top.append(latSpan, pingBtn);
+
+        const bottom = document.createElement("div");
+        bottom.style.cssText = "display:flex;align-items:center;gap:10px;margin-top:8px;";
+        const barsWrap = document.createElement("div");
+        barsWrap.setAttribute("aria-hidden", "true");
+        barsWrap.style.cssText = "flex:1;min-width:0;display:flex;align-items:flex-end;gap:2px;height:20px;";
+
+        for (let j = 0; j < N; j++) {
+          const idx = bars.length - N + j;
+          const v = bars[idx];
+          const okVal = oks[idx];
+          const b = document.createElement("span");
+          if (v == null) {
+            b.style.cssText = `flex:1;height:3px;border-radius:1px;background-color:${OW_LIGHT.tick};`;
+          } else {
+            const c = okVal === false ? OW_LIGHT.down : v > slowMs ? OW_LIGHT.amber : accent;
+            const hPct = okVal === false ? "100%" : `${Math.max(22, (v / peak) * 100)}%`;
+            const bg = okVal === false ? owMix(c, 85) : owMix(c, j === N - 1 ? 100 : 70);
+            b.style.cssText = `flex:1;height:${hPct};border-radius:2px;background-color:${bg};transition:height .4s ease;`;
+          }
+          barsWrap.append(b);
+        }
+
+        const pctEl = el("span", "", `${pctUp.toFixed(1).replace(".", ",")}%`);
+        pctEl.style.cssText = `width:46px;text-align:right;font-size:11.5px;color:${OW_LIGHT.fg3};font-variant-numeric:tabular-nums;`;
+        bottom.append(barsWrap, pctEl);
+
+        row.append(top, bottom);
+        listEl.append(row);
+      });
+    }
+
+    plate.append(listEl);
+    host.replaceChildren(plate);
   }
 
   function renderTopQuestionsTable(containerId, items, emptyText) {
@@ -912,9 +1779,14 @@
 
   function renderAll() {
     if (state.stats) {
-      renderAdminSummaryKpis(state.stats);
-      renderDailyChart(state.stats);
-      renderPartsBreakdown(state.stats);
+      const nextStatsSig = JSON.stringify(state.stats);
+      if (nextStatsSig !== owState.statsSig) {
+        owState.statsSig = nextStatsSig;
+        renderOwTokenUsage(state.stats);
+        renderOwRevenuePulse(state.stats);
+        renderOwUsageMeters(state.stats);
+        renderOwGoalRings(state.stats);
+      }
       renderTopQuestionsTable(
         "admin-top-expensive",
         state.stats.top_expensive,
@@ -928,6 +1800,11 @@
     }
     if (state.payload) {
       const {events = [], summary = {}} = state.payload;
+      const nextEventsSig = `${events.length}:${events[events.length - 1]?.obs_id || events[events.length - 1]?.timestamp || ""}:${state.stats?.latency?.avg_seconds || 0}`;
+      if (nextEventsSig !== owState.eventsSig) {
+        owState.eventsSig = nextEventsSig;
+        renderOwApiHealth(state.stats, state.payload);
+      }
       renderHeader(summary, events);
       syncStageSelect(summary);
       syncFilterControls();
@@ -1195,7 +2072,7 @@
     const pills = el("div", "drawer-badges");
     if (obs.model) pills.append(el("span", "monitor-chip", obs.model));
     if (Number(obs.cache_read_tokens || 0) > 0) pills.append(el("span", "monitor-chip obs-chip-cached", "Com reuso de cache"));
-    if (obs.tok_per_sec) pills.append(el("span", "monitor-chip", `${fmtPct.format(obs.tok_per_sec)} tok/s`));
+    if (obs.tok_per_sec) pills.append(el("span", "monitor-chip", `${fmtPct.format(obs.tok_per_sec)} unid./s`));
     pills.append(el("span", "monitor-chip", formatDurationMs(obs.duration_ms, obs.seconds)));
     if (otype === "generation") pills.append(el("span", "monitor-chip", fmtUsd.format(obs.estimated_cost_usd || 0)));
     head.append(titleBox, pills);
@@ -1209,7 +2086,7 @@
     const tabs = el("div", "monitor-tabs drawer-subtabs");
     for (const [key, label] of [
       ["prompt", `Texto enviado (${obs.prompt_messages?.length || obs.messages_count || 0} mensagens)`],
-      ["completion", `Resposta gerada (${formatTokens(obs.output_tokens)} tokens)`],
+      ["completion", `Resposta gerada (${formatTokens(obs.output_tokens)} unid.)`],
       ["usage", "Consumo e dados completos"],
     ]) {
       const btn = el("button", `monitor-tab${state.drawer.obsSubTab === key ? " is-active" : ""}`, label);
@@ -1262,7 +2139,7 @@
     const chartHead = el("div", "drawer-io-head");
     chartHead.append(
       el("strong", "", "Volume por mensagem"),
-      el("small", "monitor-hint", `${formatTokens(obs.input_tokens + obs.cache_read_tokens + obs.cache_creation_tokens)} tokens enviados`)
+      el("small", "monitor-hint", `${formatTokens(obs.input_tokens + obs.cache_read_tokens + obs.cache_creation_tokens)} unid. enviadas`)
     );
     chartCard.append(chartHead);
 
@@ -1274,7 +2151,7 @@
         const seg = el("button", `prompt-msg-seg role-${m.role}${m.cached_hint ? " is-cached" : ""}`);
         seg.type = "button";
         seg.style.width = `${share}%`;
-        seg.title = `#${m.index} · ${ROLE_LABELS[m.role] || m.role} · ~${formatTokens(m.est_tokens)} tok${m.cached_hint ? " (reaproveitado)" : ""}\n${m.preview}`;
+        seg.title = `#${m.index} · ${ROLE_LABELS[m.role] || m.role} · ~${formatTokens(m.est_tokens)} unid.${m.cached_hint ? " (reaproveitado)" : ""}\n${m.preview}`;
         seg.addEventListener("click", () => {
           state.drawer.promptRole = "all";
           state.drawer.promptSearch = "";
@@ -1405,7 +2282,7 @@
           el("span", `role-badge role-${m.role}`, ROLE_LABELS[m.role] || m.role)
         );
         if (m.cached_hint) top.append(el("span", "monitor-chip obs-chip-cached", "reuso"));
-        top.append(el("small", "prompt-msg-tok", `~${formatTokens(m.est_tokens)} tok`));
+        top.append(el("small", "prompt-msg-tok", `~${formatTokens(m.est_tokens)} unid.`));
 
         const prev = el("div", "prompt-msg-preview", m.preview);
         row.append(top, prev);
@@ -1466,7 +2343,7 @@
         } else {
           const metaLine = el("div", "prompt-viewer-meta");
           metaLine.append(el("span", `role-badge role-${selectedMsg.role}`, ROLE_LABELS[selectedMsg.role] || selectedMsg.role));
-          metaLine.append(el("span", "monitor-chip", `${formatTokens(selectedMsg.chars)} caracteres · ~${formatTokens(selectedMsg.est_tokens)} tok`));
+          metaLine.append(el("span", "monitor-chip", `${formatTokens(selectedMsg.chars)} caracteres · ~${formatTokens(selectedMsg.est_tokens)} unid.`));
           viewerBody.append(metaLine);
           if (selectedMsg.content) {
             viewerBody.append(el("pre", "code-pre prompt-content-pre", selectedMsg.content));
@@ -1516,7 +2393,7 @@
 
     const head = el("div", "drawer-io-head");
     head.append(
-      el("strong", "", `Resposta gerada (${formatTokens(obs.output_tokens)} tokens)`),
+      el("strong", "", `Resposta gerada (${formatTokens(obs.output_tokens)} unid.)`),
       copyButton(() => formatJson(blocks))
     );
     body.append(head);
@@ -1550,8 +2427,8 @@
       ["Reuso de cache", formatTokens(obs.cache_read_tokens)],
       ["Gravação cache", formatTokens(obs.cache_creation_tokens)],
       ["Saída", formatTokens(obs.output_tokens)],
-      ["Total de tokens", formatTokens(obs.total_tokens)],
-      ["Velocidade", obs.tok_per_sec ? `${fmtPct.format(obs.tok_per_sec)} tok/s` : "—"],
+      ["Volume total", formatTokens(obs.total_tokens)],
+      ["Velocidade", obs.tok_per_sec ? `${fmtPct.format(obs.tok_per_sec)} unid./s` : "—"],
       ["Custo estimado", fmtUsd.format(obs.estimated_cost_usd || 0)],
       ["Tempo", formatDurationMs(obs.duration_ms, obs.seconds)],
       ["Limite de saída", obs.max_tokens ? formatTokens(obs.max_tokens) : "—"],
@@ -1614,15 +2491,6 @@
   function init() {
     document.querySelectorAll(".monitor-tab[data-monitor-tab]").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.monitorTab));
-    });
-    document.querySelectorAll("[data-daily-days]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.dailyDays = Number(btn.dataset.dailyDays || 30);
-        document.querySelectorAll("[data-daily-days]").forEach(b => {
-          b.classList.toggle("is-active", b === btn);
-        });
-        if (state.stats) renderDailyChart(state.stats);
-      });
     });
 
     $("admin-logout").addEventListener("click", handleLogout);

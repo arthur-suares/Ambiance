@@ -7,7 +7,7 @@
   <title>Administração · Ambiance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/studio.css" />
   <link rel="stylesheet" href="/product.css" />
   <script src="/monitor.js" defer></script>
@@ -52,37 +52,20 @@
       <p id="monitor-status" class="monitor-status" role="status">Carregando estatísticas de uso…</p>
 
       <section id="admin-summary" class="admin-summary" aria-label="Resumo geral">
-        <div id="admin-summary-kpis" class="dashboard-kpis monitor-kpis"></div>
+        <div class="admin-ow-wide">
+          <div id="ow-token-usage" class="ow-slot"></div>
+          <div id="ow-revenue-pulse" class="ow-slot"></div>
+        </div>
 
-        <div class="admin-charts-grid">
-          <section class="product-card monitor-section" aria-labelledby="admin-daily-heading">
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="admin-daily-heading">Perguntas e custo por dia</h2>
-                <p id="admin-daily-readout" class="monitor-hint">Passe o mouse ou toque em um dia para ver os detalhes.</p>
-              </div>
-              <div class="admin-period-switch" role="group" aria-label="Período do gráfico diário">
-                <button type="button" class="monitor-btn monitor-btn-sm" data-daily-days="7">7 dias</button>
-                <button type="button" class="monitor-btn monitor-btn-sm" data-daily-days="14">14 dias</button>
-                <button type="button" class="monitor-btn monitor-btn-sm is-active" data-daily-days="30">30 dias</button>
-              </div>
-            </div>
-            <div id="admin-daily-chart" class="admin-daily-chart"></div>
-          </section>
-
-          <section class="product-card monitor-section" aria-labelledby="admin-parts-heading">
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="admin-parts-heading">Custo por área</h2>
-                <p class="monitor-hint">Quanto custa cada parte do sistema: chat, painel e leis.</p>
-              </div>
-            </div>
-            <div id="admin-parts-breakdown" class="admin-parts-list"></div>
-          </section>
+        <div class="admin-ow-narrow">
+          <div id="ow-usage-meters" class="ow-slot"></div>
+          <div id="ow-goal-rings" class="ow-slot"></div>
+          <div id="ow-api-health" class="ow-slot"></div>
         </div>
 
         <div class="admin-top-grid">
-          <section class="product-card monitor-section" aria-labelledby="admin-top-exp-heading">
+          <section class="ow-plate ow-plate-table monitor-section" data-ow-theme="light" aria-labelledby="admin-top-exp-heading">
+            <div class="ow-glow" aria-hidden="true"></div>
             <div class="monitor-section-head">
               <div>
                 <h2 id="admin-top-exp-heading">10 perguntas mais caras</h2>
@@ -92,7 +75,8 @@
             <div id="admin-top-expensive" class="monitor-table-wrap"></div>
           </section>
 
-          <section class="product-card monitor-section" aria-labelledby="admin-top-slow-heading">
+          <section class="ow-plate ow-plate-table monitor-section" data-ow-theme="light" aria-labelledby="admin-top-slow-heading">
+            <div class="ow-glow" aria-hidden="true"></div>
             <div class="monitor-section-head">
               <div>
                 <h2 id="admin-top-slow-heading">10 perguntas mais lentas</h2>

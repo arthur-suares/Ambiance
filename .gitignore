@@ -17,3 +17,4 @@ eval/resultados/rag_juridico/rodadas/*/details.jsonl
 .vscode/
 eval/voz/audios/*.wav
 front-v2/node_modules/
+design-ref/
