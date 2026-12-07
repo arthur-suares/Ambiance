@@ -483,4 +483,27 @@ def test_tts_timeout_cresce_com_tamanho_do_texto(monkeypatch):
     # Resposta real M01 (3.192 caracteres) levou 84,7 s no Gemini TTS: precisa caber no limite.
     assert voice_mod.tts_timeout_for_text("a" * 3192) > 84.7
     assert voice_mod.tts_timeout_for_text("a" * 4000) == pytest.approx(135.0)
+
+
+def test_limpeza_e_normalizacao_ptbr_evita_asteriscos_e_soletracao_de_anos():
+    md = (
+        "> Destaque *importante* com **2023** e asterisco * solto.\n"
+        "---\n"
+        "Veja o _resumo_ ~~antigo~~ em [relatório](https://exemplo.com/dados) (2000-2024).\n"
+        "A Lei 12.651/2012 e dados de 1998 somaram 277,6 mil ha e 12 tCO2e, com índice 2023,5."
+    )
+    cleaned = voice_mod.limpar_texto_para_fala(md)
+    for ch in ("*", "_", "~", ">", "https://"):
+        assert ch not in cleaned
+    assert "relatório" in cleaned
+
+    spoken = voice_mod._normalizar_pronuncia_ptbr(cleaned)
+    assert "*" not in spoken and "_" not in spoken and "(" not in spoken and ")" not in spoken
+    assert "dois mil e vinte e três" in spoken
+    assert "dois mil a dois mil e vinte e quatro" in spoken
+    assert "12.651 de dois mil e doze" in spoken
+    assert "mil novecentos e noventa e oito" in spoken
+    assert "277,6 mil hectares" in spoken
+    assert "toneladas de CO2 equivalente" in spoken
+    assert "2023,5" in spoken
     assert voice_mod.tts_timeout_for_text("a" * 4000, base=0) == 0.0

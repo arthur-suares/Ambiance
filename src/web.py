@@ -322,6 +322,9 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/agro/meta":
                 self._json(200, agro_db.get_meta())
                 return True
+            if p == "/api/agro/territory-names":
+                self._json(200, agro_db.get_territory_names(), extra_headers={"Cache-Control": "public, max-age=3600"})
+                return True
             if p == "/api/agro/methodology":
                 from src.methodology import get_methodology
 
@@ -401,6 +404,7 @@ class Handler(BaseHTTPRequestHandler):
                     limit=min(15000, int(g("limit", "10000"))),
                     grain=g("grain", "municipality"),
                     bioma=g("bioma") or None,
+                    code=g("code") or None,
                 ))
                 return True
             if p == "/api/agro/mapbiomas":
@@ -529,6 +533,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._handle_dashboard()
         if clean_path == "/api/agro/temporal":
             return self._temporal()
+        if clean_path == "/api/agro/territory-summary":
+            return self._handle_territory_summary()
         if clean_path != "/api/ask":
             return self._send(404, "text/plain", b"not found")
         if not self._check_csrf():
@@ -587,6 +593,7 @@ class Handler(BaseHTTPRequestHandler):
                         "error": "Sem resposta gravada para esta pergunta (ASK_REPLAY=only). "
                                  "Rode com ASK_REPLAY=1 para gravar."
                     }, extra_headers=cookie_headers)
+            thinking = bool(body.get("thinking", False))
             no_cache = (self.headers.get("X-No-Cache") or "").strip() == "1"
             cache_key = None
             if mode in ("agro", "laws", "map") and not slaughter_ranking:
@@ -594,6 +601,7 @@ class Handler(BaseHTTPRequestHandler):
                     "mode": mode,
                     "domain": (body.get("domain") or "auto").strip().lower(),
                     "k": k,
+                    "thinking": thinking,
                     "question": " ".join(question.lower().split()),
                     "view_context": body.get("view_context"),
                     "history": body.get("history"),
@@ -618,15 +626,19 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json(200, cached, extra_headers=cookie_headers)
 
             if mode == "agro":
-                if not OPENROUTER_API_KEY and not slaughter_ranking:
-                    return self._json(503, {"error": "Configure OPENROUTER_API_KEY no .env para usar o assistente IA."}, extra_headers=cookie_headers)
-                from src.agro_chat import ask_agro
-                result = ask_agro(
-                    question,
-                    k_laws=k,
-                    view_context=body.get("view_context"),
-                    history=body.get("history"),
-                )
+                from src.agro_chat import ask_agro, direct_map_answer
+
+                result = None if (slaughter_ranking or thinking) else direct_map_answer(question, body.get("view_context"))
+                if result is None:
+                    if not OPENROUTER_API_KEY and not slaughter_ranking:
+                        return self._json(503, {"error": "Configure OPENROUTER_API_KEY no .env para usar o assistente IA."}, extra_headers=cookie_headers)
+                    result = ask_agro(
+                        question,
+                        k_laws=k,
+                        view_context=body.get("view_context"),
+                        history=body.get("history"),
+                        thinking=thinking,
+                    )
                 result["seconds"] = round(time.perf_counter() - start, 1)
                 set_trace_io(
                     output_data={
@@ -675,7 +687,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._agent(question, k, start, domain, token_hash=token_hash, extra_headers=cookie_headers)
             # No modo só-leis, consultas sobre a cadeia sem DuckDB usam o prompt jurídico quando o roteador retornar "auto" ou dados puros.
             law_domain = domain if domain in ("law", "beef", "soy", "mixed") else "law"
-            result = answer(question, k=k, domain=law_domain)
+            result = answer(question, k=k, domain=law_domain, thinking=thinking)
             elapsed = time.perf_counter() - start
 
             formatted_sources = [_law_source(source, label=f"L{i}") for i, source in enumerate(result.sources, 1)]
@@ -690,6 +702,8 @@ class Handler(BaseHTTPRequestHandler):
 
             payload = {
                 "answer": result.text,
+                "thinking": thinking,
+                "thinking_steps": result.thinking_steps or [],
                 "stop_reason": result.stop_reason,
                 "input_tokens": result.input_tokens,
                 "output_tokens": result.output_tokens,
@@ -1038,8 +1052,39 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError("O recorte deve ser um objeto.")
             result = get_temporal(body)
-            dashboard = build_studio_dashboard(result["label"], [], result, plan_with_llm=False)
+            dashboard = (
+                build_studio_dashboard(result["label"], [], result, plan_with_llm=False)
+                if body.get("include_dashboard", True)
+                else None
+            )
             return self._json(200, {"temporal": result, "dashboard": dashboard})
+        except (ValueError, TypeError) as exc:
+            return self._json(400, {"error": str(exc)})
+        except Exception as exc:
+            return self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
+
+    def _handle_territory_summary(self):
+        from src import agro_db
+
+        try:
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError("O corpo da requisição deve ser um objeto JSON.")
+            codes = body.get("codes")
+            ufs = body.get("ufs")
+            if codes is not None and not isinstance(codes, list):
+                raise ValueError("O campo 'codes' deve ser uma lista.")
+            if ufs is not None and not isinstance(ufs, list):
+                raise ValueError("O campo 'ufs' deve ser uma lista.")
+            start_year = int(body.get("start_year") or 2015)
+            end_year = int(body.get("end_year") or 2025)
+            result = agro_db.get_territories_summary(
+                codes=codes,
+                ufs=ufs,
+                start_year=start_year,
+                end_year=end_year,
+            )
+            return self._json(200, result)
         except (ValueError, TypeError) as exc:
             return self._json(400, {"error": str(exc)})
         except Exception as exc:

@@ -109,6 +109,8 @@ VOICE_TTS_FALLBACK_PROVIDER = os.getenv("VOICE_TTS_FALLBACK_PROVIDER", "").strip
 VOICE_TTS_FALLBACK_MODEL = os.getenv("VOICE_TTS_FALLBACK_MODEL", "hexgrad/kokoro-82m").strip() or "hexgrad/kokoro-82m"
 VOICE_TTS_FALLBACK_VOICE = os.getenv("VOICE_TTS_FALLBACK_VOICE", "pf_dora").strip() or "pf_dora"
 VOICE_TTS_FALLBACK_TIMEOUT = float(os.getenv("VOICE_TTS_FALLBACK_TIMEOUT", "30"))
+VOICE_TTS_EDGE_VOICE = os.getenv("VOICE_TTS_EDGE_VOICE", "pt-BR-AntonioNeural").strip() or "pt-BR-AntonioNeural"
+VOICE_TTS_EDGE_RATE = os.getenv("VOICE_TTS_EDGE_RATE", "+4%").strip() or "+4%"
 OPENROUTER_SPEECH_URL = (
     os.getenv("OPENROUTER_SPEECH_URL", "https://openrouter.ai/api/v1/audio/speech").strip()
     or "https://openrouter.ai/api/v1/audio/speech"

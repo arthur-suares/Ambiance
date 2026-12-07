@@ -7,7 +7,10 @@ em JSON com esquema fixo. O áudio é mantido apenas em memória durante a requi
 
 from __future__ import annotations
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import importlib.util
 import io
 import json
 import re
@@ -170,6 +173,8 @@ def provider_has_credentials(provider_name: str | None) -> bool:
         return bool((config_mod.GEMINI_API_KEY or "").strip())
     if name == "openrouter":
         return bool((config_mod.OPENROUTER_API_KEY or "").strip())
+    if name == "edge":
+        return importlib.util.find_spec("edge_tts") is not None
     return False
 
 
@@ -508,6 +513,116 @@ class OpenRouterVoiceProvider:
         return raw
 
 
+def _split_edge_chunks(text: str, max_chars: int = 420) -> list[str]:
+    """Divide textos longos em frases/blocos menores mantendo fronteiras naturais para síntese paralela."""
+    clean = (text or "").strip()
+    if not clean:
+        return []
+    if len(clean) <= max_chars:
+        return [clean]
+
+    sentences = re.split(r"(?<=[.!?;:])\s+", clean)
+    chunks: list[str] = []
+    buf = ""
+
+    def _flush_long_sentence(sentence: str) -> None:
+        nonlocal buf
+        words = sentence.split()
+        part = ""
+        for word in words:
+            candidate = f"{part} {word}".strip() if part else word
+            if len(candidate) <= max_chars:
+                part = candidate
+            else:
+                if part:
+                    chunks.append(part)
+                part = word
+        if part:
+            buf = part
+
+    for raw_sentence in sentences:
+        sentence = raw_sentence.strip()
+        if not sentence:
+            continue
+        if len(sentence) > max_chars:
+            if buf:
+                chunks.append(buf)
+                buf = ""
+            _flush_long_sentence(sentence)
+            continue
+        candidate = f"{buf} {sentence}".strip() if buf else sentence
+        if len(candidate) <= max_chars:
+            buf = candidate
+        else:
+            if buf:
+                chunks.append(buf)
+            buf = sentence
+
+    if buf:
+        chunks.append(buf)
+    return chunks
+
+
+class EdgeNeuralVoiceProvider:
+    """Síntese neural fluida em PT-BR (voz masculina pt-BR-AntonioNeural via edge-tts, formato MP3)."""
+
+    name = "edge"
+
+    def __init__(self, *, rate: str | None = None) -> None:
+        self.rate = (rate or config_mod.VOICE_TTS_EDGE_RATE or "+4%").strip()
+
+    def synthesize_speech(self, text: str, model: str, voice_name: str) -> bytes:
+        """Gera áudio MP3 fluido em português do Brasil usando voz neural masculina."""
+        if importlib.util.find_spec("edge_tts") is None:
+            raise VoiceUnavailableError("Biblioteca edge-tts não instalada no ambiente.")
+        selected = (voice_name or "").strip()
+        if not selected or not selected.endswith("Neural"):
+            selected = config_mod.VOICE_TTS_EDGE_VOICE
+
+        text = _normalizar_pronuncia_ptbr(text)
+        text_chunks = _split_edge_chunks(text, max_chars=420)
+        if not text_chunks:
+            raise VoiceProviderError(f"Texto vazio para síntese neural Edge ({selected}).")
+
+        async def _generate_one(piece: str, sem: asyncio.Semaphore | None = None) -> bytes:
+            import edge_tts
+
+            async def _run() -> bytes:
+                comm = edge_tts.Communicate(piece, voice=selected, rate=self.rate)
+                chunks: list[bytes] = []
+                async for chunk in comm.stream():
+                    if chunk.get("type") == "audio" and chunk.get("data"):
+                        chunks.append(chunk["data"])
+                return b"".join(chunks)
+
+            if sem is None:
+                return await _run()
+            async with sem:
+                return await _run()
+
+        async def _generate() -> bytes:
+            if len(text_chunks) == 1:
+                return await _generate_one(text_chunks[0])
+            sem = asyncio.Semaphore(4)
+            parts = await asyncio.gather(*(_generate_one(piece, sem) for piece in text_chunks))
+            return b"".join(parts)
+
+        try:
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                raw = asyncio.run(_generate())
+            else:
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    raw = pool.submit(lambda: asyncio.run(_generate())).result()
+        except Exception as exc:
+            raise VoiceProviderError(f"Falha ao gerar voz neural Edge ({selected}): {type(exc).__name__}: {exc}") from exc
+
+        if not raw:
+            raise VoiceProviderError(f"A síntese neural Edge ({selected}) não retornou dados de áudio.")
+        return raw
+
+
 def pcm_to_wav(
     pcm: bytes,
     *,
@@ -525,18 +640,130 @@ def pcm_to_wav(
     return buf.getvalue()
 
 
+_UNIDADES_PTBR = ("", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove")
+_ESPECIAIS_PTBR = {
+    10: "dez",
+    11: "onze",
+    12: "doze",
+    13: "treze",
+    14: "quatorze",
+    15: "quinze",
+    16: "dezesseis",
+    17: "dezessete",
+    18: "dezoito",
+    19: "dezenove",
+}
+_DEZENAS_PTBR = {
+    2: "vinte",
+    3: "trinta",
+    4: "quarenta",
+    5: "cinquenta",
+    6: "sessenta",
+    7: "setenta",
+    8: "oitenta",
+    9: "noventa",
+}
+
+
+def _int_ate_99_ptbr(n: int) -> str:
+    if n <= 0:
+        return ""
+    if n < 10:
+        return _UNIDADES_PTBR[n]
+    if n < 20:
+        return _ESPECIAIS_PTBR[n]
+    d, u = divmod(n, 10)
+    if u == 0:
+        return _DEZENAS_PTBR[d]
+    return f"{_DEZENAS_PTBR[d]} e {_UNIDADES_PTBR[u]}"
+
+
+def _ano_por_extenso_ptbr(year: int) -> str:
+    """Converte anos (1900–2099) para português falado natural, evitando leitura dígito a dígito."""
+    if year == 1900:
+        return "mil e novecentos"
+    if 1901 <= year <= 1999:
+        return f"mil novecentos e {_int_ate_99_ptbr(year - 1900)}"
+    if year == 2000:
+        return "dois mil"
+    if 2001 <= year <= 2099:
+        return f"dois mil e {_int_ate_99_ptbr(year - 2000)}"
+    return str(year)
+
+
+def _strip_markdown_inline(text: str) -> str:
+    clean = re.sub(r"\[(?:D|L|T|R)\d+[^\]]*\]", "", text)
+    clean = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", clean)
+    clean = re.sub(r"https?://\S+", "", clean)
+    clean = re.sub(r"^\s*#{1,6}\s+", "", clean)
+    clean = re.sub(r"^\s*>\s*", "", clean)
+    clean = re.sub(r"^\s*[-*•]\s+", "", clean)
+    clean = re.sub(r"^\s*\d+[.)]\s+", "", clean)
+    clean = re.sub(r"\*\*\*(.+?)\*\*\*", r"\1", clean)
+    clean = re.sub(r"\*\*(.+?)\*\*", r"\1", clean)
+    clean = re.sub(r"\*([^*\n]+?)\*", r"\1", clean)
+    clean = re.sub(r"__(.+?)__", r"\1", clean)
+    clean = re.sub(r"_([^_\n]+?)_", r"\1", clean)
+    clean = re.sub(r"~~(.+?)~~", r"\1", clean)
+    clean = re.sub(r"`([^`]+)`", r"\1", clean)
+    clean = re.sub(r"[*_~#`\\]+", "", clean)
+    return clean
+
+
+def _normalizar_pronuncia_ptbr(texto: str) -> str:
+    """Normaliza símbolos, anos e unidades para leitura natural em português brasileiro."""
+    s = _strip_markdown_inline(texto or "")
+    s = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]+", " ", s)
+    s = re.sub(r"\s*(?:→|->|=>)\s*", " para ", s)
+    s = re.sub(
+        r"(?<![\d.,])(19\d\d|20\d\d)\s*[-–—]\s*(19\d\d|20\d\d)(?![\d.,])",
+        lambda m: f"{_ano_por_extenso_ptbr(int(m.group(1)))} a {_ano_por_extenso_ptbr(int(m.group(2)))}",
+        s,
+    )
+    s = re.sub(
+        r"(\d)\s*/\s*((?:19|20)\d\d)(?![\d.,])",
+        lambda m: f"{m.group(1)} de {_ano_por_extenso_ptbr(int(m.group(2)))}",
+        s,
+    )
+    s = re.sub(r"\(([^()]*)\)", r", \1, ", s)
+    s = re.sub(r"\s*[—–]\s*|\s+-\s+", ", ", s)
+    s = re.sub(
+        r"(?<![\d.,])(19\d\d|20\d\d)(?![\d.,])",
+        lambda m: _ano_por_extenso_ptbr(int(m.group(1))),
+        s,
+    )
+    s = re.sub(r"\bMtCO[2₂]e\b", "megatoneladas de CO2 equivalente", s, flags=re.IGNORECASE)
+    s = re.sub(r"\btCO[2₂]e\b", "toneladas de CO2 equivalente", s, flags=re.IGNORECASE)
+    s = s.replace("CO₂", "CO2")
+    s = re.sub(r"\bkm[²2]\b", "quilômetros quadrados", s, flags=re.IGNORECASE)
+    s = re.sub(r"(?<=[\d,])\s*ha\b", " hectares", s)
+    s = re.sub(r"\b(mil|milh(?:ão|ões)|bilh(?:ão|ões))\s+ha\b", r"\1 hectares", s, flags=re.IGNORECASE)
+    s = re.sub(r"[*^|\[\]{}<>]+", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r",\s*,+", ",", s)
+    s = re.sub(r",\s*([.!?;:])", r"\1", s)
+    s = re.sub(r"\.{2,}", ".", s)
+    s = re.sub(r"\s+([.,;:!?])", r"\1", s)
+    s = re.sub(r"^[,\s]+", "", s)
+    return s.strip()
+
+
 def limpar_texto_para_fala(texto: str, max_chars: int | None = None) -> str:
     """Remove tabelas Markdown, citações ([D1], [L1]) e marcações antes de sintetizar a fala."""
     limit = int(max_chars if max_chars is not None else config_mod.VOICE_TTS_MAX_CHARS)
     kept: list[str] = []
+    in_code_fence = False
     for line in (texto or "").splitlines():
+        if re.match(r"^\s*```", line):
+            in_code_fence = not in_code_fence
+            continue
+        if in_code_fence:
+            continue
         if re.match(r"^\s*\|.*\|\s*$", line):
             continue
-        clean = re.sub(r"\[(?:D|L)\d+[^\]]*\]", "", line)
-        clean = re.sub(r"^\s*#{1,6}\s+", "", clean)
-        clean = re.sub(r"^\s*[-*•]\s+", "", clean)
-        clean = re.sub(r"\*\*(.+?)\*\*", r"\1", clean)
-        clean = re.sub(r"`([^`]+)`", r"\1", clean)
+        if re.match(r"^\s*(?:[-*_]\s*){3,}$", line):
+            continue
+        clean = _strip_markdown_inline(line)
         clean = re.sub(r"\s+", " ", clean).strip()
         # Citações removidas deixam espaço antes da pontuação ("hectares ." -> "hectares.").
         clean = re.sub(r"\s+([.,;:!?])", r"\1", clean)
@@ -594,13 +821,16 @@ def sintetizar_fala(
 
     active_model = (model or config_mod.VOICE_TTS_MODEL or "gemini-2.5-flash-preview-tts").strip()
     active_voice = (voice_name or config_mod.VOICE_TTS_VOICE or "Kore").strip()
-    fb_model = config_mod.VOICE_TTS_FALLBACK_MODEL
-    fb_voice = config_mod.VOICE_TTS_FALLBACK_VOICE
+    fb_name = (config_mod.VOICE_TTS_FALLBACK_PROVIDER or "").strip().lower()
 
     if provider is None:
-        fb_name = (config_mod.VOICE_TTS_FALLBACK_PROVIDER or "").strip().lower()
         if fallback_provider is None and fb_name and provider_has_credentials(fb_name):
             fallback_provider = get_voice_provider(fb_name)
+    effective_fb_name = (getattr(fallback_provider, "name", None) or fb_name or "").strip().lower()
+    fb_model = "edge-neural-tts" if effective_fb_name == "edge" else config_mod.VOICE_TTS_FALLBACK_MODEL
+    fb_voice = config_mod.VOICE_TTS_EDGE_VOICE if effective_fb_name == "edge" else config_mod.VOICE_TTS_FALLBACK_VOICE
+
+    if provider is None:
         try:
             provider = get_voice_provider("gemini")
         except VoiceUnavailableError:
@@ -649,6 +879,10 @@ def get_voice_provider(provider_name: str | None = None) -> VoiceProvider:
         if not (config_mod.OPENROUTER_API_KEY or "").strip():
             raise VoiceUnavailableError("OPENROUTER_API_KEY não configurada no ambiente.")
         return OpenRouterVoiceProvider()
+    if name == "edge":
+        if importlib.util.find_spec("edge_tts") is None:
+            raise VoiceUnavailableError("Biblioteca edge-tts não instalada no ambiente.")
+        return EdgeNeuralVoiceProvider()
     raise VoiceUnavailableError(f"Provedor de voz não suportado nesta versão: {name!r}.")
 
 
