@@ -1,0 +1,31 @@
+{
+ "mode": "agro",
+ "question": "Oi oi",
+ "history": [
+  "oi bob"
+ ],
+ "response": {
+  "answer": "Oi! 👋 Sou o assistente da plataforma Agro/Ambiance. Posso te ajudar com:\n\n- **Dados territoriais** (produção de soja, rebanho bovino, desmatamento, emissões, exportações)\n- **Alertas de satélite e focos de fogo**\n- **Mapas interativos** de municípios, biomas e fluxos comerciais\n- **Legislação ambiental federal** (Código Florestal, cadastro ambiental, licenciamento)\n- **Relatórios** em Markdown/PDF\n\nMe diz o que você quer investigar — um município, um estado, uma cadeia (soja ou bovinos) ou um tema específico?",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 264,
+  "output_tokens": 156,
+  "cache_read_tokens": 4608,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5028,
+  "llm_calls": 1,
+  "llm_trace_id": "b4a155134b0c",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 2.1
+ }
+}

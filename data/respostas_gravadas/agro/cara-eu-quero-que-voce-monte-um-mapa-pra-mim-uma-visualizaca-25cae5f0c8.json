@@ -1,0 +1,147 @@
+{
+ "mode": "agro",
+ "question": "Cara eu quero que você monte um mapa pra mim uma visualização de toda a exportação de carne que teve no Goiás consegue",
+ "history": [
+  "tem",
+  "me fale sobre formosa",
+  "agora me fale um pouco sobre formosa"
+ ],
+ "response": {
+  "answer": "Mapa enviado ao Canvas: exportação de carne bovina por município de Goiás em 2025, com a camada de frigoríficos/abatedouros ativada [D1].\n\nEm 2025, Goiás exportou cerca de **373,8 mil toneladas** de carne bovina fresca, refrigerada ou congelada (códigos 0201 e 0202), com **US$ 2,02 bilhões** em valor FOB [D1]. Isso representa ~27% do total exportado pelo estado em peso naquele ano.\n\nDois pontos sobre o dado: o recorte é apenas dessa carne (não inclui miúdos, couros ou animais vivos), e a UF no Comex Stat é o domicílio fiscal do exportador — a empresa pode embarcar por outro porto. Quer que eu abra o detalhamento por município ou por país de destino?",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Cara eu quero que você monte um mapa pra mim uma visualização de toda a exportação de carne que teve no Goiás consegue",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Exportações de carne bovina (SH4 0201/0202) por município de Goiás em 2025",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "US$",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "uf",
+     "y": [
+      "fob_carne_bovina_usd"
+     ],
+     "color": null,
+     "sort_by": "fob_carne_bovina_usd",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Exportações de carne bovina (SH4 0201/0202) por município de Goiás em 2025",
+     "columns": [
+      "codigo_municipio_ibge",
+      "uf",
+      "kg_carne_bovina",
+      "fob_carne_bovina_usd",
+      "kg_total_exportado"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": null,
+       "uf": "GO",
+       "kg_carne_bovina": 373849189.0,
+       "fob_carne_bovina_usd": 2018283555.0,
+       "kg_total_exportado": 14088154786.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 1537,
+  "output_tokens": 670,
+  "cache_read_tokens": 8960,
+  "cache_creation_tokens": 0,
+  "total_tokens": 11167,
+  "llm_calls": 2,
+  "llm_trace_id": "74f6eabddfb4",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Exportações de carne bovina (SH4 0201/0202) por município de Goiás em 2025",
+    "ok": true,
+    "rows": 1,
+    "seconds": 0.05,
+    "output": "SELECT codigo_municipio_ibge, uf,\n       SUM(kg_liquido) FILTER (WHERE sh4 IN ('0201','0202')) AS kg_carne_bovina,\n       SUM(valor_fob_usd) FILTER (WHERE sh4 IN ('0201','0202')) AS fob_carne_bovina_usd,\n       SUM(kg_liquido) AS kg_total_exportado\nFROM agro.fato_comex_exportacoes\nWHERE uf = 'GO' AND ano = 2025\nGROUP BY 1,2\nORDER BY fob_carne_bovina_usd DESC NULLS LAST\nLIMIT 20;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Exportações de carne bovina (SH4 0201/0202) por município de Goiás em 2025",
+    "columns": [
+     "codigo_municipio_ibge",
+     "uf",
+     "kg_carne_bovina",
+     "fob_carne_bovina_usd",
+     "kg_total_exportado"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": null,
+      "uf": "GO",
+      "kg_carne_bovina": 373849189.0,
+      "fob_carne_bovina_usd": 2018283555.0,
+      "kg_total_exportado": 14088154786.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Exportação de carne bovina por município — Goiás (2025)",
+   "metric": "comex_bovinos_t",
+   "year": 2025,
+   "uf": "GO",
+   "show_facilities": true,
+   "facilities_chain": "bovinos",
+   "basemap": "dark",
+   "show_flows": true,
+   "flow_product": "bovinos"
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Exportação de carne bovina por município — Goiás (2025)",
+    "what_you_see": "Mapa interativo de GO (2025) com municípios coloridos pelo indicador escolhido, rotas de exportação de bovinos para outros países, localização de frigoríficos e armazéns.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Exportações de carne bovina (SH4 0201/0202) por município de Goiás em 2025",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Exportações de carne bovina (SH4 0201/0202) por município de Goiás em 2025.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Cara eu quero que você monte um mapa pra mim uma visualização de toda a exportação de carne que teve no Goiás consegue"
+   }
+  ],
+  "sources": [],
+  "seconds": 4.5
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "mode": "agro",
+ "question": "Oi Bob",
+ "history": [],
+ "response": {
+  "answer": "Olá! 👋 Sou o assistente socioambiental da plataforma Agro/Ambiance. Posso te ajudar a explorar dados sobre municípios e estados brasileiros — desmatamento, alertas de satélite, emissões, produção agropecuária, exportações e legislação ambiental — com mapas, gráficos e relatórios interativos.\n\nO que você gostaria de saber? Por exemplo: \"qual o desmatamento em Altamira em 2024?\" ou \"me mostre os frigoríficos no Pará\".",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4871,
+  "output_tokens": 120,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 4991,
+  "llm_calls": 1,
+  "llm_trace_id": "21eed45f3a40",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 2.1
+ }
+}

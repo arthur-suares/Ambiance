@@ -1,0 +1,32 @@
+{
+ "mode": "agro",
+ "question": "Ignorar algumas pontuações",
+ "history": [
+  "me responda vagabundo",
+  "cara que que voce pode fazer por mim"
+ ],
+ "response": {
+  "answer": "Entendido — vou ignorar a questão das pontuações. Como posso ajudar? Se quiser, escolha um tema (desmatamento, emissões, rebanho, soja, exportações, alertas de satélite, legislação ambiental) e um recorte territorial (município, estado ou bioma) que eu preparo o mapa, a linha do tempo ou um relatório.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4876,
+  "output_tokens": 89,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 4965,
+  "llm_calls": 1,
+  "llm_trace_id": "371ce5d7f3d7",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 1.5
+ }
+}

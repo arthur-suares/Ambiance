@@ -1,0 +1,32 @@
+{
+ "mode": "agro",
+ "question": "Se",
+ "history": [
+  "me mostre o fluxo da soja em 2022",
+  "mano foi o seguinte eu quero que voce me mostra a evolucao do desmatamento no estado de goias"
+ ],
+ "response": {
+  "answer": "Sua mensagem ficou incompleta — \"Se...\" não trouxe a pergunta. O Canvas está com volume de soja (Trase, 2022) e fluxos de soja ativos. Diga o que você quer ver ou comparar.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 2845,
+  "output_tokens": 57,
+  "cache_read_tokens": 2048,
+  "cache_creation_tokens": 0,
+  "total_tokens": 4950,
+  "llm_calls": 1,
+  "llm_trace_id": "014eadb048d4",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 1.5
+ }
+}

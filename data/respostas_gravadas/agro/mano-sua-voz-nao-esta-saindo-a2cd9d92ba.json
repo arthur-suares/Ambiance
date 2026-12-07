@@ -1,0 +1,73 @@
+{
+ "mode": "agro",
+ "question": "Mano sua voz não está saindo",
+ "history": [
+  "oi bob",
+  "oi oi",
+  "bob fale comigo"
+ ],
+ "response": {
+  "answer": "**Conclusão rápida:** por aqui eu não tenho saída de voz — minha resposta chega sempre em texto no chat e no Canvas ao lado. Se você estava esperando ouvir áudio, o problema não é do conteúdo, e sim de o recurso de voz não estar ativo nesta conversa.\n\nAlguns motivos comuns, do mais provável ao menos provável:\n\n1. **O recurso de voz não está ligado nesta sessão.** A leitura em voz alta costuma ser um botão separado (ícone de alto-falante) no topo da conversa, ou uma opção nas configurações. Se ele não aparece, é porque não está disponível para este modo de análise.\n2. **Permissão de áudio do navegador.** Mesmo com o recurso ativo, o navegador pode estar bloqueando a reprodução automática. Vale clicar uma vez em qualquer parte da página antes, ou verificar se o ícone de som na aba não está mudo.\n3. **Saída de áudio do dispositivo.** Fone desconectado, saída trocada para outro dispositivo Bluetooth, ou volume do sistema muito baixo.\n4. **Microfone (se o que falha é *entrada* de voz).** Se você está tentando falar comigo em vez de digitar, é preciso conceder permissão de microfone ao site — sem isso, nada é capturado.\n\nComo não consigo testar isso daqui, o caminho mais direto é recarregar a página e conferir o ícone de alto-falante no topo do chat; se continuar mudo, a alternativa é usar o campo de texto normalmente.\n\nEnquanto isso, o que eu faço muito bem é o resto: posso consultar os dados territoriais, montar mapas e séries temporais e responder perguntas sobre desmatamento, emissões, rebanho, soja, exportações e legislação ambiental — tudo em texto e no painel visual ao lado.\n\nQuer me dizer sobre o que você queria ouvir? Por exemplo:\n\n- \"Mostre o desmatamento no Pará entre 2018 e 2025\" (mapa + linha do tempo);\n- \"Compare o rebanho bovino de Altamira e São Félix do Xingu\";\n- \"Quais leis federais tratam de reserva legal e cadastro ambiental rural?\";\n- \"Gere um relatório em PDF sobre os municípios do Mato Grosso\".\n\nDiga qual desses caminhos te interessa e eu já monto a análise no Canvas.",
+  "thinking": true,
+  "thinking_steps": [
+   {
+    "id": "step-scope",
+    "icon": "search",
+    "title": "Analisando o pedido e o recorte territorial",
+    "items": [
+     {
+      "text": "Pergunta recebida: \"Mano sua voz não está saindo\""
+     }
+    ]
+   },
+   {
+    "id": "step-reasoning",
+    "icon": "lightbulb",
+    "title": "Raciocínio analítico e validação metodológica",
+    "items": [
+     {
+      "text": "O usuário diz \"Mano sua voz não está saindo\" — provavelmente um problema de áudio/voz no app. Não é uma pergunta de dados. Devo responder de forma clara e útil, sem inventar dados. Talvez oferecer alternativas. Não preciso chamar ferramentas."
+     },
+     {
+      "text": "Devo manter o tom e explicar que aqui é texto, e que não tenho saída de voz habilitada. Posso sugerir verificar permissões de microfone/alto-falante, etc. E oferecer ajuda com dados."
+     },
+     {
+      "text": "Sigo as regras: começar com uma conclusão em texto. Não precisa de mapa nem SQL."
+     },
+     {
+      "text": "Vou responder de forma breve e prática."
+     }
+    ]
+   },
+   {
+    "id": "step-synthesis",
+    "icon": "target",
+    "title": "Síntese e entrega dos resultados",
+    "items": [
+     {
+      "text": "Saídas geradas: Texto analítico contextualizado em português"
+     }
+    ]
+   }
+  ],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4873,
+  "output_tokens": 718,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5591,
+  "llm_calls": 1,
+  "llm_trace_id": "d9947b1028cd",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 5.5
+ }
+}

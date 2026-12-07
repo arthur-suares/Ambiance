@@ -1,0 +1,395 @@
+{
+ "mode": "agro",
+ "question": "Agora me fale um pouco sobre Formosa",
+ "history": [
+  "tem",
+  "me fale sobre formosa"
+ ],
+ "response": {
+  "answer": "Formosa fica no nordeste de Goiás, no Cerrado, e é um município de agropecuária consolidada: em 2025 tinha cerca de 33,7 mil hectares de soja (124,7 mil toneladas colhidas) e um rebanho de aproximadamente 265 mil cabeças de gado [D1]. A paisagem é majoritariamente ocupada por pastagem (155 mil ha) e vegetação nativa (327 mil ha), com o desmatamento anual na casa de 4,2 mil ha em 2025 e alertas de satélite do INPE somando 2,0 km² no ano (3,1 km² já em 2026) [D1][D2].\n\nAs emissões de gases de efeito estufa em 2025 foram de 1,31 milhão de toneladas de CO₂ equivalente, sendo 608 mil toneladas ligadas à agropecuária — a pecuária é o principal componente [D1].\n\nNo Canvas enviei o mapa de Formosa com cobertura e uso da terra de 2025 (vegetação nativa, pastagem e soja), os alertas de desmatamento de 2025 e a camada de frigoríficos e abatedouros da cadeia bovina.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Agora me fale um pouco sobre Formosa",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Série recente de Formosa/GO: soja, rebanho, cobertura e emissões",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "mapbiomas_floresta_ha",
+      "mapbiomas_pastagem_ha",
+      "mapbiomas_soja_ha",
+      "mapbiomas_desmatamento_ha"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D2",
+     "kind": "line",
+     "title": "Alertas de desmatamento registrados em Formosa/GO",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "km²",
+     "source": "PostgreSQL · base consultada no Ambiance [D2]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "deter_km2"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Série recente de Formosa/GO: soja, rebanho, cobertura e emissões",
+     "columns": [
+      "ano",
+      "municipio",
+      "uf",
+      "regiao",
+      "bioma_predominante",
+      "ibge_soja_area_plantada_ha",
+      "ibge_soja_producao_t",
+      "ibge_bovinos_rebanho_cab",
+      "mapbiomas_floresta_ha",
+      "mapbiomas_pastagem_ha",
+      "mapbiomas_soja_ha",
+      "mapbiomas_desmatamento_ha",
+      "seeg_emissao_total_tco2e",
+      "seeg_emissao_agro_tco2e"
+     ],
+     "rows": [
+      {
+       "ano": 2026,
+       "municipio": "Formosa",
+       "uf": "GO",
+       "regiao": "Centro-Oeste",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": null,
+       "ibge_soja_producao_t": null,
+       "ibge_bovinos_rebanho_cab": null,
+       "mapbiomas_floresta_ha": null,
+       "mapbiomas_pastagem_ha": null,
+       "mapbiomas_soja_ha": null,
+       "mapbiomas_desmatamento_ha": null,
+       "seeg_emissao_total_tco2e": null,
+       "seeg_emissao_agro_tco2e": null
+      },
+      {
+       "ano": 2025,
+       "municipio": "Formosa",
+       "uf": "GO",
+       "regiao": "Centro-Oeste",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 33705.0,
+       "ibge_soja_producao_t": 124709.0,
+       "ibge_bovinos_rebanho_cab": 265000,
+       "mapbiomas_floresta_ha": 327263.622109,
+       "mapbiomas_pastagem_ha": 155491.899301,
+       "mapbiomas_soja_ha": 31417.0369141,
+       "mapbiomas_desmatamento_ha": 4178.72473693959,
+       "seeg_emissao_total_tco2e": 1313518.7628000001,
+       "seeg_emissao_agro_tco2e": 608305.4233
+      },
+      {
+       "ano": 2024,
+       "municipio": "Formosa",
+       "uf": "GO",
+       "regiao": "Centro-Oeste",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 32545.0,
+       "ibge_soja_producao_t": 103493.0,
+       "ibge_bovinos_rebanho_cab": 281142,
+       "mapbiomas_floresta_ha": 332281.996164,
+       "mapbiomas_pastagem_ha": 154613.604836,
+       "mapbiomas_soja_ha": 26287.7138268,
+       "mapbiomas_desmatamento_ha": 2118.2055394405197,
+       "seeg_emissao_total_tco2e": 1300718.7736,
+       "seeg_emissao_agro_tco2e": 631294.2944
+      },
+      {
+       "ano": 2023,
+       "municipio": "Formosa",
+       "uf": "GO",
+       "regiao": "Centro-Oeste",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 26905.0,
+       "ibge_soja_producao_t": 91280.0,
+       "ibge_bovinos_rebanho_cab": 287588,
+       "mapbiomas_floresta_ha": 331757.303923,
+       "mapbiomas_pastagem_ha": 155891.586521,
+       "mapbiomas_soja_ha": 25865.6562702,
+       "mapbiomas_desmatamento_ha": 4533.888645353066,
+       "seeg_emissao_total_tco2e": 1705825.1639999996,
+       "seeg_emissao_agro_tco2e": 650083.2385
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Alertas de desmatamento registrados em Formosa/GO",
+     "columns": [
+      "ano",
+      "deter_km2",
+      "alertas"
+     ],
+     "rows": [
+      {
+       "ano": 2026,
+       "deter_km2": 3.080938740013816,
+       "alertas": 1
+      },
+      {
+       "ano": 2025,
+       "deter_km2": 2.048044531478286,
+       "alertas": 1
+      },
+      {
+       "ano": 2024,
+       "deter_km2": 6.794112070138505,
+       "alertas": 1
+      },
+      {
+       "ano": 2023,
+       "deter_km2": 11.222997626394447,
+       "alertas": 1
+      },
+      {
+       "ano": 2022,
+       "deter_km2": 7.329093279187394,
+       "alertas": 1
+      },
+      {
+       "ano": 2021,
+       "deter_km2": 7.240861660134505,
+       "alertas": 1
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 6733,
+  "output_tokens": 910,
+  "cache_read_tokens": 10240,
+  "cache_creation_tokens": 0,
+  "total_tokens": 17883,
+  "llm_calls": 3,
+  "llm_trace_id": "b18949c9234f",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Série recente de Formosa/GO: soja, rebanho, cobertura e emissões",
+    "ok": true,
+    "rows": 4,
+    "seconds": 0.04,
+    "output": "SELECT ano, municipio, uf, regiao, bioma_predominante,\n ibge_soja_area_plantada_ha, ibge_soja_producao_t, ibge_bovinos_rebanho_cab,\n mapbiomas_floresta_ha, mapbiomas_pastagem_ha, mapbiomas_soja_ha, mapbiomas_desmatamento_ha,\n seeg_emissao_total_tco2e, seeg_emissao_agro_tco2e\nFROM gold.mv_territorio_municipal_ano\nWHERE codigo_municipio_ibge = '5208004'\nORDER BY ano DESC LIMIT 4"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Alertas de desmatamento registrados em Formosa/GO",
+    "ok": true,
+    "rows": 6,
+    "seconds": 0.02,
+    "output": "SELECT ano, COALESCE(SUM(inpe_deter_area_km2),0) AS deter_km2, COUNT(*) AS alertas\nFROM gold.mv_territorio_municipal_ano\nWHERE codigo_municipio_ibge = '5208004' AND inpe_deter_area_km2 IS NOT NULL\nGROUP BY ano ORDER BY ano DESC LIMIT 6"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Série recente de Formosa/GO: soja, rebanho, cobertura e emissões",
+    "columns": [
+     "ano",
+     "municipio",
+     "uf",
+     "regiao",
+     "bioma_predominante",
+     "ibge_soja_area_plantada_ha",
+     "ibge_soja_producao_t",
+     "ibge_bovinos_rebanho_cab",
+     "mapbiomas_floresta_ha",
+     "mapbiomas_pastagem_ha",
+     "mapbiomas_soja_ha",
+     "mapbiomas_desmatamento_ha",
+     "seeg_emissao_total_tco2e",
+     "seeg_emissao_agro_tco2e"
+    ],
+    "rows": [
+     {
+      "ano": 2026,
+      "municipio": "Formosa",
+      "uf": "GO",
+      "regiao": "Centro-Oeste",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": null,
+      "ibge_soja_producao_t": null,
+      "ibge_bovinos_rebanho_cab": null,
+      "mapbiomas_floresta_ha": null,
+      "mapbiomas_pastagem_ha": null,
+      "mapbiomas_soja_ha": null,
+      "mapbiomas_desmatamento_ha": null,
+      "seeg_emissao_total_tco2e": null,
+      "seeg_emissao_agro_tco2e": null
+     },
+     {
+      "ano": 2025,
+      "municipio": "Formosa",
+      "uf": "GO",
+      "regiao": "Centro-Oeste",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 33705.0,
+      "ibge_soja_producao_t": 124709.0,
+      "ibge_bovinos_rebanho_cab": 265000,
+      "mapbiomas_floresta_ha": 327263.622109,
+      "mapbiomas_pastagem_ha": 155491.899301,
+      "mapbiomas_soja_ha": 31417.0369141,
+      "mapbiomas_desmatamento_ha": 4178.72473693959,
+      "seeg_emissao_total_tco2e": 1313518.7628000001,
+      "seeg_emissao_agro_tco2e": 608305.4233
+     },
+     {
+      "ano": 2024,
+      "municipio": "Formosa",
+      "uf": "GO",
+      "regiao": "Centro-Oeste",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 32545.0,
+      "ibge_soja_producao_t": 103493.0,
+      "ibge_bovinos_rebanho_cab": 281142,
+      "mapbiomas_floresta_ha": 332281.996164,
+      "mapbiomas_pastagem_ha": 154613.604836,
+      "mapbiomas_soja_ha": 26287.7138268,
+      "mapbiomas_desmatamento_ha": 2118.2055394405197,
+      "seeg_emissao_total_tco2e": 1300718.7736,
+      "seeg_emissao_agro_tco2e": 631294.2944
+     },
+     {
+      "ano": 2023,
+      "municipio": "Formosa",
+      "uf": "GO",
+      "regiao": "Centro-Oeste",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 26905.0,
+      "ibge_soja_producao_t": 91280.0,
+      "ibge_bovinos_rebanho_cab": 287588,
+      "mapbiomas_floresta_ha": 331757.303923,
+      "mapbiomas_pastagem_ha": 155891.586521,
+      "mapbiomas_soja_ha": 25865.6562702,
+      "mapbiomas_desmatamento_ha": 4533.888645353066,
+      "seeg_emissao_total_tco2e": 1705825.1639999996,
+      "seeg_emissao_agro_tco2e": 650083.2385
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Alertas de desmatamento registrados em Formosa/GO",
+    "columns": [
+     "ano",
+     "deter_km2",
+     "alertas"
+    ],
+    "rows": [
+     {
+      "ano": 2026,
+      "deter_km2": 3.080938740013816,
+      "alertas": 1
+     },
+     {
+      "ano": 2025,
+      "deter_km2": 2.048044531478286,
+      "alertas": 1
+     },
+     {
+      "ano": 2024,
+      "deter_km2": 6.794112070138505,
+      "alertas": 1
+     },
+     {
+      "ano": 2023,
+      "deter_km2": 11.222997626394447,
+      "alertas": 1
+     },
+     {
+      "ano": 2022,
+      "deter_km2": 7.329093279187394,
+      "alertas": 1
+     },
+     {
+      "ano": 2021,
+      "deter_km2": 7.240861660134505,
+      "alertas": 1
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Formosa/GO — soja, pastagem e vegetação nativa (2025)",
+   "metric": "mapbiomas_desmatamento_ha",
+   "year": 2025,
+   "show_deter": true,
+   "deter_year": 2025,
+   "municipality_code": "5208004",
+   "show_facilities": true,
+   "facilities_chain": "bovinos",
+   "mapbiomas_mode": true,
+   "mapbiomas_year": 2025
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Formosa/GO — soja, pastagem e vegetação nativa (2025)",
+    "what_you_see": "Mapa dos municípios mostrando a cobertura do solo (florestas, pastagens, lavouras e água) em Brasil no ano de 2025.",
+    "what_you_receive": "Filtro por tipo de vegetação ou uso rural, comparação ano a ano (1985 a 2025) e resumo ao clicar em cada município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (2)",
+    "summary": "Série recente de Formosa/GO: soja, rebanho, cobertura e emissões; Alertas de desmatamento registrados em Formosa/GO",
+    "what_you_see": "2 tabela(s) com os números exatos usados na resposta: Série recente de Formosa/GO: soja, rebanho, cobertura e emissões; Alertas de desmatamento registrados em Formosa/GO.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Agora me fale um pouco sobre Formosa"
+   }
+  ],
+  "sources": [],
+  "seconds": 7.5
+ }
+}
