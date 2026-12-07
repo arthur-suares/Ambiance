@@ -4,11 +4,26 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import json
+import logging
 from pathlib import Path
 import re
+import threading
+import time
 from typing import Any
+from urllib import error as urllib_error
+from urllib import request as urllib_request
 
-from src import llm_tracker
+from src import config, llm_tracker
+
+logger = logging.getLogger("ambiance.admin")
+
+OPENROUTER_CREDITS_URL = "https://openrouter.ai/api/v1/credits"
+CREDITS_CACHE_TTL_SECONDS = 300.0
+
+_CREDITS_LOCK = threading.Lock()
+_CREDITS_CACHE: dict[str, Any] | None = None
+_CREDITS_CACHE_AT: float = 0.0
+_CREDITS_CACHE_KEY: str = ""
 
 PART_LABELS = {
     "chat": "Chat",
@@ -546,3 +561,133 @@ def load_admin_stats(*, now: datetime | None = None) -> dict[str, Any]:
                 trace_by_id[tid] = doc
 
     return compute_admin_stats(all_events, list(trace_by_id.values()), now=now)
+
+
+def reset_credits_cache() -> None:
+    """Limpa o cache em memória do saldo da OpenRouter (uso em testes)."""
+    global _CREDITS_CACHE, _CREDITS_CACHE_AT, _CREDITS_CACHE_KEY
+    with _CREDITS_LOCK:
+        _CREDITS_CACHE = None
+        _CREDITS_CACHE_AT = 0.0
+        _CREDITS_CACHE_KEY = ""
+
+
+def _fetch_openrouter_credits_raw(api_key: str, *, timeout: float = 5.0) -> tuple[float, float]:
+    req = urllib_request.Request(
+        OPENROUTER_CREDITS_URL,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Accept": "application/json",
+            "User-Agent": "Ambiance-Admin/1.0",
+        },
+        method="GET",
+    )
+    with urllib_request.urlopen(req, timeout=timeout) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, dict) or "total_credits" not in data or "total_usage" not in data:
+        raise ValueError("Resposta inválida da OpenRouter")
+    total_credits = float(data.get("total_credits") or 0.0)
+    total_usage = float(data.get("total_usage") or 0.0)
+    return total_credits, total_usage
+
+
+def get_openrouter_credits(
+    *,
+    cost_7d_usd: float | None = None,
+    now: datetime | None = None,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Consulta o saldo na OpenRouter com cache de 5 min e estima duração em dias."""
+    global _CREDITS_CACHE, _CREDITS_CACHE_AT, _CREDITS_CACHE_KEY
+
+    now_dt = now if now is not None else datetime.now().astimezone()
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=timezone.utc)
+    now_iso = now_dt.isoformat()
+
+    if cost_7d_usd is None:
+        stats = load_admin_stats(now=now_dt)
+        cost_7d = float((stats.get("cost") or {}).get("last_7d_usd") or 0.0)
+    else:
+        cost_7d = max(0.0, float(cost_7d_usd))
+    avg_daily_7d = cost_7d / 7.0
+
+    api_key = str(getattr(config, "OPENROUTER_API_KEY", "") or "").strip()
+    if not api_key:
+        return {
+            "available": False,
+            "reason": "missing_key",
+            "total_credits_usd": None,
+            "total_usage_usd": None,
+            "balance_usd": None,
+            "used_pct": 0.0,
+            "cost_7d_usd": round(cost_7d, 6),
+            "avg_daily_7d_usd": round(avg_daily_7d, 6),
+            "days_remaining": None,
+            "low_balance": False,
+            "cached": False,
+            "checked_at": now_iso,
+        }
+
+    with _CREDITS_LOCK:
+        cache_hit = (
+            not force
+            and _CREDITS_CACHE is not None
+            and _CREDITS_CACHE_KEY == api_key
+            and (time.monotonic() - _CREDITS_CACHE_AT) < CREDITS_CACHE_TTL_SECONDS
+        )
+        if cache_hit:
+            base = dict(_CREDITS_CACHE)
+        else:
+            try:
+                total_credits, total_usage = _fetch_openrouter_credits_raw(api_key)
+                balance = max(0.0, total_credits - total_usage)
+                used_pct = (
+                    min(100.0, max(0.0, (total_usage / total_credits) * 100.0))
+                    if total_credits > 0
+                    else 0.0
+                )
+                base = {
+                    "available": True,
+                    "reason": None,
+                    "total_credits_usd": round(total_credits, 6),
+                    "total_usage_usd": round(total_usage, 6),
+                    "balance_usd": round(balance, 6),
+                    "used_pct": round(used_pct, 1),
+                    "checked_at": now_iso,
+                }
+            except (urllib_error.URLError, OSError, TimeoutError, ValueError, KeyError, TypeError) as exc:
+                logger.warning("Falha ao consultar saldo OpenRouter: %s", type(exc).__name__)
+                base = {
+                    "available": False,
+                    "reason": "fetch_failed",
+                    "total_credits_usd": None,
+                    "total_usage_usd": None,
+                    "balance_usd": None,
+                    "used_pct": 0.0,
+                    "checked_at": now_iso,
+                }
+            _CREDITS_CACHE = dict(base)
+            _CREDITS_CACHE_AT = time.monotonic()
+            _CREDITS_CACHE_KEY = api_key
+
+    days_remaining: float | None = None
+    low_balance = False
+    if base.get("available"):
+        bal = float(base.get("balance_usd") or 0.0)
+        tot = float(base.get("total_credits_usd") or 0.0)
+        if avg_daily_7d > 0.0:
+            days_remaining = round(bal / avg_daily_7d, 1)
+            low_balance = days_remaining < 7.0
+        else:
+            low_balance = bal <= 0.0 and tot > 0.0
+
+    return {
+        **base,
+        "cost_7d_usd": round(cost_7d, 6),
+        "avg_daily_7d_usd": round(avg_daily_7d, 6),
+        "days_remaining": days_remaining,
+        "low_balance": low_balance,
+        "cached": cache_hit,
+    }

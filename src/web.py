@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, parse_qsl, urlparse, urlsplit
 
 import src.config as config_mod
 from src import admin_auth, ask_replay
-from src.admin_stats import load_admin_stats
+from src.admin_stats import get_openrouter_credits, load_admin_stats
 from src.config import DUCKDB_PATH, OPENROUTER_API_KEY, PROJECT_ROOT
 from src.dashboard.cache import dashboard_cache_key, get_cached_dashboard, save_cached_dashboard
 # O agente e o pipeline de chat carregam o DuckDB: são importados só quando usados (ver /api/chat),
@@ -473,7 +473,7 @@ class Handler(BaseHTTPRequestHandler):
         monitor_page_routes = ("/monitor", "/monitor/")
         page_routes = admin_page_routes + monitor_page_routes
         login_routes = ("/admin/login", "/admin/login/")
-        api_routes = ("/api/llm/tracker", "/api/llm/trace", "/api/admin/stats")
+        api_routes = ("/api/llm/tracker", "/api/llm/trace", "/api/admin/stats", "/api/admin/credits")
         if p not in page_routes and p not in login_routes and p != "/monitor.js" and p not in api_routes:
             return False
 
@@ -531,6 +531,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if p == "/api/admin/stats":
             self._json(200, load_admin_stats(), extra_headers=sec_headers)
+            return True
+
+        if p == "/api/admin/credits":
+            self._json(200, get_openrouter_credits(), extra_headers=sec_headers)
             return True
 
         if p == "/api/llm/tracker":

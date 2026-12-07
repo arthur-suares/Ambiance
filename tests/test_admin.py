@@ -12,7 +12,9 @@ import re
 import bcrypt
 import pytest
 
-from src import admin_auth, web
+from urllib import error as urllib_error
+
+from src import admin_auth, admin_stats, config, web
 from src.admin_stats import compute_admin_stats
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -115,6 +117,7 @@ def test_admin_closed_by_default_without_password_hash(monkeypatch):
         "/api/llm/tracker",
         "/api/llm/trace?id=abc",
         "/api/admin/stats",
+        "/api/admin/credits",
     ):
         res = _call_handler("GET", path)
         assert res["status"] == 404, f"esperava 404 em GET {path}, veio {res['status']}"
@@ -127,6 +130,7 @@ def test_admin_closed_by_default_without_password_hash(monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD_HASH", pw_hash)
     assert _call_handler("GET", "/admin")["status"] == 404
     assert _call_handler("GET", "/api/admin/stats")["status"] == 404
+    assert _call_handler("GET", "/api/admin/credits")["status"] == 404
 
 
 def test_unauthenticated_redirects_pages_and_returns_404_on_apis(admin_env):
@@ -146,6 +150,7 @@ def test_unauthenticated_redirects_pages_and_returns_404_on_apis(admin_env):
         "/api/llm/tracker",
         "/api/llm/trace?id=trace-1",
         "/api/admin/stats",
+        "/api/admin/credits",
     ):
         res = _call_handler("GET", hidden_path)
         assert res["status"] == 404, f"esperava 404 em {hidden_path}"
@@ -495,3 +500,94 @@ def test_public_ui_has_no_monitor_links_and_admin_ui_has_no_jargon():
         assert not re.search(rf"\b{forbidden}\b", visible_text, re.IGNORECASE), (
             f"Jargão proibido encontrado no HTML do admin: {forbidden}"
         )
+
+
+def test_openrouter_credits_cache_alert_zero_spend_and_errors(admin_env, monkeypatch, caplog):
+    admin_stats.reset_credits_cache()
+    secret_key = "sk-or-test-super-secret-value-999"
+    monkeypatch.setattr(config, "OPENROUTER_API_KEY", secret_key)
+
+    calls = []
+
+    class _FakeResp:
+        def __init__(self, body: dict):
+            self._raw = json.dumps(body).encode("utf-8")
+
+        def read(self):
+            return self._raw
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(req, timeout=5.0):
+        calls.append((req.full_url, req.get_header("Authorization")))
+        return _FakeResp({"data": {"total_credits": 10.0, "total_usage": 5.5}})
+
+    monkeypatch.setattr(admin_stats.urllib_request, "urlopen", fake_urlopen)
+
+    # Saldo >= 7 dias de duração e cache de 5 minutos
+    res1 = admin_stats.get_openrouter_credits(cost_7d_usd=0.7)  # 0.1/dia -> ~45 dias
+    assert res1["available"] is True
+    assert res1["balance_usd"] == pytest.approx(4.5)
+    assert res1["used_pct"] == pytest.approx(55.0)
+    assert res1["days_remaining"] == pytest.approx(45.0)
+    assert res1["low_balance"] is False
+    assert res1["cached"] is False
+    assert len(calls) == 1
+    assert calls[0] == ("https://openrouter.ai/api/v1/credits", f"Bearer {secret_key}")
+
+    # Segunda chamada dentro de 5 min reutiliza cache e recalcula ritmo (< 7 dias -> alerta)
+    res2 = admin_stats.get_openrouter_credits(cost_7d_usd=7.0)  # 1.0/dia -> 4.5 dias
+    assert res2["cached"] is True
+    assert res2["days_remaining"] == pytest.approx(4.5)
+    assert res2["low_balance"] is True
+    assert len(calls) == 1
+
+    # Ritmo zero -> days_remaining None
+    res3 = admin_stats.get_openrouter_credits(cost_7d_usd=0.0)
+    assert res3["days_remaining"] is None
+    assert res3["low_balance"] is False
+
+    # Falha na consulta não vaza chave no retorno nem nos logs
+    admin_stats.reset_credits_cache()
+    monkeypatch.setattr(
+        admin_stats.urllib_request,
+        "urlopen",
+        lambda *a, **kw: (_ for _ in ()).throw(urllib_error.URLError(f"boom {secret_key}")),
+    )
+    with caplog.at_level("WARNING", logger="ambiance.admin"):
+        err_res = admin_stats.get_openrouter_credits(cost_7d_usd=0.7)
+    assert err_res["available"] is False
+    assert err_res["reason"] == "fetch_failed"
+    assert secret_key not in json.dumps(err_res)
+    assert secret_key not in "\n".join(r.getMessage() for r in caplog.records)
+
+    # Sem chave -> sem erro e sem chamar rede
+    admin_stats.reset_credits_cache()
+    monkeypatch.setattr(config, "OPENROUTER_API_KEY", "")
+    missing = admin_stats.get_openrouter_credits(cost_7d_usd=0.0)
+    assert missing["available"] is False
+    assert missing["reason"] == "missing_key"
+
+    # Rota HTTP protegida /api/admin/credits
+    admin_stats.reset_credits_cache()
+    monkeypatch.setattr(config, "OPENROUTER_API_KEY", secret_key)
+    monkeypatch.setattr(admin_stats, "_fetch_openrouter_credits_raw", lambda k, timeout=5.0: (10.0, 2.0))
+    monkeypatch.setattr(web, "get_openrouter_credits", lambda: admin_stats.get_openrouter_credits(cost_7d_usd=0.7))
+
+    assert _call_handler("GET", "/api/admin/credits")["status"] == 404
+    login_res = _call_handler(
+        "POST",
+        "/admin/login",
+        body={"password": admin_env["password"]},
+        headers={"Origin": "http://127.0.0.1:8000"},
+    )
+    cookie_hdr = {"Cookie": f"{admin_auth.ADMIN_COOKIE_NAME}={_extract_cookie_value(login_res['headers']['set-cookie'])}"}
+    authed = _call_handler("GET", "/api/admin/credits", headers=cookie_hdr)
+    assert authed["status"] == 200
+    assert authed["json"]["balance_usd"] == pytest.approx(8.0)
+    assert secret_key not in authed["body"].decode("utf-8")
+    admin_stats.reset_credits_cache()

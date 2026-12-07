@@ -58,6 +58,7 @@
 
   const state = {
     stats: null,
+    credits: null,
     payload: null,
     dailyDays: 30,
     activeTab: "traces",
@@ -303,6 +304,8 @@
 
   const owState = {
     statsSig: "",
+    creditsSig: "",
+    creditsLastVal: 0,
     eventsSig: "",
     histSig: "",
     tablesSig: "",
@@ -1445,6 +1448,96 @@
     host.replaceChildren(plate);
   }
 
+  // ---------------- 6. OpenRouter Credits -> Saldo ----------------
+
+  function renderOwCredits(credits) {
+    const host = $("ow-credits");
+    if (!host) return;
+    if (!credits || !credits.available) {
+      const hue = "#546c5c";
+      const {plate} = owPlate(hue, 0.14, "ow-plate-narrow ow-plate-credits");
+      plate.append(owHead(hue, OW_ICONS.coins, "Saldo", owChip(hue, ["Indisponível"])));
+      const msgTitle = el("div", "", "Saldo indisponível");
+      msgTitle.style.cssText = `margin-top:22px;font-size:20px;font-weight:700;color:${OW_LIGHT.fg};letter-spacing:-0.02em;`;
+      const msgSub = el(
+        "p",
+        "ow-tbl-hint",
+        credits?.reason === "missing_key"
+          ? "Chave de acesso não configurada no servidor."
+          : "Não foi possível consultar o saldo agora."
+      );
+      msgSub.style.marginTop = "8px";
+      const foot = el("div", "ow-credits-foot");
+      const pace = el(
+        "div",
+        "ow-credits-foot-sub",
+        `Média dos últimos 7 dias: ${formatUsdDetail(credits?.avg_daily_7d_usd || 0)}/dia.`
+      );
+      foot.append(pace);
+      plate.append(msgTitle, msgSub, foot);
+      host.replaceChildren(plate);
+      return;
+    }
+
+    const isLow = Boolean(credits.low_balance);
+    const hue = isLow ? "#b07219" : "#165b3a";
+    const {plate} = owPlate(hue, isLow ? 0.28 : 0.2, "ow-plate-narrow ow-plate-credits");
+    plate.append(owHead(hue, OW_ICONS.coins, "Saldo", owChip(hue, [isLow ? "Saldo baixo" : "Ativo"])));
+
+    const eyebrow = el("div", "ow-label", "DISPONÍVEL");
+    eyebrow.style.cssText = `color:${OW_LIGHT.fg3};margin-top:18px;`;
+    plate.append(eyebrow);
+
+    const bal = Number(credits.balance_usd || 0);
+    const heroVal = el("div", "ow-num", formatUsdFixed2(bal));
+    heroVal.style.cssText = "font-size:48px;margin-top:8px;";
+    plate.append(heroVal);
+    tweenNumber(heroVal, owState.creditsLastVal, bal, 520, formatUsdFixed2, v => {
+      owState.creditsLastVal = v;
+    });
+
+    const forecastWrap = el("div", "ow-credits-forecast");
+    if (credits.days_remaining === null || credits.days_remaining === undefined) {
+      forecastWrap.append(owChip("#546c5c", ["Sem gasto recente"]));
+    } else if (credits.days_remaining < 1) {
+      forecastWrap.append(owChip(hue, ["Dura menos de 1 dia no ritmo atual"]));
+    } else {
+      const approxDays = Math.max(1, Math.round(Number(credits.days_remaining)));
+      const text = `Dura cerca de ${fmtInt.format(approxDays)} ${approxDays === 1 ? "dia" : "dias"} no ritmo atual`;
+      if (isLow) {
+        forecastWrap.append(owChip(hue, [text]));
+      } else {
+        forecastWrap.textContent = text;
+      }
+    }
+    plate.append(forecastWrap);
+
+    const foot = el("div", "ow-credits-foot");
+    const footTop = el("div", "ow-credits-foot-top");
+    const footLbl = el("span", "ow-label", "USADO DO TOTAL");
+    footLbl.style.color = OW_LIGHT.fg3;
+    const footNums = el(
+      "span",
+      "ow-credits-foot-nums",
+      `${formatUsdFixed2(credits.total_usage_usd || 0)} / ${formatUsdFixed2(credits.total_credits_usd || 0)}`
+    );
+    footTop.append(footLbl, footNums);
+
+    const trackWrap = document.createElement("div");
+    trackWrap.style.marginTop = "10px";
+    trackWrap.append(owTrack(hue, (credits.used_pct || 0) / 100, null, 8));
+
+    const footSub = el(
+      "div",
+      "ow-credits-foot-sub",
+      `${fmtPct.format(credits.used_pct || 0)}% usado · média de ${formatUsdDetail(credits.avg_daily_7d_usd || 0)}/dia (7d)`
+    );
+    foot.append(footTop, trackWrap, footSub);
+    plate.append(foot);
+
+    host.replaceChildren(plate);
+  }
+
   function renderTopQuestionsTable(containerId, items, opts) {
     const host = $(containerId);
     if (!host) return;
@@ -2356,6 +2449,11 @@
         });
       }
     }
+    const nextCreditsSig = JSON.stringify(state.credits || null);
+    if (nextCreditsSig !== owState.creditsSig) {
+      owState.creditsSig = nextCreditsSig;
+      renderOwCredits(state.credits);
+    }
     if (state.payload) {
       const {events = [], summary = {}} = state.payload;
       const nextEventsSig = `${events.length}:${events[events.length - 1]?.obs_id || events[events.length - 1]?.timestamp || ""}:${state.stats?.latency?.avg_seconds || 0}`;
@@ -3019,11 +3117,19 @@
     refreshBtn.disabled = true;
     try {
       const limit = Number($("monitor-limit").value || 200);
-      const [statsRes, trackerRes] = await Promise.all([
+      const [statsRes, trackerRes, creditsRes] = await Promise.all([
         fetch("/api/admin/stats", {cache: "no-store"}),
         fetch(`/api/llm/tracker?limit=${encodeURIComponent(limit)}`, {cache: "no-store"}),
+        fetch("/api/admin/credits", {cache: "no-store"}).catch(() => null),
       ]);
-      if (statsRes.status === 401 || trackerRes.status === 401 || statsRes.status === 404 || trackerRes.status === 404) {
+      if (
+        statsRes.status === 401
+        || trackerRes.status === 401
+        || statsRes.status === 404
+        || trackerRes.status === 404
+        || creditsRes?.status === 401
+        || creditsRes?.status === 404
+      ) {
         window.location.href = "/admin/login";
         return;
       }
@@ -3031,6 +3137,11 @@
       if (!trackerRes.ok) throw new Error(`HTTP ${trackerRes.status}`);
       state.stats = await statsRes.json();
       state.payload = await trackerRes.json();
+      if (creditsRes && creditsRes.ok) {
+        state.credits = await creditsRes.json();
+      } else if (!state.credits) {
+        state.credits = {available: false, reason: "fetch_failed"};
+      }
       state.lastUpdated = new Date();
       renderAll();
     } catch (err) {
