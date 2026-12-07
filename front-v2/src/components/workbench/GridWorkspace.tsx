@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -23,6 +23,9 @@ const ICONS = {
   dashboard: BarChart3,
 };
 
+const MIN_CARD_HEIGHT = 220;
+const DEFAULT_MULTI_CARD_HEIGHT = 420;
+
 export const GridWorkspace: React.FC = () => {
   const {
     windows,
@@ -37,31 +40,99 @@ export const GridWorkspace: React.FC = () => {
   } = useWorkspace();
 
   const draggingSplitRef = useRef(false);
+  const [cardHeights, setCardHeights] = useState<Record<string, number>>({});
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
 
   const visible = [...windows]
     .filter((w) => !w.minimized)
     .sort((a, b) => a.gridOrder - b.gridOrder);
 
-  const onSplitterPointerDown = (e: React.PointerEvent) => {
+  const maxCardHeight = () => Math.max(480, Math.round((window.innerHeight || 900) - 36));
+
+  const setCardHeight = (winId: string, nextHeight: number) => {
+    const clamped = Math.max(MIN_CARD_HEIGHT, Math.min(maxCardHeight(), Math.round(nextHeight)));
+    setCardHeights((prev) => ({ ...prev, [winId]: clamped }));
+  };
+
+  const toggleCardExpanded = (winId: string, isDash: boolean) => {
+    if (isDash) {
+      toggleDashboardExpanded();
+      setCardHeights((prev) => {
+        const next = { ...prev };
+        delete next[winId];
+        return next;
+      });
+      return;
+    }
+    setExpandedCards((prev) => ({ ...prev, [winId]: !prev[winId] }));
+    setCardHeights((prev) => {
+      const next = { ...prev };
+      delete next[winId];
+      return next;
+    });
+  };
+
+  const onCardResizePointerDown = (winId: string, e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
-    draggingSplitRef.current = true;
-    const startX = e.clientX;
-    const startWidth = gridSplitWidth;
+    const cardEl = e.currentTarget.closest(".grid-card") as HTMLElement | null;
+    const startY = e.clientY;
+    const startHeight = cardEl?.getBoundingClientRect().height || cardHeights[winId] || DEFAULT_MULTI_CARD_HEIGHT;
 
     const onMove = (ev: PointerEvent) => {
-      if (!draggingSplitRef.current) return;
-      const dx = startX - ev.clientX;
-      setGridSplitWidth(startWidth + dx);
+      setCardHeight(winId, startHeight + (ev.clientY - startY));
     };
 
     const onUp = () => {
-      draggingSplitRef.current = false;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+  };
+
+  const onSplitterPointerDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    draggingSplitRef.current = true;
+    const startX = e.clientX;
+    const startWidth = gridSplitWidth;
+    let rafId = 0;
+    let pendingWidth = startWidth;
+    const prevCursor = document.body.style.cursor;
+    const prevSelect = document.body.style.userSelect;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    const flushWidth = () => {
+      rafId = 0;
+      setGridSplitWidth(pendingWidth);
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      if (!draggingSplitRef.current) return;
+      pendingWidth = startWidth + (startX - ev.clientX);
+      if (!rafId) {
+        rafId = requestAnimationFrame(flushWidth);
+      }
+    };
+
+    const onUp = () => {
+      draggingSplitRef.current = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      setGridSplitWidth(pendingWidth);
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevSelect;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
   return (
@@ -98,14 +169,23 @@ export const GridWorkspace: React.FC = () => {
             <small>Use o botão verde “+” no mapa para abrir Chat, Nota ou Dashboard.</small>
           </div>
         ) : (
-          <div className="grid-cards-list">
+          <div className={`grid-cards-list ${visible.length === 1 ? "is-single" : ""}`}>
             {visible.map((win, idx) => {
               const Icon = ICONS[win.type];
               const isDash = win.type === "dashboard";
+              const isExpanded = isDash ? dashboardExpanded : Boolean(expandedCards[win.id]);
+              const customHeight = cardHeights[win.id];
+              const isSingleAuto = visible.length === 1 && customHeight == null;
+              const cardStyle: React.CSSProperties | undefined =
+                customHeight != null
+                  ? { height: `${customHeight}px`, minHeight: `${MIN_CARD_HEIGHT}px`, maxHeight: "none" }
+                  : undefined;
+
               return (
                 <section
                   key={win.id}
-                  className={`grid-card ${isDash && dashboardExpanded ? "is-expanded" : ""}`}
+                  className={`grid-card ${isExpanded ? "is-expanded" : ""} ${isSingleAuto ? "is-single-fill" : ""}`}
+                  style={cardStyle}
                   aria-label={win.title}
                 >
                   <header className="card-header">
@@ -138,22 +218,20 @@ export const GridWorkspace: React.FC = () => {
                         <ArrowDown size={14} aria-hidden="true" />
                       </button>
 
-                      {isDash && (
-                        <button
-                          type="button"
-                          className={`card-action-btn ${dashboardExpanded ? "is-active-pin" : ""}`}
-                          onClick={toggleDashboardExpanded}
-                          aria-pressed={dashboardExpanded}
-                          aria-label={dashboardExpanded ? "Restaurar altura do dashboard" : "Ampliar dashboard"}
-                          title={dashboardExpanded ? "Restaurar altura" : "Ampliar dashboard"}
-                        >
-                          {dashboardExpanded ? (
-                            <Minimize2 size={14} aria-hidden="true" />
-                          ) : (
-                            <Maximize2 size={14} aria-hidden="true" />
-                          )}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className={`card-action-btn ${isExpanded ? "is-active-pin" : ""}`}
+                        onClick={() => toggleCardExpanded(win.id, isDash)}
+                        aria-pressed={isExpanded}
+                        aria-label={isExpanded ? `Restaurar altura de ${win.title}` : `Ampliar altura de ${win.title}`}
+                        title={isExpanded ? "Restaurar altura" : "Ampliar altura"}
+                      >
+                        {isExpanded ? (
+                          <Minimize2 size={14} aria-hidden="true" />
+                        ) : (
+                          <Maximize2 size={14} aria-hidden="true" />
+                        )}
+                      </button>
 
                       <button
                         type="button"
@@ -196,6 +274,36 @@ export const GridWorkspace: React.FC = () => {
                     {win.type === "chat" && <ChatModule win={win} />}
                     {win.type === "note" && <NoteModule win={win} />}
                     {win.type === "dashboard" && <DashboardModule win={win} />}
+                  </div>
+
+                  <div
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label={`Ajustar altura de ${win.title}`}
+                    aria-valuenow={customHeight ?? DEFAULT_MULTI_CARD_HEIGHT}
+                    tabIndex={0}
+                    className="grid-card-resizer"
+                    title="Arraste para redimensionar a altura (duplo clique para restaurar)"
+                    onPointerDown={(e) => onCardResizePointerDown(win.id, e)}
+                    onDoubleClick={() => {
+                      setCardHeights((prev) => {
+                        const next = { ...prev };
+                        delete next[win.id];
+                        return next;
+                      });
+                    }}
+                    onKeyDown={(e) => {
+                      const base = customHeight ?? DEFAULT_MULTI_CARD_HEIGHT;
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        setCardHeight(win.id, base + 32);
+                      } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        setCardHeight(win.id, base - 32);
+                      }
+                    }}
+                  >
+                    <span className="grid-card-resizer-grip" aria-hidden="true" />
                   </div>
                 </section>
               );

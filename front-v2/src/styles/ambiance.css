@@ -1092,6 +1092,11 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 100%;
+}
+
+.grid-cards-list.is-single {
+  flex: 1 1 auto;
 }
 
 .grid-card {
@@ -1101,9 +1106,16 @@ button {
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
+  flex: 0 0 auto;
   min-height: 260px;
-  max-height: 420px;
+  max-height: 460px;
   overflow: hidden;
+}
+
+.grid-card.is-single-fill {
+  flex: 1 1 auto;
+  height: 100%;
+  max-height: none;
 }
 
 .grid-card .card-header {
@@ -1112,7 +1124,32 @@ button {
 
 .grid-card.is-expanded {
   min-height: 520px;
-  max-height: 76dvh;
+  max-height: 78dvh;
+}
+
+.grid-card-resizer {
+  height: 10px;
+  flex: 0 0 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-soft);
+  cursor: row-resize;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.grid-card-resizer:hover,
+.grid-card-resizer:focus-visible {
+  background: var(--selection-bg);
+}
+
+.grid-card-resizer-grip {
+  width: 36px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ink-muted);
+  opacity: 0.45;
 }
 
 .grid-empty {

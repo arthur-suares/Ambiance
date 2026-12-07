@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { StarfieldBackdrop } from "./StarfieldBackdrop";
+import { LayerExtension } from "@deck.gl/core";
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import { ArcLayer, ColumnLayer, ScatterplotLayer } from "@deck.gl/layers";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -138,6 +139,61 @@ const EMPTY_FC: GeoJSON.FeatureCollection = {
   type: "FeatureCollection",
   features: [],
 };
+
+// Extensão de shader GPU que aplica interseção exata raio-esfera (câmera -> vértice do arco vs
+// esfera terrestre) em cada frame. Qualquer trecho do arco cuja linha de visão passe por trás do
+// globo é descartado no fragment shader em tempo real conforme o usuário gira o mapa.
+class GlobeOcclusionExtension extends LayerExtension {
+  static extensionName = "GlobeOcclusionExtension";
+
+  getShaders() {
+    return {
+      inject: {
+        "vs:#decl": /* glsl */ `
+out float vGlobeClearance;
+`,
+        "vs:DECKGL_FILTER_GL_POSITION": /* glsl */ `
+if (project.projectionMode == PROJECTION_MODE_GLOBE) {
+  vec3 _eye = project.cameraPosition;
+  vec3 _pos = geometry.position.xyz;
+  vec3 _ray = _pos - _eye;
+  float _rayLen2 = dot(_ray, _ray);
+  float _clearance = 100.0;
+  if (_rayLen2 > 0.0) {
+    float _t = clamp(-dot(_eye, _ray) / _rayLen2, 0.0, 1.0);
+    if (_t < 0.999) {
+      vec3 _closest = _eye + _ray * _t;
+      _clearance = length(_closest) - GLOBE_RADIUS * 0.997;
+    }
+  }
+  vGlobeClearance = _clearance;
+} else {
+  vGlobeClearance = 100.0;
+}
+`,
+        "fs:#decl": /* glsl */ `
+in float vGlobeClearance;
+`,
+        "fs:DECKGL_FILTER_COLOR": /* glsl */ `
+if (vGlobeClearance < 0.0) {
+  discard;
+}
+`,
+      },
+    };
+  }
+}
+
+const GLOBE_OCCLUSION_EXTENSIONS = [new GlobeOcclusionExtension()];
+
+function arcAngularDegrees(source: [number, number], target: [number, number]): number {
+  const rad = Math.PI / 180;
+  const lat1 = source[1] * rad;
+  const lat2 = target[1] * rad;
+  const dLon = (target[0] - source[0]) * rad;
+  const cosD = Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return Math.acos(Math.max(-1, Math.min(1, cosD))) / rad;
+}
 
 const CHORO_RAMPS: Record<string, [number, number, number][]> = {
   greens: [
@@ -635,12 +691,28 @@ export const MapCanvas: React.FC = () => {
       });
     });
 
+    // Coalesce resize em 1 requestAnimationFrame e redesenha no mesmo quadro (map.redraw())
+    // para evitar frames WebGL limpos/piscando ao arrastar o divisor do modo grade.
+    let resizeRaf = 0;
+    let lastW = el.clientWidth;
+    let lastH = el.clientHeight;
     const ro = new ResizeObserver(() => {
-      map.resize();
+      const nextW = el.clientWidth;
+      const nextH = el.clientHeight;
+      if (!nextW || !nextH || (nextW === lastW && nextH === lastH)) return;
+      lastW = nextW;
+      lastH = nextH;
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        if (!mapRef.current) return;
+        map.resize();
+        map.redraw();
+      });
     });
     ro.observe(el);
 
     return () => {
+      cancelAnimationFrame(resizeRaf);
       ro.disconnect();
       canvas.removeEventListener("pointerdown", cancelFlight);
       canvas.removeEventListener("wheel", cancelFlight);
@@ -782,38 +854,138 @@ export const MapCanvas: React.FC = () => {
 
     if (pipelineLayers.flows.enabled && pipelineLayers.flows.data?.arcs?.length) {
       const isSoy = pipelineLayers.flows.product === "soja";
-      deckLayers.push(
-        new ArcLayer<FlowArc>({
-          id: "trase-flows",
-          data: pipelineLayers.flows.data.arcs,
-          pickable: true,
-          getSourcePosition: (d) => d.source,
-          getTargetPosition: (d) => d.target,
-          // Rota pela superfície do planeta e quase colada nele: com a altura padrão, vistas de longe
-          // as curvas subiam em laços enormes para fora do globo.
-          greatCircle: true,
-          getHeight: 0.08,
-          getSourceColor: isSoy ? [217, 119, 6, 200] : [22, 163, 74, 200],
-          getTargetColor: isSoy ? [251, 191, 36, 175] : [52, 211, 153, 175],
-          getWidth: (d) => Math.max(1.5, Math.min(6, Math.sqrt(d.volume_t / 65000))),
-          onHover: (info) => {
-            if (!info.object) {
-              setTooltip(null);
-              return;
-            }
-            const arc = info.object;
-            setTooltip({
-              x: info.x,
-              y: info.y,
-              title: `${arc.origin_name} → ${arc.target_name}`,
-              lines: [
-                `Volume: ${formatCompactHa(arc.volume_t)} t`,
-                arc.exposicao_ha ? `Exposição: ${formatCompactHa(arc.exposicao_ha)} ha` : "",
-              ].filter(Boolean),
+      const validArcs = pipelineLayers.flows.data.arcs
+        .filter(
+          (a) =>
+            Array.isArray(a.source) &&
+            Array.isArray(a.target) &&
+            Number.isFinite(a.source[0]) &&
+            Number.isFinite(a.source[1]) &&
+            Number.isFinite(a.target[0]) &&
+            Number.isFinite(a.target[1]) &&
+            (Math.abs(a.source[0] - a.target[0]) > 0.05 || Math.abs(a.source[1] - a.target[1]) > 0.05),
+        )
+        // Mantém as rotas mais relevantes e ordena do menor para o maior volume para que os
+        // fluxos principais fiquem visualmente por cima sem poluir o globo.
+        .sort((a, b) => (b.volume_t || 0) - (a.volume_t || 0))
+        .slice(0, 15)
+        .reverse();
+
+      const maxVol = validArcs.reduce((m, a) => Math.max(m, a.volume_t || 0), 1);
+      const logMax = Math.log1p(maxVol);
+
+      if (validArcs.length > 0) {
+        deckLayers.push(
+          new ArcLayer<FlowArc>({
+            id: "trase-flows",
+            data: validArcs,
+            pickable: true,
+            getSourcePosition: (d) => d.source,
+            getTargetPosition: (d) => d.target,
+            greatCircle: true,
+            numSegments: 96,
+            // Altura proporcional à distância angular: mantém curvas suaves acima da superfície
+            // sem criar laços desproporcionais e com oclusão limpa atrás do globo.
+            getHeight: (d) => {
+              const deg = arcAngularDegrees(d.source, d.target);
+              return Math.max(0.16, Math.min(0.32, 0.14 + (deg / 180) * 0.18));
+            },
+            getSourceColor: (d) => {
+              const weight = logMax > 0 ? Math.log1p(Math.max(0, d.volume_t || 0)) / logMax : 1;
+              const alpha = Math.round(95 + weight * 145);
+              return isSoy ? [217, 119, 6, alpha] : [22, 163, 74, alpha];
+            },
+            getTargetColor: (d) => {
+              const weight = logMax > 0 ? Math.log1p(Math.max(0, d.volume_t || 0)) / logMax : 1;
+              const alpha = Math.round(80 + weight * 135);
+              return isSoy ? [251, 191, 36, alpha] : [52, 211, 153, alpha];
+            },
+            getWidth: (d) => {
+              const weight = logMax > 0 ? Math.log1p(Math.max(0, d.volume_t || 0)) / logMax : 0.5;
+              return 1.6 + weight * 3.8;
+            },
+            widthUnits: "pixels",
+            autoHighlight: true,
+            highlightColor: [255, 255, 255, 240],
+            extensions: GLOBE_OCCLUSION_EXTENSIONS,
+            parameters: {
+              depthCompare: "less-equal",
+              depthWriteEnabled: false,
+            },
+            onHover: (info) => {
+              if (!info.object) {
+                setTooltip(null);
+                return;
+              }
+              const arc = info.object;
+              setTooltip({
+                x: info.x,
+                y: info.y,
+                title: `${arc.origin_name} → ${arc.target_name}`,
+                lines: [
+                  `Volume: ${formatCompactHa(arc.volume_t)} t`,
+                  arc.exposicao_ha ? `Exposição: ${formatCompactHa(arc.exposicao_ha)} ha` : "",
+                ].filter(Boolean),
+              });
+            },
+          }),
+        );
+
+        // Pontos nos países de destino para leitura clara de onde cada arco chega.
+        const destMap = new Map<string, { target: [number, number]; name: string; volume_t: number; exposicao_ha: number }>();
+        for (const arc of validArcs) {
+          const key = arc.target_id || arc.target_name;
+          const prev = destMap.get(key);
+          if (prev) {
+            prev.volume_t += arc.volume_t || 0;
+            prev.exposicao_ha += arc.exposicao_ha || 0;
+          } else {
+            destMap.set(key, {
+              target: arc.target,
+              name: arc.target_name,
+              volume_t: arc.volume_t || 0,
+              exposicao_ha: arc.exposicao_ha || 0,
             });
-          },
-        }),
-      );
+          }
+        }
+        deckLayers.push(
+          new ScatterplotLayer({
+            id: "trase-flow-targets",
+            data: [...destMap.values()],
+            pickable: true,
+            billboard: true,
+            radiusUnits: "pixels",
+            getPosition: (d: { target: [number, number] }) => d.target,
+            getRadius: (d: { volume_t: number }) => {
+              const weight = logMax > 0 ? Math.log1p(Math.max(0, d.volume_t)) / logMax : 0.5;
+              return 3.5 + weight * 4.5;
+            },
+            getFillColor: isSoy ? [245, 158, 11, 230] : [16, 185, 129, 230],
+            stroked: true,
+            lineWidthMinPixels: 1.5,
+            getLineColor: [255, 255, 255, 235],
+            parameters: {
+              depthCompare: "less-equal",
+            },
+            onHover: (info) => {
+              const dest = info.object as { name: string; volume_t: number; exposicao_ha: number } | undefined;
+              if (!dest) {
+                setTooltip(null);
+                return;
+              }
+              setTooltip({
+                x: info.x,
+                y: info.y,
+                title: `Destino · ${dest.name}`,
+                lines: [
+                  `Volume: ${formatCompactHa(dest.volume_t)} t`,
+                  dest.exposicao_ha ? `Exposição: ${formatCompactHa(dest.exposicao_ha)} ha` : "",
+                ].filter(Boolean),
+              });
+            },
+          }),
+        );
+      }
     }
 
     if (pipelineLayers.deter.enabled && pipelineLayers.deter.mode === "hex" && deterHex.bins.length) {

@@ -622,9 +622,17 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Live pipeline layer loaders
   const loadChoroplethLayer = useCallback(
     async (
-      patch?: Partial<{ enabled: boolean; metric: string; year: number; uf: string; bioma: string }>,
+      patch?: Partial<{
+        enabled: boolean;
+        metric: string;
+        year: number;
+        uf: string;
+        bioma: string;
+        skipCamera: boolean;
+      }>,
     ) => {
       const cur = stateRef.current.pipelineLayers.choropleth;
+      const skipCamera = Boolean(patch?.skipCamera);
       const nextCfg = {
         enabled: patch?.enabled ?? cur.enabled,
         metric: patch?.metric ?? cur.metric,
@@ -637,7 +645,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ...prev,
           pipelineLayers: {
             ...prev.pipelineLayers,
-            choropleth: { ...prev.pipelineLayers.choropleth, ...nextCfg, loading: false, error: null },
+            choropleth: { ...prev.pipelineLayers.choropleth, ...nextCfg, data: null, loading: false, error: null },
           },
           isDirty: true,
         }));
@@ -674,7 +682,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             },
           },
           cameraCommand:
-            data.bbox && nextCfg.uf
+            !skipCamera && data.bbox && nextCfg.uf
               ? nextCommand({ kind: "fitBounds", bbox: data.bbox })
               : prev.cameraCommand,
         }));
@@ -734,7 +742,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           year: nextCfg.year,
           uf: nextCfg.uf || undefined,
           origin: nextCfg.origin || undefined,
-          limit: 180,
+          // Mantém apenas as principais rotas para evitar poluição visual no globo.
+          limit: nextCfg.origin ? 12 : 20,
         });
         const routesView = framingForRoutes(data.arcs ?? []);
         setState((prev) => ({
@@ -772,12 +781,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [nextCommand],
   );
 
-  // Trocou o município com as rotas ligadas: recarrega as rotas desse território.
+  // Trocou o município manualmente com as rotas ligadas: recarrega as rotas desse território
+  // (nunca sobrescreve origin com vazio quando territorySelection ainda não foi resolvido).
   const selectedFlowOrigin =
     state.territorySelection?.code && /^\d{7}$/.test(state.territorySelection.code) ? state.territorySelection.code : "";
   useEffect(() => {
     const flows = stateRef.current.pipelineLayers.flows;
-    if (!flows.enabled || selectedFlowOrigin === (flows.origin || "")) return;
+    if (!flows.enabled || !selectedFlowOrigin || selectedFlowOrigin === (flows.origin || "")) return;
     void loadFlowsLayer({ origin: selectedFlowOrigin, uf: stateRef.current.territorySelection?.uf ?? flows.uf });
   }, [selectedFlowOrigin, loadFlowsLayer]);
 
@@ -1153,24 +1163,140 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const applyMapSpec = useCallback(
     (mapSpec: AskPipelineResponse["map_spec"]) => {
       if (!mapSpec) return;
-      if (Array.isArray(mapSpec.highlight_codes) && mapSpec.highlight_codes.length > 0) {
-        setHighlightCodes(mapSpec.highlight_codes.map(String));
-        const firstCode = String(mapSpec.highlight_codes[0]);
+      const codes = Array.isArray(mapSpec.highlight_codes)
+        ? mapSpec.highlight_codes.map(String).filter(Boolean)
+        : [];
+      const singleMunCode = codes.length === 1 && /^\d{7}$/.test(codes[0]) ? codes[0] : "";
+      const firstCode = codes[0] || "";
+      const singleMunFlowFocus = Boolean(mapSpec.show_flows && singleMunCode);
+
+      // 1. Limpa destaques e camadas da pergunta anterior para não misturar municípios nem
+      //    deixar arcos/alertas/medições de uma pergunta antiga presos no mapa.
+      setHighlightCodes(codes);
+      setState((prev) => ({
+        ...prev,
+        activeMeasurement:
+          prev.activeMeasurement &&
+          firstCode &&
+          prev.activeMeasurement.territoryCode === firstCode
+            ? prev.activeMeasurement
+            : null,
+        territorySelection:
+          codes.length === 0 ? null : prev.territorySelection,
+        pipelineLayers: {
+          ...prev.pipelineLayers,
+          ...(mapSpec.metric && !singleMunFlowFocus
+            ? {}
+            : { choropleth: { ...prev.pipelineLayers.choropleth, enabled: false, data: null, loading: false, error: null } }),
+          ...(mapSpec.show_flows
+            ? {}
+            : { flows: { ...prev.pipelineLayers.flows, enabled: false, data: null, origin: "", loading: false, error: null } }),
+          ...(mapSpec.show_deter
+            ? {}
+            : { deter: { ...prev.pipelineLayers.deter, enabled: false, data: null, loading: false, error: null } }),
+          ...(mapSpec.show_facilities
+            ? {}
+            : { facilities: { ...prev.pipelineLayers.facilities, enabled: false, data: null, loading: false, error: null } }),
+        },
+      }));
+
+      // 2. Atualiza a seleção territorial e a câmera para o novo município (funciona para
+      //    qualquer um dos 5.570 municípios do IBGE, não apenas os 12 de demonstração).
+      if (firstCode && /^\d{7}$/.test(firstCode)) {
         const local = getTerritoryByCode(firstCode);
         if (local) {
           setState((prev) => ({
             ...prev,
-            cameraCommand: nextCommand({ kind: "fitBounds", bbox: local.bbox }),
+            territorySelection: {
+              code: local.code,
+              name: local.name,
+              uf: local.uf,
+              bbox: local.bbox,
+              centroid: local.centroid,
+              bioma: local.biomes.join(" / "),
+            },
+            layers: {
+              ...prev.layers,
+              municipalitySelection: true,
+            },
+            cameraCommand: mapSpec.show_flows
+              ? prev.cameraCommand
+              : nextCommand({ kind: "fitBounds", bbox: local.bbox }),
           }));
+        } else {
+          setState((prev) => ({
+            ...prev,
+            territorySelection: {
+              code: firstCode,
+              name: firstCode,
+              uf: mapSpec.uf ?? "",
+            },
+            layers: {
+              ...prev.layers,
+              municipalitySelection: true,
+            },
+          }));
+          Promise.allSettled([fetchBrazilGeoJson(), fetchMunicipalityProfile(firstCode)]).then(
+            ([geoRes, profRes]) => {
+              let bbox: [number, number, number, number] | undefined;
+              if (geoRes.status === "fulfilled") {
+                const feat = geoRes.value.features.find(
+                  (f) => String(f.properties?.codarea ?? "") === firstCode,
+                );
+                if (feat?.geometry) {
+                  bbox = computeFeatureBbox(feat.geometry);
+                }
+              }
+              let name = firstCode;
+              let uf = mapSpec.uf ?? "";
+              let centroid: [number, number] | undefined;
+              let bioma: string | undefined;
+              if (profRes.status === "fulfilled" && profRes.value?.municipality) {
+                const m = profRes.value.municipality;
+                if (typeof m.municipio === "string" && m.municipio) name = m.municipio;
+                if (typeof m.uf === "string" && m.uf) uf = m.uf;
+                if (typeof m.lon === "number" && typeof m.lat === "number") centroid = [m.lon, m.lat];
+                if (typeof m.bioma === "string" && m.bioma) bioma = m.bioma;
+              }
+              if (!centroid && bbox) {
+                centroid = [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
+              }
+              setState((prev) => {
+                // Evita sobrescrever se o usuário já mudou para outro município enquanto carregava
+                if (prev.territorySelection?.code !== firstCode) return prev;
+                return {
+                  ...prev,
+                  territorySelection: {
+                    code: firstCode,
+                    name,
+                    uf,
+                    bbox,
+                    centroid,
+                    bioma,
+                  },
+                  cameraCommand:
+                    !mapSpec.show_flows && bbox
+                      ? nextCommand({ kind: "fitBounds", bbox })
+                      : !mapSpec.show_flows && centroid
+                        ? nextCommand({ kind: "flyTo", center: centroid, zoom: 7.4 })
+                        : prev.cameraCommand,
+                };
+              });
+            },
+          );
         }
       }
-      if (mapSpec.metric) {
+
+      // 3. Em perguntas de exportação de um único município (ex.: Sorriso), exibe apenas o
+      //    município destacado + suas rotas de exportação, sem pintar o estado/Brasil inteiro.
+      if (mapSpec.metric && !singleMunFlowFocus) {
         void loadChoroplethLayer({
           enabled: true,
           metric: mapSpec.metric,
           year: mapSpec.year ?? 2024,
           uf: mapSpec.uf ?? "",
           bioma: mapSpec.bioma ?? "",
+          skipCamera: Boolean(singleMunCode || mapSpec.show_flows),
         });
       }
       if (mapSpec.show_flows) {
@@ -1179,11 +1305,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           product: mapSpec.flow_product ?? "soja",
           year: mapSpec.year ?? 2022,
           uf: mapSpec.uf ?? "",
+          origin: singleMunCode,
         });
       }
       if (mapSpec.show_deter) {
         const view3d = Boolean(mapSpec.view_3d);
-        const fitToAlerts = !(Array.isArray(mapSpec.highlight_codes) && mapSpec.highlight_codes.length > 0);
+        const fitToAlerts = codes.length === 0;
         void loadDeterLayer({
           enabled: true,
           year: mapSpec.deter_year ?? mapSpec.year ?? 2025,
@@ -1384,6 +1511,15 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 measurementChoropleth: true,
               }
             : prev.layers,
+          pipelineLayers: !shouldUseLivePipeline
+            ? {
+                ...prev.pipelineLayers,
+                choropleth: { ...prev.pipelineLayers.choropleth, enabled: false, data: null, loading: false, error: null },
+                flows: { ...prev.pipelineLayers.flows, enabled: false, data: null, origin: "", loading: false, error: null },
+                deter: { ...prev.pipelineLayers.deter, enabled: false, data: null, loading: false, error: null },
+                facilities: { ...prev.pipelineLayers.facilities, enabled: false, data: null, loading: false, error: null },
+              }
+            : prev.pipelineLayers,
           windows: updatedWindows,
           activeMobileModuleId: resolvedChatId,
           isDirty: true,
@@ -1625,7 +1761,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             }));
           }
         }
-        if (focusCode && focusCode !== stateRef.current.territorySelection?.code) {
+        if (focusCode && !res.map_spec && focusCode !== stateRef.current.territorySelection?.code) {
           selectTerritory(focusCode, {
             name: res.temporal?.focus?.name || focusCode,
             uf: res.temporal?.uf || "",
