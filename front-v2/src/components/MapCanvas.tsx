@@ -1,17 +1,173 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { StarfieldBackdrop } from "./StarfieldBackdrop";
+import { loadCountries, runProjectionMorph } from "./projectionMorph";
 import { LayerExtension } from "@deck.gl/core";
 import { MapboxOverlay } from "@deck.gl/mapbox";
+import type { Layer } from "@deck.gl/core";
 import { ArcLayer, ColumnLayer, IconLayer, PathLayer, ScatterplotLayer } from "@deck.gl/layers";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { fetchBrazilGeoJson, fetchTerritoryNames } from "../api/ambianceClient";
 import ufsData from "../data/ufs.json";
 import { formatCompactHa, getMeasurementColor } from "../data/analytics";
 import { getTerritoryByCode, TERRITORIES } from "../data/demoDatasets";
-import { useWorkspace } from "../state/useWorkspaceStore";
+import { useWorkspace, VIEW_3D_BEARING, VIEW_3D_PITCH } from "../state/useWorkspaceStore";
+import {
+  BRAZIL_BBOX,
+  createBrazilLoadingWave,
+  type LoadingWave,
+} from "./brazilLoadingWave";
 import type { DeterPoint, FacilityPoint, FlowArc, RecentFirePoint } from "../types";
 
+// Alturas (m) das extrusões no modo 3D.
+const CHOROPLETH_MIN_HEIGHT = 1500;
+const CHOROPLETH_MAX_HEIGHT = 45000;
+const SELECTION_HEIGHT = 9000;
+const HIGHLIGHT_HEIGHT = 12000;
+const EXTRUSION_LAYERS = ["choropleth-extrusion", "highlight-extrusion", "selection-extrusion"];
+
+// Transição 2D ⇄ 3D: a altura das extrusões acompanha a inclinação da câmera (0 no plano, cheia
+// a partir de ~40°). Cada município tem um pequeno atraso próprio, tirado do código IBGE, para
+// eles subirem e descerem um após o outro, e não como um bloco só.
+const LIFT_PITCH_START = 4;
+const LIFT_PITCH_FULL = 40;
+const LIFT_SPREAD = 0.7; // fração da transição usada para espalhar os atrasos.
+
+function liftFromPitch(pitch: number): number {
+  return Math.min(1, Math.max(0, (pitch - LIFT_PITCH_START) / (LIFT_PITCH_FULL - LIFT_PITCH_START)));
+}
+
+/** Expressão 0..1 (com suavização) do quanto cada município já subiu, para o progresso `p`. */
+function staggeredLift(p: number): maplibregl.ExpressionSpecification {
+  const delay = [
+    "/",
+    ["%", ["to-number", ["coalesce", ["get", "codarea"], ["get", "code"], 0], 0], 97],
+    96,
+  ];
+  const x = ["max", 0, ["min", 1, ["-", p * (1 + LIFT_SPREAD), ["*", delay, LIFT_SPREAD]]]];
+  return ["*", x, x, ["-", 3, ["*", 2, x]]] as unknown as maplibregl.ExpressionSpecification;
+}
+
+const DETER_HEX_LAYER_ID = "inpe-deter-hex";
+// Entrada dos hexágonos: quando chegam dados novos, as colunas nascem do chão, escalonadas.
+const HEX_INTRO_MS = 1400;
+
+type DeterHexScale = { maxCount: number; maxElevation: number };
+
+/** Atraso fixo (0 a 1) de cada hexágono, tirado da posição: sempre o mesmo para a mesma célula. */
+function hexDelay(position: [number, number]): number {
+  const v = Math.sin(position[0] * 12.9898 + position[1] * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** Quanto (0 a 1, suavizado) um elemento com esse atraso já subiu, no progresso `p`. */
+function staggeredEase(p: number, delay: number): number {
+  const x = Math.min(1, Math.max(0, p * (1 + LIFT_SPREAD) - delay * LIFT_SPREAD));
+  return x * x * (3 - 2 * x);
+}
+
+/**
+ * Props dos hexágonos do DETER (deck.gl) para o progresso `p` da transição 2D ⇄ 3D: cada coluna
+ * sobe com o seu próprio atraso, como os municípios. A altura é recalculada a cada quadro da
+ * inclinação (são no máximo alguns milhares de células).
+ */
+function hexMaterial(p: number) {
+  const e = p * p * (3 - 2 * p);
+  return {
+    ambient: 1 - 0.45 * e,
+    diffuse: 0.55 * e,
+    shininess: 24,
+    specularColor: [Math.round(255 * e), Math.round(236 * e), Math.round(210 * e)] as [number, number, number],
+  };
+}
+
+function deterHexLiftProps(p: number, scale: DeterHexScale) {
+  return {
+    // No plano ficam chapados, na cor exata da escala; inclinando viram colunas iluminadas.
+    extruded: p > 0.001,
+    // A luz entra aos poucos: com ambiente 1 e sem luz direcional a cor é a mesma do plano, então
+    // a troca de chapado para coluna não dá um salto de cor no primeiro quadro.
+    material: hexMaterial(p),
+    getElevation: (d: DeterHexBin) =>
+      (d.count / (scale.maxCount || 1)) * scale.maxElevation * staggeredEase(p, hexDelay(d.position)),
+    updateTriggers: { getElevation: [scale.maxCount, scale.maxElevation, p] },
+  };
+}
+
+// Espessura mínima (m) das extrusões visíveis. Rente ao chão, o topo das colunas disputava a
+// profundidade com a superfície do globo e o mapa listrava em zebra (coluna × preenchimento plano).
+const LIFT_FLOOR_M = 3000;
+// Até esse progresso da transição as colunas aparecem e o preenchimento plano some (troca suave).
+const LIFT_CROSSFADE = 0.15;
+// Opacidade cheia de cada extrusão e de cada preenchimento plano que ela substitui no 3D.
+const EXTRUSION_OPACITY: Record<string, number> = {
+  "choropleth-extrusion": 0.9,
+  "highlight-extrusion": 0.85,
+  "selection-extrusion": 0.88,
+};
+const FLAT_FILL_OPACITY: Record<string, number> = {
+  "choropleth-fill": 0.64,
+  "highlight-fill": 0.25,
+  "selection-fill": 0.12,
+};
+
+function applyExtrusionLift(
+  map: maplibregl.Map,
+  p: number,
+  selectionBase: number,
+  measurementOpacity: number,
+): void {
+  const visible = p > 0.001;
+  // Troca suave: as colunas ganham opacidade enquanto o plano embaixo delas some.
+  const fade = Math.min(1, p / LIFT_CROSSFADE);
+  for (const id of EXTRUSION_LAYERS) {
+    if (!map.getLayer(id)) continue;
+    if ((map.getLayoutProperty(id, "visibility") === "visible") !== visible) {
+      map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+    }
+    if (visible) map.setPaintProperty(id, "fill-extrusion-opacity", EXTRUSION_OPACITY[id] * fade);
+  }
+  for (const [id, opacity] of Object.entries(FLAT_FILL_OPACITY)) {
+    if (map.getLayer(id)) map.setPaintProperty(id, "fill-opacity", opacity * (1 - fade));
+  }
+  if (map.getLayer("measurement-fill")) {
+    map.setPaintProperty("measurement-fill", "fill-opacity", measurementOpacity * (1 - fade));
+  }
+  if (!visible) return;
+  const lift = staggeredLift(p);
+  const floored = (full: unknown) =>
+    ["max", LIFT_FLOOR_M, ["*", full, lift]] as unknown as maplibregl.ExpressionSpecification;
+  if (map.getLayer("choropleth-extrusion")) {
+    map.setPaintProperty(
+      "choropleth-extrusion",
+      "fill-extrusion-height",
+      floored(["coalesce", ["get", "height"], CHOROPLETH_MIN_HEIGHT]),
+    );
+  }
+  if (map.getLayer("highlight-extrusion")) {
+    map.setPaintProperty("highlight-extrusion", "fill-extrusion-height", floored(HIGHLIGHT_HEIGHT));
+  }
+  if (map.getLayer("selection-extrusion")) {
+    // A tampa do município selecionado usa o mesmo atraso da coluna dele (o atraso sai do código
+    // IBGE) e começa exatamente no topo dela (que também respeita a espessura mínima): sobe
+    // colada, sem afundar na coluna nem flutuar.
+    const base =
+      selectionBase > 0 ? ["max", LIFT_FLOOR_M, ["*", selectionBase, lift]] : 0;
+    map.setPaintProperty(
+      "selection-extrusion",
+      "fill-extrusion-base",
+      base as unknown as maplibregl.ExpressionSpecification,
+    );
+    map.setPaintProperty("selection-extrusion", "fill-extrusion-height", [
+      "max",
+      ["+", base, LIFT_FLOOR_M],
+      ["*", selectionBase + SELECTION_HEIGHT, lift],
+    ] as unknown as maplibregl.ExpressionSpecification);
+  }
+}
+
+// Tempo mínimo da onda de carregamento: respostas rápidas (gravadas) não fazem a tela piscar.
+const LOADER_MIN_MS = 2500;
 // Mundo claro (o mesmo mapa Positron do Explorar), no lugar da imagem de satélite. As imagens
 // prontas (raster) do Carto pedem chave; o estilo vetorial é livre e é o que o Explorar usa.
 const POSITRON_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
@@ -503,7 +659,6 @@ export const MapCanvas: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const overlayRef = useRef<MapboxOverlay | null>(null);
-  const baseDeckLayersRef = useRef<unknown[]>([]);
   const satActiveRef = useRef(false);
   const showSatTrailRef = useRef(true);
   const [mapReady, setMapReady] = useState(false);
@@ -523,10 +678,104 @@ export const MapCanvas: React.FC = () => {
     | { kind: "to-globe"; phase: "folding" | "settling" }
   >(null);
   const prevProjectionRef = useRef(mapProjection);
+  // Transição com os países voando: contornos (carregados em segundo plano) e a camada de desenho.
+  const countriesRef = useRef<Awaited<ReturnType<typeof loadCountries>> | null>(null);
+  const morphCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [morphPhase, setMorphPhase] = useState<null | "flying" | "revealing">(null);
+  useEffect(() => {
+    let alive = true;
+    loadCountries()
+      .then((countries) => {
+        if (alive) countriesRef.current = countries;
+      })
+      .catch(() => {
+        // Sem os contornos, a troca de projeção usa a transição antiga.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const lastHandledSeqRef = useRef<number>(0);
 
   const temporal = evolution?.visible ? evolution.temporal : null;
   const temporalFrame = temporal && evolution ? temporal.frames[evolution.index] : null;
+
+  // Carregamento: enquanto alguma pergunta espera a resposta, o mapa mostra o Brasil com os
+  // estados subindo e descendo (brazilLoadingWave). Os comandos de câmera que chegam nesse meio
+  // tempo esperam a onda terminar; o último deles enquadra a resposta.
+  const answerPending = useMemo(
+    () => windows.some((w) => w.chat?.messages[w.chat.messages.length - 1]?.pending),
+    [windows],
+  );
+  const [loaderActive, setLoaderActive] = useState(false);
+  const loaderActiveRef = useRef(false);
+  loaderActiveRef.current = loaderActive;
+  const loaderStartedAtRef = useRef(0);
+  const waveRef = useRef<LoadingWave | null>(null);
+  // Inclinação e giro de antes do carregamento, devolvidos quando ele termina.
+  const restoreViewRef = useRef<{ pitch: number; bearing: number } | null>(null);
+  // Transição 2D ⇄ 3D: último progresso aplicado e a base da tampa do município selecionado.
+  const liftRef = useRef(-1);
+  const selectionBaseRef = useRef(0);
+  // Opacidade do preenchimento da medição no 2D (muda com a resposta; some no 3D).
+  const measurementOpacityRef = useRef(0.5);
+  // Camadas do deck.gl desenhadas por último (sem o satélite), para trocar só os hexágonos a cada
+  // quadro da inclinação sem refazer todas; o loop de animação também parte delas.
+  const deckLayersRef = useRef<Layer[]>([]);
+  /** Junta o satélite decorativo (quando ativo) às camadas de dados. */
+  const withSatellite = (layers: Layer[]): unknown[] =>
+    satActiveRef.current ? [...layers, ...buildSatelliteLayers(performance.now(), showSatTrailRef.current)] : layers;
+  const deterHexScaleRef = useRef<DeterHexScale>({ maxCount: 1, maxElevation: 0 });
+  const currentLift = (map: maplibregl.Map) =>
+    loaderActiveRef.current ? 0 : Math.round(liftFromPitch(map.getPitch()) * 100) / 100;
+  // Entrada dos hexágonos: início da animação (null = parada) e o quadro agendado.
+  const hexIntroStartRef = useRef<number | null>(null);
+  const hexIntroRafRef = useRef(0);
+  const lastDeterHexRef = useRef<unknown>(null);
+  /** Progresso dos hexágonos: o da inclinação, limitado pela entrada enquanto ela corre. */
+  const hexLift = (map: maplibregl.Map) => {
+    const p = currentLift(map);
+    const start = hexIntroStartRef.current;
+    if (start === null) return p;
+    return Math.min(p, Math.min(1, (performance.now() - start) / HEX_INTRO_MS));
+  };
+  const updateDeterHex = (map: maplibregl.Map) => {
+    const overlay = overlayRef.current;
+    if (!overlay || !deckLayersRef.current.some((layer) => layer.id === DETER_HEX_LAYER_ID)) return;
+    const p = hexLift(map);
+    deckLayersRef.current = deckLayersRef.current.map((layer) =>
+      layer.id === DETER_HEX_LAYER_ID
+        ? (layer as ColumnLayer<DeterHexBin>).clone(deterHexLiftProps(p, deterHexScaleRef.current))
+        : layer,
+    );
+    overlay.setProps({ layers: withSatellite(deckLayersRef.current) as never });
+  };
+  const startHexIntro = (map: maplibregl.Map) => {
+    cancelAnimationFrame(hexIntroRafRef.current);
+    if (prefersReducedMotion()) {
+      hexIntroStartRef.current = null;
+      return;
+    }
+    hexIntroStartRef.current = performance.now();
+    const tick = () => {
+      const start = hexIntroStartRef.current;
+      if (start === null || mapRef.current !== map) return;
+      // No plano não há o que subir: a entrada para, e quem faz as colunas subirem depois é a
+      // própria inclinação (já escalonada).
+      const done = currentLift(map) === 0 || performance.now() - start >= HEX_INTRO_MS;
+      if (done) hexIntroStartRef.current = null;
+      updateDeterHex(map);
+      if (!done) hexIntroRafRef.current = requestAnimationFrame(tick);
+    };
+    hexIntroRafRef.current = requestAnimationFrame(tick);
+  };
+  const syncLift = (map: maplibregl.Map, force = false) => {
+    const p = currentLift(map);
+    if (!force && p === liftRef.current) return;
+    liftRef.current = p;
+    applyExtrusionLift(map, p, selectionBaseRef.current, measurementOpacityRef.current);
+    updateDeterHex(map);
+  };
 
   // Lazily fetch 5,570-municipality GeoJSON when needed by live layers or non-snapshot selection
   const needsFullGeo =
@@ -719,6 +968,8 @@ export const MapCanvas: React.FC = () => {
           codarea: code,
           val: v,
           fillColor: rampColorForValue(v, scaleMax, palette),
+          // Altura no 3D: mesma escala da cor (cortada no p95), com um mínimo para todo colorido subir.
+          height: CHOROPLETH_MIN_HEIGHT + Math.min(1, Math.max(0, v / scaleMax)) * (CHOROPLETH_MAX_HEIGHT - CHOROPLETH_MIN_HEIGHT),
         },
         geometry: f.geometry,
       });
@@ -843,6 +1094,8 @@ export const MapCanvas: React.FC = () => {
           paint: {
             "fill-color": ["coalesce", ["get", "fillColor"], "#dcf2e4"],
             "fill-opacity": 0.64,
+            // Opacidade muda a cada quadro da transição 2D ⇄ 3D; sem atraso.
+            "fill-opacity-transition": { duration: 0 },
           },
         },
         {
@@ -880,6 +1133,7 @@ export const MapCanvas: React.FC = () => {
           paint: {
             "fill-color": "#0d9488",
             "fill-opacity": 0.25,
+            "fill-opacity-transition": { duration: 0 },
           },
         },
         {
@@ -898,6 +1152,7 @@ export const MapCanvas: React.FC = () => {
           paint: {
             "fill-color": "#f59e0b",
             "fill-opacity": 0.5,
+            "fill-opacity-transition": { duration: 0 },
           },
         },
         {
@@ -935,6 +1190,7 @@ export const MapCanvas: React.FC = () => {
           paint: {
             "fill-color": "#165B3A",
             "fill-opacity": 0.12,
+            "fill-opacity-transition": { duration: 0 },
           },
         },
         {
@@ -982,6 +1238,39 @@ export const MapCanvas: React.FC = () => {
             "line-width": 2.6,
           },
         },
+        // No 3D todos os municípios coloridos do indicador sobem, com altura proporcional ao valor.
+        {
+          id: "choropleth-extrusion",
+          type: "fill-extrusion",
+          source: "choropleth-source",
+          layout: { visibility: "none" },
+          paint: {
+            "fill-extrusion-color": ["coalesce", ["get", "fillColor"], "#dcf2e4"],
+            "fill-extrusion-height": ["coalesce", ["get", "height"], CHOROPLETH_MIN_HEIGHT],
+            "fill-extrusion-base": 0,
+            "fill-extrusion-opacity": 0.9,
+            // A altura muda a cada quadro da inclinação; a transição padrão a deixaria atrasada.
+            "fill-extrusion-height-transition": { duration: 0 },
+            "fill-extrusion-base-transition": { duration: 0 },
+            "fill-extrusion-opacity-transition": { duration: 0 },
+          },
+        },
+        // No 3D os municípios destacados pela resposta do chat também sobem (sem valor: altura única).
+        {
+          id: "highlight-extrusion",
+          type: "fill-extrusion",
+          source: "highlight-source",
+          layout: { visibility: "none" },
+          paint: {
+            "fill-extrusion-color": "#0d9488",
+            "fill-extrusion-height": HIGHLIGHT_HEIGHT,
+            "fill-extrusion-base": 0,
+            "fill-extrusion-opacity": 0.85,
+            "fill-extrusion-height-transition": { duration: 0 },
+            "fill-extrusion-base-transition": { duration: 0 },
+            "fill-extrusion-opacity-transition": { duration: 0 },
+          },
+        },
         // No 3D o município da pergunta sobe como um bloco e se destaca dos vizinhos.
         {
           id: "selection-extrusion",
@@ -990,9 +1279,12 @@ export const MapCanvas: React.FC = () => {
           layout: { visibility: "none" },
           paint: {
             "fill-extrusion-color": "#c2620c",
-            "fill-extrusion-height": 9000,
+            "fill-extrusion-height": SELECTION_HEIGHT,
             "fill-extrusion-base": 0,
             "fill-extrusion-opacity": 0.88,
+            "fill-extrusion-height-transition": { duration: 0 },
+            "fill-extrusion-base-transition": { duration: 0 },
+            "fill-extrusion-opacity-transition": { duration: 0 },
           },
         },
       ],
@@ -1038,11 +1330,23 @@ export const MapCanvas: React.FC = () => {
     canvas.addEventListener("touchstart", cancelFlight, { passive: true });
 
     // Avisa a chegada vinda da landing (LandingHandoff) quando o mapa já está desenhado.
+    // Não dá para esperar só o "idle": com a onda de carregamento animando, o mapa nunca fica
+    // parado e as nuvens ficavam na tela até o tempo limite. Basta os tiles estarem carregados.
     const announceDrawn = () => {
-      map.once("idle", () => {
+      let fired = false;
+      const fire = () => {
+        if (fired) return;
+        fired = true;
+        map.off("render", onRender);
+        map.off("idle", fire);
         (window as Window & { __ambianceMapDrawn?: boolean }).__ambianceMapDrawn = true;
         window.dispatchEvent(new Event("ambiance:map-drawn"));
-      });
+      };
+      const onRender = () => {
+        if (map.areTilesLoaded()) fire();
+      };
+      map.on("idle", fire);
+      map.on("render", onRender);
     };
 
     map.on("load", () => {
@@ -1055,15 +1359,12 @@ export const MapCanvas: React.FC = () => {
         .finally(announceDrawn);
     });
 
-    const syncExtrusion = () => {
-      if (!map.getLayer("selection-extrusion")) return;
-      const on = map.getPitch() > 8;
-      if ((map.getLayoutProperty("selection-extrusion", "visibility") === "visible") !== on) {
-        map.setLayoutProperty("selection-extrusion", "visibility", on ? "visible" : "none");
-      }
-    };
+    // Os municípios sobem e descem junto com a inclinação (botão 3D/2D ou Ctrl + arrastar).
+    // Durante o carregamento só os estados da onda sobem.
+    const syncExtrusion = () => syncLift(map);
+    map.on("pitch", syncExtrusion);
     map.on("pitchend", syncExtrusion);
-    map.on("load", syncExtrusion);
+    map.on("load", () => syncLift(map, true));
 
     map.on("move", () => {
       const next = map.getZoom() >= 5.5;
@@ -1300,11 +1601,103 @@ export const MapCanvas: React.FC = () => {
     };
   }, [mapReady, selectionTool.active, selectionTool.granularity, selectionTool.multiMode, territoryNames, brazilGeo, toggleTerritoryInSelection]);
 
+  // Liga o carregamento quando uma pergunta fica pendente e desliga quando a resposta chega,
+  // respeitando o tempo mínimo. (As nuvens ficam só na entrada vinda da landing: LandingHandoff.)
+  useEffect(() => {
+    if (answerPending) {
+      if (!loaderActive) {
+        loaderStartedAtRef.current = performance.now();
+        setLoaderActive(true);
+      }
+      return;
+    }
+    if (!loaderActive) return;
+    const elapsed = performance.now() - loaderStartedAtRef.current;
+    const timer = window.setTimeout(
+      () => setLoaderActive(false),
+      Math.max(0, LOADER_MIN_MS - elapsed),
+    );
+    return () => window.clearTimeout(timer);
+  }, [answerPending, loaderActive]);
+
+  // Onda dos estados + câmera no Brasil. Fica antes do efeito dos comandos de câmera, que roda
+  // logo depois quando o carregamento termina.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) {
+      waveRef.current = null;
+      return;
+    }
+    const instant = prefersReducedMotion();
+    if (loaderActive) {
+      if (!waveRef.current) waveRef.current = createBrazilLoadingWave(map, instant);
+      if (!restoreViewRef.current) {
+        restoreViewRef.current = { pitch: map.getPitch(), bearing: map.getBearing() };
+      }
+      syncLift(map, true);
+      waveRef.current.start();
+      const [minLon, minLat, maxLon, maxLat] = BRAZIL_BBOX;
+      const isMobile = window.innerWidth <= 768;
+      const wanted = isMobile
+        ? { top: 72, right: 16, bottom: 200, left: 16 }
+        : freeAreaPadding({ top: 72, right: 48, bottom: 140, left: 48 });
+      try {
+        map.fitBounds(
+          [
+            [minLon, minLat],
+            [maxLon, maxLat],
+          ],
+          {
+            padding: fitPadding(wanted, map.getContainer()),
+            // Mesma câmera da visão 3D.
+            pitch: VIEW_3D_PITCH,
+            bearing: VIEW_3D_BEARING,
+            duration: instant ? 0 : 1600,
+            essential: false,
+          },
+        );
+      } catch {
+        map.jumpTo({ center: [-53.5, -14], pitch: VIEW_3D_PITCH, bearing: VIEW_3D_BEARING });
+      }
+      return;
+    }
+
+    if (!restoreViewRef.current) return;
+    waveRef.current?.stop();
+    syncLift(map, true);
+    // Sem comando de câmera novo (pergunta sem lugar no mapa): só desfaz a inclinação.
+    const hasNewCommand = cameraCommand != null && cameraCommand.seq !== lastHandledSeqRef.current;
+    if (!hasNewCommand) {
+      const restore = restoreViewRef.current;
+      restoreViewRef.current = null;
+      map.easeTo({
+        pitch: restore.pitch,
+        bearing: restore.bearing,
+        duration: instant ? 0 : 1000,
+        essential: false,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaderActive, mapReady]);
+
+  useEffect(
+    () => () => {
+      waveRef.current?.dispose();
+      waveRef.current = null;
+    },
+    [],
+  );
+
   // Execute camera commands
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !cameraCommand || cameraCommand.seq === lastHandledSeqRef.current) return;
+    // Durante o carregamento a câmera fica no Brasil; o comando roda quando a onda termina.
+    if (loaderActive) return;
     lastHandledSeqRef.current = cameraCommand.seq;
+    // Depois do carregamento, volta à inclinação de antes (a não ser que o comando peça outra).
+    const restore = restoreViewRef.current;
+    restoreViewRef.current = null;
 
     const instant = prefersReducedMotion();
     if (cameraCommand.kind === "fitBounds" && cameraCommand.bbox) {
@@ -1325,8 +1718,8 @@ export const MapCanvas: React.FC = () => {
           {
             padding,
             maxZoom: 10,
-            pitch: cameraCommand.pitch ?? map.getPitch(),
-            bearing: cameraCommand.bearing ?? map.getBearing(),
+            pitch: cameraCommand.pitch ?? restore?.pitch ?? map.getPitch(),
+            bearing: cameraCommand.bearing ?? restore?.bearing ?? map.getBearing(),
             duration: instant ? 0 : 1400,
             essential: false,
           },
@@ -1341,8 +1734,8 @@ export const MapCanvas: React.FC = () => {
       map.flyTo({
         center: cameraCommand.center ?? camera.center,
         zoom: cameraCommand.zoom ?? camera.zoom,
-        bearing: cameraCommand.bearing ?? map.getBearing(),
-        pitch: cameraCommand.pitch ?? map.getPitch(),
+        bearing: cameraCommand.bearing ?? restore?.bearing ?? map.getBearing(),
+        pitch: cameraCommand.pitch ?? restore?.pitch ?? map.getPitch(),
         padding: fitPadding(freeAreaPadding({ top: 0, right: 0, bottom: 0, left: 0 }), map.getContainer()),
         duration: instant ? 0 : 1100,
         essential: false,
@@ -1353,10 +1746,11 @@ export const MapCanvas: React.FC = () => {
     map.jumpTo({
       center: cameraCommand.center ?? camera.center,
       zoom: cameraCommand.zoom ?? camera.zoom,
-      bearing: cameraCommand.bearing ?? map.getBearing(),
-      pitch: cameraCommand.pitch ?? map.getPitch(),
+      bearing: cameraCommand.bearing ?? restore?.bearing ?? map.getBearing(),
+      pitch: cameraCommand.pitch ?? restore?.pitch ?? map.getPitch(),
     });
-  }, [cameraCommand, camera]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraCommand, camera, loaderActive]);
 
   // Sync GeoJSON sources, paint, and visibility
   useEffect(() => {
@@ -1397,13 +1791,42 @@ export const MapCanvas: React.FC = () => {
 
     if (map.getLayer("measurement-fill")) {
       map.setPaintProperty("measurement-fill", "fill-color", measurementInfo.color);
-      map.setPaintProperty(
-        "measurement-fill",
-        "fill-opacity",
-        measurementInfo.hasValue ? 0.52 : 0.28,
-      );
+      measurementOpacityRef.current = measurementInfo.hasValue ? 0.52 : 0.28;
+      syncLift(map, true);
+    }
+    if (map.getLayer("highlight-extrusion")) {
+      // Município destacado que já tem coluna do indicador não ganha um segundo bloco no mesmo
+      // lugar: as paredes coincidiam e a cor piscava entre o verde da coluna e o do destaque.
+      const columnCodes = choroplethGeoJson.features
+        .map((f) => String(f.properties?.codarea ?? ""))
+        .filter(Boolean);
+      // O mesmo vale para o preenchimento plano: o verde-azulado por cima do vermelho do
+      // indicador virava um marrom. Nesses municípios o destaque fica só no contorno.
+      const withoutColumns = columnCodes.length
+        ? (["!", ["in", ["to-string", ["get", "codarea"]], ["literal", columnCodes]]] as unknown as maplibregl.FilterSpecification)
+        : null;
+      map.setFilter("highlight-extrusion", withoutColumns);
+      if (map.getLayer("highlight-fill")) map.setFilter("highlight-fill", withoutColumns);
     }
     if (map.getLayer("selection-extrusion")) {
+      // O município selecionado vira uma tampa em cima da própria coluna (coroplético ou destaque do chat).
+      const selProps = selectionGeoJson.features[0]?.properties;
+      const selCode = String(selProps?.code ?? selProps?.codarea ?? "");
+      const selColumn = selCode
+        ? choroplethGeoJson.features.find((f) => f.properties?.codarea === selCode)
+        : undefined;
+      const selHighlighted =
+        Boolean(selCode) &&
+        highlightGeoJson.features.some((f) => String(f.properties?.codarea ?? "") === selCode);
+      // Com coluna do indicador, o bloco do destaque não é desenhado (filtro acima): a tampa
+      // fica em cima da coluna. Sem coluna, fica em cima do bloco do destaque.
+      const selBase = selColumn
+        ? Number(selColumn.properties?.height ?? CHOROPLETH_MIN_HEIGHT)
+        : selHighlighted
+          ? HIGHLIGHT_HEIGHT
+          : 0;
+      selectionBaseRef.current = selBase;
+      syncLift(map, true);
       // Laranja-terra contrasta com os verdes do indicador; com medição, usa a cor da legenda.
       map.setPaintProperty(
         "selection-extrusion",
@@ -1439,7 +1862,9 @@ export const MapCanvas: React.FC = () => {
     basemapReady,
   ]);
 
-  // Alterna projeção entre Globo e Mapa Plano (Mercator) com transição suave nos dois sentidos.
+  // Alterna projeção entre Globo e Mapa Plano (Mercator). Com os contornos dos países carregados,
+  // cada país descola de uma projeção e voa até o lugar dele na outra (projectionMorph); sem eles,
+  // fica a transição antiga, que dobra e desdobra o mapa inteiro.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -1463,6 +1888,81 @@ export const MapCanvas: React.FC = () => {
       return;
     }
 
+    const targetZoom = (z: number) => (mapProjection === "mercator" ? Math.max(z, 1.85) : z);
+    const canvas = morphCanvasRef.current;
+    if (countriesRef.current && canvas) {
+      const countries = countriesRef.current;
+      let stop: (() => void) | null = null;
+      let finished = false;
+      let cancelled = false;
+      let raf = 0;
+      // Antes da troca a câmera vai para a vista de cima e longe da Terra (2D e o planeta inteiro à
+      // vista), para ver os países voando; depois volta à inclinação e à aproximação de antes.
+      const OVERVIEW_ZOOM = 2.2;
+      const before = { zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+      const tilted = before.pitch > 5;
+      const zoomedIn = before.zoom > OVERVIEW_ZOOM + 0.2;
+      const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+      const zoomMs = (dz: number) => Math.min(1600, 600 + 160 * Math.abs(dz));
+      const onFlat = () => {
+        if (cancelled) return;
+        setMorphPhase("flying");
+        // Espera o canvas da animação aparecer (display) antes de medir e desenhar.
+        raf = requestAnimationFrame(() => {
+          stop = runProjectionMorph({
+            map,
+            canvas,
+            countries,
+            to: mapProjection,
+            swap: () => {
+              const z = map.getZoom();
+              map.setProjection({ type: mapProjection });
+              map.jumpTo({ center: map.getCenter(), zoom: targetZoom(z), pitch: map.getPitch(), bearing: map.getBearing() });
+              map.redraw();
+            },
+            onReveal: () => setMorphPhase("revealing"),
+            onDone: () => {
+              finished = true;
+              setMorphPhase(null);
+              if ((tilted || zoomedIn) && !cancelled) {
+                map.easeTo({
+                  ...(zoomedIn ? { zoom: before.zoom } : {}),
+                  ...(tilted ? { pitch: before.pitch, bearing: before.bearing } : {}),
+                  duration: zoomedIn ? zoomMs(before.zoom - map.getZoom()) : 900,
+                  easing: ease,
+                });
+              }
+            },
+          });
+        });
+      };
+      if (tilted || zoomedIn) {
+        map.once("moveend", onFlat);
+        map.easeTo({
+          ...(zoomedIn ? { zoom: OVERVIEW_ZOOM } : {}),
+          ...(tilted ? { pitch: 0, bearing: 0 } : {}),
+          duration: zoomedIn ? zoomMs(before.zoom - OVERVIEW_ZOOM) : 700,
+          easing: ease,
+        });
+      } else {
+        onFlat();
+      }
+      return () => {
+        cancelled = true;
+        map.off("moveend", onFlat);
+        cancelAnimationFrame(raf);
+        stop?.();
+        if (!finished && !stop) {
+          try {
+            map.setProjection({ type: mapProjection });
+          } catch {
+            // Ignora se o estilo ainda estiver carregando
+          }
+        }
+        setMorphPhase(null);
+      };
+    }
+
     const timers: number[] = [];
     const rafs: number[] = [];
     const kind = mapProjection === "mercator" ? "to-flat" : "to-globe";
@@ -1480,7 +1980,7 @@ export const MapCanvas: React.FC = () => {
             map.redraw();
             map.easeTo({
               center: map.getCenter(),
-              zoom: mapProjection === "mercator" ? Math.max(currentZoom, 1.85) : currentZoom,
+              zoom: targetZoom(currentZoom),
               pitch: map.getPitch(),
               bearing: map.getBearing(),
               duration: mapProjection === "mercator" ? 600 : 900,
@@ -1511,7 +2011,6 @@ export const MapCanvas: React.FC = () => {
     };
   }, [mapReady, mapProjection]);
 
-  const in3D = camera.pitch > 5;
   const deterHex = useMemo(
     () => binDeterHexagons(pipelineLayers.deter.data?.points ?? []),
     [pipelineLayers.deter.data],
@@ -1656,24 +2155,26 @@ export const MapCanvas: React.FC = () => {
       const { bins, radiusKm, extentKm, maxCount } = deterHex;
       // Coluna mais alta ~ 1/3 da largura da região: dá para comparar sem tapar o mapa.
       const maxElevation = Math.max(20000, extentKm * 1000 * 0.33);
+      deterHexScaleRef.current = { maxCount, maxElevation };
+      // Dados novos: as colunas começam no chão e sobem (startHexIntro, logo abaixo).
+      const isNewData = lastDeterHexRef.current !== deterHex;
+      if (isNewData && mapRef.current) {
+        hexIntroStartRef.current = performance.now();
+      }
       deckLayers.push(
         new ColumnLayer<DeterHexBin>({
-          id: "inpe-deter-hex",
+          id: DETER_HEX_LAYER_ID,
           data: bins,
           pickable: true,
           diskResolution: 6,
           angle: 30,
           radius: radiusKm * 1000,
           coverage: 0.9,
-          // 2D: hexágonos planos, na cor exata da escala; 3D: colunas iluminadas que sobem.
-          extruded: in3D,
           getPosition: (d) => d.position,
           getFillColor: (d) => hexColor(Math.sqrt(d.count / (maxCount || 1))),
-          // No 2D as células ficam chapadas; no 3D sobem com a quantidade de alertas.
-          getElevation: (d) => (in3D ? (d.count / (maxCount || 1)) * maxElevation : 0),
-          updateTriggers: { getElevation: [in3D, maxCount, maxElevation] },
-          transitions: { getElevation: { duration: 700, easing: (t: number) => 1 - Math.pow(1 - t, 3) } },
-          material: { ambient: 0.55, diffuse: 0.55, shininess: 24, specularColor: [255, 236, 210] },
+          // Altura (proporcional aos alertas) e relevo seguem a inclinação da câmera, com atraso
+          // por célula (deterHexLiftProps / syncLift).
+          ...deterHexLiftProps(mapRef.current ? hexLift(mapRef.current) : 0, deterHexScaleRef.current),
           onHover: (info) => {
             if (!info.object) {
               setTooltip(null);
@@ -1823,11 +2324,11 @@ export const MapCanvas: React.FC = () => {
       );
     }
 
-    baseDeckLayersRef.current = deckLayers;
-    const satLayers = satActiveRef.current
-      ? buildSatelliteLayers(performance.now(), showSatTrailRef.current)
-      : [];
-    overlay.setProps({ layers: [...deckLayers, ...satLayers] as never });
+    deckLayersRef.current = deckLayers as Layer[];
+    overlay.setProps({ layers: withSatellite(deckLayersRef.current) as never });
+    const hasHex = deckLayersRef.current.some((layer) => layer.id === DETER_HEX_LAYER_ID);
+    if (hasHex && lastDeterHexRef.current !== deterHex && mapRef.current) startHexIntro(mapRef.current);
+    lastDeterHexRef.current = hasHex ? deterHex : null;
   }, [
     mapReady,
     zoomedIn,
@@ -1839,11 +2340,59 @@ export const MapCanvas: React.FC = () => {
     temporalFrame,
     pipelineLayers.deter,
     deterHex,
-    in3D,
     pipelineLayers.recentFires,
     pipelineLayers.facilities,
     setSelectedAlert,
   ]);
+
+  // Loop leve de animação na GPU: satélite em órbita (no modo globo) + fluxo animado nos arcos de exportação.
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    const flowsActive = Boolean(pipelineLayers.flows.enabled && pipelineLayers.flows.data?.arcs?.length);
+    const shouldShowSat = mapReady && mapProjection === "globe" && !zoomedIn;
+    satActiveRef.current = shouldShowSat;
+    showSatTrailRef.current = !flowsActive;
+
+    const buildAnimatedLayers = (now: number) => {
+      const phase = prefersReducedMotion() ? 0 : (now / 2600) % 1;
+      const base = flowsActive
+        ? deckLayersRef.current.map((layer) =>
+            layer instanceof AnimatedFlowArcLayer ? layer.clone({ phase }) : layer,
+          )
+        : deckLayersRef.current;
+      const sat = shouldShowSat ? buildSatelliteLayers(prefersReducedMotion() ? 0 : now, showSatTrailRef.current) : [];
+      return [...base, ...sat];
+    };
+
+    if (!overlay || (!shouldShowSat && !flowsActive)) {
+      if (overlay && mapReady) {
+        overlay.setProps({ layers: [...deckLayersRef.current] as never });
+      }
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      overlay.setProps({ layers: buildAnimatedLayers(0) as never });
+      return;
+    }
+
+    let rafId = 0;
+    let lastTick = 0;
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (document.hidden || now - lastTick < 28) return;
+      lastTick = now;
+      const ov = overlayRef.current;
+      if (!ov) return;
+      ov.setProps({ layers: buildAnimatedLayers(now) as never });
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+    };
+  }, [mapReady, mapProjection, zoomedIn, pipelineLayers.flows.enabled, pipelineLayers.flows.data]);
+
 
   // MapBiomas raster uses the requested year, land_cover temporal frame, or active investigation year.
   useEffect(() => {
@@ -1951,9 +2500,11 @@ export const MapCanvas: React.FC = () => {
   const hover = tooltip ?? territoryTooltip;
   const hoverOnLeft = hover && hover.x + 290 > (containerRef.current?.clientWidth ?? window.innerWidth);
   const hoverAbove = hover && hover.y + 125 > (containerRef.current?.clientHeight ?? window.innerHeight);
-  const mapCanvasClass = projAnim
-    ? `map-canvas is-${projAnim.kind}-${projAnim.phase}`
-    : "map-canvas";
+  const mapCanvasClass = morphPhase
+    ? `map-canvas is-morph-${morphPhase}`
+    : projAnim
+      ? `map-canvas is-${projAnim.kind}-${projAnim.phase}`
+      : "map-canvas";
 
   return (
     <>
@@ -1965,6 +2516,21 @@ export const MapCanvas: React.FC = () => {
         className={mapCanvasClass}
         aria-label="Globo e mapa geoespacial interativo do Ambiance"
       />
+      <canvas
+        ref={morphCanvasRef}
+        className={`map-morph-canvas ${morphPhase ? "is-active" : ""}`}
+        aria-hidden="true"
+      />
+      {loaderActive && (
+        <div className="map-loading-banner" role="status" aria-live="polite">
+          <span>Carregando</span>
+          <span className="map-loading-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+      )}
       {hover && (
         <div
           className="map-hover-tooltip"

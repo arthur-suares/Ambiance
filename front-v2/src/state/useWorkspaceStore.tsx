@@ -548,6 +548,10 @@ function deriveThreadTitle(win: WorkspaceWindow): string {
   return win.title;
 }
 
+/** Câmera da visão 3D (botão 3D, foco em 3D e carregamento do mapa usam a mesma). */
+export const VIEW_3D_PITCH = 55;
+export const VIEW_3D_BEARING = -18;
+
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persistedRef = useRef<PersistedStorage | null>(null);
   if (!persistedRef.current) {
@@ -805,8 +809,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           kind: "flyTo",
           center: prev.camera.center,
           zoom: prev.camera.zoom,
-          pitch: in3D ? 0 : 55,
-          bearing: in3D ? 0 : -18,
+          pitch: in3D ? 0 : VIEW_3D_PITCH,
+          bearing: in3D ? 0 : VIEW_3D_BEARING,
         }),
       };
     });
@@ -1500,7 +1504,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ? nextCommand({
               kind: "fitBounds",
               bbox: bounds ?? [-74, -34, -34, 6],
-              ...(spec.view_3d ? { pitch: 55, bearing: -18 } : {}),
+              ...(spec.view_3d ? { pitch: VIEW_3D_PITCH, bearing: VIEW_3D_BEARING } : {}),
             })
           : prev.cameraCommand,
         layers: affectsLayers ? {
@@ -1566,7 +1570,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           setState((prev) => !prev.pipelineLayers.deter.enabled || prev.pipelineLayers.deter.data !== data
             ? prev
             : { ...prev, cameraCommand: nextCommand({
-              kind: "fitBounds", bbox, ...(spec.view_3d ? { pitch: 55, bearing: -18 } : {}),
+              kind: "fitBounds", bbox, ...(spec.view_3d ? { pitch: VIEW_3D_PITCH, bearing: VIEW_3D_BEARING } : {}),
             }) });
         });
       } else {
@@ -2155,11 +2159,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (questionId !== questionSequence.current) return;
         if (res.map_spec) showMapResult(res.map_spec);
 
-        // O mapa vai ao município da resposta. A lista local só tem 12 municípios; para os outros
-        // (ex.: Formosa) a pergunta ficava presa no município anterior.
-        const focusCode = [res.temporal?.code, ...(res.map_spec?.highlight_codes ?? [])]
-          .map((c) => (c == null ? "" : String(c)))
-          .find((c) => /^\d{7}$/.test(c));
+        // O mapa vai ao município da resposta só quando ela é sobre UM município (série temporal ou
+        // um único destaque). Em rankings com vários municípios, nenhum é escolhido: o mapa enquadra
+        // todos (antes o 1º da lista virava a seleção e subia sozinho no 3D).
+        const isMunicipalityCode = (c: unknown) => c != null && /^\d{7}$/.test(String(c));
+        const answerCodes = (res.map_spec?.highlight_codes ?? [])
+          .filter(isMunicipalityCode)
+          .map(String);
+        const focusCode = isMunicipalityCode(res.temporal?.code)
+          ? String(res.temporal?.code)
+          : answerCodes.length === 1
+            ? answerCodes[0]
+            : undefined;
         if (focusCode) {
           const label = [res.temporal?.focus?.name || res.temporal?.scope, res.temporal?.uf]
             .filter(Boolean)
@@ -2183,6 +2194,29 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             name: res.temporal?.focus?.name || focusCode,
             uf: res.temporal?.uf || "",
           });
+        } else if (!focusCode && answerCodes.length > 1) {
+          // Vários municípios: tira a seleção anterior e enquadra todos os destacados.
+          setState((prev) => ({ ...prev, territorySelection: null }));
+          const wanted = new Set(answerCodes);
+          fetchBrazilGeoJson()
+            .then((geo) => {
+              let bbox: [number, number, number, number] | undefined;
+              for (const f of geo.features) {
+                if (!f.geometry || !wanted.has(String(f.properties?.codarea ?? ""))) continue;
+                const b = computeFeatureBbox(f.geometry);
+                if (!b) continue;
+                bbox = bbox
+                  ? [Math.min(bbox[0], b[0]), Math.min(bbox[1], b[1]), Math.max(bbox[2], b[2]), Math.max(bbox[3], b[3])]
+                  : b;
+              }
+              if (bbox) {
+                const fit = bbox;
+                setState((prev) => ({ ...prev, cameraCommand: nextCommand({ kind: "fitBounds", bbox: fit }) }));
+              }
+            })
+            .catch(() => {
+              // Sem o GeoJSON do Brasil, o mapa fica onde está; os destaques continuam desenhados.
+            });
         }
       });
     },

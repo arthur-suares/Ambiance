@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createCloudBurst, loadCloudImages } from "./cloud-burst.js";
 
 const wallpaperToggle = document.querySelector(".wallpaper-toggle");
 let savedWallpaper = null;
@@ -34,6 +35,10 @@ setWallpaper(flatWallpaper);
 wallpaperToggle?.addEventListener("click", () => setWallpaper(!flatWallpaper));
 
 const host = document.querySelector("#globe-scene");
+// Tira o véu de carregamento (landing.html): quando a Terra estiver pronta, sem WebGL, ou no
+// máximo depois de alguns segundos, para a página nunca ficar presa no escuro.
+const revealLanding = () => document.body.classList.add("globe-ready");
+window.setTimeout(revealLanding, 8000);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Sem WebGL (ou com movimento reduzido) a navegação segue direto; a cena substitui isto abaixo.
@@ -44,18 +49,11 @@ window.ambianceDive = async (href) => {
 };
 
 document.addEventListener("click", (event) => {
-<<<<<<< Updated upstream
     const trigger = event.target instanceof Element
         ? event.target.closest("#explore-platform, .js-dive-link")
         : null;
     if (!trigger) return;
     if (
-=======
-    if (!(event.target instanceof Element)) return;
-    const link = event.target.closest('.landing-page a[href="/globo/"]');
-    if (
-        !link ||
->>>>>>> Stashed changes
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -67,12 +65,10 @@ document.addEventListener("click", (event) => {
     }
 
     event.preventDefault();
-<<<<<<< Updated upstream
     window.ambianceDive(trigger.getAttribute("href") || "/globo/");
-=======
-    window.ambianceDive(link.getAttribute("href") || "/globo/");
->>>>>>> Stashed changes
 });
+
+if (!host) revealLanding();
 
 if (host) {
     const scene = new THREE.Scene();
@@ -657,8 +653,8 @@ if (host) {
                 color = mix(color, atmosphereColor * 1.1, atmosphereMix * 0.85);
 
                 color = acesFilm(color * 1.05);
-                // Antes das texturas chegarem, um oceano escuro em vez de branco.
-                color = mix(vec3(0.03, 0.06, 0.09), color, uReady);
+                // Antes das texturas chegarem, quase preto (fica atrás do véu de carregamento).
+                color = mix(vec3(0.004, 0.006, 0.009), color, uReady);
                 gl_FragColor = vec4(color, 1.0);
                 #include <colorspace_fragment>
             }
@@ -761,6 +757,7 @@ if (host) {
             uAtmosphereDay: earthUniforms.uAtmosphereDay,
             uAtmosphereTwilight: earthUniforms.uAtmosphereTwilight,
             uOpacity: { value: 1 },
+            uReady: earthUniforms.uReady,
         },
         vertexShader: sphereTangentVertex,
         fragmentShader: /* glsl */ `
@@ -768,6 +765,7 @@ if (host) {
             uniform vec3 uAtmosphereDay;
             uniform vec3 uAtmosphereTwilight;
             uniform float uOpacity;
+            uniform float uReady;
             varying vec3 vNormalW;
             varying vec3 vPositionW;
             void main() {
@@ -776,7 +774,8 @@ if (host) {
                 float sunOrientation = dot(normal, uSun);
                 float fresnel = 1.0 - abs(dot(viewDirection, normal));
                 float alpha = pow(clamp((1.0 - fresnel) / 0.27, 0.0, 1.0), 3.0);
-                alpha *= smoothstep(-0.3, 0.9, sunOrientation) * uOpacity;
+                // O halo só acende junto com a Terra (antes disso era um disco azul no escuro).
+                alpha *= smoothstep(-0.3, 0.9, sunOrientation) * uOpacity * uReady;
                 vec3 color = mix(uAtmosphereTwilight, uAtmosphereDay, smoothstep(-0.25, 0.75, sunOrientation));
                 gl_FragColor = vec4(color * 1.25, alpha);
                 #include <colorspace_fragment>
@@ -956,6 +955,7 @@ if (host) {
             earthUniforms.uDetail.value = detail;
             earthUniforms.uClouds.value = cloudMap;
             const start = performance.now();
+            revealLanding();
             const fadeIn = () => {
                 const progress = Math.min((performance.now() - start) / 900, 1);
                 earthUniforms.uReady.value = progress * progress * (3 - 2 * progress);
@@ -964,7 +964,10 @@ if (host) {
             };
             fadeIn();
         })
-        .catch((error) => console.warn("Não foi possível carregar as texturas da Terra.", error));
+        .catch((error) => {
+            console.warn("Não foi possível carregar as texturas da Terra.", error);
+            revealLanding();
+        });
 
     // A Terra Plana monta o disco a partir da textura antiga; só baixa quando esse modo é usado.
     let polarRequested = false;
@@ -1031,7 +1034,20 @@ if (host) {
     updateCelestials(0);
     renderWallpaper = () => renderer.render(scene, camera);
 
+    /** Desenha um quadro (o laço normal e, no mergulho, logo depois de mover a câmera). */
+    const renderFrame = () => {
+        updateEarthShaders();
+        skyUniforms.uTime.value = clock.getElapsedTime();
+        if (!reducedMotion) sky.rotation.y += 0.000025;
+        renderer.render(scene, camera);
+    };
     const animate = () => {
+        // No mergulho quem desenha é o GSAP, no mesmo passo em que move a câmera: dois laços
+        // separados deixavam alguns quadros com a câmera do quadro anterior (tranco irregular).
+        if (diving) {
+            requestAnimationFrame(animate);
+            return;
+        }
         const time = clock.getElapsedTime();
         if (!reducedMotion) {
             if (flatWallpaper) {
@@ -1045,11 +1061,8 @@ if (host) {
                 clouds.rotation.y += 0.0002;
             }
         }
-        updateEarthShaders();
-        skyUniforms.uTime.value = time;
-        if (!reducedMotion) sky.rotation.y += 0.000025;
-        if (diving || !document.body.classList.contains("flight-covers-globe")) {
-            renderer.render(scene, camera);
+        if (!document.body.classList.contains("flight-covers-globe")) {
+            renderFrame();
         }
         if (!reducedMotion) requestAnimationFrame(animate);
     };
@@ -1061,6 +1074,10 @@ if (host) {
      * antes de abrir o globo da plataforma (/globo/).
      * ------------------------------------------------------------------ */
     const BRAZIL = { lat: -12.5, lon: -52.5 };
+    // Colchão de nuvem que a câmera atravessa no fim do mergulho (alturas acima do chão).
+    const DECK_TOP = 0.17;
+    const DECK_BOTTOM = 0.025;
+    const DECK_SHEETS = 9;
     const HOVER_HEIGHT = 2.1; // bem acima da camada de nuvens (até ~0,6), que aparece sobre o território
 
     const latLonToLocal = (lat, lon, radius) => {
@@ -1075,15 +1092,21 @@ if (host) {
     };
     const brazilLocal = latLonToLocal(BRAZIL.lat, BRAZIL.lon, earthRadius);
 
+    // Ponto do Brasil no espaço do globo (a Terra é filha fixa dele), calculado uma vez: girar o
+    // globo vira só uma conta, sem atualizar a árvore de objetos (era caro a cada quadro).
+    let brazilInGlobe = null;
+    const surfaceMatrix = new THREE.Matrix4();
+    const surfaceQuat = new THREE.Quaternion();
+    const surfaceEuler = new THREE.Euler();
     const surfaceAt = (rotationY) => {
-        const saved = globe.rotation.y;
-        globe.rotation.y = rotationY;
-        globe.updateMatrixWorld(true);
-        const point = earth.localToWorld(brazilLocal.clone());
-        const center = globe.getWorldPosition(new THREE.Vector3());
-        globe.rotation.y = saved;
-        globe.updateMatrixWorld(true);
-        return { point, normal: point.clone().sub(center).normalize() };
+        if (!brazilInGlobe) {
+            globe.updateMatrixWorld(true);
+            brazilInGlobe = globe.worldToLocal(earth.localToWorld(brazilLocal.clone()));
+        }
+        surfaceEuler.set(globe.rotation.x, rotationY, globe.rotation.z, globe.rotation.order);
+        surfaceMatrix.compose(globe.position, surfaceQuat.setFromEuler(surfaceEuler), globe.scale);
+        const point = brazilInGlobe.clone().applyMatrix4(surfaceMatrix);
+        return { point, normal: point.clone().sub(globe.position).normalize() };
     };
 
     // Rotação do globo que deixa o Brasil de frente para a câmera.
@@ -1167,8 +1190,14 @@ if (host) {
     const bakeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const bakeQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
     bakeScene.add(bakeQuad);
+    // Texturas já geradas (o mergulho reaproveita as que a página gerou parada).
+    const fieldCache = new Map();
+    const fieldKey = (options, sunLocal) =>
+        [options.seed, options.scale, options.coverage, options.wisp || 0, options.res || 1024, sunLocal.x.toFixed(3), sunLocal.y.toFixed(3)].join("|");
     const bakeCloudField = (options, sunLocal) => {
-        const target = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false });
+        const key = fieldKey(options, sunLocal);
+        if (fieldCache.has(key)) return fieldCache.get(key);
+        const target = new THREE.WebGLRenderTarget(options.res || 1024, options.res || 1024, { depthBuffer: false });
         target.texture.generateMipmaps = false;
         bakeQuad.material = new THREE.ShaderMaterial({
             uniforms: {
@@ -1188,19 +1217,57 @@ if (host) {
         renderer.render(bakeScene, bakeCamera);
         renderer.setRenderTarget(previous);
         bakeQuad.material.dispose();
+        fieldCache.set(key, target.texture);
         return target.texture;
     };
 
-    const buildCloudBank = (point, normal) => {
-        const bank = new THREE.Group();
-        const tangent = new THREE.Vector3(0, 1, 0).cross(normal).normalize();
-        // Direção "contra o sol" no plano da superfície (o sol do mergulho vem de cima, à esquerda).
+    /** Direção do sol no plano da superfície (as texturas são iluminadas por ela). */
+    const sunLocalFor = (normal) => {
         const sunOffset = new THREE.Vector3(-0.35, 0.3, 0);
         const towardSun = sunOffset.clone().addScaledVector(normal, -sunOffset.dot(normal)).normalize();
         const orientation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
         const axisX = new THREE.Vector3(1, 0, 0).applyQuaternion(orientation);
         const axisY = new THREE.Vector3(0, 1, 0).applyQuaternion(orientation);
-        const sunLocal = new THREE.Vector2(towardSun.dot(axisX), towardSun.dot(axisY)).normalize();
+        return new THREE.Vector2(towardSun.dot(axisX), towardSun.dot(axisY)).normalize();
+    };
+
+    /** Camadas do banco de nuvens (só dados; buildCloudBank cria as malhas). */
+    const cloudBankSpecs = () => {
+        const specs = [];
+        // Camada baixa (cúmulos densos) + a sombra dela no chão, deslocada para longe do sol.
+        const low = { height: 0.07, size: 2.8, scale: 13, coverage: 0.54, seed: 3.1 };
+        specs.push(low, { ...low, height: 0.008, shadow: true });
+        // Camada média, mais esparsa; e a alta, fina e esgarçada.
+        specs.push({ height: 0.2, size: 3.2, scale: 7, coverage: 0.6, seed: 11.7, strength: 0.85 });
+        specs.push({ height: 0.42, size: 3.8, scale: 4, coverage: 0.62, seed: 27.3, wisp: 0.4, strength: 0.55 });
+        // Colchão de nuvem logo acima do chão: folhas finas empilhadas, cada vez mais fechadas para
+        // baixo. No fim do mergulho a câmera atravessa todas, e cada uma soma um pouco de branco.
+        for (let index = 0; index < DECK_SHEETS; index++) {
+            const f = index / (DECK_SHEETS - 1); // 0 = a de baixo
+            const height = DECK_BOTTOM + (DECK_TOP - DECK_BOTTOM) * f;
+            specs.push({
+                height,
+                // Tamanho proporcional à altura: de perto cada folha ainda mostra os gomos da nuvem
+                // (uma folha grande vista de perto vira só um borrão).
+                size: 0.1 + height * 2.6,
+                scale: 4.5 + f * 2.5,
+                coverage: 0.5 - (1 - f) * 0.12,
+                seed: 41.3 + index * 7.7,
+                strength: 0.5 + (1 - f) * 0.3,
+                wisp: 0.25,
+                res: 512,
+                deck: true,
+            });
+        }
+        return specs;
+    };
+
+    const buildCloudBank = (point, normal) => {
+        const bank = new THREE.Group();
+        const tangent = new THREE.Vector3(0, 1, 0).cross(normal).normalize();
+        const orientation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        // Direção "contra o sol" no plano da superfície (o sol do mergulho vem de cima, à esquerda).
+        const sunLocal = sunLocalFor(normal);
 
         const layers = [];
         const addLayer = (options) => {
@@ -1246,64 +1313,89 @@ if (host) {
             );
             mesh.quaternion.copy(orientation);
             mesh.position.copy(point).addScaledVector(normal, options.height);
-            mesh.renderOrder = options.order;
+            // De baixo para cima (a câmera está acima: as mais distantes primeiro).
+            mesh.renderOrder = options.height * 100;
             bank.add(mesh);
-            layers.push({ uniforms, strength: options.strength ?? 1 });
+            layers.push({ mesh, uniforms, strength: options.strength ?? 1, deck: Boolean(options.deck) });
             return uniforms.uMap.value;
         };
 
-        // Camada baixa (cúmulos densos) + a sombra dela no chão, deslocada para longe do sol.
-        const low = { height: 0.07, size: 2.8, scale: 13, coverage: 0.54, seed: 3.1, order: 4 };
-        const shadowShift = sunLocal.clone().multiplyScalar(low.height * 0.6 / low.size);
-        const lowMap = addLayer(low);
-        addLayer({ ...low, map: lowMap, height: 0.008, shadow: true, shift: shadowShift, order: 3 });
-        // Camada média, mais esparsa; e a alta, fina e esgarçada.
-        addLayer({ height: 0.2, size: 3.2, scale: 7, coverage: 0.6, seed: 11.7, order: 5, strength: 0.85 });
-        addLayer({ height: 0.42, size: 3.8, scale: 4, coverage: 0.62, seed: 27.3, order: 6, wisp: 0.4, strength: 0.55 });
+        for (const spec of cloudBankSpecs()) {
+            if (spec.shadow) {
+                // A sombra usa a textura da camada baixa, deslocada para longe do sol.
+                const shift = sunLocal.clone().multiplyScalar((0.07 * 0.6) / spec.size);
+                addLayer({ ...spec, map: bakeCloudField(spec, sunLocal), shift });
+            } else {
+                addLayer(spec);
+            }
+        }
 
         scene.add(bank);
-        const update = (opacity) => {
-            layers.forEach(({ uniforms, strength }) => {
-                uniforms.uOpacity.value = opacity * strength;
+        // `opacity`: camadas vistas de cima; `deck`: o colchão, que só aparece na descida final.
+        const update = (opacity, deck) => {
+            layers.forEach((layer) => {
+                layer.uniforms.uOpacity.value = (layer.deck ? deck : opacity) * layer.strength;
+                // Camada invisível não é desenhada (no fim, várias cobrem a tela inteira).
+                layer.mesh.visible = layer.uniforms.uOpacity.value > 0.002;
             });
         };
-        return { bank, update, tangent };
+        return { bank, update, tangent, point: point.clone() };
     };
 
-    // Véu de nuvens em tela cheia (DOM), para a passagem final e a chegada no outro globo.
-    const veil = document.querySelector("#dive-veil");
-    const paintVeil = () => {
-        const canvas = veil?.querySelector("canvas");
-        if (!canvas) return;
-        const width = window.innerWidth;
-        const height = window.innerHeight;
-        const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-        canvas.width = width * ratio;
-        canvas.height = height * ratio;
-        const context = canvas.getContext("2d");
-        context.scale(ratio, ratio);
-        const base = context.createLinearGradient(0, 0, 0, height);
-        base.addColorStop(0, "#eef2f5");
-        base.addColorStop(1, "#d5dde4");
-        context.fillStyle = base;
-        context.fillRect(0, 0, width, height);
-        let seed = 4242;
-        const random = () => {
-            seed = (seed * 16807) % 2147483647;
-            return (seed - 1) / 2147483646;
-        };
-        for (let index = 0; index < 220; index++) {
-            const x = random() * width;
-            const y = random() * height;
-            const radius = 40 + random() * Math.max(width, height) * 0.16;
-            const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
-            const light = 236 + Math.round(random() * 19);
-            gradient.addColorStop(0, `rgba(${light}, ${light}, ${light}, ${0.35 + random() * 0.3})`);
-            gradient.addColorStop(1, "rgba(235, 240, 245, 0)");
-            context.fillStyle = gradient;
-            context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    /*
+     * Prepara o banco de nuvens com a página parada: gera as texturas uma por vez (cada uma num
+     * momento ocioso, para o globo não engasgar), monta as malhas escondidas e compila os shaders.
+     * O clique só liga o banco pronto.
+     */
+    let preparedBank = null;
+    const idle = () =>
+        new Promise((resolve) => {
+            if ("requestIdleCallback" in window) window.requestIdleCallback(() => resolve(), { timeout: 500 });
+            else window.setTimeout(resolve, 50);
+        });
+    const prepareCloudBank = async () => {
+        await idle();
+        const final = surfaceAt(facingRotation());
+        const sunLocal = sunLocalFor(final.normal);
+        for (const spec of cloudBankSpecs()) {
+            if (diving) return;
+            bakeCloudField(spec, sunLocal);
+            await idle();
         }
+        if (diving) return;
+        const prepared = buildCloudBank(final.point, final.normal);
+        // O compile só passa pelos objetos visíveis: liga tudo, compila (não desenha) e esconde.
+        prepared.update(1, 1);
+        renderer.compile(scene, camera);
+        prepared.update(0, 0);
+        prepared.bank.visible = false;
+        preparedBank = prepared;
     };
+
+    // Nuvens em tela cheia (DOM): no fim do mergulho fecham a tela vindo das bordas; o globo
+    // (/globo/) começa com a mesma tela coberta e as faz explodir para fora.
+    const veil = document.querySelector("#dive-veil");
+    // Nuvens de foto (cloud-burst.js) por cima do mergulho: desligadas; a transição usa só as
+    // nuvens do planeta (o colchão do buildCloudBank). Ligue para o modo híbrido.
+    const PHOTO_CLOUDS = false;
+    // As fotos das nuvens baixam com a página parada, para o clique não esperar por elas.
+    let cloudImages = null;
+    const preloadClouds = () => {
+        cloudImages ??= loadCloudImages();
+        return cloudImages;
+    };
+    if (PHOTO_CLOUDS) {
+        if ("requestIdleCallback" in window) window.requestIdleCallback(preloadClouds, { timeout: 3000 });
+        else window.setTimeout(preloadClouds, 1500);
+    }
+
+    // Depois que o globo aparece: GSAP e banco de nuvens prontos antes do clique.
+    const warmUpDive = () => {
+        if (reducedMotion) return;
+        loadGsap();
+        prepareCloudBank();
+    };
+    window.setTimeout(() => idle().then(warmUpDive), 2500);
 
     const loadGsap = async () => {
         try {
@@ -1329,7 +1421,9 @@ if (host) {
         gsap.ticker.lagSmoothing(0);
         if (flatWallpaper) setWallpaper(false);
         document.body.classList.add("diving");
-        paintVeil();
+        const veilCanvas = veil?.querySelector("canvas");
+        const burst = PHOTO_CLOUDS && veilCanvas ? createCloudBurst(veilCanvas, await preloadClouds()) : null;
+        let closing = Promise.resolve();
 
         const startRotation = globe.rotation.y;
         const endRotation = facingRotation();
@@ -1337,9 +1431,15 @@ if (host) {
         const startCamera = camera.position.clone();
         const startFov = camera.fov;
         const startDistance = final.point.distanceTo(startCamera);
-        const { bank, update: updateCloudBank } = buildCloudBank(final.point, final.normal);
+        // Banco preparado com a página parada (se for o mesmo ponto); senão, monta agora.
+        const reuse = preparedBank && preparedBank.point.distanceTo(final.point) < 1e-3;
+        const { bank, update: updateCloudBank } = reuse ? preparedBank : buildCloudBank(final.point, final.normal);
+        bank.visible = true;
+        // Menos pixels no mergulho: no fim várias camadas transparentes cobrem a tela inteira.
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         const lookTarget = new THREE.Vector3();
-        const state = { spin: 0, approach: 0, plunge: 0, clouds: 0, veil: 0, roll: 0 };
+        const state = { spin: 0, approach: 0, plunge: 0, pass: 0, clouds: 0, deck: 0, roll: 0 };
+        const startNear = camera.near;
 
         const apply = () => {
             globe.rotation.y = THREE.MathUtils.lerp(startRotation, endRotation, state.spin);
@@ -1347,37 +1447,54 @@ if (host) {
             const { point, normal } = surfaceAt(globe.rotation.y);
             // Distância até a superfície: aproxima, depois mergulha atravessando as nuvens.
             const hover = THREE.MathUtils.lerp(startDistance, HOVER_HEIGHT, state.approach);
-            const distance = THREE.MathUtils.lerp(hover, -0.02, state.plunge);
+            // Mergulha até o topo do colchão de nuvem e o atravessa em ritmo constante (`pass`).
+            const toDeck = THREE.MathUtils.lerp(hover, DECK_TOP, state.plunge);
+            const distance = THREE.MathUtils.lerp(toDeck, -0.01, state.pass);
             const onNormal = point.clone().addScaledVector(normal, distance);
             camera.position.lerpVectors(startCamera, onNormal, Math.min(1, state.approach * 1.15));
             lookTarget.lerpVectors(new THREE.Vector3(0, 0, 0), point, Math.min(1, state.approach * 1.4));
             camera.up.set(0, 1, 0).applyAxisAngle(normal, state.roll);
             camera.lookAt(lookTarget);
             camera.fov = startFov + state.plunge * 26;
+            // Perto das folhas de nuvem o plano de corte padrão as cortaria antes da câmera chegar.
+            camera.near = THREE.MathUtils.lerp(startNear, 0.004, state.plunge);
             camera.updateProjectionMatrix();
+            // Dentro da nuvem a tela vai ficando branca; fecha de vez ao sair por baixo do colchão.
+            if (veil && !burst) {
+                const inside = THREE.MathUtils.clamp((DECK_TOP - distance) / (DECK_TOP - DECK_BOTTOM), 0, 1);
+                veil.style.opacity = String(THREE.MathUtils.smootherstep(inside, 0.35, 1));
+            }
             // O sol gira junto até o Brasil, para a chegada ser de dia (sem a linha do crepúsculo no território).
             const sunTarget = normal.clone().add(new THREE.Vector3(-0.35, 0.3, 0)).normalize();
             SUN_DIRECTION.copy(SUN_BASE).lerp(sunTarget, THREE.MathUtils.smootherstep(state.spin, 0, 1)).normalize();
 
             // A camada de nuvens acompanha o giro final (fica presa à superfície).
             bank.position.copy(point).sub(final.point);
-            updateCloudBank(state.clouds);
-            if (veil) veil.style.opacity = String(state.veil);
+            updateCloudBank(state.clouds, state.deck);
+            renderFrame();
         };
 
         await new Promise((resolve) => {
             const timeline = gsap.timeline({ onUpdate: apply, onComplete: resolve });
             // Direto ao ponto: o planeta gira até o Brasil enquanto a câmera já desce, e a descida
             // emenda no mergulho sem frear (aproximação e mergulho aceleram e terminam juntos, então
-            // a velocidade só cresce); o véu cobre a tela ao atravessar as nuvens.
+            // a velocidade só cresce); as nuvens fecham a tela ao atravessar a camada.
             timeline
                 .to(state, { spin: 1, duration: 1.2, ease: "power2.inOut" }, 0)
                 .to(state, { approach: 1, duration: 1.95, ease: "power2.in" }, 0.15)
                 .to(state, { clouds: 1, duration: 0.6, ease: "sine.out" }, 0.9)
                 .to(state, { roll: 0.3, duration: 1.3, ease: "sine.inOut" }, 0.8)
                 .to(state, { plunge: 1, duration: 0.85, ease: "power2.in" }, 1.25)
-                .to(state, { veil: 1, duration: 0.35, ease: "power2.in" }, 1.8);
+                // O colchão de nuvem aparece embaixo durante a descida final, e a câmera o
+                // atravessa: a tela fica branca dentro da nuvem.
+                .to(state, { deck: 1, duration: 0.6, ease: "sine.out" }, 1.4)
+                .to(state, { pass: 1, duration: 0.75, ease: "none" }, 2.1)
+                // Modo híbrido (PHOTO_CLOUDS): as nuvens de foto fecham a tela no fim do mergulho.
+                .call(() => {
+                    if (burst) closing = burst.play("close", 950);
+                }, null, 1.85);
         });
+        await closing;
         try {
             // O globo (/globo/) lê esta marca e abre as mesmas nuvens que cobrem a tela agora.
             window.sessionStorage.setItem("ambiance:arrival", String(Date.now()));

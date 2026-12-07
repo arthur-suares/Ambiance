@@ -1,6 +1,8 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 const BACKEND_URL = process.env.AMBIANCE_BACKEND_URL || "http://127.0.0.1:8000";
 const MAPBIOMAS_API = "https://prd.plataforma.mapbiomas.org/api/v1/brazil/maps/map";
@@ -134,6 +136,64 @@ function mapbiomasPlugin(): Plugin {
   };
 }
 
+// Landing (web/landing.html + web/css, web/js, web/img) servida pelo próprio Vite, sem cópia:
+// a fonte continua em ../web, a mesma que o backend Python serve em "/". Assim o `npm run dev`
+// reproduz a porta 8000: landing em "/" e o globo (este app) em "/globo/".
+const WEB_ROOT = fileURLToPath(new URL("../web/", import.meta.url));
+const LANDING_ASSET_TYPES: Record<string, string> = {
+  css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+};
+
+function landingMiddleware() {
+  return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const path = (req.url ?? "").split("?")[0];
+    let file: string | undefined;
+    if (path === "/" || path === "/index.html") {
+      file = "landing.html";
+    } else if (path === "/globo") {
+      res.statusCode = 302;
+      res.setHeader("Location", "/globo/" + (req.url ?? "").slice(path.length));
+      res.end();
+      return;
+    } else {
+      // Só nomes simples dentro de css/, js/ e img/ (sem "..", sem subpastas).
+      const m =
+        path.match(/^\/(css|js)\/([A-Za-z0-9_-]+\.(?:css|js))$/) ||
+        path.match(/^\/(img)\/([A-Za-z0-9_-]+\.(?:jpg|png|webp))$/);
+      if (m) file = `${m[1]}/${m[2]}`;
+      else if (path === "/favicon.svg") file = "favicon.svg";
+    }
+    if (!file) return next();
+    try {
+      const body = await readFile(WEB_ROOT + file);
+      const ext = file.endsWith(".html") ? "html" : file.split(".").pop() ?? "";
+      res.statusCode = 200;
+      res.setHeader("Content-Type", ext === "html" ? "text/html; charset=utf-8" : LANDING_ASSET_TYPES[ext]);
+      res.end(body);
+    } catch {
+      next();
+    }
+  };
+}
+
+function landingPlugin(): Plugin {
+  const middleware = landingMiddleware();
+  return {
+    name: "ambiance-landing",
+    configureServer(server) {
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
+    },
+  };
+}
+
 const PROXY_PATHS = [
   "/api/health",
   "/api/ask",
@@ -158,8 +218,11 @@ const proxyConfig = Object.fromEntries(
   ]),
 );
 
-export default defineConfig({
-  plugins: [react(), mapbiomasPlugin()],
+export default defineConfig(({ command }) => ({
+  // No dev o app fica em /globo/ (como na porta 8000); a landing ocupa "/".
+  // O build:site já passa --base /globo/; o build comum continua na raiz.
+  base: command === "serve" ? "/globo/" : "/",
+  plugins: [react(), mapbiomasPlugin(), landingPlugin()],
   server: {
     host: "127.0.0.1",
     port: 5175,
@@ -172,4 +235,4 @@ export default defineConfig({
     strictPort: true,
     proxy: proxyConfig,
   },
-});
+}));

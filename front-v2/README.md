@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-Depois, abra **http://127.0.0.1:5175/**. O rodapé exibirá `● Pipeline ao vivo`, habilitando:
+Depois, abra **http://127.0.0.1:5175/** para a landing (servida de `../web/landing.html`, a mesma da porta 8000) ou vá direto ao globo em **http://127.0.0.1:5175/globo/**. No globo, o rodapé exibirá `● Pipeline ao vivo`, habilitando:
 - Busca nos **5.570 municípios do IBGE** (`/api/agro/search` + `/api/agro/geojson`)
 - Chat IA com **SQL territorial + RAG em 29 leis ambientais + ranking de abate bovino** (`/api/ask`), sessões persistentes por cookie da `main` e botão **Gerar painel completo** (`/api/dashboard`)
 - **Camadas do pipeline** no painel *Mapa*: coroplético para 12 indicadores (`/api/agro/choropleth`), rotas de exportação Trase (`/api/agro/flows`), alertas INPE DETER com comparação Sentinel-2 antes/depois (`/api/agro/deter` + `/api/agro/satellite`), focos recentes de queimadas INPE (`/api/agro/focos-recentes`), instalações agroindustriais (`/api/agro/facilities`), séries temporais PostgreSQL (`/api/agro/temporal`) e **Monitor IA & Metodologia** (`/api/llm/tracker` + `/api/agro/methodology`).

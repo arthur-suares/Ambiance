@@ -15,8 +15,31 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/globo/assets/index-CkT5zCnX.js"></script>
-    <link rel="stylesheet" crossorigin href="/globo/assets/index-CmslBpQk.css">
+    <!-- Chegada vinda da landing: a página já nasce coberta pelo mesmo branco do fim do mergulho,
+         antes do JS carregar (sem isso aparecia o fundo do app por um instante: a tela piscava).
+         O LandingHandoff troca esta capa pela névoa do React, idêntica, e tira a classe. -->
+    <style>
+      html.arriving,
+      html.arriving body {
+        background: rgb(246, 249, 252);
+      }
+      html.arriving::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        pointer-events: none;
+        background: radial-gradient(circle farthest-corner at 50% 50%, rgb(246, 249, 252), rgb(206, 218, 232));
+      }
+    </style>
+    <script>
+      try {
+        var t = Number(sessionStorage.getItem("ambiance:arrival"));
+        if (t && Date.now() - t < 20000) document.documentElement.classList.add("arriving");
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="/globo/assets/index-B1upFal_.js"></script>
+    <link rel="stylesheet" crossorigin href="/globo/assets/index-DdaKtMNy.css">
   </head>
   <body>
     <div id="root"></div>

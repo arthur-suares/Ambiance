@@ -2,8 +2,8 @@
 
 Uso: python -m src.cli serve   (abre em http://127.0.0.1:8000)
 
-- GET  /                        -> página web/agro_map.html (chat + mapa + gráficos)
-- GET  /chat                    -> página web/index.html (chat do pipeline de dashboards)
+- GET  /                        -> landing (web/landing.html)
+- GET  /globo/                  -> front-v2 compilado (web/globo, gerado por `npm run build:site`)
 - GET  /dashboards/<nome>.html  -> serve HTML estático apenas de DASHBOARD_OUTPUT_DIR
 - POST /api/ask   -> {"question": "...", "k": 6, "mode": "agro"|"agent"|"laws"|"map", ...}
 - POST /api/chat  -> pipeline com sessão ({"session_id", "message", "domain", "k"})
@@ -61,7 +61,6 @@ from src.voice import (
     voice_available,
 )
 
-INDEX_HTML = PROJECT_ROOT / "web" / "index.html"
 WEB_ROOT = PROJECT_ROOT / "web"
 GLOBE_ROOT = WEB_ROOT / "globo"
 LANDING_HTML = WEB_ROOT / "landing.html"
@@ -227,17 +226,9 @@ class Handler(BaseHTTPRequestHandler):
     def _handle_agro_get(self) -> bool:
         parsed = urlsplit(self.path)
         p = parsed.path
-        if p in ("/mapa", "/mapa/"):
-            self.send_response(302)
-            self.send_header("Location", "/explorar")
-            self.end_headers()
-            return True
-        # Página principal = landing (web/landing.html). Perguntas com mapa/gráfico seguem para o
-        # globo (front-v2, já compilado em web/globo), servido em /globo/. O Studio fica em /studio;
-        # endereços antigos "/?view=..." continuam abrindo o Studio.
-        query = parse_qs(parsed.query)
-        legacy_studio = bool({"view", "metric"} & set(query))
-        if p in ("/", "/index.html") and not legacy_studio and LANDING_HTML.is_file():
+        # Página principal = landing (web/landing.html). Perguntas e o botão Explorar seguem para o
+        # globo (front-v2, já compilado em web/globo com `npm run build:site`), servido em /globo/.
+        if p in ("/", "/index.html") and LANDING_HTML.is_file():
             self._send(200, "text/html; charset=utf-8", LANDING_HTML.read_bytes())
             return True
         if p in ("/globo", "/globo/", "/globo/index.html") and (GLOBE_ROOT / "index.html").is_file():
@@ -275,28 +266,6 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, ctype, target.read_bytes())
             return True
         assets = {
-            "/": ("studio.html", "text/html; charset=utf-8"),
-            "/index.html": ("studio.html", "text/html; charset=utf-8"),
-            "/studio": ("studio.html", "text/html; charset=utf-8"),
-            "/studio/": ("studio.html", "text/html; charset=utf-8"),
-            "/studio.css": ("studio.css", "text/css; charset=utf-8"),
-            "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
-            "/product.css": ("product.css", "text/css; charset=utf-8"),
-            "/product.js": ("product.js", "text/javascript; charset=utf-8"),
-            "/timeline.js": ("timeline.js", "text/javascript; charset=utf-8"),
-            "/methodology.js": ("methodology.js", "text/javascript; charset=utf-8"),
-            "/map_layers.js": ("map_layers.js", "text/javascript; charset=utf-8"),
-            "/map_layers.css": ("map_layers.css", "text/css; charset=utf-8"),
-            "/metodologia": ("methodology.html", "text/html; charset=utf-8"),
-            "/metodologia/": ("methodology.html", "text/html; charset=utf-8"),
-            "/monitor": ("monitor.html", "text/html; charset=utf-8"),
-            "/monitor/": ("monitor.html", "text/html; charset=utf-8"),
-            "/monitor.js": ("monitor.js", "text/javascript; charset=utf-8"),
-            "/explorar": ("agro_map.html", "text/html; charset=utf-8"),
-            "/explorar/": ("agro_map.html", "text/html; charset=utf-8"),
-            "/explorar/agro_map.css": ("agro_map.css", "text/css; charset=utf-8"),
-            "/explorar/agro_map.js": ("agro_map.js", "text/javascript; charset=utf-8"),
-            "/explorar/ufs.geojson": ("data/ufs.geojson", "application/geo+json; charset=utf-8"),
             "/favicon.svg": ("favicon.svg", "image/svg+xml"),
             "/favicon.ico": ("favicon.svg", "image/svg+xml"),
         }
@@ -498,8 +467,6 @@ class Handler(BaseHTTPRequestHandler):
             if detail is None:
                 return self._json(404, {"error": "Trace não encontrado."})
             return self._json(200, detail)
-        if clean_path in ("/chat", "/chat/"):
-            return self._send(200, "text/html; charset=utf-8", INDEX_HTML.read_bytes())
         if clean_path.startswith("/dashboards/"):
             dash_file = resolve_dashboard_path(self.path)
             if dash_file is None:
@@ -584,6 +551,9 @@ class Handler(BaseHTTPRequestHandler):
             if replay_on:
                 recorded = ask_replay.load(mode, question, body.get("history"))
                 if recorded is not None:
+                    delay = ask_replay.replay_delay_seconds()
+                    if delay:
+                        time.sleep(delay)
                     llm_event("ask_replay_hit", input_data={"question": question}, output_data={"replayed": True})
                     set_trace_io(output_data={"answer": (recorded.get("answer") or "")[:1200], "replayed": True})
                     self._persist_turn(token_hash, "studio", question, recorded)

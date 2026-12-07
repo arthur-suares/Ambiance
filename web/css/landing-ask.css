@@ -264,12 +264,56 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io) */
 }
 
 /* ---------- Mergulho ---------- */
+/* Carregamento da landing: a tela fica escura até as texturas da Terra chegarem (globe.js põe
+   body.globe-ready); sem isso o globo aparecia todo azul (oceano escuro + halo) por alguns segundos. */
+.globe-loader {
+    position: fixed;
+    z-index: 60;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: #000;
+    color: rgba(237, 242, 235, .72);
+    font: 500 12px/1 "DM Sans", sans-serif;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    transition: opacity .9s ease, visibility 0s linear .9s;
+    /* Rede de segurança: se o script não rodar (sem WebGL, CDN fora), o véu sai sozinho. */
+    animation: globe-loader-timeout 0s linear 10s forwards;
+}
+.globe-loader-ring {
+    width: 34px;
+    height: 34px;
+    border: 2px solid rgba(237, 242, 235, .14);
+    border-top-color: var(--landing-accent, #d7ed9f);
+    border-radius: 50%;
+    animation: globe-loader-spin .9s linear infinite;
+}
+body.globe-ready .globe-loader {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+@keyframes globe-loader-spin { to { transform: rotate(360deg); } }
+@keyframes globe-loader-timeout { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .globe-loader { transition-duration: .2s, 0s; transition-delay: 0s, .2s; }
+    .globe-loader-ring { animation: none; }
+}
+
+/* Fim do mergulho: fotos de nuvens (js/cloud-burst.js) vêm das bordas e fecham a tela. */
+/* Branco de dentro da nuvem no fim do mergulho (globe.js controla a opacidade pela altitude). A
+   mesma cor abre a chegada no /globo/ (.arrival-fog), então a troca de página não aparece. */
 .dive-veil {
     position: fixed;
     z-index: 50;
     inset: 0;
-    opacity: 0;
     pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle farthest-corner at 50% 50%, rgb(246, 249, 252), rgb(206, 218, 232));
 }
 .dive-veil canvas { width: 100%; height: 100%; display: block; }
 

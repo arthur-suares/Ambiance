@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "sync:landing-clouds": "esbuild src/components/cloudBurst.ts --format=esm --target=es2020 --outfile=../web/js/cloud-burst.js \"--banner:js=// GERADO de front-v2/src/components/cloudBurst.ts com npm run sync:landing-clouds (nao edite aqui).\"",
     "build:site": "tsc -b && vite build --base /globo/ --outDir ../web/globo --emptyOutDir"
   },
   "dependencies": {
@@ -21,11 +22,14 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "thinking-orbs": "^0.3.2",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
+    "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^4.4.1",
     "playwright-core": "^1.65.2",
     "typescript": "^5.8.3",
