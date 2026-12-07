@@ -216,12 +216,33 @@ export function detectAskMode(question: string): "laws" | "agro" {
   return LAW_TERMS.test(question) && !DATA_TERMS.test(question) ? "laws" : "agro";
 }
 
+// A landing processa a pergunta antes do mergulho e deixa a resposta aqui (web/js/landing-ask.js).
+const PREFETCH_KEY = "ambiance:prefetch";
+const PREFETCH_MAX_AGE_MS = 5 * 60 * 1000;
+
+function takePrefetchedAnswer(question: string, history?: unknown[]): AskPipelineResponse | null {
+  if (history && history.length > 0) return null;
+  try {
+    const raw = window.sessionStorage.getItem(PREFETCH_KEY);
+    if (!raw) return null;
+    const stored = JSON.parse(raw) as { question?: string; at?: number; response?: AskPipelineResponse };
+    if ((stored.question || "").trim() !== question.trim()) return null;
+    window.sessionStorage.removeItem(PREFETCH_KEY);
+    if (!stored.response || Date.now() - Number(stored.at || 0) > PREFETCH_MAX_AGE_MS) return null;
+    return stored.response;
+  } catch {
+    return null;
+  }
+}
+
 export function askPipeline(body: {
   question: string;
   mode?: "laws" | "agro";
   history?: Array<{ question: string; answer: string }>;
   view_context?: Record<string, unknown>;
 }): Promise<AskPipelineResponse> {
+  const prefetched = takePrefetchedAnswer(body.question, body.history);
+  if (prefetched) return Promise.resolve(prefetched);
   const mode = body.mode ?? detectAskMode(body.question);
   return jsonFetch<AskPipelineResponse>(
     "/api/ask",

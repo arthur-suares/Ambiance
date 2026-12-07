@@ -1,0 +1,372 @@
+{
+ "mode": "agro",
+ "question": "Quais municípios do Pará tiveram mais desmatamento em 2023 segundo o MapBiomas? Mostre no mapa.",
+ "history": [],
+ "response": {
+  "answer": "Em 2023, o desmatamento no Pará se concentrou fortemente em poucos municípios do eixo da Transamazônica e do sul/sudeste do estado. **São Félix do Xingu** liderou com cerca de **47,9 mil hectares**, seguido por **Altamira** (~37,6 mil ha) e **Novo Repartimento** (~30,0 mil ha) — juntos, os três respondem por uma fatia expressiva do total estadual [D1]. O mapa ao lado mostra a distribuição municipal dessa área desmatada.\n\n**Os 20 municípios do Pará com mais desmatamento em 2023 (hectares):**\n\n| # | Município | Código IBGE | Desmatamento (ha) |\n|---|-----------|-------------|-------------------|\n| 1 | São Félix do Xingu | 1507300 | 47.867,7 |\n| 2 | Altamira | 1500602 | 37.605,6 |\n| 3 | Novo Repartimento | 1505064 | 30.010,3 |\n| 4 | Pacajá | 1505486 | 23.903,1 |\n| 5 | Paragominas | 1505502 | 17.361,1 |\n| 6 | Santa Maria das Barreiras | 1506583 | 16.989,3 |\n| 7 | Marabá | 1504208 | 16.476,0 |\n| 8 | Moju | 1504703 | 15.440,0 |\n| 9 | Portel | 1505809 | 15.348,1 |\n| 10 | Itupiranga | 1503705 | 14.680,1 |\n| 11 | Cumaru do Norte | 1502764 | 12.940,8 |\n| 12 | Itaituba | 1503606 | 12.803,4 |\n| 13 | Dom Eliseu | 1502939 | 12.279,5 |\n| 14 | Santana do Araguaia | 1506708 | 12.144,1 |\n| 15 | Novo Progresso | 1505031 | 12.046,7 |\n| 16 | Anapu | 1500859 | 11.524,7 |\n| 17 | Ulianópolis | 1508126 | 11.287,4 |\n| 18 | Conceição do Araguaia | 1502707 | 10.788,5 |\n| 19 | Monte Alegre | 1504802 | 10.460,9 |\n| 20 | Rondon do Pará | 1506187 | 10.398,9 |\n\n**Como ler esses números:**\n- A métrica é a **área desmatada no ano de 2023**, em hectares, estimada pelo **MapBiomas** (mapeamento anual de cobertura e uso da terra por satélite) [D1]. Ela mede a **perda de vegetação nativa**, e não emissões de carbono nem alertas de fiscalização — são indicadores diferentes.\n- Esse dado indica **onde houve perda de vegetação**, mas não comprova irregularidade ou ilegalidade de nenhum produtor ou propriedade específica. Para isso seria necessário cruzar com o Cadastro Ambiental Rural e a autorização de supressão de vegetação de cada imóvel.\n- O padrão observado é típico do Pará: municípios grandes, com forte presença de pecuária extensiva e histórico de ocupação ao longo de rodovias, além de áreas de pressão em terras públicas e unidades de conservação.\n\nQuer que eu detalhe um desses municípios (por exemplo, comparar a série histórica de São Félix do Xingu ou cruzar o desmatamento com o rebanho bovino e as emissões)? Posso também montar a evolução ano a ano no mapa animado.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Quais municípios do Pará tiveram mais desmatamento em 2023 segundo o MapBiomas? Mostre no mapa.",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Listar os 20 municípios do Pará com maior desmatamento em 2023 segundo o MapBiomas.",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "mapbiomas_desmatamento_ha"
+     ],
+     "color": null,
+     "sort_by": "mapbiomas_desmatamento_ha",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Listar os 20 municípios do Pará com maior desmatamento em 2023 segundo o MapBiomas.",
+     "columns": [
+      "municipio",
+      "codigo_municipio_ibge",
+      "uf",
+      "mapbiomas_desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "municipio": "São Félix do Xingu",
+       "codigo_municipio_ibge": "1507300",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 47867.7444808578
+      },
+      {
+       "municipio": "Altamira",
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 37605.613525535504
+      },
+      {
+       "municipio": "Novo Repartimento",
+       "codigo_municipio_ibge": "1505064",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 30010.29031537024
+      },
+      {
+       "municipio": "Pacajá",
+       "codigo_municipio_ibge": "1505486",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 23903.067489553847
+      },
+      {
+       "municipio": "Paragominas",
+       "codigo_municipio_ibge": "1505502",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 17361.133936128408
+      },
+      {
+       "municipio": "Santa Maria das Barreiras",
+       "codigo_municipio_ibge": "1506583",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 16989.332072944824
+      },
+      {
+       "municipio": "Marabá",
+       "codigo_municipio_ibge": "1504208",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 16476.016996161918
+      },
+      {
+       "municipio": "Moju",
+       "codigo_municipio_ibge": "1504703",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 15439.98006371129
+      },
+      {
+       "municipio": "Portel",
+       "codigo_municipio_ibge": "1505809",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 15348.110822867628
+      },
+      {
+       "municipio": "Itupiranga",
+       "codigo_municipio_ibge": "1503705",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 14680.059008202274
+      },
+      {
+       "municipio": "Cumaru do Norte",
+       "codigo_municipio_ibge": "1502764",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 12940.785328354848
+      },
+      {
+       "municipio": "Itaituba",
+       "codigo_municipio_ibge": "1503606",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 12803.368695500947
+      },
+      {
+       "municipio": "Dom Eliseu",
+       "codigo_municipio_ibge": "1502939",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 12279.490321100824
+      },
+      {
+       "municipio": "Santana do Araguaia",
+       "codigo_municipio_ibge": "1506708",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 12144.073550513436
+      },
+      {
+       "municipio": "Novo Progresso",
+       "codigo_municipio_ibge": "1505031",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 12046.734369091759
+      },
+      {
+       "municipio": "Anapu",
+       "codigo_municipio_ibge": "1500859",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 11524.741575675369
+      },
+      {
+       "municipio": "Ulianópolis",
+       "codigo_municipio_ibge": "1508126",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 11287.417611840752
+      },
+      {
+       "municipio": "Conceição do Araguaia",
+       "codigo_municipio_ibge": "1502707",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 10788.488641824884
+      },
+      {
+       "municipio": "Monte Alegre",
+       "codigo_municipio_ibge": "1504802",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 10460.9123380456
+      },
+      {
+       "municipio": "Rondon do Pará",
+       "codigo_municipio_ibge": "1506187",
+       "uf": "PA",
+       "mapbiomas_desmatamento_ha": 10398.94522354749
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 9532,
+  "output_tokens": 1660,
+  "cache_read_tokens": 5120,
+  "cache_creation_tokens": 0,
+  "total_tokens": 16312,
+  "llm_calls": 3,
+  "llm_trace_id": "fc7198bdd852",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Listar os 20 municípios do Pará com maior desmatamento em 2023 segundo o MapBiomas.",
+    "ok": true,
+    "rows": 20,
+    "seconds": 0.04,
+    "output": "SELECT municipio, codigo_municipio_ibge, uf, mapbiomas_desmatamento_ha\nFROM gold.mv_territorio_municipal_ano\nWHERE uf = 'PA' AND ano = 2023\nORDER BY mapbiomas_desmatamento_ha DESC NULLS LAST\nLIMIT 20;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Listar os 20 municípios do Pará com maior desmatamento em 2023 segundo o MapBiomas.",
+    "columns": [
+     "municipio",
+     "codigo_municipio_ibge",
+     "uf",
+     "mapbiomas_desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "municipio": "São Félix do Xingu",
+      "codigo_municipio_ibge": "1507300",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 47867.7444808578
+     },
+     {
+      "municipio": "Altamira",
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 37605.613525535504
+     },
+     {
+      "municipio": "Novo Repartimento",
+      "codigo_municipio_ibge": "1505064",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 30010.29031537024
+     },
+     {
+      "municipio": "Pacajá",
+      "codigo_municipio_ibge": "1505486",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 23903.067489553847
+     },
+     {
+      "municipio": "Paragominas",
+      "codigo_municipio_ibge": "1505502",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 17361.133936128408
+     },
+     {
+      "municipio": "Santa Maria das Barreiras",
+      "codigo_municipio_ibge": "1506583",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 16989.332072944824
+     },
+     {
+      "municipio": "Marabá",
+      "codigo_municipio_ibge": "1504208",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 16476.016996161918
+     },
+     {
+      "municipio": "Moju",
+      "codigo_municipio_ibge": "1504703",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 15439.98006371129
+     },
+     {
+      "municipio": "Portel",
+      "codigo_municipio_ibge": "1505809",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 15348.110822867628
+     },
+     {
+      "municipio": "Itupiranga",
+      "codigo_municipio_ibge": "1503705",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 14680.059008202274
+     },
+     {
+      "municipio": "Cumaru do Norte",
+      "codigo_municipio_ibge": "1502764",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 12940.785328354848
+     },
+     {
+      "municipio": "Itaituba",
+      "codigo_municipio_ibge": "1503606",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 12803.368695500947
+     },
+     {
+      "municipio": "Dom Eliseu",
+      "codigo_municipio_ibge": "1502939",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 12279.490321100824
+     },
+     {
+      "municipio": "Santana do Araguaia",
+      "codigo_municipio_ibge": "1506708",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 12144.073550513436
+     },
+     {
+      "municipio": "Novo Progresso",
+      "codigo_municipio_ibge": "1505031",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 12046.734369091759
+     },
+     {
+      "municipio": "Anapu",
+      "codigo_municipio_ibge": "1500859",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 11524.741575675369
+     },
+     {
+      "municipio": "Ulianópolis",
+      "codigo_municipio_ibge": "1508126",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 11287.417611840752
+     },
+     {
+      "municipio": "Conceição do Araguaia",
+      "codigo_municipio_ibge": "1502707",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 10788.488641824884
+     },
+     {
+      "municipio": "Monte Alegre",
+      "codigo_municipio_ibge": "1504802",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 10460.9123380456
+     },
+     {
+      "municipio": "Rondon do Pará",
+      "codigo_municipio_ibge": "1506187",
+      "uf": "PA",
+      "mapbiomas_desmatamento_ha": 10398.94522354749
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Desmatamento por município no Pará (2023, MapBiomas)",
+   "metric": "mapbiomas_desmatamento_ha",
+   "year": 2023,
+   "uf": "PA",
+   "basemap": "terrain",
+   "highlight_codes": [
+    "1507300",
+    "1500602",
+    "1505064",
+    "1505486",
+    "1505502",
+    "1506583",
+    "1504208",
+    "1504703",
+    "1505809",
+    "1503705"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Desmatamento por município no Pará (2023, MapBiomas)",
+    "what_you_see": "Mapa interativo de PA (2023) com municípios coloridos pelo indicador escolhido e 10 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Listar os 20 municípios do Pará com maior desmatamento em 2023 segundo o MapBiomas.",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Listar os 20 municípios do Pará com maior desmatamento em 2023 segundo o MapBiomas..",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Quais municípios do Pará tiveram mais desmatamento em 2023 segundo o MapBiomas? Mostre no mapa."
+   }
+  ],
+  "sources": [],
+  "seconds": 9.9
+ }
+}

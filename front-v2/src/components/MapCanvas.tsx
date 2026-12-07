@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
+import { StarfieldBackdrop } from "./StarfieldBackdrop";
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import { ArcLayer, ScatterplotLayer } from "@deck.gl/layers";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -28,8 +29,9 @@ async function addLightBasemap(
   }
   // Fundo, terra, água e ruas por baixo das nossas camadas; nomes de lugares por cima delas.
   const firstOwn = map.getLayer("choropleth-fill") ? "choropleth-fill" : undefined;
-  for (const layer of style.layers) {
-    if (map.getLayer(layer.id)) continue;
+  for (const original of style.layers) {
+    if (map.getLayer(original.id)) continue;
+    const layer = recolorBasemapLayer(original);
     // Prédios, números de casa e pontos de interesse pesam e não ajudam a ler o território.
     if (/building|housenum|poi/i.test(layer.id)) continue;
     if (layer.type === "symbol") {
@@ -40,6 +42,29 @@ async function addLightBasemap(
       ids.base.push(layer.id);
     }
   }
+}
+
+// Cores do mapa de fundo. As respostas pintam municípios (verdes, vermelhos, laranjas, roxos,
+// azuis) sempre sobre a terra; então a terra fica num tom de pedra claro e quase sem saturação,
+// e a cor entra no oceano e nos rios, onde nenhum dado é desenhado.
+const BASEMAP_COLORS: Record<string, Record<string, unknown>> = {
+  background: { "background-color": "#f2f0ea" },
+  landcover: { "fill-color": "rgba(214, 224, 206, 0.35)" },
+  park_national_park: { "fill-color": "rgba(214, 224, 206, 0.35)" },
+  park_nature_reserve: { "fill-color": "rgba(214, 224, 206, 0.35)" },
+  landuse: { "fill-color": "rgba(214, 224, 206, 0.3)" },
+  water: { "fill-color": "#a7c6db" },
+  waterway: { "line-color": "#9dbfd6" },
+  boundary_state: { "line-color": "#cfc6b8" },
+  boundary_county: { "line-color": "#ddd5c9" },
+  boundary_country_outline: { "line-color": "#ece7dd" },
+  boundary_country_inner: { "line-color": "#c4b9a8" },
+};
+
+function recolorBasemapLayer(layer: maplibregl.LayerSpecification): maplibregl.LayerSpecification {
+  const colors = BASEMAP_COLORS[layer.id];
+  if (!colors || !("paint" in layer)) return layer;
+  return { ...layer, paint: { ...(layer.paint as Record<string, unknown>), ...colors } } as maplibregl.LayerSpecification;
 }
 
 const EMPTY_FC: GeoJSON.FeatureCollection = {
@@ -317,14 +342,16 @@ export const MapCanvas: React.FC = () => {
     const style: maplibregl.StyleSpecification = {
       version: 8,
       projection: { type: "globe" },
+      // Espaço: o fundo preto com estrelas (StarfieldBackdrop) aparece em volta do globo;
+      // a atmosfera vira um halo azul fino na borda.
       sky: {
-        "sky-color": "#eef1ec",
-        "horizon-color": "#ffffff",
-        "fog-color": "#eef1ec",
-        "sky-horizon-blend": 0.45,
-        "horizon-fog-blend": 0.5,
-        "fog-ground-blend": 0.5,
-        "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.85, 5, 0.35, 7, 0],
+        "sky-color": "#0b1d3a",
+        "horizon-color": "#8fc4ff",
+        "fog-color": "#0b1d3a",
+        "sky-horizon-blend": 0.5,
+        "horizon-fog-blend": 0.6,
+        "fog-ground-blend": 0.6,
+        "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.9, 5, 0.4, 7, 0],
       },
       sources: {
         "ufs-source": {
@@ -956,6 +983,7 @@ export const MapCanvas: React.FC = () => {
 
   return (
     <>
+      <StarfieldBackdrop />
       <div
         ref={containerRef}
         className="map-canvas"

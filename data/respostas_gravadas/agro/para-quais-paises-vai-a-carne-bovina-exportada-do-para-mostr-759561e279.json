@@ -1,0 +1,2388 @@
+{
+ "mode": "agro",
+ "question": "Para quais países vai a carne bovina exportada do Pará? Mostre as rotas no mapa.",
+ "history": [],
+ "response": {
+  "answer": "A carne bovina exportada do Pará vai principalmente para a China. Em 2025, as vendas oficiais de carne fresca, refrigerada e congelada (produtos 0201 e 0202, pelo domicílio fiscal — ou seja, o município onde a empresa exportadora está registrada) somaram cerca de 215,5 mil toneladas e US$ 1,14 bilhão, distribuídas entre 69 países [D7]. Só a China continental absorveu aproximadamente 169,5 mil toneladas e US$ 910 milhões, quase 8 de cada 10 toneladas embarcadas [D2].\n\nDepois da China, os destinos mais relevantes em 2025 foram Israel (13,1 mil t e US$ 78,2 milhões), Egito (5,9 mil t), Filipinas (3,0 mil t), Hong Kong (2,9 mil t), Arábia Saudita (2,7 mil t), Indonésia (2,6 mil t), Argélia (2,4 mil t), Singapura (1,8 mil t) e Emirados Árabes Unidos (1,7 mil t); ainda aparecem Canadá, Líbia, Azerbaijão, Sérvia, Albânia, Turquia, Angola, Jordânia e Marrocos, entre outros [D2]. A rede de fluxos rastreados, que cobre até 2023, mostra praticamente a mesma ordem: China continental com 114,9 mil toneladas, seguida de Israel, Hong Kong, Emirados Árabes Unidos, Arábia Saudita, Cingapura e Líbia [D1]; nessa base há uma parcela pequena, de cerca de 93 toneladas, cujo destino não foi identificado, e é importante lembrar que a base oficial vai até 2025 e a rastreada até 2023 [D4][D6].\n\nNo mapa, as rotas saem dos municípios paraenses que mais embarcam carne: São Félix do Xingu, Marabá, Xinguara, Água Azul do Norte, Moju, Abaetetuba, Novo Repartimento, Rio Maria, Curionópolis, Itupiranga, São Domingos do Araguaia e Picarra, com destaque para os fluxos em direção à China, Israel, Egito e aos países do Oriente Médio e do Sudeste Asiático [D5]. Vale a ressalva metodológica: os registros apontam a origem municipal declarada e a exposição ao desmatamento associada a esses fluxos, mas isso não é prova de irregularidade de nenhum produtor ou empresa específica.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Para quais países vai a carne bovina exportada do Pará? Mostre as rotas no mapa.",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D7",
+     "kind": "line",
+     "title": "Série anual oficial: número de países compradores e volume, com domicílio fiscal no Pará",
+     "subtitle": "",
+     "dataset_id": "D7",
+     "unit": "US$",
+     "source": "PostgreSQL · base consultada no Ambiance [D7]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "fob_milhoes_usd"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Destinos internacionais da carne bovina rastreada originada no Pará, por ano",
+     "columns": [
+      "ano",
+      "pais_destino",
+      "volume_t",
+      "valor_usd",
+      "municipios_origem"
+     ],
+     "rows": [
+      {
+       "ano": 2023,
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 114859.9657575226,
+       "valor_usd": 453913276.819544,
+       "municipios_origem": 101
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "ISRAEL",
+       "volume_t": 13653.662453452074,
+       "valor_usd": 54291643.661706775,
+       "municipios_origem": 75
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "CHINA (HONG KONG)",
+       "volume_t": 5623.877791852687,
+       "valor_usd": 21371458.170513667,
+       "municipios_origem": 71
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 3268.924601860766,
+       "valor_usd": 13244382.884108484,
+       "municipios_origem": 73
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 2244.877267797416,
+       "valor_usd": 8960718.914042762,
+       "municipios_origem": 63
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "SINGAPORE",
+       "volume_t": 1976.0554628877092,
+       "valor_usd": 7986509.45093968,
+       "municipios_origem": 49
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "LIBYA",
+       "volume_t": 1663.9919998687108,
+       "valor_usd": 6575903.59078063,
+       "municipios_origem": 42
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "EGYPT",
+       "volume_t": 1642.3661601194826,
+       "valor_usd": 6437349.449196433,
+       "municipios_origem": 52
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 1404.973051361377,
+       "valor_usd": 5509062.256769589,
+       "municipios_origem": 30
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "PERU",
+       "volume_t": 934.1684404616828,
+       "valor_usd": 3503164.1709859404,
+       "municipios_origem": 39
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "COTE D'IVOIRE",
+       "volume_t": 859.617567294258,
+       "valor_usd": 2544103.602259459,
+       "municipios_origem": 52
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "CANADA",
+       "volume_t": 710.9186232234568,
+       "valor_usd": 2795023.70919811,
+       "municipios_origem": 38
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "ANGOLA",
+       "volume_t": 678.3408182095619,
+       "valor_usd": 2589341.7987994687,
+       "municipios_origem": 50
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "ALBANIA",
+       "volume_t": 614.73094398145,
+       "valor_usd": 2429345.4669316886,
+       "municipios_origem": 56
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "JORDAN",
+       "volume_t": 610.4820150047123,
+       "valor_usd": 2550673.2228005705,
+       "municipios_origem": 48
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "TURKEY",
+       "volume_t": 482.9685501833429,
+       "valor_usd": 1907866.43748074,
+       "municipios_origem": 51
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "GHANA",
+       "volume_t": 428.918127859797,
+       "valor_usd": 1206362.3732036802,
+       "municipios_origem": 49
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "GEORGIA",
+       "volume_t": 362.237203608775,
+       "valor_usd": 1437032.9328902203,
+       "municipios_origem": 41
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "CONGO DEMOCRATIC REPUBLIC OF THE",
+       "volume_t": 300.35395660894494,
+       "valor_usd": 889936.2209026299,
+       "municipios_origem": 38
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "THAILAND",
+       "volume_t": 277.75723203344097,
+       "valor_usd": 1050310.85260799,
+       "municipios_origem": 17
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "INDONESIA",
+       "volume_t": 277.055607145463,
+       "valor_usd": 1094891.6593455204,
+       "municipios_origem": 21
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "UNITED STATES",
+       "volume_t": 265.3611545621689,
+       "valor_usd": 781268.1892447202,
+       "municipios_origem": 25
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "KUWAIT",
+       "volume_t": 231.25824895598598,
+       "valor_usd": 912995.7559756401,
+       "municipios_origem": 42
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "CONGO",
+       "volume_t": 230.74036916566604,
+       "valor_usd": 717213.3516524701,
+       "municipios_origem": 50
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "PHILIPPINES",
+       "volume_t": 203.33066501290398,
+       "valor_usd": 803539.2299236002,
+       "municipios_origem": 49
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "TUNISIA",
+       "volume_t": 188.09803608774598,
+       "valor_usd": 742650.6264790699,
+       "municipios_origem": 20
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "VIETNAM",
+       "volume_t": 186.67524795103796,
+       "valor_usd": 1085590.7645869097,
+       "municipios_origem": 37
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "LEBANON",
+       "volume_t": 183.40839980165893,
+       "valor_usd": 875336.0683806301,
+       "municipios_origem": 35
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "CAPE VERDE",
+       "volume_t": 156.02418483866603,
+       "valor_usd": 616589.5012777001,
+       "municipios_origem": 30
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "IRAQ",
+       "volume_t": 117.70178814849903,
+       "valor_usd": 454931.48377964,
+       "municipios_origem": 31
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "SENEGAL",
+       "volume_t": 114.53420646388601,
+       "valor_usd": 449876.06974205,
+       "municipios_origem": 17
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "QATAR",
+       "volume_t": 108.93900481044699,
+       "valor_usd": 448886.69706642,
+       "municipios_origem": 21
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "BAHAMAS",
+       "volume_t": 97.592080682885,
+       "valor_usd": 352204.29203919,
+       "municipios_origem": 19
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "CUBA",
+       "volume_t": 95.512309256136,
+       "valor_usd": 377453.5799753999,
+       "municipios_origem": 31
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "SEYCHELLES",
+       "volume_t": 94.037977847369,
+       "valor_usd": 368634.90129050997,
+       "municipios_origem": 19
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "MAURITIUS",
+       "volume_t": 79.37475751789299,
+       "valor_usd": 313679.84522814,
+       "municipios_origem": 19
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "GABON",
+       "volume_t": 78.020936795704,
+       "valor_usd": 271570.78291467,
+       "municipios_origem": 25
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "ALGERIA",
+       "volume_t": 73.46321337928201,
+       "valor_usd": 356694.07664424996,
+       "municipios_origem": 15
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "MALDIVES",
+       "volume_t": 65.14886274642801,
+       "valor_usd": 257460.75732546,
+       "municipios_origem": 16
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "MALAYSIA",
+       "volume_t": 59.272493048726005,
+       "valor_usd": 334519.71241956996,
+       "municipios_origem": 23
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "SIERRA LEONE",
+       "volume_t": 50.92358395874799,
+       "valor_usd": 143270.54925279,
+       "municipios_origem": 18
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "UNITED KINGDOM",
+       "volume_t": 41.51520216034801,
+       "valor_usd": 104777.04224793002,
+       "municipios_origem": 13
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "TANZANIA",
+       "volume_t": 39.727813002594004,
+       "valor_usd": 156999.71405988,
+       "municipios_origem": 16
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "SOUTH KOREA",
+       "volume_t": 34.703040105591,
+       "valor_usd": 137142.39374917,
+       "municipios_origem": 12
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "BELGIUM",
+       "volume_t": 19.511399872715,
+       "valor_usd": 48834.4836814,
+       "municipios_origem": 10
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "GRENADA",
+       "volume_t": 15.640518446099,
+       "valor_usd": 56869.51705179,
+       "municipios_origem": 7
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "ITALY",
+       "volume_t": 15.331517897356003,
+       "valor_usd": 46839.107925829994,
+       "municipios_origem": 9
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "PARAGUAY",
+       "volume_t": 10.105698917358,
+       "valor_usd": 59755.81332156999,
+       "municipios_origem": 3
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "MAYOTTE",
+       "volume_t": 5.701058205113,
+       "valor_usd": 22529.92149313,
+       "municipios_origem": 3
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 5.18328868049,
+       "valor_usd": 19567.56541309,
+       "municipios_origem": 2
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "ARUBA",
+       "volume_t": 4.946764842923001,
+       "valor_usd": 22828.06712907,
+       "municipios_origem": 3
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "SINT MAARTEN",
+       "volume_t": 3.56424863097,
+       "valor_usd": 11659.13045452,
+       "municipios_origem": 1
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "BAHRAIN",
+       "volume_t": 3.26629652938,
+       "valor_usd": 12908.0254459,
+       "municipios_origem": 1
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "EQUATORIAL GUINEA",
+       "volume_t": 3.25371458319,
+       "valor_usd": 12858.3030524,
+       "municipios_origem": 1
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "BERMUDA",
+       "volume_t": 2.86344125247,
+       "valor_usd": 11315.988067,
+       "municipios_origem": 1
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "JAMAICA",
+       "volume_t": 1.397382398199,
+       "valor_usd": 3497.46550051,
+       "municipios_origem": 2
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "PUERTO RICO",
+       "volume_t": 1.059772217332,
+       "valor_usd": 2652.47134449,
+       "municipios_origem": 2
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "SWEDEN",
+       "volume_t": 0.615895040608,
+       "valor_usd": 2990.42340668,
+       "municipios_origem": 1
+      },
+      {
+       "ano": 2023,
+       "pais_destino": "LIBERIA",
+       "volume_t": 0.530028014511,
+       "valor_usd": 1491.20307046,
+       "municipios_origem": 1
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 115388.46439548783,
+       "valor_usd": 487381468.8768012,
+       "municipios_origem": 99
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Exportações oficiais de carne bovina fresca/refrigerada/congelada (0201 e 0202) com domicílio fiscal no Pará, por país",
+     "columns": [
+      "ano",
+      "pais",
+      "toneladas",
+      "fob_usd"
+     ],
+     "rows": [
+      {
+       "ano": 2025,
+       "pais": "China",
+       "toneladas": 169527.822,
+       "fob_usd": 910141864.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Israel",
+       "toneladas": 13106.652,
+       "fob_usd": 78239290.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Egito",
+       "toneladas": 5883.202,
+       "fob_usd": 28350119.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Filipinas",
+       "toneladas": 2950.985,
+       "fob_usd": 12576662.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Hong Kong",
+       "toneladas": 2941.666,
+       "fob_usd": 15312474.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Arábia Saudita",
+       "toneladas": 2729.216,
+       "fob_usd": 11974645.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Indonésia",
+       "toneladas": 2638.564,
+       "fob_usd": 12811728.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Argélia",
+       "toneladas": 2440.059,
+       "fob_usd": 13128891.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Singapura",
+       "toneladas": 1763.525,
+       "fob_usd": 8418058.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Emirados Árabes Unidos",
+       "toneladas": 1650.265,
+       "fob_usd": 8834636.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Canadá",
+       "toneladas": 1331.432,
+       "fob_usd": 6749048.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Líbia",
+       "toneladas": 1158.993,
+       "fob_usd": 4912593.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Azerbaijão",
+       "toneladas": 1098.808,
+       "fob_usd": 3790610.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Sérvia",
+       "toneladas": 953.324,
+       "fob_usd": 3678966.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Albânia",
+       "toneladas": 767.615,
+       "fob_usd": 2988131.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Turquia",
+       "toneladas": 539.298,
+       "fob_usd": 2628961.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Angola",
+       "toneladas": 481.762,
+       "fob_usd": 1874985.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Jordânia",
+       "toneladas": 395.9,
+       "fob_usd": 1751182.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Marrocos",
+       "toneladas": 377.436,
+       "fob_usd": 1995592.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Iraque",
+       "toneladas": 322.265,
+       "fob_usd": 1698075.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Paraguai",
+       "toneladas": 254.603,
+       "fob_usd": 852163.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Bahamas",
+       "toneladas": 244.888,
+       "fob_usd": 1324960.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Palestina",
+       "toneladas": 220.73,
+       "fob_usd": 1457506.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Coveite (Kuweit)",
+       "toneladas": 213.448,
+       "fob_usd": 1489915.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Rússia",
+       "toneladas": 194.352,
+       "fob_usd": 1037789.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Congo, República Democrática",
+       "toneladas": 186.468,
+       "fob_usd": 461837.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Catar",
+       "toneladas": 116.167,
+       "fob_usd": 869476.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Gabão",
+       "toneladas": 115.111,
+       "fob_usd": 421769.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Tunísia",
+       "toneladas": 104.526,
+       "fob_usd": 565071.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Geórgia",
+       "toneladas": 100.905,
+       "fob_usd": 313993.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Líbano",
+       "toneladas": 91.158,
+       "fob_usd": 344511.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Uruguai",
+       "toneladas": 84.465,
+       "fob_usd": 504175.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Christmas (Navidad), Ilha",
+       "toneladas": 81.003,
+       "fob_usd": 450509.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Guiana",
+       "toneladas": 71.724,
+       "fob_usd": 318455.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Seicheles",
+       "toneladas": 54.007,
+       "fob_usd": 295067.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Cabo Verde",
+       "toneladas": 37.583,
+       "fob_usd": 253344.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Coreia do Sul",
+       "toneladas": 37.569,
+       "fob_usd": 230808.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Granada",
+       "toneladas": 35.532,
+       "fob_usd": 138030.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Libéria",
+       "toneladas": 31.073,
+       "fob_usd": 199399.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Congo",
+       "toneladas": 27.0,
+       "fob_usd": 74881.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Maurício",
+       "toneladas": 26.982,
+       "fob_usd": 126033.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Senegal",
+       "toneladas": 26.823,
+       "fob_usd": 199974.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Macau",
+       "toneladas": 26.817,
+       "fob_usd": 143852.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Maldivas",
+       "toneladas": 25.013,
+       "fob_usd": 231056.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Cuba",
+       "toneladas": 23.998,
+       "fob_usd": 210523.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Uzbequistão",
+       "toneladas": 12.642,
+       "fob_usd": 59991.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Peru",
+       "toneladas": 7.945,
+       "fob_usd": 35911.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Marshall, Ilhas",
+       "toneladas": 7.261,
+       "fob_usd": 55960.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Grécia",
+       "toneladas": 4.396,
+       "fob_usd": 17473.0
+      },
+      {
+       "ano": 2025,
+       "pais": "República Centro-Africana",
+       "toneladas": 4.104,
+       "fob_usd": 21031.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Panamá",
+       "toneladas": 3.086,
+       "fob_usd": 20029.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Malta",
+       "toneladas": 1.805,
+       "fob_usd": 13967.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Chipre",
+       "toneladas": 1.596,
+       "fob_usd": 12828.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Estados Unidos",
+       "toneladas": 1.567,
+       "fob_usd": 5015.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Portugal",
+       "toneladas": 0.757,
+       "fob_usd": 6246.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Reino Unido",
+       "toneladas": 0.712,
+       "fob_usd": 5300.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Iêmen",
+       "toneladas": 0.685,
+       "fob_usd": 6949.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Alemanha",
+       "toneladas": 0.41,
+       "fob_usd": 790.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Antígua e Barbuda",
+       "toneladas": 0.225,
+       "fob_usd": 1894.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Espanha",
+       "toneladas": 0.219,
+       "fob_usd": 4716.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Barbados",
+       "toneladas": 0.195,
+       "fob_usd": 1930.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Croácia",
+       "toneladas": 0.11,
+       "fob_usd": 994.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Bulgária",
+       "toneladas": 0.1,
+       "fob_usd": 1022.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Dinamarca",
+       "toneladas": 0.091,
+       "fob_usd": 966.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Cayman, Ilhas",
+       "toneladas": 0.088,
+       "fob_usd": 1008.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Suíça",
+       "toneladas": 0.08,
+       "fob_usd": 164.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Noruega",
+       "toneladas": 0.052,
+       "fob_usd": 341.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Belize",
+       "toneladas": 0.05,
+       "fob_usd": 419.0
+      },
+      {
+       "ano": 2025,
+       "pais": "Itália",
+       "toneladas": 0.005,
+       "fob_usd": 72.0
+      },
+      {
+       "ano": 2024,
+       "pais": "China",
+       "toneladas": 110257.83,
+       "fob_usd": 503671680.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Israel",
+       "toneladas": 14056.143,
+       "fob_usd": 71961985.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Emirados Árabes Unidos",
+       "toneladas": 4852.438,
+       "fob_usd": 22017259.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Hong Kong",
+       "toneladas": 2561.68,
+       "fob_usd": 11004122.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Líbia",
+       "toneladas": 2089.252,
+       "fob_usd": 7951059.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Singapura",
+       "toneladas": 1943.297,
+       "fob_usd": 7036792.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Arábia Saudita",
+       "toneladas": 1841.229,
+       "fob_usd": 6735140.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Jordânia",
+       "toneladas": 1561.076,
+       "fob_usd": 6517684.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Argélia",
+       "toneladas": 1114.196,
+       "fob_usd": 5129894.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Rússia",
+       "toneladas": 1106.155,
+       "fob_usd": 5207725.0
+      },
+      {
+       "ano": 2024,
+       "pais": "Albânia",
+       "toneladas": 1065.931,
+       "fob_usd": 2464725.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D4",
+     "purpose": "Verificar a parcela de destino sem identificação na rede de fluxos rastreados",
+     "columns": [
+      "pais_destino",
+      "volume_t",
+      "valor_usd"
+     ],
+     "rows": [
+      {
+       "pais_destino": "UNKNOWN COUNTRY",
+       "volume_t": 92.78976067633103,
+       "valor_usd": 231009.249
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D5",
+     "purpose": "Municípios paraenses que mais embarcaram carne bovina rastreada (para destacar no mapa)",
+     "columns": [
+      "codigo_municipio_ibge",
+      "municipio_producao",
+      "estado_producao",
+      "volume_t",
+      "exposicao_ha"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "1507300",
+       "municipio_producao": "SAO FELIX DO XINGU",
+       "estado_producao": "PARA",
+       "volume_t": 148294.09363648563,
+       "exposicao_ha": 148937.02812135237
+      },
+      {
+       "codigo_municipio_ibge": "1504208",
+       "municipio_producao": "MARABA",
+       "estado_producao": "PARA",
+       "volume_t": 123346.25995209401,
+       "exposicao_ha": 38478.66682917403
+      },
+      {
+       "codigo_municipio_ibge": "1508407",
+       "municipio_producao": "XINGUARA",
+       "estado_producao": "PARA",
+       "volume_t": 101519.01787712146,
+       "exposicao_ha": 2437.156874500699
+      },
+      {
+       "codigo_municipio_ibge": "1500347",
+       "municipio_producao": "AGUA AZUL DO NORTE",
+       "estado_producao": "PARA",
+       "volume_t": 95394.67773969467,
+       "exposicao_ha": 10428.86100864303
+      },
+      {
+       "codigo_municipio_ibge": "1504703",
+       "municipio_producao": "MOJU",
+       "estado_producao": "PARA",
+       "volume_t": 85309.97385170424,
+       "exposicao_ha": 82265.31748775426
+      },
+      {
+       "codigo_municipio_ibge": "1500107",
+       "municipio_producao": "ABAETETUBA",
+       "estado_producao": "PARA",
+       "volume_t": 84093.48562319441,
+       "exposicao_ha": 1242.4873545120422
+      },
+      {
+       "codigo_municipio_ibge": "1505064",
+       "municipio_producao": "NOVO REPARTIMENTO",
+       "estado_producao": "PARA",
+       "volume_t": 78625.48071804552,
+       "exposicao_ha": 73642.9149389647
+      },
+      {
+       "codigo_municipio_ibge": "1506161",
+       "municipio_producao": "RIO MARIA",
+       "estado_producao": "PARA",
+       "volume_t": 73987.30651403533,
+       "exposicao_ha": 12414.238941665204
+      },
+      {
+       "codigo_municipio_ibge": "1502772",
+       "municipio_producao": "CURIONOPOLIS",
+       "estado_producao": "PARA",
+       "volume_t": 67958.15469379486,
+       "exposicao_ha": 1744.825026777231
+      },
+      {
+       "codigo_municipio_ibge": "1503705",
+       "municipio_producao": "ITUPIRANGA",
+       "estado_producao": "PARA",
+       "volume_t": 64508.41516191575,
+       "exposicao_ha": 24806.740633547237
+      },
+      {
+       "codigo_municipio_ibge": "1507151",
+       "municipio_producao": "SAO DOMINGOS DO ARAGUAIA",
+       "estado_producao": "PARA",
+       "volume_t": 60184.4896718035,
+       "exposicao_ha": 5167.081819288273
+      },
+      {
+       "codigo_municipio_ibge": "1505635",
+       "municipio_producao": "PICARRA",
+       "estado_producao": "PARA",
+       "volume_t": 59794.028816027254,
+       "exposicao_ha": 5023.0117677933185
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D6",
+     "purpose": "Cobertura temporal das duas bases para carne bovina do Pará",
+     "columns": [
+      "base",
+      "ano_min",
+      "ano_max",
+      "registros"
+     ],
+     "rows": [
+      {
+       "base": "comex_oficial",
+       "ano_min": 2022,
+       "ano_max": 2025,
+       "registros": 2962
+      },
+      {
+       "base": "rede_rastreada",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "registros": 43310
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D7",
+     "purpose": "Série anual oficial: número de países compradores e volume, com domicílio fiscal no Pará",
+     "columns": [
+      "ano",
+      "paises",
+      "toneladas",
+      "fob_milhoes_usd"
+     ],
+     "rows": [
+      {
+       "ano": 2022,
+       "paises": 63,
+       "toneladas": 100579.565,
+       "fob_milhoes_usd": 623.930085
+      },
+      {
+       "ano": 2023,
+       "paises": 70,
+       "toneladas": 99645.313,
+       "fob_milhoes_usd": 479.026816
+      },
+      {
+       "ano": 2024,
+       "paises": 64,
+       "toneladas": 151717.659,
+       "fob_milhoes_usd": 682.963208
+      },
+      {
+       "ano": 2025,
+       "paises": 69,
+       "toneladas": 215538.915,
+       "fob_milhoes_usd": 1144.646622
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 11057,
+  "output_tokens": 3809,
+  "cache_read_tokens": 18185,
+  "cache_creation_tokens": 0,
+  "total_tokens": 33051,
+  "llm_calls": 5,
+  "llm_trace_id": "a9b9884a98bf",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Destinos internacionais da carne bovina rastreada originada no Pará, por ano",
+    "ok": true,
+    "rows": 60,
+    "seconds": 0.73,
+    "output": "SELECT ano, pais_destino, SUM(volume_t) AS volume_t, SUM(valor_usd) AS valor_usd, COUNT(DISTINCT codigo_municipio_ibge) AS municipios_origem FROM gold.mv_rede_fluxos WHERE produto = 'bovinos' AND unaccent(lower(estado_producao)) = 'para' GROUP BY ano, pais_destino ORDER BY ano DESC, volume_t DESC LIMIT 60"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Exportações oficiais de carne bovina fresca/refrigerada/congelada (0201 e 0202) com domicílio fiscal no Pará, por país",
+    "ok": true,
+    "rows": 80,
+    "seconds": 0.31,
+    "output": "SELECT ano, pais, SUM(kg_liquido)/1000.0 AS toneladas, SUM(valor_fob_usd) AS fob_usd FROM agro.fato_comex_exportacoes WHERE uf = 'PA' AND sh4 IN ('0201','0202') GROUP BY ano, pais ORDER BY ano DESC, toneladas DESC LIMIT 80"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Cobertura temporal das duas bases para carne bovina do Pará",
+    "ok": false,
+    "rows": 0,
+    "seconds": 0.04,
+    "output": "WITH c AS (SELECT min(ano) AS ano_min, max(ano) AS ano_max, count(*) AS linhas FROM agro.fato_comex_exportacoes WHERE uf='PA' AND sh4 IN ('0201','0202')), r AS (SELECT min(ano) AS ano_min, max(ano) AS ano_max, count(*) AS linhas FROM gold.mv_rede_fluxos WHERE produto='bovinos' AND unaccent(lower(estado_producao))='para') SELECT 'comex_PA_0201_0202' AS base, to_json(c) FROM c UNION ALL SELECT 'trase_PA_bovinos', to_json(r)\nErro: column \"r\" does not exist\nLINE 1: ...OM c UNION ALL SELECT 'trase_PA_bovinos', to_json(r)) AS _q ...\n                                                             ^"
+   },
+   {
+    "label": "D4",
+    "name": "query_agro_sql",
+    "summary": "Verificar a parcela de destino sem identificação na rede de fluxos rastreados",
+    "ok": true,
+    "rows": 1,
+    "seconds": 0.38,
+    "output": "SELECT pais_destino, SUM(volume_t) AS volume_t, SUM(valor_usd) AS valor_usd FROM gold.mv_rede_fluxos WHERE produto='bovinos' AND unaccent(lower(estado_producao))='para' AND unaccent(lower(pais_destino)) LIKE '%unknown%' GROUP BY pais_destino"
+   },
+   {
+    "label": "D5",
+    "name": "query_agro_sql",
+    "summary": "Municípios paraenses que mais embarcaram carne bovina rastreada (para destacar no mapa)",
+    "ok": true,
+    "rows": 12,
+    "seconds": 0.25,
+    "output": "SELECT codigo_municipio_ibge, municipio_producao, estado_producao, SUM(volume_t) AS volume_t, SUM(exposicao_desmatamento_ha) AS exposicao_ha FROM gold.mv_rede_fluxos WHERE produto='bovinos' AND unaccent(lower(estado_producao))='para' GROUP BY 1,2,3 ORDER BY volume_t DESC LIMIT 12"
+   },
+   {
+    "label": "D6",
+    "name": "query_agro_sql",
+    "summary": "Cobertura temporal das duas bases para carne bovina do Pará",
+    "ok": true,
+    "rows": 2,
+    "seconds": 0.25,
+    "output": "SELECT 'comex_oficial' AS base, min(ano) AS ano_min, max(ano) AS ano_max, count(*) AS registros FROM agro.fato_comex_exportacoes WHERE uf='PA' AND sh4 IN ('0201','0202') UNION ALL SELECT 'rede_rastreada', min(ano), max(ano), count(*) FROM gold.mv_rede_fluxos WHERE produto='bovinos' AND unaccent(lower(estado_producao))='para'"
+   },
+   {
+    "label": "D7",
+    "name": "query_agro_sql",
+    "summary": "Série anual oficial: número de países compradores e volume, com domicílio fiscal no Pará",
+    "ok": true,
+    "rows": 4,
+    "seconds": 0.03,
+    "output": "SELECT ano, count(DISTINCT pais) AS paises, SUM(kg_liquido)/1000.0 AS toneladas, SUM(valor_fob_usd)/1e6 AS fob_milhoes_usd FROM agro.fato_comex_exportacoes WHERE uf='PA' AND sh4 IN ('0201','0202') GROUP BY ano ORDER BY ano"
+   },
+   {
+    "label": "D8",
+    "name": "query_agro_sql",
+    "summary": "Principais países compradores da carne bovina do Pará em 2025, com participação no volume",
+    "ok": false,
+    "rows": 0,
+    "seconds": 0.03,
+    "output": "SELECT pais, SUM(kg_liquido)/1000.0 AS toneladas, SUM(valor_fob_usd) AS fob_usd, ROUND(100.0*SUM(kg_liquido)/SUM(SUM(kg_liquido)) OVER (),1) AS pct_volume FROM agro.fato_comex_exportacoes WHERE uf='PA' AND sh4 IN ('0201','0202') AND ano=2025 GROUP BY pais ORDER BY toneladas DESC LIMIT 25\nErro: function round(double precision, integer) does not exist\nLINE 1: ...00.0 AS toneladas, SUM(valor_fob_usd) AS fob_usd, ROUND(100....\n                                                             ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts."
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Destinos internacionais da carne bovina rastreada originada no Pará, por ano",
+    "columns": [
+     "ano",
+     "pais_destino",
+     "volume_t",
+     "valor_usd",
+     "municipios_origem"
+    ],
+    "rows": [
+     {
+      "ano": 2023,
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 114859.9657575226,
+      "valor_usd": 453913276.819544,
+      "municipios_origem": 101
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "ISRAEL",
+      "volume_t": 13653.662453452074,
+      "valor_usd": 54291643.661706775,
+      "municipios_origem": 75
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "CHINA (HONG KONG)",
+      "volume_t": 5623.877791852687,
+      "valor_usd": 21371458.170513667,
+      "municipios_origem": 71
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 3268.924601860766,
+      "valor_usd": 13244382.884108484,
+      "municipios_origem": 73
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 2244.877267797416,
+      "valor_usd": 8960718.914042762,
+      "municipios_origem": 63
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "SINGAPORE",
+      "volume_t": 1976.0554628877092,
+      "valor_usd": 7986509.45093968,
+      "municipios_origem": 49
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "LIBYA",
+      "volume_t": 1663.9919998687108,
+      "valor_usd": 6575903.59078063,
+      "municipios_origem": 42
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "EGYPT",
+      "volume_t": 1642.3661601194826,
+      "valor_usd": 6437349.449196433,
+      "municipios_origem": 52
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 1404.973051361377,
+      "valor_usd": 5509062.256769589,
+      "municipios_origem": 30
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "PERU",
+      "volume_t": 934.1684404616828,
+      "valor_usd": 3503164.1709859404,
+      "municipios_origem": 39
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "COTE D'IVOIRE",
+      "volume_t": 859.617567294258,
+      "valor_usd": 2544103.602259459,
+      "municipios_origem": 52
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "CANADA",
+      "volume_t": 710.9186232234568,
+      "valor_usd": 2795023.70919811,
+      "municipios_origem": 38
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "ANGOLA",
+      "volume_t": 678.3408182095619,
+      "valor_usd": 2589341.7987994687,
+      "municipios_origem": 50
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "ALBANIA",
+      "volume_t": 614.73094398145,
+      "valor_usd": 2429345.4669316886,
+      "municipios_origem": 56
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "JORDAN",
+      "volume_t": 610.4820150047123,
+      "valor_usd": 2550673.2228005705,
+      "municipios_origem": 48
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "TURKEY",
+      "volume_t": 482.9685501833429,
+      "valor_usd": 1907866.43748074,
+      "municipios_origem": 51
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "GHANA",
+      "volume_t": 428.918127859797,
+      "valor_usd": 1206362.3732036802,
+      "municipios_origem": 49
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "GEORGIA",
+      "volume_t": 362.237203608775,
+      "valor_usd": 1437032.9328902203,
+      "municipios_origem": 41
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "CONGO DEMOCRATIC REPUBLIC OF THE",
+      "volume_t": 300.35395660894494,
+      "valor_usd": 889936.2209026299,
+      "municipios_origem": 38
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "THAILAND",
+      "volume_t": 277.75723203344097,
+      "valor_usd": 1050310.85260799,
+      "municipios_origem": 17
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "INDONESIA",
+      "volume_t": 277.055607145463,
+      "valor_usd": 1094891.6593455204,
+      "municipios_origem": 21
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "UNITED STATES",
+      "volume_t": 265.3611545621689,
+      "valor_usd": 781268.1892447202,
+      "municipios_origem": 25
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "KUWAIT",
+      "volume_t": 231.25824895598598,
+      "valor_usd": 912995.7559756401,
+      "municipios_origem": 42
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "CONGO",
+      "volume_t": 230.74036916566604,
+      "valor_usd": 717213.3516524701,
+      "municipios_origem": 50
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "PHILIPPINES",
+      "volume_t": 203.33066501290398,
+      "valor_usd": 803539.2299236002,
+      "municipios_origem": 49
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "TUNISIA",
+      "volume_t": 188.09803608774598,
+      "valor_usd": 742650.6264790699,
+      "municipios_origem": 20
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "VIETNAM",
+      "volume_t": 186.67524795103796,
+      "valor_usd": 1085590.7645869097,
+      "municipios_origem": 37
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "LEBANON",
+      "volume_t": 183.40839980165893,
+      "valor_usd": 875336.0683806301,
+      "municipios_origem": 35
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "CAPE VERDE",
+      "volume_t": 156.02418483866603,
+      "valor_usd": 616589.5012777001,
+      "municipios_origem": 30
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "IRAQ",
+      "volume_t": 117.70178814849903,
+      "valor_usd": 454931.48377964,
+      "municipios_origem": 31
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "SENEGAL",
+      "volume_t": 114.53420646388601,
+      "valor_usd": 449876.06974205,
+      "municipios_origem": 17
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "QATAR",
+      "volume_t": 108.93900481044699,
+      "valor_usd": 448886.69706642,
+      "municipios_origem": 21
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "BAHAMAS",
+      "volume_t": 97.592080682885,
+      "valor_usd": 352204.29203919,
+      "municipios_origem": 19
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "CUBA",
+      "volume_t": 95.512309256136,
+      "valor_usd": 377453.5799753999,
+      "municipios_origem": 31
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "SEYCHELLES",
+      "volume_t": 94.037977847369,
+      "valor_usd": 368634.90129050997,
+      "municipios_origem": 19
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "MAURITIUS",
+      "volume_t": 79.37475751789299,
+      "valor_usd": 313679.84522814,
+      "municipios_origem": 19
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "GABON",
+      "volume_t": 78.020936795704,
+      "valor_usd": 271570.78291467,
+      "municipios_origem": 25
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "ALGERIA",
+      "volume_t": 73.46321337928201,
+      "valor_usd": 356694.07664424996,
+      "municipios_origem": 15
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "MALDIVES",
+      "volume_t": 65.14886274642801,
+      "valor_usd": 257460.75732546,
+      "municipios_origem": 16
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "MALAYSIA",
+      "volume_t": 59.272493048726005,
+      "valor_usd": 334519.71241956996,
+      "municipios_origem": 23
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "SIERRA LEONE",
+      "volume_t": 50.92358395874799,
+      "valor_usd": 143270.54925279,
+      "municipios_origem": 18
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "UNITED KINGDOM",
+      "volume_t": 41.51520216034801,
+      "valor_usd": 104777.04224793002,
+      "municipios_origem": 13
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "TANZANIA",
+      "volume_t": 39.727813002594004,
+      "valor_usd": 156999.71405988,
+      "municipios_origem": 16
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "SOUTH KOREA",
+      "volume_t": 34.703040105591,
+      "valor_usd": 137142.39374917,
+      "municipios_origem": 12
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "BELGIUM",
+      "volume_t": 19.511399872715,
+      "valor_usd": 48834.4836814,
+      "municipios_origem": 10
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "GRENADA",
+      "volume_t": 15.640518446099,
+      "valor_usd": 56869.51705179,
+      "municipios_origem": 7
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "ITALY",
+      "volume_t": 15.331517897356003,
+      "valor_usd": 46839.107925829994,
+      "municipios_origem": 9
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "PARAGUAY",
+      "volume_t": 10.105698917358,
+      "valor_usd": 59755.81332156999,
+      "municipios_origem": 3
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "MAYOTTE",
+      "volume_t": 5.701058205113,
+      "valor_usd": 22529.92149313,
+      "municipios_origem": 3
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 5.18328868049,
+      "valor_usd": 19567.56541309,
+      "municipios_origem": 2
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "ARUBA",
+      "volume_t": 4.946764842923001,
+      "valor_usd": 22828.06712907,
+      "municipios_origem": 3
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "SINT MAARTEN",
+      "volume_t": 3.56424863097,
+      "valor_usd": 11659.13045452,
+      "municipios_origem": 1
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "BAHRAIN",
+      "volume_t": 3.26629652938,
+      "valor_usd": 12908.0254459,
+      "municipios_origem": 1
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "EQUATORIAL GUINEA",
+      "volume_t": 3.25371458319,
+      "valor_usd": 12858.3030524,
+      "municipios_origem": 1
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "BERMUDA",
+      "volume_t": 2.86344125247,
+      "valor_usd": 11315.988067,
+      "municipios_origem": 1
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "JAMAICA",
+      "volume_t": 1.397382398199,
+      "valor_usd": 3497.46550051,
+      "municipios_origem": 2
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "PUERTO RICO",
+      "volume_t": 1.059772217332,
+      "valor_usd": 2652.47134449,
+      "municipios_origem": 2
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "SWEDEN",
+      "volume_t": 0.615895040608,
+      "valor_usd": 2990.42340668,
+      "municipios_origem": 1
+     },
+     {
+      "ano": 2023,
+      "pais_destino": "LIBERIA",
+      "volume_t": 0.530028014511,
+      "valor_usd": 1491.20307046,
+      "municipios_origem": 1
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 115388.46439548783,
+      "valor_usd": 487381468.8768012,
+      "municipios_origem": 99
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Exportações oficiais de carne bovina fresca/refrigerada/congelada (0201 e 0202) com domicílio fiscal no Pará, por país",
+    "columns": [
+     "ano",
+     "pais",
+     "toneladas",
+     "fob_usd"
+    ],
+    "rows": [
+     {
+      "ano": 2025,
+      "pais": "China",
+      "toneladas": 169527.822,
+      "fob_usd": 910141864.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Israel",
+      "toneladas": 13106.652,
+      "fob_usd": 78239290.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Egito",
+      "toneladas": 5883.202,
+      "fob_usd": 28350119.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Filipinas",
+      "toneladas": 2950.985,
+      "fob_usd": 12576662.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Hong Kong",
+      "toneladas": 2941.666,
+      "fob_usd": 15312474.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Arábia Saudita",
+      "toneladas": 2729.216,
+      "fob_usd": 11974645.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Indonésia",
+      "toneladas": 2638.564,
+      "fob_usd": 12811728.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Argélia",
+      "toneladas": 2440.059,
+      "fob_usd": 13128891.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Singapura",
+      "toneladas": 1763.525,
+      "fob_usd": 8418058.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Emirados Árabes Unidos",
+      "toneladas": 1650.265,
+      "fob_usd": 8834636.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Canadá",
+      "toneladas": 1331.432,
+      "fob_usd": 6749048.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Líbia",
+      "toneladas": 1158.993,
+      "fob_usd": 4912593.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Azerbaijão",
+      "toneladas": 1098.808,
+      "fob_usd": 3790610.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Sérvia",
+      "toneladas": 953.324,
+      "fob_usd": 3678966.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Albânia",
+      "toneladas": 767.615,
+      "fob_usd": 2988131.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Turquia",
+      "toneladas": 539.298,
+      "fob_usd": 2628961.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Angola",
+      "toneladas": 481.762,
+      "fob_usd": 1874985.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Jordânia",
+      "toneladas": 395.9,
+      "fob_usd": 1751182.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Marrocos",
+      "toneladas": 377.436,
+      "fob_usd": 1995592.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Iraque",
+      "toneladas": 322.265,
+      "fob_usd": 1698075.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Paraguai",
+      "toneladas": 254.603,
+      "fob_usd": 852163.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Bahamas",
+      "toneladas": 244.888,
+      "fob_usd": 1324960.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Palestina",
+      "toneladas": 220.73,
+      "fob_usd": 1457506.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Coveite (Kuweit)",
+      "toneladas": 213.448,
+      "fob_usd": 1489915.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Rússia",
+      "toneladas": 194.352,
+      "fob_usd": 1037789.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Congo, República Democrática",
+      "toneladas": 186.468,
+      "fob_usd": 461837.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Catar",
+      "toneladas": 116.167,
+      "fob_usd": 869476.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Gabão",
+      "toneladas": 115.111,
+      "fob_usd": 421769.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Tunísia",
+      "toneladas": 104.526,
+      "fob_usd": 565071.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Geórgia",
+      "toneladas": 100.905,
+      "fob_usd": 313993.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Líbano",
+      "toneladas": 91.158,
+      "fob_usd": 344511.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Uruguai",
+      "toneladas": 84.465,
+      "fob_usd": 504175.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Christmas (Navidad), Ilha",
+      "toneladas": 81.003,
+      "fob_usd": 450509.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Guiana",
+      "toneladas": 71.724,
+      "fob_usd": 318455.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Seicheles",
+      "toneladas": 54.007,
+      "fob_usd": 295067.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Cabo Verde",
+      "toneladas": 37.583,
+      "fob_usd": 253344.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Coreia do Sul",
+      "toneladas": 37.569,
+      "fob_usd": 230808.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Granada",
+      "toneladas": 35.532,
+      "fob_usd": 138030.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Libéria",
+      "toneladas": 31.073,
+      "fob_usd": 199399.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Congo",
+      "toneladas": 27.0,
+      "fob_usd": 74881.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Maurício",
+      "toneladas": 26.982,
+      "fob_usd": 126033.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Senegal",
+      "toneladas": 26.823,
+      "fob_usd": 199974.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Macau",
+      "toneladas": 26.817,
+      "fob_usd": 143852.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Maldivas",
+      "toneladas": 25.013,
+      "fob_usd": 231056.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Cuba",
+      "toneladas": 23.998,
+      "fob_usd": 210523.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Uzbequistão",
+      "toneladas": 12.642,
+      "fob_usd": 59991.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Peru",
+      "toneladas": 7.945,
+      "fob_usd": 35911.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Marshall, Ilhas",
+      "toneladas": 7.261,
+      "fob_usd": 55960.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Grécia",
+      "toneladas": 4.396,
+      "fob_usd": 17473.0
+     },
+     {
+      "ano": 2025,
+      "pais": "República Centro-Africana",
+      "toneladas": 4.104,
+      "fob_usd": 21031.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Panamá",
+      "toneladas": 3.086,
+      "fob_usd": 20029.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Malta",
+      "toneladas": 1.805,
+      "fob_usd": 13967.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Chipre",
+      "toneladas": 1.596,
+      "fob_usd": 12828.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Estados Unidos",
+      "toneladas": 1.567,
+      "fob_usd": 5015.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Portugal",
+      "toneladas": 0.757,
+      "fob_usd": 6246.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Reino Unido",
+      "toneladas": 0.712,
+      "fob_usd": 5300.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Iêmen",
+      "toneladas": 0.685,
+      "fob_usd": 6949.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Alemanha",
+      "toneladas": 0.41,
+      "fob_usd": 790.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Antígua e Barbuda",
+      "toneladas": 0.225,
+      "fob_usd": 1894.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Espanha",
+      "toneladas": 0.219,
+      "fob_usd": 4716.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Barbados",
+      "toneladas": 0.195,
+      "fob_usd": 1930.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Croácia",
+      "toneladas": 0.11,
+      "fob_usd": 994.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Bulgária",
+      "toneladas": 0.1,
+      "fob_usd": 1022.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Dinamarca",
+      "toneladas": 0.091,
+      "fob_usd": 966.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Cayman, Ilhas",
+      "toneladas": 0.088,
+      "fob_usd": 1008.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Suíça",
+      "toneladas": 0.08,
+      "fob_usd": 164.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Noruega",
+      "toneladas": 0.052,
+      "fob_usd": 341.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Belize",
+      "toneladas": 0.05,
+      "fob_usd": 419.0
+     },
+     {
+      "ano": 2025,
+      "pais": "Itália",
+      "toneladas": 0.005,
+      "fob_usd": 72.0
+     },
+     {
+      "ano": 2024,
+      "pais": "China",
+      "toneladas": 110257.83,
+      "fob_usd": 503671680.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Israel",
+      "toneladas": 14056.143,
+      "fob_usd": 71961985.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Emirados Árabes Unidos",
+      "toneladas": 4852.438,
+      "fob_usd": 22017259.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Hong Kong",
+      "toneladas": 2561.68,
+      "fob_usd": 11004122.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Líbia",
+      "toneladas": 2089.252,
+      "fob_usd": 7951059.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Singapura",
+      "toneladas": 1943.297,
+      "fob_usd": 7036792.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Arábia Saudita",
+      "toneladas": 1841.229,
+      "fob_usd": 6735140.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Jordânia",
+      "toneladas": 1561.076,
+      "fob_usd": 6517684.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Argélia",
+      "toneladas": 1114.196,
+      "fob_usd": 5129894.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Rússia",
+      "toneladas": 1106.155,
+      "fob_usd": 5207725.0
+     },
+     {
+      "ano": 2024,
+      "pais": "Albânia",
+      "toneladas": 1065.931,
+      "fob_usd": 2464725.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D4",
+    "purpose": "Verificar a parcela de destino sem identificação na rede de fluxos rastreados",
+    "columns": [
+     "pais_destino",
+     "volume_t",
+     "valor_usd"
+    ],
+    "rows": [
+     {
+      "pais_destino": "UNKNOWN COUNTRY",
+      "volume_t": 92.78976067633103,
+      "valor_usd": 231009.249
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D5",
+    "purpose": "Municípios paraenses que mais embarcaram carne bovina rastreada (para destacar no mapa)",
+    "columns": [
+     "codigo_municipio_ibge",
+     "municipio_producao",
+     "estado_producao",
+     "volume_t",
+     "exposicao_ha"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "1507300",
+      "municipio_producao": "SAO FELIX DO XINGU",
+      "estado_producao": "PARA",
+      "volume_t": 148294.09363648563,
+      "exposicao_ha": 148937.02812135237
+     },
+     {
+      "codigo_municipio_ibge": "1504208",
+      "municipio_producao": "MARABA",
+      "estado_producao": "PARA",
+      "volume_t": 123346.25995209401,
+      "exposicao_ha": 38478.66682917403
+     },
+     {
+      "codigo_municipio_ibge": "1508407",
+      "municipio_producao": "XINGUARA",
+      "estado_producao": "PARA",
+      "volume_t": 101519.01787712146,
+      "exposicao_ha": 2437.156874500699
+     },
+     {
+      "codigo_municipio_ibge": "1500347",
+      "municipio_producao": "AGUA AZUL DO NORTE",
+      "estado_producao": "PARA",
+      "volume_t": 95394.67773969467,
+      "exposicao_ha": 10428.86100864303
+     },
+     {
+      "codigo_municipio_ibge": "1504703",
+      "municipio_producao": "MOJU",
+      "estado_producao": "PARA",
+      "volume_t": 85309.97385170424,
+      "exposicao_ha": 82265.31748775426
+     },
+     {
+      "codigo_municipio_ibge": "1500107",
+      "municipio_producao": "ABAETETUBA",
+      "estado_producao": "PARA",
+      "volume_t": 84093.48562319441,
+      "exposicao_ha": 1242.4873545120422
+     },
+     {
+      "codigo_municipio_ibge": "1505064",
+      "municipio_producao": "NOVO REPARTIMENTO",
+      "estado_producao": "PARA",
+      "volume_t": 78625.48071804552,
+      "exposicao_ha": 73642.9149389647
+     },
+     {
+      "codigo_municipio_ibge": "1506161",
+      "municipio_producao": "RIO MARIA",
+      "estado_producao": "PARA",
+      "volume_t": 73987.30651403533,
+      "exposicao_ha": 12414.238941665204
+     },
+     {
+      "codigo_municipio_ibge": "1502772",
+      "municipio_producao": "CURIONOPOLIS",
+      "estado_producao": "PARA",
+      "volume_t": 67958.15469379486,
+      "exposicao_ha": 1744.825026777231
+     },
+     {
+      "codigo_municipio_ibge": "1503705",
+      "municipio_producao": "ITUPIRANGA",
+      "estado_producao": "PARA",
+      "volume_t": 64508.41516191575,
+      "exposicao_ha": 24806.740633547237
+     },
+     {
+      "codigo_municipio_ibge": "1507151",
+      "municipio_producao": "SAO DOMINGOS DO ARAGUAIA",
+      "estado_producao": "PARA",
+      "volume_t": 60184.4896718035,
+      "exposicao_ha": 5167.081819288273
+     },
+     {
+      "codigo_municipio_ibge": "1505635",
+      "municipio_producao": "PICARRA",
+      "estado_producao": "PARA",
+      "volume_t": 59794.028816027254,
+      "exposicao_ha": 5023.0117677933185
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D6",
+    "purpose": "Cobertura temporal das duas bases para carne bovina do Pará",
+    "columns": [
+     "base",
+     "ano_min",
+     "ano_max",
+     "registros"
+    ],
+    "rows": [
+     {
+      "base": "comex_oficial",
+      "ano_min": 2022,
+      "ano_max": 2025,
+      "registros": 2962
+     },
+     {
+      "base": "rede_rastreada",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "registros": 43310
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D7",
+    "purpose": "Série anual oficial: número de países compradores e volume, com domicílio fiscal no Pará",
+    "columns": [
+     "ano",
+     "paises",
+     "toneladas",
+     "fob_milhoes_usd"
+    ],
+    "rows": [
+     {
+      "ano": 2022,
+      "paises": 63,
+      "toneladas": 100579.565,
+      "fob_milhoes_usd": 623.930085
+     },
+     {
+      "ano": 2023,
+      "paises": 70,
+      "toneladas": 99645.313,
+      "fob_milhoes_usd": 479.026816
+     },
+     {
+      "ano": 2024,
+      "paises": 64,
+      "toneladas": 151717.659,
+      "fob_milhoes_usd": 682.963208
+     },
+     {
+      "ano": 2025,
+      "paises": 69,
+      "toneladas": 215538.915,
+      "fob_milhoes_usd": 1144.646622
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Para quais países vai a carne bovina exportada do Pará? Mostre as rotas no mapa.",
+   "metric": "trase_bovinos_volume_t",
+   "uf": "PA",
+   "show_flows": true,
+   "flow_product": "bovinos",
+   "highlight_codes": [
+    "1507300",
+    "1504208",
+    "1508407",
+    "1500347",
+    "1504703",
+    "1500107",
+    "1505064",
+    "1506161",
+    "1502772",
+    "1503705",
+    "1507151",
+    "1505635"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Para quais países vai a carne bovina exportada do Pará? Mostre as rotas no mapa.",
+    "what_you_see": "Mapa interativo de PA (ano mais recente) com municípios coloridos pelo indicador escolhido, rotas de exportação de bovinos para outros países e 12 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (6)",
+    "summary": "Destinos internacionais da carne bovina rastreada originada no Pará, por ano; Exportações oficiais de carne bovina fresca/refrigerada/congelada (0201 e 0202) com domicílio fiscal no Pará, por país",
+    "what_you_see": "6 tabela(s) com os números exatos usados na resposta: Destinos internacionais da carne bovina rastreada originada no Pará, por ano; Exportações oficiais de carne bovina fresca/refrigerada/congelada (0201 e 0202) com domicílio fiscal no Pará, por país.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Para quais países vai a carne bovina exportada do Pará? Mostre as rotas no mapa."
+   }
+  ],
+  "sources": [],
+  "seconds": 25.4
+ }
+}

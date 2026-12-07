@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.parse import parse_qs, urlparse
 
 import src.config as config_mod
+from src import ask_replay
 from src.config import DUCKDB_PATH, OPENROUTER_API_KEY, PROJECT_ROOT
 from src.dashboard.cache import dashboard_cache_key, get_cached_dashboard, save_cached_dashboard
 # O agente e o pipeline de chat carregam o DuckDB: são importados só quando usados (ver /api/chat),
@@ -251,6 +252,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, "text/plain; charset=utf-8", b"not found")
                 return True
             self._send(200, ctype, target.read_bytes())
+            return True
+        landing_image = re.fullmatch(r"/img/([A-Za-z0-9_-]+\.(?:jpg|png|webp))", p)
+        if landing_image:
+            name = landing_image.group(1)
+            target = WEB_ROOT / "img" / name
+            if not target.is_file():
+                self._send(404, "text/plain; charset=utf-8", b"not found")
+                return True
+            ctype = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[name.rsplit(".", 1)[1]]
+            self._send(200, ctype, target.read_bytes(), extra_headers={"Cache-Control": "public, max-age=604800"})
             return True
         if p.startswith("/globo/assets/"):
             name = p[len("/globo/assets/"):]
@@ -561,6 +572,21 @@ class Handler(BaseHTTPRequestHandler):
                 from src.slaughter_ranking import parse_slaughter_ranking
 
                 slaughter_ranking = parse_slaughter_ranking(question) is not None
+            # Respostas gravadas (ASK_REPLAY): testes da interface sem gastar tokens.
+            replay = ask_replay.replay_mode()
+            replay_on = replay != "off" and mode in ask_replay.REPLAY_MODES and not slaughter_ranking
+            if replay_on:
+                recorded = ask_replay.load(mode, question, body.get("history"))
+                if recorded is not None:
+                    llm_event("ask_replay_hit", input_data={"question": question}, output_data={"replayed": True})
+                    set_trace_io(output_data={"answer": (recorded.get("answer") or "")[:1200], "replayed": True})
+                    self._persist_turn(token_hash, "studio", question, recorded)
+                    return self._json(200, recorded, extra_headers=cookie_headers)
+                if replay == "only":
+                    return self._json(404, {
+                        "error": "Sem resposta gravada para esta pergunta (ASK_REPLAY=only). "
+                                 "Rode com ASK_REPLAY=1 para gravar."
+                    }, extra_headers=cookie_headers)
             no_cache = (self.headers.get("X-No-Cache") or "").strip() == "1"
             cache_key = None
             if mode in ("agro", "laws", "map") and not slaughter_ranking:
@@ -614,6 +640,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 if cache_key and not result.get("error"):
                     _ask_cache_set(cache_key, result)
+                if replay_on:
+                    ask_replay.save(mode, question, body.get("history"), result)
                 if not result.get("error"):
                     self._persist_turn(token_hash, "studio", question, result)
                 return self._json(200, result, extra_headers=cookie_headers)
@@ -632,6 +660,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 if cache_key:
                     _ask_cache_set(cache_key, result)
+                if replay_on:
+                    ask_replay.save(mode, question, body.get("history"), result)
                 self._persist_turn(token_hash, "studio", question, result)
                 return self._json(200, result, extra_headers=cookie_headers)
 
@@ -679,6 +709,8 @@ class Handler(BaseHTTPRequestHandler):
             )
             if cache_key:
                 _ask_cache_set(cache_key, payload)
+            if replay_on:
+                ask_replay.save(mode, question, body.get("history"), payload)
             self._persist_turn(token_hash, "studio", question, payload)
             self._json(200, payload, extra_headers=cookie_headers)
         except Exception as e:  # mostra o erro na página em vez de derrubar o servidor

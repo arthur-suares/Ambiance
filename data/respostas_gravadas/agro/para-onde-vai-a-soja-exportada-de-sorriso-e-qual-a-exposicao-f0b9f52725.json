@@ -1,0 +1,4977 @@
+{
+ "mode": "agro",
+ "question": "Para onde vai a soja exportada de Sorriso e qual a exposição ao desmatamento?",
+ "history": [],
+ "response": {
+  "answer": "**Resumo:** em 2022 — último ano com fluxos comerciais disponíveis para o município — a soja exportada de Sorriso (MT) teve como destino principal a **China, com 36% do volume**, seguida de Indonésia (9,8%), Tailândia (9,5%) e Holanda (7,2%) [D8]. O volume rastreado foi de **2,11 milhões de toneladas**, avaliado em **US$ 1,17 bilhão**, com **542 hectares de exposição ao desmatamento** acumulada numa janela móvel de cinco anos [D2]. Essa exposição caiu de forma expressiva na última década — o que não significa ausência de risco: exposição territorial não é prova de irregularidade de nenhum produtor [D2].\n\n---\n\n### 1) Para onde vai a soja de Sorriso\n\nAno de referência: **2022** (o mais recente da base de fluxos; a série cobre de 2004 a 2022) [D2][D8].\n\n| País de destino | Volume (t) | % do total | Exposição ao desmatamento (ha) |\n|---|---|---|---|\n| China | 761.997 | 36,1% | 195,6 |\n| Indonésia | 206.170 | 9,8% | 52,9 |\n| Tailândia | 199.700 | 9,5% | 51,3 |\n| Holanda | 151.092 | 7,2% | 38,8 |\n| Espanha | 108.828 | 5,2% | 27,9 |\n| Brasil (processado no país) | 107.609 | 5,1% | 27,6 |\n| Vietnã | 69.340 | 3,3% | 17,8 |\n| Turquia | 58.723 | 2,8% | 15,1 |\n| Argélia | 52.263 | 2,5% | 13,4 |\n| Egito | 47.034 | 2,2% | 12,1 |\n\nAo todo foram **38 países de destino** em 2022 [D2]. Além da China, chama atenção o peso da **Ásia não chinesa** (Indonésia, Tailândia, Vietnã) e da **Europa** (Holanda, Espanha, Portugal, Grécia), com a China funcionando como comprador dominante mas não exclusivo.\n\n**Rotas logísticas** [D4]: a soja sai principalmente pelos portos de **Barcarena (PA)** — sobretudo o fluxo para a China, 461 mil t —, **Santos (SP)** e **Paranaguá (PR)**, passando pelos centros de consolidação de Sorriso, Rondonópolis e Cuiabá.\n\n### 2) Exposição ao desmatamento\n\n- **2022:** 542 ha de exposição (janela móvel de 5 anos), associada a **74,5 mil tCO₂e** de emissões líquidas [D2]. Note que essa janela sempre olha para os cinco anos anteriores ao ano informado — por isso os valores **não devem ser somados entre anos**.\n- **Evolução:** 3.991 ha em 2013 → 1.381 ha em 2014 → mínimo de 485 ha em 2020 → 542 ha em 2022. Ou seja, uma redução de cerca de **86% em relação a 2013** [D2].\n- **Concentração:** a China responde por 195,6 ha da exposição de 2022 (36%, a mesma proporção do volume), seguida de Indonésia e Tailândia [D8]. O risco está, portanto, distribuído na mesma ordem do volume, não concentrado em um comprador atípico.\n- **Cobertura de rastreabilidade:** para Mato Grosso, a base registra **100% do volume com origem identificada** (do município ao país) entre 2004 e 2022 [D9]. Ainda assim, na base global de fluxos existe uma parcela sem município rastreado (chamada de “UNKNOWN” no vocabulário Trase); o que vemos aqui é o recorte cujo município de produção foi possível identificar [D9].\n\n### 3) Contexto territorial de Sorriso (2022)\n\nO município está no bioma **Cerrado** e apresentou, em 2022 [D6]: 598,5 mil ha de área plantada de soja e 2,12 milhões de toneladas produzidas (instituto oficial de estatísticas brasileiro); 547 mil ha de soja e 13,5 mil ha de pastagem mapeados por satélite (MapBiomas); 232,8 mil ha de floresta remanescente e 412 ha de desmatamento detectado no ano. O volume exportado rastreado (2,11 Mt) praticamente coincide com a produção municipal, o que indica que quase toda a soja do município passou pelo circuito exportador monitorado.\n\n---\n\n**No Canvas ao lado** está o mapa de 2022 com os arcos de exportação da soja (fluxos Trase) e o município de Sorriso destacado, permitindo ver a ligação entre os polos de produção em Mato Grosso e os portos de saída. Se quiser, posso trocar o ano, focar só no fluxo para a China ou combinar com os alertas de satélite do INPE na região.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Para onde vai a soja exportada de Sorriso e qual a exposição ao desmatamento?",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D2",
+     "kind": "line",
+     "title": "Série anual consolidada da soja de Sorriso: volume, valor, exposição e emissões",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "t",
+     "source": "PostgreSQL · base consultada no Ambiance [D2]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "volume_total_t"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D5",
+     "kind": "bar",
+     "title": "Verificar como a tabela de cobertura de rastreabilidade nomeia estados e anos",
+     "subtitle": "",
+     "dataset_id": "D5",
+     "unit": "Unidade conforme coluna",
+     "source": "PostgreSQL · base consultada no Ambiance [D5]",
+     "span": 2,
+     "x": "produto",
+     "y": [
+      "ano_min"
+     ],
+     "color": null,
+     "sort_by": "ano_min",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    },
+    {
+     "id": "result-chart-D6",
+     "kind": "bar",
+     "title": "Contexto territorial de Sorriso em 2022: produção de soja, desmatamento, pastagem e exposição",
+     "subtitle": "",
+     "dataset_id": "D6",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D6]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "mapbiomas_soja_ha"
+     ],
+     "color": null,
+     "sort_by": "mapbiomas_soja_ha",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Destinos da soja exportada de Sorriso/MT por ano, com volume, valor e exposição ao desmatamento",
+     "columns": [
+      "ano",
+      "pais_destino",
+      "volume_t",
+      "valor_usd",
+      "exposicao_desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2022,
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 761996.7446559852,
+       "valor_usd": 447367755.7851816,
+       "exposicao_desmatamento_ha": 195.59634184803073
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "INDONESIA",
+       "volume_t": 206170.25729954534,
+       "valor_usd": 105935979.6781788,
+       "exposicao_desmatamento_ha": 52.92168032010569
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "THAILAND",
+       "volume_t": 199699.71428332027,
+       "valor_usd": 105060763.22808498,
+       "exposicao_desmatamento_ha": 51.260761749759034
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 151092.13319509602,
+       "valor_usd": 82992926.514653,
+       "exposicao_desmatamento_ha": 38.783720195958
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "SPAIN",
+       "volume_t": 108828.05817456302,
+       "valor_usd": 61685768.240537986,
+       "exposicao_desmatamento_ha": 27.934988198692896
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "BRAZIL",
+       "volume_t": 107608.708117,
+       "valor_usd": 0.0,
+       "exposicao_desmatamento_ha": 27.6219941966
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "VIETNAM",
+       "volume_t": 69340.36995445161,
+       "valor_usd": 35961662.5183553,
+       "exposicao_desmatamento_ha": 17.79892473374093
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "TURKEY",
+       "volume_t": 58722.83985561699,
+       "valor_usd": 33921372.941054106,
+       "exposicao_desmatamento_ha": 15.0735193283255
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "ALGERIA",
+       "volume_t": 52263.00183696699,
+       "valor_usd": 33016349.853831995,
+       "exposicao_desmatamento_ha": 13.4153486153253
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "EGYPT",
+       "volume_t": 47033.90045279,
+       "valor_usd": 27081467.541564997,
+       "exposicao_desmatamento_ha": 12.073094715837
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 41871.430604113506,
+       "valor_usd": 22437133.4915419,
+       "exposicao_desmatamento_ha": 10.747944412544099
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 35612.950411013,
+       "valor_usd": 19922953.4132154,
+       "exposicao_desmatamento_ha": 9.1414600805643
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "JAPAN",
+       "volume_t": 32960.0149673148,
+       "valor_usd": 17030574.321846,
+       "exposicao_desmatamento_ha": 8.460480179317504
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "INDIA",
+       "volume_t": 31329.64603219279,
+       "valor_usd": 46722753.801864594,
+       "exposicao_desmatamento_ha": 8.04198206654446
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "BANGLADESH",
+       "volume_t": 30879.464873382007,
+       "valor_usd": 27879487.492876098,
+       "exposicao_desmatamento_ha": 7.9264254208656695
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "MEXICO",
+       "volume_t": 23014.558777129998,
+       "valor_usd": 13294408.670838002,
+       "exposicao_desmatamento_ha": 5.907588894078
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "IRAN",
+       "volume_t": 22160.83901005,
+       "valor_usd": 12501003.225921601,
+       "exposicao_desmatamento_ha": 5.6884482421341005
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "PORTUGAL",
+       "volume_t": 18303.856218380002,
+       "valor_usd": 10573261.3506,
+       "exposicao_desmatamento_ha": 4.69840237919
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "PAKISTAN",
+       "volume_t": 17065.742174818,
+       "valor_usd": 9925392.0985487,
+       "exposicao_desmatamento_ha": 4.3805918643607
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "GREECE",
+       "volume_t": 16805.623,
+       "valor_usd": 9707803.75559,
+       "exposicao_desmatamento_ha": 4.31382207907
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "ROMANIA",
+       "volume_t": 15090.331515136,
+       "valor_usd": 8700733.130109001,
+       "exposicao_desmatamento_ha": 3.8735252641567
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "DENMARK",
+       "volume_t": 14158.31427692,
+       "valor_usd": 7240798.772,
+       "exposicao_desmatamento_ha": 3.634286496262
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "ITALY",
+       "volume_t": 11588.67640463,
+       "valor_usd": 6632341.622857,
+       "exposicao_desmatamento_ha": 2.9746881827310006
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "SOUTH KOREA",
+       "volume_t": 9719.265498229599,
+       "valor_usd": 7342897.7379116,
+       "exposicao_desmatamento_ha": 2.49483057537313
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "TAIWAN",
+       "volume_t": 6420.558438247301,
+       "valor_usd": 3769060.6164742005,
+       "exposicao_desmatamento_ha": 1.6480880685519
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "ISRAEL",
+       "volume_t": 5919.83455366,
+       "valor_usd": 3273153.7899200004,
+       "exposicao_desmatamento_ha": 1.519557650557
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 5481.686469771,
+       "valor_usd": 2796036.8260415,
+       "exposicao_desmatamento_ha": 1.4070897653633998
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "GERMANY",
+       "volume_t": 2447.430016789,
+       "valor_usd": 1947880.328638,
+       "exposicao_desmatamento_ha": 0.6282288757410001
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "MYANMAR",
+       "volume_t": 2405.0815141021008,
+       "valor_usd": 1229998.9202996998,
+       "exposicao_desmatamento_ha": 0.6173584720723999
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "LEBANON",
+       "volume_t": 1535.09871248,
+       "valor_usd": 808038.36829,
+       "exposicao_desmatamento_ha": 0.394043274649
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "IRAQ",
+       "volume_t": 1230.8303855811,
+       "valor_usd": 1835570.8525515,
+       "exposicao_desmatamento_ha": 0.31594087841355
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "AUSTRALIA",
+       "volume_t": 1230.0255881567,
+       "valor_usd": 629055.6625637,
+       "exposicao_desmatamento_ha": 0.3157342955992
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "POLAND",
+       "volume_t": 1164.100102208,
+       "valor_usd": 587370.322195,
+       "exposicao_desmatamento_ha": 0.29881193474
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "ANGOLA",
+       "volume_t": 911.8668872830001,
+       "valor_usd": 1359891.906555,
+       "exposicao_desmatamento_ha": 0.2340663902517
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "MALAYSIA",
+       "volume_t": 340.1962995847,
+       "valor_usd": 199705.4441554,
+       "exposicao_desmatamento_ha": 0.08732471913499999
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "MOZAMBIQUE",
+       "volume_t": 319.177684456,
+       "valor_usd": 475998.367634,
+       "exposicao_desmatamento_ha": 0.0819294674379
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "PHILIPPINES",
+       "volume_t": 132.432739327,
+       "valor_usd": 77898.1456625,
+       "exposicao_desmatamento_ha": 0.0339940551386
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "UNITED STATES",
+       "volume_t": 92.3805408975,
+       "valor_usd": 47244.9540252,
+       "exposicao_desmatamento_ha": 0.0237130879944
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 663704.0704558357,
+       "valor_usd": 288883117.2401973,
+       "exposicao_desmatamento_ha": 177.92683785519003
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "BRAZIL",
+       "volume_t": 269678.7501292,
+       "valor_usd": 0.0,
+       "exposicao_desmatamento_ha": 72.2959062377
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 184331.93363044402,
+       "valor_usd": 75817759.71709839,
+       "exposicao_desmatamento_ha": 49.41599656619641
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "INDONESIA",
+       "volume_t": 117582.9212255253,
+       "valor_usd": 44312048.203751996,
+       "exposicao_desmatamento_ha": 31.521815656702778
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "SPAIN",
+       "volume_t": 113184.28545109672,
+       "valor_usd": 53574176.5552335,
+       "exposicao_desmatamento_ha": 30.342622415124065
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "GERMANY",
+       "volume_t": 95881.13750901491,
+       "valor_usd": 55605329.1787983,
+       "exposicao_desmatamento_ha": 25.7039671238172
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "ITALY",
+       "volume_t": 69912.807748209,
+       "valor_usd": 31834341.626270898,
+       "exposicao_desmatamento_ha": 18.742336173499698
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "THAILAND",
+       "volume_t": 68460.6159912139,
+       "valor_usd": 29660234.0726462,
+       "exposicao_desmatamento_ha": 18.35303030850346
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "UNITED STATES",
+       "volume_t": 64519.6139911395,
+       "valor_usd": 29552350.9049037,
+       "exposicao_desmatamento_ha": 17.2965202536623
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "PORTUGAL",
+       "volume_t": 55600.344354481,
+       "valor_usd": 21462562.6979279,
+       "exposicao_desmatamento_ha": 14.905428330244797
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "VIETNAM",
+       "volume_t": 41094.8016424193,
+       "valor_usd": 26305649.2684065,
+       "exposicao_desmatamento_ha": 11.016759477608721
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 40586.7311353289,
+       "valor_usd": 19308405.245470695,
+       "exposicao_desmatamento_ha": 10.8805551318091
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "MEXICO",
+       "volume_t": 32255.640852989996,
+       "valor_usd": 14290887.8487875,
+       "exposicao_desmatamento_ha": 8.6471432607461
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "BANGLADESH",
+       "volume_t": 32222.280948050604,
+       "valor_usd": 17679637.885089103,
+       "exposicao_desmatamento_ha": 8.638200084617969
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "TURKEY",
+       "volume_t": 28044.993083947997,
+       "valor_usd": 13275813.0856619,
+       "exposicao_desmatamento_ha": 7.5183461413391
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "INDIA",
+       "volume_t": 23745.513168824004,
+       "valor_usd": 26976461.04682139,
+       "exposicao_desmatamento_ha": 6.36573475958516
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "IRAN",
+       "volume_t": 16211.713309031002,
+       "valor_usd": 9063906.0783979,
+       "exposicao_desmatamento_ha": 4.3460617671245
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "PAKISTAN",
+       "volume_t": 14082.4592077662,
+       "valor_usd": 5918459.4613563,
+       "exposicao_desmatamento_ha": 3.77524795703631
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "TAIWAN",
+       "volume_t": 12225.6315556032,
+       "valor_usd": 5026725.078253301,
+       "exposicao_desmatamento_ha": 3.2774666606820997
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "UNITED KINGDOM",
+       "volume_t": 11851.97775709,
+       "valor_usd": 5450846.314011001,
+       "exposicao_desmatamento_ha": 3.177296958877
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "ROMANIA",
+       "volume_t": 10184.9313953908,
+       "valor_usd": 5207082.733082401,
+       "exposicao_desmatamento_ha": 2.730392531284
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "JAPAN",
+       "volume_t": 5892.0680316716,
+       "valor_usd": 3745517.2891072,
+       "exposicao_desmatamento_ha": 1.57955492510877
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "TUNISIA",
+       "volume_t": 5206.256012275,
+       "valor_usd": 5033499.524457,
+       "exposicao_desmatamento_ha": 1.3957013533093998
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "GREECE",
+       "volume_t": 4624.099877165199,
+       "valor_usd": 3120234.8827444,
+       "exposicao_desmatamento_ha": 1.2396360150499999
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "ISRAEL",
+       "volume_t": 4410.8842904927005,
+       "valor_usd": 1841870.8852402,
+       "exposicao_desmatamento_ha": 1.1824768430505002
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "AUSTRALIA",
+       "volume_t": 3804.8889241289003,
+       "valor_usd": 2773308.7840235,
+       "exposicao_desmatamento_ha": 1.02002064594308
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "SOUTH KOREA",
+       "volume_t": 2864.4521694389,
+       "valor_usd": 1271369.5719442999,
+       "exposicao_desmatamento_ha": 0.76790687202679
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "NORWAY",
+       "volume_t": 2775.97013863,
+       "valor_usd": 1102625.32103,
+       "exposicao_desmatamento_ha": 0.744186469141
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 2708.0584571849995,
+       "valor_usd": 1080916.3363538,
+       "exposicao_desmatamento_ha": 0.7259805980747001
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "EGYPT",
+       "volume_t": 2518.4248424671,
+       "valor_usd": 2108028.7719169,
+       "exposicao_desmatamento_ha": 0.6751433184489
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "DENMARK",
+       "volume_t": 1023.4307152464,
+       "valor_usd": 402884.98303259996,
+       "exposicao_desmatamento_ha": 0.27436292624082004
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "POLAND",
+       "volume_t": 844.088669054,
+       "valor_usd": 345603.264311,
+       "exposicao_desmatamento_ha": 0.226284626597
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "MYANMAR",
+       "volume_t": 786.485733631,
+       "valor_usd": 333556.7546489,
+       "exposicao_desmatamento_ha": 0.21084234048349998
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 536.8007541661,
+       "valor_usd": 214620.56261110003,
+       "exposicao_desmatamento_ha": 0.1439063959358
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "ALGERIA",
+       "volume_t": 474.42641556399997,
+       "valor_usd": 420749.88681839994,
+       "exposicao_desmatamento_ha": 0.1271849845045
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "CHILE",
+       "volume_t": 454.531953385,
+       "valor_usd": 252295.6374384,
+       "exposicao_desmatamento_ha": 0.1218516455906
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "MALAYSIA",
+       "volume_t": 447.596801362,
+       "valor_usd": 255459.440458,
+       "exposicao_desmatamento_ha": 0.119992459058
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "CUBA",
+       "volume_t": 384.289763726,
+       "valor_usd": 186021.606492,
+       "exposicao_desmatamento_ha": 0.103021008193
+      },
+      {
+       "ano": 2021,
+       "pais_destino": "COLOMBIA",
+       "volume_t": 273.7929188838,
+       "valor_usd": 319905.7133512,
+       "exposicao_desmatamento_ha": 0.0733988391103
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 952962.9120034775,
+       "valor_usd": 326275687.7083634,
+       "exposicao_desmatamento_ha": 210.52542081731178
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "THAILAND",
+       "volume_t": 276660.5487554217,
+       "valor_usd": 96294481.21478146,
+       "exposicao_desmatamento_ha": 61.11893518279389
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "INDONESIA",
+       "volume_t": 243396.608729311,
+       "valor_usd": 85143611.73486999,
+       "exposicao_desmatamento_ha": 53.770375355480965
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 187199.88263436893,
+       "valor_usd": 64265496.1253871,
+       "exposicao_desmatamento_ha": 41.35558013026235
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "VIETNAM",
+       "volume_t": 81343.84885063852,
+       "valor_usd": 28340445.18380945,
+       "exposicao_desmatamento_ha": 17.970214574424983
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "GERMANY",
+       "volume_t": 77173.28860559099,
+       "valor_usd": 44577729.503492296,
+       "exposicao_desmatamento_ha": 17.0488681719888
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "TURKEY",
+       "volume_t": 58983.052495233205,
+       "valor_usd": 20195766.673687898,
+       "exposicao_desmatamento_ha": 13.030341255914896
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "IRAN",
+       "volume_t": 32974.5047163015,
+       "valor_usd": 11270099.683093399,
+       "exposicao_desmatamento_ha": 7.284618734066551
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "SOUTH AFRICA",
+       "volume_t": 31999.996,
+       "valor_usd": 10890378.2154,
+       "exposicao_desmatamento_ha": 7.06933348528
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "SPAIN",
+       "volume_t": 26429.881676992,
+       "valor_usd": 9104267.561005902,
+       "exposicao_desmatamento_ha": 5.8388022158208095
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "JAPAN",
+       "volume_t": 26310.800357613396,
+       "valor_usd": 9186026.005990999,
+       "exposicao_desmatamento_ha": 5.81249516383082
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "ITALY",
+       "volume_t": 24224.759501014898,
+       "valor_usd": 8307997.253689799,
+       "exposicao_desmatamento_ha": 5.351653903748791
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 20689.124565201,
+       "valor_usd": 7041289.4631459,
+       "exposicao_desmatamento_ha": 4.570573104750399
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "TAIWAN",
+       "volume_t": 19696.764334242,
+       "valor_usd": 6735809.8204418,
+       "exposicao_desmatamento_ha": 4.35134415828293
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "BANGLADESH",
+       "volume_t": 16540.5246963821,
+       "valor_usd": 5995123.83574229,
+       "exposicao_desmatamento_ha": 3.6540781161427005
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 13857.869214866601,
+       "valor_usd": 4847680.67255155,
+       "exposicao_desmatamento_ha": 3.06143472253344
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 12649.841318529001,
+       "valor_usd": 4305049.173253301,
+       "exposicao_desmatamento_ha": 2.7945611873383998
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "ALGERIA",
+       "volume_t": 9824.6539016917,
+       "valor_usd": 3357773.746168,
+       "exposicao_desmatamento_ha": 2.17043010907031
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "MEXICO",
+       "volume_t": 9612.621563323399,
+       "valor_usd": 3274500.5024351,
+       "exposicao_desmatamento_ha": 2.1235886247884
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "INDIA",
+       "volume_t": 8869.8327060692,
+       "valor_usd": 5559397.1069091,
+       "exposicao_desmatamento_ha": 1.9594941623676
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "UNITED KINGDOM",
+       "volume_t": 8843.684556454,
+       "valor_usd": 3061996.337364,
+       "exposicao_desmatamento_ha": 1.9537175994695
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "PAKISTAN",
+       "volume_t": 8782.24849705,
+       "valor_usd": 3169393.0402035005,
+       "exposicao_desmatamento_ha": 1.940145348024
+      },
+      {
+       "ano": 2020,
+       "pais_destino": "AUSTRALIA",
+       "volume_t": 7117.560049998,
+       "valor_usd": 2489824.2114367997,
+       "exposicao_desmatamento_ha": 1.5723878713865
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": true
+    },
+    {
+     "label": "D2",
+     "purpose": "Série anual consolidada da soja de Sorriso: volume, valor, exposição e emissões",
+     "columns": [
+      "ano",
+      "volume_total_t",
+      "valor_total_usd",
+      "exposicao_total_ha",
+      "emissoes_liquidas_tco2e",
+      "n_destinos"
+     ],
+     "rows": [
+      {
+       "ano": 2004,
+       "volume_total_t": 135869.435,
+       "valor_total_usd": 36419246.0,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 9
+      },
+      {
+       "ano": 2005,
+       "volume_total_t": 815910.6152350688,
+       "valor_total_usd": 170802905.89116862,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 21
+      },
+      {
+       "ano": 2006,
+       "volume_total_t": 1702444.1053425197,
+       "valor_total_usd": 387272581.5176546,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 28
+      },
+      {
+       "ano": 2007,
+       "volume_total_t": 1426483.8165178432,
+       "valor_total_usd": 312906018.59207237,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 28
+      },
+      {
+       "ano": 2008,
+       "volume_total_t": 1547154.4801755457,
+       "valor_total_usd": 603775565.4262229,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 28
+      },
+      {
+       "ano": 2009,
+       "volume_total_t": 1718849.218383889,
+       "valor_total_usd": 663724931.8354466,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 24
+      },
+      {
+       "ano": 2010,
+       "volume_total_t": 1675108.88660508,
+       "valor_total_usd": 613375952.8016804,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 26
+      },
+      {
+       "ano": 2011,
+       "volume_total_t": 1940272.0898205587,
+       "valor_total_usd": 900133253.7165344,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 29
+      },
+      {
+       "ano": 2012,
+       "volume_total_t": 1851564.5482675289,
+       "valor_total_usd": 906939063.5546974,
+       "exposicao_total_ha": null,
+       "emissoes_liquidas_tco2e": null,
+       "n_destinos": 20
+      },
+      {
+       "ano": 2013,
+       "volume_total_t": 1839640.8272132403,
+       "valor_total_usd": 1010266618.3517438,
+       "exposicao_total_ha": 3991.4786284826473,
+       "emissoes_liquidas_tco2e": 793085.5697579712,
+       "n_destinos": 27
+      },
+      {
+       "ano": 2014,
+       "volume_total_t": 1898618.0375336858,
+       "valor_total_usd": 1054945353.4801915,
+       "exposicao_total_ha": 1381.1059617366514,
+       "emissoes_liquidas_tco2e": 176916.64654159217,
+       "n_destinos": 30
+      },
+      {
+       "ano": 2015,
+       "volume_total_t": 1941046.3602802989,
+       "valor_total_usd": 819363368.3581376,
+       "exposicao_total_ha": 1376.1264578186579,
+       "emissoes_liquidas_tco2e": 170010.2131446683,
+       "n_destinos": 34
+      },
+      {
+       "ano": 2016,
+       "volume_total_t": 1709571.8472167258,
+       "valor_total_usd": 672556789.275316,
+       "exposicao_total_ha": 1039.3598168875526,
+       "emissoes_liquidas_tco2e": 116582.07952804166,
+       "n_destinos": 27
+      },
+      {
+       "ano": 2017,
+       "volume_total_t": 2078885.5154050891,
+       "valor_total_usd": 831612727.430524,
+       "exposicao_total_ha": 1874.6449121283672,
+       "emissoes_liquidas_tco2e": 235656.07569104971,
+       "n_destinos": 34
+      },
+      {
+       "ano": 2018,
+       "volume_total_t": 2231591.9514901387,
+       "valor_total_usd": 881029384.4105871,
+       "exposicao_total_ha": 1304.5661764803122,
+       "emissoes_liquidas_tco2e": 133152.11072048152,
+       "n_destinos": 27
+      },
+      {
+       "ano": 2019,
+       "volume_total_t": 2042278.5010121495,
+       "valor_total_usd": 747989405.2411364,
+       "exposicao_total_ha": 819.6773320517126,
+       "emissoes_liquidas_tco2e": 81493.07434161252,
+       "n_destinos": 33
+      },
+      {
+       "ano": 2020,
+       "volume_total_t": 2196004.7878483823,
+       "valor_total_usd": 777516938.7642173,
+       "exposicao_total_ha": 485.1341287844312,
+       "emissoes_liquidas_tco2e": 48047.65348095115,
+       "n_destinos": 38
+      },
+      {
+       "ano": 2021,
+       "volume_total_t": 2005393.7010110756,
+       "valor_total_usd": 804014263.4581448,
+       "exposicao_total_ha": 537.6091179172176,
+       "emissoes_liquidas_tco2e": 65873.89025567369,
+       "n_destinos": 39
+      },
+      {
+       "ano": 2022,
+       "volume_total_t": 2112947.141521189,
+       "valor_total_usd": 1171972493.6921692,
+       "exposicao_total_ha": 542.3707309752116,
+       "emissoes_liquidas_tco2e": 74515.701005988,
+       "n_destinos": 38
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D3",
+     "purpose": "Cobertura de rastreabilidade da soja em Mato Grosso (parcela sem origem identificada)",
+     "columns": [
+      "produto",
+      "ano",
+      "estado_producao",
+      "volume_total_t",
+      "volume_rastreado_t",
+      "pct_volume_rastreado",
+      "exposicao_total_ha",
+      "exposicao_rastreada_ha"
+     ],
+     "rows": [],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D4",
+     "purpose": "Rotas logísticas (hub e porto de exportação) e destinos da soja de Sorriso no ano mais recente",
+     "columns": [
+      "ano",
+      "hub_logistico",
+      "porto_exportacao",
+      "pais_destino",
+      "volume_t",
+      "exposicao_desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 461295.6020720077,
+       "exposicao_desmatamento_ha": 118.4096033331611
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 191308.0594698097,
+       "exposicao_desmatamento_ha": 49.10671451126105
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "THAILAND",
+       "volume_t": 163914.27371146617,
+       "exposicao_desmatamento_ha": 42.07502530616383
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PROCESSED DOMESTICALLY",
+       "pais_destino": "BRAZIL",
+       "volume_t": 107608.708117,
+       "exposicao_desmatamento_ha": 27.6219941966
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "INDONESIA",
+       "volume_t": 97922.27904484433,
+       "exposicao_desmatamento_ha": 25.13559237742759
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 94213.70551872592,
+       "exposicao_desmatamento_ha": 24.183641571500466
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "SPAIN",
+       "volume_t": 91459.016369382,
+       "exposicao_desmatamento_ha": 23.476542592035997
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 86387.07947178,
+       "exposicao_desmatamento_ha": 22.17463112028
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "TURKEY",
+       "volume_t": 58722.83985561699,
+       "exposicao_desmatamento_ha": 15.0735193283255
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "ALGERIA",
+       "volume_t": 49246.676276187995,
+       "exposicao_desmatamento_ha": 12.641090392245
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "RONDONOPOLIS",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "INDONESIA",
+       "volume_t": 47717.45798,
+       "exposicao_desmatamento_ha": 12.248556557
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "EGYPT",
+       "volume_t": 45708.857,
+       "exposicao_desmatamento_ha": 11.7329703597
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "INDONESIA",
+       "volume_t": 43005.0144014,
+       "exposicao_desmatamento_ha": 11.0389231411
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "VIETNAM",
+       "volume_t": 40183.3896821278,
+       "exposicao_desmatamento_ha": 10.31464252308723
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "JAPAN",
+       "volume_t": 29239.8959965148,
+       "exposicao_desmatamento_ha": 7.505565782332502
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "INDIA",
+       "volume_t": 26150.667114130392,
+       "exposicao_desmatamento_ha": 6.71259406326754
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "THAILAND",
+       "volume_t": 25305.795672,
+       "exposicao_desmatamento_ha": 6.49572468088
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "MEXICO",
+       "volume_t": 23014.558777129998,
+       "exposicao_desmatamento_ha": 5.907588894078
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "RONDONOPOLIS",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 22213.10272581,
+       "exposicao_desmatamento_ha": 5.701863774008
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 21818.70970446,
+       "exposicao_desmatamento_ha": 5.600627341208
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 20019.39841436,
+       "exposicao_desmatamento_ha": 5.138763548944
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "PORTUGAL",
+       "volume_t": 18303.856218380002,
+       "exposicao_desmatamento_ha": 4.69840237919
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "GREECE",
+       "volume_t": 16805.623,
+       "exposicao_desmatamento_ha": 4.31382207907
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "INDONESIA",
+       "volume_t": 16388.0855749,
+       "exposicao_desmatamento_ha": 4.20664472758
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 15755.916194899999,
+       "exposicao_desmatamento_ha": 4.0443736693
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "ROMANIA",
+       "volume_t": 14845.3135223,
+       "exposicao_desmatamento_ha": 3.81063178932
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 14843.683742176,
+       "exposicao_desmatamento_ha": 3.810213442357
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "DENMARK",
+       "volume_t": 14158.31427692,
+       "exposicao_desmatamento_ha": 3.634286496262
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "BANGLADESH",
+       "volume_t": 13332.017514260002,
+       "exposicao_desmatamento_ha": 3.422185033637
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTANA",
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 12859.4903286,
+       "exposicao_desmatamento_ha": 3.30089240398
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "RONDONOPOLIS",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "VIETNAM",
+       "volume_t": 12373.259522,
+       "exposicao_desmatamento_ha": 3.17608220273
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "VIETNAM",
+       "volume_t": 11151.3107877,
+       "exposicao_desmatamento_ha": 2.86242114836
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "ITALY",
+       "volume_t": 10654.40440605,
+       "exposicao_desmatamento_ha": 2.7348706421770004
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "THAILAND",
+       "volume_t": 10479.6448998541,
+       "exposicao_desmatamento_ha": 2.6900117627151996
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "PAKISTAN",
+       "volume_t": 10330.8442436,
+       "exposicao_desmatamento_ha": 2.65181623992
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "IRAN",
+       "volume_t": 9555.31736045,
+       "exposicao_desmatamento_ha": 2.452746857526
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "BANGLADESH",
+       "volume_t": 9458.1153373229,
+       "exposicao_desmatamento_ha": 2.4277961470730003
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "RONDONOPOLIS",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 8476.685054219999,
+       "exposicao_desmatamento_ha": 2.175873583757
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 7639.551188691,
+       "exposicao_desmatamento_ha": 1.9609903537600002
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 7628.868840970001,
+       "exposicao_desmatamento_ha": 1.958248310369
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "SOUTH KOREA",
+       "volume_t": 7444.917924253299,
+       "exposicao_desmatamento_ha": 1.91103009501736
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SPAIN",
+       "volume_t": 7130.1288673419995,
+       "exposicao_desmatamento_ha": 1.830227140917
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "IRAN",
+       "volume_t": 6744.522984129999,
+       "exposicao_desmatamento_ha": 1.7312462716621
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "TAIWAN",
+       "volume_t": 6420.558438247301,
+       "exposicao_desmatamento_ha": 1.6480880685519
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "IMBITUBA",
+       "pais_destino": "IRAN",
+       "volume_t": 5860.99866547,
+       "exposicao_desmatamento_ha": 1.504455112946
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 5532.549901795501,
+       "exposicao_desmatamento_ha": 1.4201458595104999
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "BANGLADESH",
+       "volume_t": 4968.519479961999,
+       "exposicao_desmatamento_ha": 1.2753653365286
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "VIETNAM",
+       "volume_t": 4249.47271859,
+       "exposicao_desmatamento_ha": 1.09079379193
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "DIAMANTINO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 4194.115300001,
+       "exposicao_desmatamento_ha": 1.0765841399268
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "BARCARENA",
+       "pais_destino": "ISRAEL",
+       "volume_t": 3708.76298525,
+       "exposicao_desmatamento_ha": 0.951999438034
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 3681.868099608,
+       "exposicao_desmatamento_ha": 0.9450958111050001
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "RONDONOPOLIS",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SPAIN",
+       "volume_t": 3582.92767731,
+       "exposicao_desmatamento_ha": 0.91969887234
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "RIO GRANDE",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 3543.32,
+       "exposicao_desmatamento_ha": 0.909532008972
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "PAKISTAN",
+       "volume_t": 3537.190680293,
+       "exposicao_desmatamento_ha": 0.9079586787414001
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SPAIN",
+       "volume_t": 3229.0876942,
+       "exposicao_desmatamento_ha": 0.828871966869
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "INDIA",
+       "volume_t": 3202.6491423156003,
+       "exposicao_desmatamento_ha": 0.8220854758937001
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "PAKISTAN",
+       "volume_t": 3197.7072509249997,
+       "exposicao_desmatamento_ha": 0.8208169456993001
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 2911.233035882,
+       "exposicao_desmatamento_ha": 0.7472821059656
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "MYANMAR",
+       "volume_t": 2405.0815141021008,
+       "exposicao_desmatamento_ha": 0.6173584720723999
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "MANAUS",
+       "pais_destino": "ALGERIA",
+       "volume_t": 2394.06827298,
+       "exposicao_desmatamento_ha": 0.614531491916
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "ISRAEL",
+       "volume_t": 2211.07156841,
+       "exposicao_desmatamento_ha": 0.567558212523
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "IMBITUBA",
+       "pais_destino": "SPAIN",
+       "volume_t": 2196.376749209,
+       "exposicao_desmatamento_ha": 0.5637862110019
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "BANGLADESH",
+       "volume_t": 2093.3867661483005,
+       "exposicao_desmatamento_ha": 0.53734979368732
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "INDIA",
+       "volume_t": 1976.3297757467997,
+       "exposicao_desmatamento_ha": 0.5073025273832199
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "RONDONOPOLIS",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 1894.58176256,
+       "exposicao_desmatamento_ha": 0.48631869452
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 1707.47813133,
+       "exposicao_desmatamento_ha": 0.438291211368
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "RONDONOPOLIS",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "JAPAN",
+       "volume_t": 1657.3027352,
+       "exposicao_desmatamento_ha": 0.425411728611
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "SOUTH KOREA",
+       "volume_t": 1645.2764210858998,
+       "exposicao_desmatamento_ha": 0.42232470354917
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "IMBITUBA",
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 1555.495228625,
+       "exposicao_desmatamento_ha": 0.399278840251
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTANA",
+       "pais_destino": "LEBANON",
+       "volume_t": 1535.09871248,
+       "exposicao_desmatamento_ha": 0.394043274649
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "JAPAN",
+       "volume_t": 1493.63212149,
+       "exposicao_desmatamento_ha": 0.383399248197
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTANA",
+       "pais_destino": "GERMANY",
+       "volume_t": 1474.0857301,
+       "exposicao_desmatamento_ha": 0.378381900448
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "VIETNAM",
+       "volume_t": 1382.9372440338,
+       "exposicao_desmatamento_ha": 0.3549850676337
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "EGYPT",
+       "volume_t": 1325.04345279,
+       "exposicao_desmatamento_ha": 0.340124356137
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SPAIN",
+       "volume_t": 1230.52081712,
+       "exposicao_desmatamento_ha": 0.315861415529
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "IRAQ",
+       "volume_t": 1202.6443192806,
+       "exposicao_desmatamento_ha": 0.3087058193426
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "AUSTRALIA",
+       "volume_t": 1094.6557293478,
+       "exposicao_desmatamento_ha": 0.2809863135833
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SANTA RITA DO TRIVELATO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 1048.0899722004,
+       "exposicao_desmatamento_ha": 0.26903338620219996
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "BANGLADESH",
+       "volume_t": 1027.4257756888,
+       "exposicao_desmatamento_ha": 0.26372910993974996
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "GERMANY",
+       "volume_t": 973.344286689,
+       "exposicao_desmatamento_ha": 0.249846975293
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 972.5745178585,
+       "exposicao_desmatamento_ha": 0.2496493839399
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "ITALY",
+       "volume_t": 934.27199858,
+       "exposicao_desmatamento_ha": 0.239817540554
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "RONDONOPOLIS",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 917.5815072104999,
+       "exposicao_desmatamento_ha": 0.2355332715214
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "ANGOLA",
+       "volume_t": 911.8668872830001,
+       "exposicao_desmatamento_ha": 0.2340663902517
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 883.801897747,
+       "exposicao_desmatamento_ha": 0.226862410279
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 660.38377297,
+       "exposicao_desmatamento_ha": 0.1695133884944
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 650.675232249,
+       "exposicao_desmatamento_ha": 0.167021310854
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "IMBITUBA",
+       "pais_destino": "INDONESIA",
+       "volume_t": 621.920298401,
+       "exposicao_desmatamento_ha": 0.1596402296221
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "IMBITUBA",
+       "pais_destino": "POLAND",
+       "volume_t": 613.242043023,
+       "exposicao_desmatamento_ha": 0.157412615111
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "JAPAN",
+       "volume_t": 569.18411411,
+       "exposicao_desmatamento_ha": 0.146103420177
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "IMBITUBA",
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 568.567570662,
+       "exposicao_desmatamento_ha": 0.145945160127
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 565.4970215022,
+       "exposicao_desmatamento_ha": 0.1451569832911
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "POLAND",
+       "volume_t": 550.858059185,
+       "exposicao_desmatamento_ha": 0.141399319629
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "INDONESIA",
+       "volume_t": 515.5,
+       "exposicao_desmatamento_ha": 0.132323287376
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "LUCAS DO RIO VERDE",
+       "porto_exportacao": "MANAUS",
+       "pais_destino": "ALGERIA",
+       "volume_t": 367.704230846,
+       "exposicao_desmatamento_ha": 0.0943857082591
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "MALAYSIA",
+       "volume_t": 340.1962995847,
+       "exposicao_desmatamento_ha": 0.08732471913499999
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "CUIABA",
+       "porto_exportacao": "PARANAGUA",
+       "pais_destino": "MOZAMBIQUE",
+       "volume_t": 319.177684456,
+       "exposicao_desmatamento_ha": 0.0819294674379
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "SANTOS",
+       "pais_destino": "SOUTH KOREA",
+       "volume_t": 301.4184181538,
+       "exposicao_desmatamento_ha": 0.07737085541370001
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "VITORIA",
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 256.33117706129997,
+       "exposicao_desmatamento_ha": 0.0657974471497
+      },
+      {
+       "ano": 2022,
+       "hub_logistico": "SORRISO",
+       "porto_exportacao": "MANAUS",
+       "pais_destino": "ALGERIA",
+       "volume_t": 254.553056953,
+       "exposicao_desmatamento_ha": 0.0653410229052
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": true
+    },
+    {
+     "label": "D5",
+     "purpose": "Verificar como a tabela de cobertura de rastreabilidade nomeia estados e anos",
+     "columns": [
+      "produto",
+      "estado_producao",
+      "ano_min",
+      "ano_max",
+      "linhas"
+     ],
+     "rows": [
+      {
+       "produto": "bovinos",
+       "estado_producao": "ACRE",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 9
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "AMAZONAS",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "BAHIA",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "DISTRITO FEDERAL",
+       "ano_min": 2014,
+       "ano_max": 2023,
+       "linhas": 3
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "ESPIRITO SANTO",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "GOIAS",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "MARANHAO",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "MATO GROSSO",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "MATO GROSSO DO SUL",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "MINAS GERAIS",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "PARA",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "PARANA",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "PERNAMBUCO",
+       "ano_min": 2015,
+       "ano_max": 2019,
+       "linhas": 3
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "PIAUI",
+       "ano_min": 2019,
+       "ano_max": 2023,
+       "linhas": 4
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "RIO DE JANEIRO",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "RIO GRANDE DO SUL",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "RONDONIA",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "RORAIMA",
+       "ano_min": 2021,
+       "ano_max": 2023,
+       "linhas": 2
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "SANTA CATARINA",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "SAO PAULO",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "TOCANTINS",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "bovinos",
+       "estado_producao": "UNKNOWN STATE",
+       "ano_min": 2011,
+       "ano_max": 2023,
+       "linhas": 12
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "ACRE",
+       "ano_min": 2005,
+       "ano_max": 2020,
+       "linhas": 13
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "ALAGOAS",
+       "ano_min": 2004,
+       "ano_max": 2020,
+       "linhas": 11
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "AMAPA",
+       "ano_min": 2013,
+       "ano_max": 2018,
+       "linhas": 5
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "AMAZONAS",
+       "ano_min": 2004,
+       "ano_max": 2021,
+       "linhas": 13
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "BAHIA",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "CEARA",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 11
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "DISTRITO FEDERAL",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "GOIAS",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "MARANHAO",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "MATO GROSSO",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "MATO GROSSO DO SUL",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "MINAS GERAIS",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "PARA",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "PARAIBA",
+       "ano_min": 2014,
+       "ano_max": 2014,
+       "linhas": 1
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "PARANA",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "PIAUI",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "RIO DE JANEIRO",
+       "ano_min": 2021,
+       "ano_max": 2022,
+       "linhas": 2
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "RIO GRANDE DO SUL",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "RONDONIA",
+       "ano_min": 2004,
+       "ano_max": 2021,
+       "linhas": 18
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "RORAIMA",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "SANTA CATARINA",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "SAO PAULO",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "TOCANTINS",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      },
+      {
+       "produto": "soja",
+       "estado_producao": "UNKNOWN STATE",
+       "ano_min": 2004,
+       "ano_max": 2022,
+       "linhas": 19
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D6",
+     "purpose": "Contexto territorial de Sorriso em 2022: produção de soja, desmatamento, pastagem e exposição",
+     "columns": [
+      "ano",
+      "municipio",
+      "uf",
+      "bioma_predominante",
+      "ibge_soja_area_plantada_ha",
+      "ibge_soja_producao_t",
+      "mapbiomas_soja_ha",
+      "mapbiomas_pastagem_ha",
+      "mapbiomas_floresta_ha",
+      "mapbiomas_desmatamento_ha",
+      "trase_soja_volume_t",
+      "trase_soja_exposicao_5a_ha",
+      "trase_soja_emissoes_liq_tco2e"
+     ],
+     "rows": [
+      {
+       "ano": 2022,
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 598500.0,
+       "ibge_soja_producao_t": 2118690.0,
+       "mapbiomas_soja_ha": 547030.257641,
+       "mapbiomas_pastagem_ha": 13450.876333920001,
+       "mapbiomas_floresta_ha": 232751.58416057844,
+       "mapbiomas_desmatamento_ha": 412.10735197136,
+       "trase_soja_volume_t": 2112947.141521188,
+       "trase_soja_exposicao_5a_ha": 542.3707309752123,
+       "trase_soja_emissoes_liq_tco2e": 74515.70100598803
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D8",
+     "purpose": "Participação de cada país de destino no volume de soja exportado por Sorriso em 2022",
+     "columns": [
+      "pais_destino",
+      "volume_t",
+      "pct_volume",
+      "exposicao_desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 761996.7,
+       "pct_volume": 36.1,
+       "exposicao_desmatamento_ha": 195.6
+      },
+      {
+       "pais_destino": "INDONESIA",
+       "volume_t": 206170.3,
+       "pct_volume": 9.8,
+       "exposicao_desmatamento_ha": 52.92
+      },
+      {
+       "pais_destino": "THAILAND",
+       "volume_t": 199699.7,
+       "pct_volume": 9.5,
+       "exposicao_desmatamento_ha": 51.26
+      },
+      {
+       "pais_destino": "NETHERLANDS",
+       "volume_t": 151092.1,
+       "pct_volume": 7.2,
+       "exposicao_desmatamento_ha": 38.78
+      },
+      {
+       "pais_destino": "SPAIN",
+       "volume_t": 108828.1,
+       "pct_volume": 5.2,
+       "exposicao_desmatamento_ha": 27.93
+      },
+      {
+       "pais_destino": "BRAZIL",
+       "volume_t": 107608.7,
+       "pct_volume": 5.1,
+       "exposicao_desmatamento_ha": 27.62
+      },
+      {
+       "pais_destino": "VIETNAM",
+       "volume_t": 69340.4,
+       "pct_volume": 3.3,
+       "exposicao_desmatamento_ha": 17.8
+      },
+      {
+       "pais_destino": "TURKEY",
+       "volume_t": 58722.8,
+       "pct_volume": 2.8,
+       "exposicao_desmatamento_ha": 15.07
+      },
+      {
+       "pais_destino": "ALGERIA",
+       "volume_t": 52263.0,
+       "pct_volume": 2.5,
+       "exposicao_desmatamento_ha": 13.42
+      },
+      {
+       "pais_destino": "EGYPT",
+       "volume_t": 47033.9,
+       "pct_volume": 2.2,
+       "exposicao_desmatamento_ha": 12.07
+      },
+      {
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 41871.4,
+       "pct_volume": 2.0,
+       "exposicao_desmatamento_ha": 10.75
+      },
+      {
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 35613.0,
+       "pct_volume": 1.7,
+       "exposicao_desmatamento_ha": 9.14
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D9",
+     "purpose": "Cobertura de rastreabilidade da soja em MATO GROSSO (quanto do volume tem origem identificada)",
+     "columns": [
+      "produto",
+      "ano",
+      "estado_producao",
+      "volume_total_t",
+      "volume_rastreado_t",
+      "pct_volume_rastreado",
+      "exposicao_total_ha",
+      "exposicao_rastreada_ha"
+     ],
+     "rows": [
+      {
+       "produto": "soja",
+       "ano": 2004,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 7151603.113969021,
+       "volume_rastreado_t": 7151603.113969021,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2005,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 11291336.149123147,
+       "volume_rastreado_t": 11291336.149123147,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2006,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 12930145.97804973,
+       "volume_rastreado_t": 12930145.97804973,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2007,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 10640005.546652162,
+       "volume_rastreado_t": 10640005.546652162,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2008,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 13768382.608727135,
+       "volume_rastreado_t": 13768382.608727135,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2009,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 15948191.607954882,
+       "volume_rastreado_t": 15948191.607954882,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2010,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 16913899.904766515,
+       "volume_rastreado_t": 16913899.904766515,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2011,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 18167529.584170286,
+       "volume_rastreado_t": 18167529.584170286,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2012,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 18648643.902655162,
+       "volume_rastreado_t": 18648643.902655162,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": null,
+       "exposicao_rastreada_ha": null
+      },
+      {
+       "produto": "soja",
+       "ano": 2013,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 18337958.13070546,
+       "volume_rastreado_t": 18337958.13070546,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 63007.84610202192,
+       "exposicao_rastreada_ha": 63007.84610202192
+      },
+      {
+       "produto": "soja",
+       "ano": 2014,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 22112529.07974588,
+       "volume_rastreado_t": 22112529.07974588,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 57943.68840720754,
+       "exposicao_rastreada_ha": 57943.68840720754
+      },
+      {
+       "produto": "soja",
+       "ano": 2015,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 23636494.511121504,
+       "volume_rastreado_t": 23636494.511121504,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 69883.16123397133,
+       "exposicao_rastreada_ha": 69883.16123397133
+      },
+      {
+       "produto": "soja",
+       "ano": 2016,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 21549519.448741414,
+       "volume_rastreado_t": 21549519.448741414,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 63425.11218601081,
+       "exposicao_rastreada_ha": 63425.11218601081
+      },
+      {
+       "produto": "soja",
+       "ano": 2017,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 25526418.55840698,
+       "volume_rastreado_t": 25526418.55840698,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 79632.42229142792,
+       "exposicao_rastreada_ha": 79632.42229142792
+      },
+      {
+       "produto": "soja",
+       "ano": 2018,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 28432090.305342454,
+       "volume_rastreado_t": 28432090.305342454,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 75681.90044988637,
+       "exposicao_rastreada_ha": 75681.90044988637
+      },
+      {
+       "produto": "soja",
+       "ano": 2019,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 25281698.358894214,
+       "volume_rastreado_t": 25281698.358894214,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 68852.73249793035,
+       "exposicao_rastreada_ha": 68852.73249793035
+      },
+      {
+       "produto": "soja",
+       "ano": 2020,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 25988057.090722054,
+       "volume_rastreado_t": 25988057.090722054,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 46821.22535985471,
+       "exposicao_rastreada_ha": 46821.22535985471
+      },
+      {
+       "produto": "soja",
+       "ano": 2021,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 26100547.57820683,
+       "volume_rastreado_t": 26100547.57820683,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 56208.34126803824,
+       "exposicao_rastreada_ha": 56208.34126803824
+      },
+      {
+       "produto": "soja",
+       "ano": 2022,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 27993270.529624168,
+       "volume_rastreado_t": 27993270.529624168,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 64606.10885884904,
+       "exposicao_rastreada_ha": 64606.10885884904
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 17796,
+  "output_tokens": 4438,
+  "cache_read_tokens": 14848,
+  "cache_creation_tokens": 0,
+  "total_tokens": 37082,
+  "llm_calls": 4,
+  "llm_trace_id": "6e1bd62ad793",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Destinos da soja exportada de Sorriso/MT por ano, com volume, valor e exposição ao desmatamento",
+    "ok": true,
+    "rows": 100,
+    "seconds": 0.03,
+    "output": "SELECT ano, pais_destino, SUM(volume_t) AS volume_t, SUM(valor_usd) AS valor_usd, SUM(exposicao_desmatamento_ha) AS exposicao_desmatamento_ha\nFROM gold.mv_rede_fluxos\nWHERE produto = 'soja' AND codigo_municipio_ibge = '5107925'\nGROUP BY ano, pais_destino\nORDER BY ano DESC, volume_t DESC;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Série anual consolidada da soja de Sorriso: volume, valor, exposição e emissões",
+    "ok": true,
+    "rows": 19,
+    "seconds": 0.04,
+    "output": "SELECT ano, SUM(volume_t) AS volume_total_t, SUM(valor_usd) AS valor_total_usd, SUM(exposicao_desmatamento_ha) AS exposicao_total_ha, SUM(emissoes_liquidas_tco2e) AS emissoes_liquidas_tco2e, COUNT(DISTINCT pais_destino) AS n_destinos\nFROM gold.mv_rede_fluxos\nWHERE produto = 'soja' AND codigo_municipio_ibge = '5107925'\nGROUP BY ano ORDER BY ano;"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Cobertura de rastreabilidade da soja em Mato Grosso (parcela sem origem identificada)",
+    "ok": true,
+    "rows": 0,
+    "seconds": 0.02,
+    "output": "SELECT produto, ano, estado_producao, volume_total_t, volume_rastreado_t, pct_volume_rastreado, exposicao_total_ha, exposicao_rastreada_ha\nFROM gold.mv_cobertura_incerteza\nWHERE produto = 'soja' AND estado_producao = 'MT'\nORDER BY ano;"
+   },
+   {
+    "label": "D4",
+    "name": "query_agro_sql",
+    "summary": "Rotas logísticas (hub e porto de exportação) e destinos da soja de Sorriso no ano mais recente",
+    "ok": true,
+    "rows": 100,
+    "seconds": 0.03,
+    "output": "SELECT ano, hub_logistico, porto_exportacao, pais_destino, SUM(volume_t) AS volume_t, SUM(exposicao_desmatamento_ha) AS exposicao_desmatamento_ha\nFROM gold.mv_rede_fluxos\nWHERE produto = 'soja' AND codigo_municipio_ibge = '5107925' AND ano = (SELECT MAX(ano) FROM gold.mv_rede_fluxos WHERE produto='soja' AND codigo_municipio_ibge='5107925')\nGROUP BY ano, hub_logistico, porto_exportacao, pais_destino\nORDER BY volume_t DESC;"
+   },
+   {
+    "label": "D5",
+    "name": "query_agro_sql",
+    "summary": "Verificar como a tabela de cobertura de rastreabilidade nomeia estados e anos",
+    "ok": true,
+    "rows": 46,
+    "seconds": 0.03,
+    "output": "SELECT produto, estado_producao, MIN(ano) AS ano_min, MAX(ano) AS ano_max, COUNT(*) AS linhas\nFROM gold.mv_cobertura_incerteza GROUP BY produto, estado_producao ORDER BY produto, estado_producao;"
+   },
+   {
+    "label": "D6",
+    "name": "query_agro_sql",
+    "summary": "Contexto territorial de Sorriso em 2022: produção de soja, desmatamento, pastagem e exposição",
+    "ok": true,
+    "rows": 1,
+    "seconds": 0.03,
+    "output": "SELECT ano, municipio, uf, bioma_predominante,\n       ibge_soja_area_plantada_ha, ibge_soja_producao_t,\n       mapbiomas_soja_ha, mapbiomas_pastagem_ha, mapbiomas_floresta_ha, mapbiomas_desmatamento_ha,\n       trase_soja_volume_t, trase_soja_exposicao_5a_ha, trase_soja_emissoes_liq_tco2e\nFROM gold.mv_territorio_municipal_ano\nWHERE codigo_municipio_ibge = '5107925' AND ano = 2022;"
+   },
+   {
+    "label": "D7",
+    "name": "query_agro_sql",
+    "summary": "Concentração dos destinos da soja de Sorriso em 2022 (participação percentual)",
+    "ok": false,
+    "rows": 0,
+    "seconds": 0.04,
+    "output": "SELECT pais_destino, SUM(volume_t) AS volume_t,\n       ROUND(100.0 * SUM(volume_t) / SUM(SUM(volume_t)) OVER (), 1) AS pct_volume,\n       SUM(exposicao_desmatamento_ha) AS exposicao_desmatamento_ha\nFROM gold.mv_rede_fluxos\nWHERE produto = 'soja' AND codigo_municipio_ibge = '5107925' AND ano = 2022\nGROUP BY pais_destino ORDER BY volume_t DESC LIMIT 12;\nErro: function round(double precision, integer) does not exist\nLINE 2:        ROUND(100.0 * SUM(volume_t) / SUM(SUM(volume_t)) OVER...\n               ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts."
+   },
+   {
+    "label": "D8",
+    "name": "query_agro_sql",
+    "summary": "Participação de cada país de destino no volume de soja exportado por Sorriso em 2022",
+    "ok": true,
+    "rows": 12,
+    "seconds": 0.02,
+    "output": "SELECT pais_destino,\n       SUM(volume_t)::numeric(14,1) AS volume_t,\n       ROUND(100.0 * SUM(volume_t)::numeric / SUM(SUM(volume_t)::numeric) OVER (), 1) AS pct_volume,\n       SUM(exposicao_desmatamento_ha)::numeric(12,2) AS exposicao_desmatamento_ha\nFROM gold.mv_rede_fluxos\nWHERE produto = 'soja' AND codigo_municipio_ibge = '5107925' AND ano = 2022\nGROUP BY pais_destino ORDER BY volume_t DESC LIMIT 12;"
+   },
+   {
+    "label": "D9",
+    "name": "query_agro_sql",
+    "summary": "Cobertura de rastreabilidade da soja em MATO GROSSO (quanto do volume tem origem identificada)",
+    "ok": true,
+    "rows": 19,
+    "seconds": 0.02,
+    "output": "SELECT produto, ano, estado_producao, volume_total_t, volume_rastreado_t, pct_volume_rastreado, exposicao_total_ha, exposicao_rastreada_ha\nFROM gold.mv_cobertura_incerteza\nWHERE produto = 'soja' AND estado_producao = 'MATO GROSSO'\nORDER BY ano;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Destinos da soja exportada de Sorriso/MT por ano, com volume, valor e exposição ao desmatamento",
+    "columns": [
+     "ano",
+     "pais_destino",
+     "volume_t",
+     "valor_usd",
+     "exposicao_desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2022,
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 761996.7446559852,
+      "valor_usd": 447367755.7851816,
+      "exposicao_desmatamento_ha": 195.59634184803073
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "INDONESIA",
+      "volume_t": 206170.25729954534,
+      "valor_usd": 105935979.6781788,
+      "exposicao_desmatamento_ha": 52.92168032010569
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "THAILAND",
+      "volume_t": 199699.71428332027,
+      "valor_usd": 105060763.22808498,
+      "exposicao_desmatamento_ha": 51.260761749759034
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 151092.13319509602,
+      "valor_usd": 82992926.514653,
+      "exposicao_desmatamento_ha": 38.783720195958
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "SPAIN",
+      "volume_t": 108828.05817456302,
+      "valor_usd": 61685768.240537986,
+      "exposicao_desmatamento_ha": 27.934988198692896
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "BRAZIL",
+      "volume_t": 107608.708117,
+      "valor_usd": 0.0,
+      "exposicao_desmatamento_ha": 27.6219941966
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "VIETNAM",
+      "volume_t": 69340.36995445161,
+      "valor_usd": 35961662.5183553,
+      "exposicao_desmatamento_ha": 17.79892473374093
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "TURKEY",
+      "volume_t": 58722.83985561699,
+      "valor_usd": 33921372.941054106,
+      "exposicao_desmatamento_ha": 15.0735193283255
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "ALGERIA",
+      "volume_t": 52263.00183696699,
+      "valor_usd": 33016349.853831995,
+      "exposicao_desmatamento_ha": 13.4153486153253
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "EGYPT",
+      "volume_t": 47033.90045279,
+      "valor_usd": 27081467.541564997,
+      "exposicao_desmatamento_ha": 12.073094715837
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 41871.430604113506,
+      "valor_usd": 22437133.4915419,
+      "exposicao_desmatamento_ha": 10.747944412544099
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 35612.950411013,
+      "valor_usd": 19922953.4132154,
+      "exposicao_desmatamento_ha": 9.1414600805643
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "JAPAN",
+      "volume_t": 32960.0149673148,
+      "valor_usd": 17030574.321846,
+      "exposicao_desmatamento_ha": 8.460480179317504
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "INDIA",
+      "volume_t": 31329.64603219279,
+      "valor_usd": 46722753.801864594,
+      "exposicao_desmatamento_ha": 8.04198206654446
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "BANGLADESH",
+      "volume_t": 30879.464873382007,
+      "valor_usd": 27879487.492876098,
+      "exposicao_desmatamento_ha": 7.9264254208656695
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "MEXICO",
+      "volume_t": 23014.558777129998,
+      "valor_usd": 13294408.670838002,
+      "exposicao_desmatamento_ha": 5.907588894078
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "IRAN",
+      "volume_t": 22160.83901005,
+      "valor_usd": 12501003.225921601,
+      "exposicao_desmatamento_ha": 5.6884482421341005
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "PORTUGAL",
+      "volume_t": 18303.856218380002,
+      "valor_usd": 10573261.3506,
+      "exposicao_desmatamento_ha": 4.69840237919
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "PAKISTAN",
+      "volume_t": 17065.742174818,
+      "valor_usd": 9925392.0985487,
+      "exposicao_desmatamento_ha": 4.3805918643607
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "GREECE",
+      "volume_t": 16805.623,
+      "valor_usd": 9707803.75559,
+      "exposicao_desmatamento_ha": 4.31382207907
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "ROMANIA",
+      "volume_t": 15090.331515136,
+      "valor_usd": 8700733.130109001,
+      "exposicao_desmatamento_ha": 3.8735252641567
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "DENMARK",
+      "volume_t": 14158.31427692,
+      "valor_usd": 7240798.772,
+      "exposicao_desmatamento_ha": 3.634286496262
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "ITALY",
+      "volume_t": 11588.67640463,
+      "valor_usd": 6632341.622857,
+      "exposicao_desmatamento_ha": 2.9746881827310006
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "SOUTH KOREA",
+      "volume_t": 9719.265498229599,
+      "valor_usd": 7342897.7379116,
+      "exposicao_desmatamento_ha": 2.49483057537313
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "TAIWAN",
+      "volume_t": 6420.558438247301,
+      "valor_usd": 3769060.6164742005,
+      "exposicao_desmatamento_ha": 1.6480880685519
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "ISRAEL",
+      "volume_t": 5919.83455366,
+      "valor_usd": 3273153.7899200004,
+      "exposicao_desmatamento_ha": 1.519557650557
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 5481.686469771,
+      "valor_usd": 2796036.8260415,
+      "exposicao_desmatamento_ha": 1.4070897653633998
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "GERMANY",
+      "volume_t": 2447.430016789,
+      "valor_usd": 1947880.328638,
+      "exposicao_desmatamento_ha": 0.6282288757410001
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "MYANMAR",
+      "volume_t": 2405.0815141021008,
+      "valor_usd": 1229998.9202996998,
+      "exposicao_desmatamento_ha": 0.6173584720723999
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "LEBANON",
+      "volume_t": 1535.09871248,
+      "valor_usd": 808038.36829,
+      "exposicao_desmatamento_ha": 0.394043274649
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "IRAQ",
+      "volume_t": 1230.8303855811,
+      "valor_usd": 1835570.8525515,
+      "exposicao_desmatamento_ha": 0.31594087841355
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "AUSTRALIA",
+      "volume_t": 1230.0255881567,
+      "valor_usd": 629055.6625637,
+      "exposicao_desmatamento_ha": 0.3157342955992
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "POLAND",
+      "volume_t": 1164.100102208,
+      "valor_usd": 587370.322195,
+      "exposicao_desmatamento_ha": 0.29881193474
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "ANGOLA",
+      "volume_t": 911.8668872830001,
+      "valor_usd": 1359891.906555,
+      "exposicao_desmatamento_ha": 0.2340663902517
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "MALAYSIA",
+      "volume_t": 340.1962995847,
+      "valor_usd": 199705.4441554,
+      "exposicao_desmatamento_ha": 0.08732471913499999
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "MOZAMBIQUE",
+      "volume_t": 319.177684456,
+      "valor_usd": 475998.367634,
+      "exposicao_desmatamento_ha": 0.0819294674379
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "PHILIPPINES",
+      "volume_t": 132.432739327,
+      "valor_usd": 77898.1456625,
+      "exposicao_desmatamento_ha": 0.0339940551386
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "UNITED STATES",
+      "volume_t": 92.3805408975,
+      "valor_usd": 47244.9540252,
+      "exposicao_desmatamento_ha": 0.0237130879944
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 663704.0704558357,
+      "valor_usd": 288883117.2401973,
+      "exposicao_desmatamento_ha": 177.92683785519003
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "BRAZIL",
+      "volume_t": 269678.7501292,
+      "valor_usd": 0.0,
+      "exposicao_desmatamento_ha": 72.2959062377
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 184331.93363044402,
+      "valor_usd": 75817759.71709839,
+      "exposicao_desmatamento_ha": 49.41599656619641
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "INDONESIA",
+      "volume_t": 117582.9212255253,
+      "valor_usd": 44312048.203751996,
+      "exposicao_desmatamento_ha": 31.521815656702778
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "SPAIN",
+      "volume_t": 113184.28545109672,
+      "valor_usd": 53574176.5552335,
+      "exposicao_desmatamento_ha": 30.342622415124065
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "GERMANY",
+      "volume_t": 95881.13750901491,
+      "valor_usd": 55605329.1787983,
+      "exposicao_desmatamento_ha": 25.7039671238172
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "ITALY",
+      "volume_t": 69912.807748209,
+      "valor_usd": 31834341.626270898,
+      "exposicao_desmatamento_ha": 18.742336173499698
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "THAILAND",
+      "volume_t": 68460.6159912139,
+      "valor_usd": 29660234.0726462,
+      "exposicao_desmatamento_ha": 18.35303030850346
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "UNITED STATES",
+      "volume_t": 64519.6139911395,
+      "valor_usd": 29552350.9049037,
+      "exposicao_desmatamento_ha": 17.2965202536623
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "PORTUGAL",
+      "volume_t": 55600.344354481,
+      "valor_usd": 21462562.6979279,
+      "exposicao_desmatamento_ha": 14.905428330244797
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "VIETNAM",
+      "volume_t": 41094.8016424193,
+      "valor_usd": 26305649.2684065,
+      "exposicao_desmatamento_ha": 11.016759477608721
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 40586.7311353289,
+      "valor_usd": 19308405.245470695,
+      "exposicao_desmatamento_ha": 10.8805551318091
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "MEXICO",
+      "volume_t": 32255.640852989996,
+      "valor_usd": 14290887.8487875,
+      "exposicao_desmatamento_ha": 8.6471432607461
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "BANGLADESH",
+      "volume_t": 32222.280948050604,
+      "valor_usd": 17679637.885089103,
+      "exposicao_desmatamento_ha": 8.638200084617969
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "TURKEY",
+      "volume_t": 28044.993083947997,
+      "valor_usd": 13275813.0856619,
+      "exposicao_desmatamento_ha": 7.5183461413391
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "INDIA",
+      "volume_t": 23745.513168824004,
+      "valor_usd": 26976461.04682139,
+      "exposicao_desmatamento_ha": 6.36573475958516
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "IRAN",
+      "volume_t": 16211.713309031002,
+      "valor_usd": 9063906.0783979,
+      "exposicao_desmatamento_ha": 4.3460617671245
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "PAKISTAN",
+      "volume_t": 14082.4592077662,
+      "valor_usd": 5918459.4613563,
+      "exposicao_desmatamento_ha": 3.77524795703631
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "TAIWAN",
+      "volume_t": 12225.6315556032,
+      "valor_usd": 5026725.078253301,
+      "exposicao_desmatamento_ha": 3.2774666606820997
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "UNITED KINGDOM",
+      "volume_t": 11851.97775709,
+      "valor_usd": 5450846.314011001,
+      "exposicao_desmatamento_ha": 3.177296958877
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "ROMANIA",
+      "volume_t": 10184.9313953908,
+      "valor_usd": 5207082.733082401,
+      "exposicao_desmatamento_ha": 2.730392531284
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "JAPAN",
+      "volume_t": 5892.0680316716,
+      "valor_usd": 3745517.2891072,
+      "exposicao_desmatamento_ha": 1.57955492510877
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "TUNISIA",
+      "volume_t": 5206.256012275,
+      "valor_usd": 5033499.524457,
+      "exposicao_desmatamento_ha": 1.3957013533093998
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "GREECE",
+      "volume_t": 4624.099877165199,
+      "valor_usd": 3120234.8827444,
+      "exposicao_desmatamento_ha": 1.2396360150499999
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "ISRAEL",
+      "volume_t": 4410.8842904927005,
+      "valor_usd": 1841870.8852402,
+      "exposicao_desmatamento_ha": 1.1824768430505002
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "AUSTRALIA",
+      "volume_t": 3804.8889241289003,
+      "valor_usd": 2773308.7840235,
+      "exposicao_desmatamento_ha": 1.02002064594308
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "SOUTH KOREA",
+      "volume_t": 2864.4521694389,
+      "valor_usd": 1271369.5719442999,
+      "exposicao_desmatamento_ha": 0.76790687202679
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "NORWAY",
+      "volume_t": 2775.97013863,
+      "valor_usd": 1102625.32103,
+      "exposicao_desmatamento_ha": 0.744186469141
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 2708.0584571849995,
+      "valor_usd": 1080916.3363538,
+      "exposicao_desmatamento_ha": 0.7259805980747001
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "EGYPT",
+      "volume_t": 2518.4248424671,
+      "valor_usd": 2108028.7719169,
+      "exposicao_desmatamento_ha": 0.6751433184489
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "DENMARK",
+      "volume_t": 1023.4307152464,
+      "valor_usd": 402884.98303259996,
+      "exposicao_desmatamento_ha": 0.27436292624082004
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "POLAND",
+      "volume_t": 844.088669054,
+      "valor_usd": 345603.264311,
+      "exposicao_desmatamento_ha": 0.226284626597
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "MYANMAR",
+      "volume_t": 786.485733631,
+      "valor_usd": 333556.7546489,
+      "exposicao_desmatamento_ha": 0.21084234048349998
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 536.8007541661,
+      "valor_usd": 214620.56261110003,
+      "exposicao_desmatamento_ha": 0.1439063959358
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "ALGERIA",
+      "volume_t": 474.42641556399997,
+      "valor_usd": 420749.88681839994,
+      "exposicao_desmatamento_ha": 0.1271849845045
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "CHILE",
+      "volume_t": 454.531953385,
+      "valor_usd": 252295.6374384,
+      "exposicao_desmatamento_ha": 0.1218516455906
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "MALAYSIA",
+      "volume_t": 447.596801362,
+      "valor_usd": 255459.440458,
+      "exposicao_desmatamento_ha": 0.119992459058
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "CUBA",
+      "volume_t": 384.289763726,
+      "valor_usd": 186021.606492,
+      "exposicao_desmatamento_ha": 0.103021008193
+     },
+     {
+      "ano": 2021,
+      "pais_destino": "COLOMBIA",
+      "volume_t": 273.7929188838,
+      "valor_usd": 319905.7133512,
+      "exposicao_desmatamento_ha": 0.0733988391103
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 952962.9120034775,
+      "valor_usd": 326275687.7083634,
+      "exposicao_desmatamento_ha": 210.52542081731178
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "THAILAND",
+      "volume_t": 276660.5487554217,
+      "valor_usd": 96294481.21478146,
+      "exposicao_desmatamento_ha": 61.11893518279389
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "INDONESIA",
+      "volume_t": 243396.608729311,
+      "valor_usd": 85143611.73486999,
+      "exposicao_desmatamento_ha": 53.770375355480965
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 187199.88263436893,
+      "valor_usd": 64265496.1253871,
+      "exposicao_desmatamento_ha": 41.35558013026235
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "VIETNAM",
+      "volume_t": 81343.84885063852,
+      "valor_usd": 28340445.18380945,
+      "exposicao_desmatamento_ha": 17.970214574424983
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "GERMANY",
+      "volume_t": 77173.28860559099,
+      "valor_usd": 44577729.503492296,
+      "exposicao_desmatamento_ha": 17.0488681719888
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "TURKEY",
+      "volume_t": 58983.052495233205,
+      "valor_usd": 20195766.673687898,
+      "exposicao_desmatamento_ha": 13.030341255914896
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "IRAN",
+      "volume_t": 32974.5047163015,
+      "valor_usd": 11270099.683093399,
+      "exposicao_desmatamento_ha": 7.284618734066551
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "SOUTH AFRICA",
+      "volume_t": 31999.996,
+      "valor_usd": 10890378.2154,
+      "exposicao_desmatamento_ha": 7.06933348528
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "SPAIN",
+      "volume_t": 26429.881676992,
+      "valor_usd": 9104267.561005902,
+      "exposicao_desmatamento_ha": 5.8388022158208095
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "JAPAN",
+      "volume_t": 26310.800357613396,
+      "valor_usd": 9186026.005990999,
+      "exposicao_desmatamento_ha": 5.81249516383082
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "ITALY",
+      "volume_t": 24224.759501014898,
+      "valor_usd": 8307997.253689799,
+      "exposicao_desmatamento_ha": 5.351653903748791
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 20689.124565201,
+      "valor_usd": 7041289.4631459,
+      "exposicao_desmatamento_ha": 4.570573104750399
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "TAIWAN",
+      "volume_t": 19696.764334242,
+      "valor_usd": 6735809.8204418,
+      "exposicao_desmatamento_ha": 4.35134415828293
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "BANGLADESH",
+      "volume_t": 16540.5246963821,
+      "valor_usd": 5995123.83574229,
+      "exposicao_desmatamento_ha": 3.6540781161427005
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 13857.869214866601,
+      "valor_usd": 4847680.67255155,
+      "exposicao_desmatamento_ha": 3.06143472253344
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 12649.841318529001,
+      "valor_usd": 4305049.173253301,
+      "exposicao_desmatamento_ha": 2.7945611873383998
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "ALGERIA",
+      "volume_t": 9824.6539016917,
+      "valor_usd": 3357773.746168,
+      "exposicao_desmatamento_ha": 2.17043010907031
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "MEXICO",
+      "volume_t": 9612.621563323399,
+      "valor_usd": 3274500.5024351,
+      "exposicao_desmatamento_ha": 2.1235886247884
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "INDIA",
+      "volume_t": 8869.8327060692,
+      "valor_usd": 5559397.1069091,
+      "exposicao_desmatamento_ha": 1.9594941623676
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "UNITED KINGDOM",
+      "volume_t": 8843.684556454,
+      "valor_usd": 3061996.337364,
+      "exposicao_desmatamento_ha": 1.9537175994695
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "PAKISTAN",
+      "volume_t": 8782.24849705,
+      "valor_usd": 3169393.0402035005,
+      "exposicao_desmatamento_ha": 1.940145348024
+     },
+     {
+      "ano": 2020,
+      "pais_destino": "AUSTRALIA",
+      "volume_t": 7117.560049998,
+      "valor_usd": 2489824.2114367997,
+      "exposicao_desmatamento_ha": 1.5723878713865
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": true
+   },
+   {
+    "label": "D2",
+    "purpose": "Série anual consolidada da soja de Sorriso: volume, valor, exposição e emissões",
+    "columns": [
+     "ano",
+     "volume_total_t",
+     "valor_total_usd",
+     "exposicao_total_ha",
+     "emissoes_liquidas_tco2e",
+     "n_destinos"
+    ],
+    "rows": [
+     {
+      "ano": 2004,
+      "volume_total_t": 135869.435,
+      "valor_total_usd": 36419246.0,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 9
+     },
+     {
+      "ano": 2005,
+      "volume_total_t": 815910.6152350688,
+      "valor_total_usd": 170802905.89116862,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 21
+     },
+     {
+      "ano": 2006,
+      "volume_total_t": 1702444.1053425197,
+      "valor_total_usd": 387272581.5176546,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 28
+     },
+     {
+      "ano": 2007,
+      "volume_total_t": 1426483.8165178432,
+      "valor_total_usd": 312906018.59207237,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 28
+     },
+     {
+      "ano": 2008,
+      "volume_total_t": 1547154.4801755457,
+      "valor_total_usd": 603775565.4262229,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 28
+     },
+     {
+      "ano": 2009,
+      "volume_total_t": 1718849.218383889,
+      "valor_total_usd": 663724931.8354466,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 24
+     },
+     {
+      "ano": 2010,
+      "volume_total_t": 1675108.88660508,
+      "valor_total_usd": 613375952.8016804,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 26
+     },
+     {
+      "ano": 2011,
+      "volume_total_t": 1940272.0898205587,
+      "valor_total_usd": 900133253.7165344,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 29
+     },
+     {
+      "ano": 2012,
+      "volume_total_t": 1851564.5482675289,
+      "valor_total_usd": 906939063.5546974,
+      "exposicao_total_ha": null,
+      "emissoes_liquidas_tco2e": null,
+      "n_destinos": 20
+     },
+     {
+      "ano": 2013,
+      "volume_total_t": 1839640.8272132403,
+      "valor_total_usd": 1010266618.3517438,
+      "exposicao_total_ha": 3991.4786284826473,
+      "emissoes_liquidas_tco2e": 793085.5697579712,
+      "n_destinos": 27
+     },
+     {
+      "ano": 2014,
+      "volume_total_t": 1898618.0375336858,
+      "valor_total_usd": 1054945353.4801915,
+      "exposicao_total_ha": 1381.1059617366514,
+      "emissoes_liquidas_tco2e": 176916.64654159217,
+      "n_destinos": 30
+     },
+     {
+      "ano": 2015,
+      "volume_total_t": 1941046.3602802989,
+      "valor_total_usd": 819363368.3581376,
+      "exposicao_total_ha": 1376.1264578186579,
+      "emissoes_liquidas_tco2e": 170010.2131446683,
+      "n_destinos": 34
+     },
+     {
+      "ano": 2016,
+      "volume_total_t": 1709571.8472167258,
+      "valor_total_usd": 672556789.275316,
+      "exposicao_total_ha": 1039.3598168875526,
+      "emissoes_liquidas_tco2e": 116582.07952804166,
+      "n_destinos": 27
+     },
+     {
+      "ano": 2017,
+      "volume_total_t": 2078885.5154050891,
+      "valor_total_usd": 831612727.430524,
+      "exposicao_total_ha": 1874.6449121283672,
+      "emissoes_liquidas_tco2e": 235656.07569104971,
+      "n_destinos": 34
+     },
+     {
+      "ano": 2018,
+      "volume_total_t": 2231591.9514901387,
+      "valor_total_usd": 881029384.4105871,
+      "exposicao_total_ha": 1304.5661764803122,
+      "emissoes_liquidas_tco2e": 133152.11072048152,
+      "n_destinos": 27
+     },
+     {
+      "ano": 2019,
+      "volume_total_t": 2042278.5010121495,
+      "valor_total_usd": 747989405.2411364,
+      "exposicao_total_ha": 819.6773320517126,
+      "emissoes_liquidas_tco2e": 81493.07434161252,
+      "n_destinos": 33
+     },
+     {
+      "ano": 2020,
+      "volume_total_t": 2196004.7878483823,
+      "valor_total_usd": 777516938.7642173,
+      "exposicao_total_ha": 485.1341287844312,
+      "emissoes_liquidas_tco2e": 48047.65348095115,
+      "n_destinos": 38
+     },
+     {
+      "ano": 2021,
+      "volume_total_t": 2005393.7010110756,
+      "valor_total_usd": 804014263.4581448,
+      "exposicao_total_ha": 537.6091179172176,
+      "emissoes_liquidas_tco2e": 65873.89025567369,
+      "n_destinos": 39
+     },
+     {
+      "ano": 2022,
+      "volume_total_t": 2112947.141521189,
+      "valor_total_usd": 1171972493.6921692,
+      "exposicao_total_ha": 542.3707309752116,
+      "emissoes_liquidas_tco2e": 74515.701005988,
+      "n_destinos": 38
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D3",
+    "purpose": "Cobertura de rastreabilidade da soja em Mato Grosso (parcela sem origem identificada)",
+    "columns": [
+     "produto",
+     "ano",
+     "estado_producao",
+     "volume_total_t",
+     "volume_rastreado_t",
+     "pct_volume_rastreado",
+     "exposicao_total_ha",
+     "exposicao_rastreada_ha"
+    ],
+    "rows": [],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D4",
+    "purpose": "Rotas logísticas (hub e porto de exportação) e destinos da soja de Sorriso no ano mais recente",
+    "columns": [
+     "ano",
+     "hub_logistico",
+     "porto_exportacao",
+     "pais_destino",
+     "volume_t",
+     "exposicao_desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 461295.6020720077,
+      "exposicao_desmatamento_ha": 118.4096033331611
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 191308.0594698097,
+      "exposicao_desmatamento_ha": 49.10671451126105
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "THAILAND",
+      "volume_t": 163914.27371146617,
+      "exposicao_desmatamento_ha": 42.07502530616383
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PROCESSED DOMESTICALLY",
+      "pais_destino": "BRAZIL",
+      "volume_t": 107608.708117,
+      "exposicao_desmatamento_ha": 27.6219941966
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "INDONESIA",
+      "volume_t": 97922.27904484433,
+      "exposicao_desmatamento_ha": 25.13559237742759
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 94213.70551872592,
+      "exposicao_desmatamento_ha": 24.183641571500466
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "SPAIN",
+      "volume_t": 91459.016369382,
+      "exposicao_desmatamento_ha": 23.476542592035997
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 86387.07947178,
+      "exposicao_desmatamento_ha": 22.17463112028
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "TURKEY",
+      "volume_t": 58722.83985561699,
+      "exposicao_desmatamento_ha": 15.0735193283255
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "ALGERIA",
+      "volume_t": 49246.676276187995,
+      "exposicao_desmatamento_ha": 12.641090392245
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "RONDONOPOLIS",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "INDONESIA",
+      "volume_t": 47717.45798,
+      "exposicao_desmatamento_ha": 12.248556557
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "EGYPT",
+      "volume_t": 45708.857,
+      "exposicao_desmatamento_ha": 11.7329703597
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "INDONESIA",
+      "volume_t": 43005.0144014,
+      "exposicao_desmatamento_ha": 11.0389231411
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "VIETNAM",
+      "volume_t": 40183.3896821278,
+      "exposicao_desmatamento_ha": 10.31464252308723
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "JAPAN",
+      "volume_t": 29239.8959965148,
+      "exposicao_desmatamento_ha": 7.505565782332502
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "INDIA",
+      "volume_t": 26150.667114130392,
+      "exposicao_desmatamento_ha": 6.71259406326754
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "THAILAND",
+      "volume_t": 25305.795672,
+      "exposicao_desmatamento_ha": 6.49572468088
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "MEXICO",
+      "volume_t": 23014.558777129998,
+      "exposicao_desmatamento_ha": 5.907588894078
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "RONDONOPOLIS",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 22213.10272581,
+      "exposicao_desmatamento_ha": 5.701863774008
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 21818.70970446,
+      "exposicao_desmatamento_ha": 5.600627341208
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 20019.39841436,
+      "exposicao_desmatamento_ha": 5.138763548944
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "PORTUGAL",
+      "volume_t": 18303.856218380002,
+      "exposicao_desmatamento_ha": 4.69840237919
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "GREECE",
+      "volume_t": 16805.623,
+      "exposicao_desmatamento_ha": 4.31382207907
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "INDONESIA",
+      "volume_t": 16388.0855749,
+      "exposicao_desmatamento_ha": 4.20664472758
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 15755.916194899999,
+      "exposicao_desmatamento_ha": 4.0443736693
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "ROMANIA",
+      "volume_t": 14845.3135223,
+      "exposicao_desmatamento_ha": 3.81063178932
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 14843.683742176,
+      "exposicao_desmatamento_ha": 3.810213442357
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "DENMARK",
+      "volume_t": 14158.31427692,
+      "exposicao_desmatamento_ha": 3.634286496262
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "BANGLADESH",
+      "volume_t": 13332.017514260002,
+      "exposicao_desmatamento_ha": 3.422185033637
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTANA",
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 12859.4903286,
+      "exposicao_desmatamento_ha": 3.30089240398
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "RONDONOPOLIS",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "VIETNAM",
+      "volume_t": 12373.259522,
+      "exposicao_desmatamento_ha": 3.17608220273
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "VIETNAM",
+      "volume_t": 11151.3107877,
+      "exposicao_desmatamento_ha": 2.86242114836
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "ITALY",
+      "volume_t": 10654.40440605,
+      "exposicao_desmatamento_ha": 2.7348706421770004
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "THAILAND",
+      "volume_t": 10479.6448998541,
+      "exposicao_desmatamento_ha": 2.6900117627151996
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "PAKISTAN",
+      "volume_t": 10330.8442436,
+      "exposicao_desmatamento_ha": 2.65181623992
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "IRAN",
+      "volume_t": 9555.31736045,
+      "exposicao_desmatamento_ha": 2.452746857526
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "BANGLADESH",
+      "volume_t": 9458.1153373229,
+      "exposicao_desmatamento_ha": 2.4277961470730003
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "RONDONOPOLIS",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 8476.685054219999,
+      "exposicao_desmatamento_ha": 2.175873583757
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 7639.551188691,
+      "exposicao_desmatamento_ha": 1.9609903537600002
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 7628.868840970001,
+      "exposicao_desmatamento_ha": 1.958248310369
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "SOUTH KOREA",
+      "volume_t": 7444.917924253299,
+      "exposicao_desmatamento_ha": 1.91103009501736
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SPAIN",
+      "volume_t": 7130.1288673419995,
+      "exposicao_desmatamento_ha": 1.830227140917
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "IRAN",
+      "volume_t": 6744.522984129999,
+      "exposicao_desmatamento_ha": 1.7312462716621
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "TAIWAN",
+      "volume_t": 6420.558438247301,
+      "exposicao_desmatamento_ha": 1.6480880685519
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "IMBITUBA",
+      "pais_destino": "IRAN",
+      "volume_t": 5860.99866547,
+      "exposicao_desmatamento_ha": 1.504455112946
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 5532.549901795501,
+      "exposicao_desmatamento_ha": 1.4201458595104999
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "BANGLADESH",
+      "volume_t": 4968.519479961999,
+      "exposicao_desmatamento_ha": 1.2753653365286
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "VIETNAM",
+      "volume_t": 4249.47271859,
+      "exposicao_desmatamento_ha": 1.09079379193
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "DIAMANTINO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 4194.115300001,
+      "exposicao_desmatamento_ha": 1.0765841399268
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "BARCARENA",
+      "pais_destino": "ISRAEL",
+      "volume_t": 3708.76298525,
+      "exposicao_desmatamento_ha": 0.951999438034
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 3681.868099608,
+      "exposicao_desmatamento_ha": 0.9450958111050001
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "RONDONOPOLIS",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SPAIN",
+      "volume_t": 3582.92767731,
+      "exposicao_desmatamento_ha": 0.91969887234
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "RIO GRANDE",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 3543.32,
+      "exposicao_desmatamento_ha": 0.909532008972
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "PAKISTAN",
+      "volume_t": 3537.190680293,
+      "exposicao_desmatamento_ha": 0.9079586787414001
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SPAIN",
+      "volume_t": 3229.0876942,
+      "exposicao_desmatamento_ha": 0.828871966869
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "INDIA",
+      "volume_t": 3202.6491423156003,
+      "exposicao_desmatamento_ha": 0.8220854758937001
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "PAKISTAN",
+      "volume_t": 3197.7072509249997,
+      "exposicao_desmatamento_ha": 0.8208169456993001
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 2911.233035882,
+      "exposicao_desmatamento_ha": 0.7472821059656
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "MYANMAR",
+      "volume_t": 2405.0815141021008,
+      "exposicao_desmatamento_ha": 0.6173584720723999
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "MANAUS",
+      "pais_destino": "ALGERIA",
+      "volume_t": 2394.06827298,
+      "exposicao_desmatamento_ha": 0.614531491916
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "ISRAEL",
+      "volume_t": 2211.07156841,
+      "exposicao_desmatamento_ha": 0.567558212523
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "IMBITUBA",
+      "pais_destino": "SPAIN",
+      "volume_t": 2196.376749209,
+      "exposicao_desmatamento_ha": 0.5637862110019
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "BANGLADESH",
+      "volume_t": 2093.3867661483005,
+      "exposicao_desmatamento_ha": 0.53734979368732
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "INDIA",
+      "volume_t": 1976.3297757467997,
+      "exposicao_desmatamento_ha": 0.5073025273832199
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "RONDONOPOLIS",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 1894.58176256,
+      "exposicao_desmatamento_ha": 0.48631869452
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 1707.47813133,
+      "exposicao_desmatamento_ha": 0.438291211368
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "RONDONOPOLIS",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "JAPAN",
+      "volume_t": 1657.3027352,
+      "exposicao_desmatamento_ha": 0.425411728611
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "SOUTH KOREA",
+      "volume_t": 1645.2764210858998,
+      "exposicao_desmatamento_ha": 0.42232470354917
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "IMBITUBA",
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 1555.495228625,
+      "exposicao_desmatamento_ha": 0.399278840251
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTANA",
+      "pais_destino": "LEBANON",
+      "volume_t": 1535.09871248,
+      "exposicao_desmatamento_ha": 0.394043274649
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "JAPAN",
+      "volume_t": 1493.63212149,
+      "exposicao_desmatamento_ha": 0.383399248197
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTANA",
+      "pais_destino": "GERMANY",
+      "volume_t": 1474.0857301,
+      "exposicao_desmatamento_ha": 0.378381900448
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "VIETNAM",
+      "volume_t": 1382.9372440338,
+      "exposicao_desmatamento_ha": 0.3549850676337
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "EGYPT",
+      "volume_t": 1325.04345279,
+      "exposicao_desmatamento_ha": 0.340124356137
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SPAIN",
+      "volume_t": 1230.52081712,
+      "exposicao_desmatamento_ha": 0.315861415529
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "IRAQ",
+      "volume_t": 1202.6443192806,
+      "exposicao_desmatamento_ha": 0.3087058193426
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "AUSTRALIA",
+      "volume_t": 1094.6557293478,
+      "exposicao_desmatamento_ha": 0.2809863135833
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SANTA RITA DO TRIVELATO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 1048.0899722004,
+      "exposicao_desmatamento_ha": 0.26903338620219996
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "BANGLADESH",
+      "volume_t": 1027.4257756888,
+      "exposicao_desmatamento_ha": 0.26372910993974996
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "GERMANY",
+      "volume_t": 973.344286689,
+      "exposicao_desmatamento_ha": 0.249846975293
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 972.5745178585,
+      "exposicao_desmatamento_ha": 0.2496493839399
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "ITALY",
+      "volume_t": 934.27199858,
+      "exposicao_desmatamento_ha": 0.239817540554
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "RONDONOPOLIS",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 917.5815072104999,
+      "exposicao_desmatamento_ha": 0.2355332715214
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "ANGOLA",
+      "volume_t": 911.8668872830001,
+      "exposicao_desmatamento_ha": 0.2340663902517
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 883.801897747,
+      "exposicao_desmatamento_ha": 0.226862410279
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 660.38377297,
+      "exposicao_desmatamento_ha": 0.1695133884944
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 650.675232249,
+      "exposicao_desmatamento_ha": 0.167021310854
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "IMBITUBA",
+      "pais_destino": "INDONESIA",
+      "volume_t": 621.920298401,
+      "exposicao_desmatamento_ha": 0.1596402296221
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "IMBITUBA",
+      "pais_destino": "POLAND",
+      "volume_t": 613.242043023,
+      "exposicao_desmatamento_ha": 0.157412615111
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "JAPAN",
+      "volume_t": 569.18411411,
+      "exposicao_desmatamento_ha": 0.146103420177
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "IMBITUBA",
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 568.567570662,
+      "exposicao_desmatamento_ha": 0.145945160127
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 565.4970215022,
+      "exposicao_desmatamento_ha": 0.1451569832911
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "POLAND",
+      "volume_t": 550.858059185,
+      "exposicao_desmatamento_ha": 0.141399319629
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "INDONESIA",
+      "volume_t": 515.5,
+      "exposicao_desmatamento_ha": 0.132323287376
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "LUCAS DO RIO VERDE",
+      "porto_exportacao": "MANAUS",
+      "pais_destino": "ALGERIA",
+      "volume_t": 367.704230846,
+      "exposicao_desmatamento_ha": 0.0943857082591
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "MALAYSIA",
+      "volume_t": 340.1962995847,
+      "exposicao_desmatamento_ha": 0.08732471913499999
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "CUIABA",
+      "porto_exportacao": "PARANAGUA",
+      "pais_destino": "MOZAMBIQUE",
+      "volume_t": 319.177684456,
+      "exposicao_desmatamento_ha": 0.0819294674379
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "SANTOS",
+      "pais_destino": "SOUTH KOREA",
+      "volume_t": 301.4184181538,
+      "exposicao_desmatamento_ha": 0.07737085541370001
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "VITORIA",
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 256.33117706129997,
+      "exposicao_desmatamento_ha": 0.0657974471497
+     },
+     {
+      "ano": 2022,
+      "hub_logistico": "SORRISO",
+      "porto_exportacao": "MANAUS",
+      "pais_destino": "ALGERIA",
+      "volume_t": 254.553056953,
+      "exposicao_desmatamento_ha": 0.0653410229052
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": true
+   },
+   {
+    "label": "D5",
+    "purpose": "Verificar como a tabela de cobertura de rastreabilidade nomeia estados e anos",
+    "columns": [
+     "produto",
+     "estado_producao",
+     "ano_min",
+     "ano_max",
+     "linhas"
+    ],
+    "rows": [
+     {
+      "produto": "bovinos",
+      "estado_producao": "ACRE",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 9
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "AMAZONAS",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "BAHIA",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "DISTRITO FEDERAL",
+      "ano_min": 2014,
+      "ano_max": 2023,
+      "linhas": 3
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "ESPIRITO SANTO",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "GOIAS",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "MARANHAO",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "MATO GROSSO",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "MATO GROSSO DO SUL",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "MINAS GERAIS",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "PARA",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "PARANA",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "PERNAMBUCO",
+      "ano_min": 2015,
+      "ano_max": 2019,
+      "linhas": 3
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "PIAUI",
+      "ano_min": 2019,
+      "ano_max": 2023,
+      "linhas": 4
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "RIO DE JANEIRO",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "RIO GRANDE DO SUL",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "RONDONIA",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "RORAIMA",
+      "ano_min": 2021,
+      "ano_max": 2023,
+      "linhas": 2
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "SANTA CATARINA",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "SAO PAULO",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "TOCANTINS",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "bovinos",
+      "estado_producao": "UNKNOWN STATE",
+      "ano_min": 2011,
+      "ano_max": 2023,
+      "linhas": 12
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "ACRE",
+      "ano_min": 2005,
+      "ano_max": 2020,
+      "linhas": 13
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "ALAGOAS",
+      "ano_min": 2004,
+      "ano_max": 2020,
+      "linhas": 11
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "AMAPA",
+      "ano_min": 2013,
+      "ano_max": 2018,
+      "linhas": 5
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "AMAZONAS",
+      "ano_min": 2004,
+      "ano_max": 2021,
+      "linhas": 13
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "BAHIA",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "CEARA",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 11
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "DISTRITO FEDERAL",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "GOIAS",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "MARANHAO",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "MATO GROSSO",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "MATO GROSSO DO SUL",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "MINAS GERAIS",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "PARA",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "PARAIBA",
+      "ano_min": 2014,
+      "ano_max": 2014,
+      "linhas": 1
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "PARANA",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "PIAUI",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "RIO DE JANEIRO",
+      "ano_min": 2021,
+      "ano_max": 2022,
+      "linhas": 2
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "RIO GRANDE DO SUL",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "RONDONIA",
+      "ano_min": 2004,
+      "ano_max": 2021,
+      "linhas": 18
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "RORAIMA",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "SANTA CATARINA",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "SAO PAULO",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "TOCANTINS",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     },
+     {
+      "produto": "soja",
+      "estado_producao": "UNKNOWN STATE",
+      "ano_min": 2004,
+      "ano_max": 2022,
+      "linhas": 19
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D6",
+    "purpose": "Contexto territorial de Sorriso em 2022: produção de soja, desmatamento, pastagem e exposição",
+    "columns": [
+     "ano",
+     "municipio",
+     "uf",
+     "bioma_predominante",
+     "ibge_soja_area_plantada_ha",
+     "ibge_soja_producao_t",
+     "mapbiomas_soja_ha",
+     "mapbiomas_pastagem_ha",
+     "mapbiomas_floresta_ha",
+     "mapbiomas_desmatamento_ha",
+     "trase_soja_volume_t",
+     "trase_soja_exposicao_5a_ha",
+     "trase_soja_emissoes_liq_tco2e"
+    ],
+    "rows": [
+     {
+      "ano": 2022,
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 598500.0,
+      "ibge_soja_producao_t": 2118690.0,
+      "mapbiomas_soja_ha": 547030.257641,
+      "mapbiomas_pastagem_ha": 13450.876333920001,
+      "mapbiomas_floresta_ha": 232751.58416057844,
+      "mapbiomas_desmatamento_ha": 412.10735197136,
+      "trase_soja_volume_t": 2112947.141521188,
+      "trase_soja_exposicao_5a_ha": 542.3707309752123,
+      "trase_soja_emissoes_liq_tco2e": 74515.70100598803
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D8",
+    "purpose": "Participação de cada país de destino no volume de soja exportado por Sorriso em 2022",
+    "columns": [
+     "pais_destino",
+     "volume_t",
+     "pct_volume",
+     "exposicao_desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 761996.7,
+      "pct_volume": 36.1,
+      "exposicao_desmatamento_ha": 195.6
+     },
+     {
+      "pais_destino": "INDONESIA",
+      "volume_t": 206170.3,
+      "pct_volume": 9.8,
+      "exposicao_desmatamento_ha": 52.92
+     },
+     {
+      "pais_destino": "THAILAND",
+      "volume_t": 199699.7,
+      "pct_volume": 9.5,
+      "exposicao_desmatamento_ha": 51.26
+     },
+     {
+      "pais_destino": "NETHERLANDS",
+      "volume_t": 151092.1,
+      "pct_volume": 7.2,
+      "exposicao_desmatamento_ha": 38.78
+     },
+     {
+      "pais_destino": "SPAIN",
+      "volume_t": 108828.1,
+      "pct_volume": 5.2,
+      "exposicao_desmatamento_ha": 27.93
+     },
+     {
+      "pais_destino": "BRAZIL",
+      "volume_t": 107608.7,
+      "pct_volume": 5.1,
+      "exposicao_desmatamento_ha": 27.62
+     },
+     {
+      "pais_destino": "VIETNAM",
+      "volume_t": 69340.4,
+      "pct_volume": 3.3,
+      "exposicao_desmatamento_ha": 17.8
+     },
+     {
+      "pais_destino": "TURKEY",
+      "volume_t": 58722.8,
+      "pct_volume": 2.8,
+      "exposicao_desmatamento_ha": 15.07
+     },
+     {
+      "pais_destino": "ALGERIA",
+      "volume_t": 52263.0,
+      "pct_volume": 2.5,
+      "exposicao_desmatamento_ha": 13.42
+     },
+     {
+      "pais_destino": "EGYPT",
+      "volume_t": 47033.9,
+      "pct_volume": 2.2,
+      "exposicao_desmatamento_ha": 12.07
+     },
+     {
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 41871.4,
+      "pct_volume": 2.0,
+      "exposicao_desmatamento_ha": 10.75
+     },
+     {
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 35613.0,
+      "pct_volume": 1.7,
+      "exposicao_desmatamento_ha": 9.14
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D9",
+    "purpose": "Cobertura de rastreabilidade da soja em MATO GROSSO (quanto do volume tem origem identificada)",
+    "columns": [
+     "produto",
+     "ano",
+     "estado_producao",
+     "volume_total_t",
+     "volume_rastreado_t",
+     "pct_volume_rastreado",
+     "exposicao_total_ha",
+     "exposicao_rastreada_ha"
+    ],
+    "rows": [
+     {
+      "produto": "soja",
+      "ano": 2004,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 7151603.113969021,
+      "volume_rastreado_t": 7151603.113969021,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2005,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 11291336.149123147,
+      "volume_rastreado_t": 11291336.149123147,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2006,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 12930145.97804973,
+      "volume_rastreado_t": 12930145.97804973,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2007,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 10640005.546652162,
+      "volume_rastreado_t": 10640005.546652162,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2008,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 13768382.608727135,
+      "volume_rastreado_t": 13768382.608727135,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2009,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 15948191.607954882,
+      "volume_rastreado_t": 15948191.607954882,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2010,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 16913899.904766515,
+      "volume_rastreado_t": 16913899.904766515,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2011,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 18167529.584170286,
+      "volume_rastreado_t": 18167529.584170286,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2012,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 18648643.902655162,
+      "volume_rastreado_t": 18648643.902655162,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": null,
+      "exposicao_rastreada_ha": null
+     },
+     {
+      "produto": "soja",
+      "ano": 2013,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 18337958.13070546,
+      "volume_rastreado_t": 18337958.13070546,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 63007.84610202192,
+      "exposicao_rastreada_ha": 63007.84610202192
+     },
+     {
+      "produto": "soja",
+      "ano": 2014,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 22112529.07974588,
+      "volume_rastreado_t": 22112529.07974588,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 57943.68840720754,
+      "exposicao_rastreada_ha": 57943.68840720754
+     },
+     {
+      "produto": "soja",
+      "ano": 2015,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 23636494.511121504,
+      "volume_rastreado_t": 23636494.511121504,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 69883.16123397133,
+      "exposicao_rastreada_ha": 69883.16123397133
+     },
+     {
+      "produto": "soja",
+      "ano": 2016,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 21549519.448741414,
+      "volume_rastreado_t": 21549519.448741414,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 63425.11218601081,
+      "exposicao_rastreada_ha": 63425.11218601081
+     },
+     {
+      "produto": "soja",
+      "ano": 2017,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 25526418.55840698,
+      "volume_rastreado_t": 25526418.55840698,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 79632.42229142792,
+      "exposicao_rastreada_ha": 79632.42229142792
+     },
+     {
+      "produto": "soja",
+      "ano": 2018,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 28432090.305342454,
+      "volume_rastreado_t": 28432090.305342454,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 75681.90044988637,
+      "exposicao_rastreada_ha": 75681.90044988637
+     },
+     {
+      "produto": "soja",
+      "ano": 2019,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 25281698.358894214,
+      "volume_rastreado_t": 25281698.358894214,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 68852.73249793035,
+      "exposicao_rastreada_ha": 68852.73249793035
+     },
+     {
+      "produto": "soja",
+      "ano": 2020,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 25988057.090722054,
+      "volume_rastreado_t": 25988057.090722054,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 46821.22535985471,
+      "exposicao_rastreada_ha": 46821.22535985471
+     },
+     {
+      "produto": "soja",
+      "ano": 2021,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 26100547.57820683,
+      "volume_rastreado_t": 26100547.57820683,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 56208.34126803824,
+      "exposicao_rastreada_ha": 56208.34126803824
+     },
+     {
+      "produto": "soja",
+      "ano": 2022,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 27993270.529624168,
+      "volume_rastreado_t": 27993270.529624168,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 64606.10885884904,
+      "exposicao_rastreada_ha": 64606.10885884904
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Soja exportada de Sorriso (MT) em 2022: destinos e exposição ao desmatamento",
+   "metric": "trase_soja_volume_t",
+   "year": 2022,
+   "uf": "MT",
+   "show_flows": true,
+   "flow_product": "soja",
+   "highlight_codes": [
+    "5107925"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Soja exportada de Sorriso (MT) em 2022: destinos e exposição ao desmatamento",
+    "what_you_see": "Mapa interativo de MT (2022) com municípios coloridos pelo indicador escolhido, rotas de exportação de soja para outros países e 1 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (8)",
+    "summary": "Destinos da soja exportada de Sorriso/MT por ano, com volume, valor e exposição ao desmatamento; Série anual consolidada da soja de Sorriso: volume, valor, exposição e emissões",
+    "what_you_see": "8 tabela(s) com os números exatos usados na resposta: Destinos da soja exportada de Sorriso/MT por ano, com volume, valor e exposição ao desmatamento; Série anual consolidada da soja de Sorriso: volume, valor, exposição e emissões.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Para onde vai a soja exportada de Sorriso e qual a exposição ao desmatamento?"
+   }
+  ],
+  "sources": [],
+  "seconds": 19.7
+ }
+}

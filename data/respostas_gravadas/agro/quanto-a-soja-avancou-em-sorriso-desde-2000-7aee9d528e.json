@@ -1,0 +1,1457 @@
+{
+ "mode": "agro",
+ "question": "Quanto a soja avançou em Sorriso desde 2000?",
+ "history": [],
+ "response": {
+  "answer": "A soja avançou bastante em Sorriso (MT) desde 2000, mas o ritmo foi bem mais forte na primeira metade da série e depois desacelerou. Segundo o mapeamento por satélite do MapBiomas [T1], a área ocupada por soja no município passou de cerca de 374 mil hectares em 2000 para aproximadamente 553 mil hectares em 2025 — um crescimento de cerca de 48% em 25 anos. Isso equivale a quase 180 mil hectares a mais, área maior do que muitas cidades brasileiras inteiras.\n\nO avanço não foi linear. Entre 2000 e 2006 houve o salto mais rápido, de 374 mil para cerca de 512 mil hectares [T1]. Depois disso, o crescimento ficou mais lento e a área oscilou perto de 520 a 550 mil hectares, com um pequeno recuo em 2020 (cerca de 3,5% em relação a 2019) e retomada nos anos seguintes, até o recorde da série em 2025 [T1].\n\nVale registrar que os dados de área plantada declarados ao IBGE [D1] contam uma história parecida, ainda que com números um pouco diferentes: saíram de 360 mil hectares em 2000 para cerca de 608 mil hectares em 2010, chegando a cerca de 635 mil hectares em 2014, e depois estabilizando em torno de 600 mil hectares. A diferença entre as duas fontes vem do método — o MapBiomas identifica a soja por imagem de satélite, enquanto o IBGE trabalha com declarações e estimativas de safra [D1].\n\nNesse mesmo período, a área de floresta mapeada em Sorriso caiu de cerca de 325 mil hectares em 2000 para aproximadamente 234 mil hectares, e o desmatamento anual, que era de cerca de 18 mil hectares em 2000, caiu para menos de mil hectares nos anos mais recentes [D1]. Ou seja, a expansão da soja nas últimas duas décadas ocorreu num cenário de desmatamento anual já bastante reduzido em relação ao início dos anos 2000, num município cujo bioma predominante é o Cerrado [D1].",
+  "temporal": {
+   "metric": "land_cover",
+   "label": "Área de uso e cobertura da terra · Soja",
+   "unit": "ha",
+   "source": "MapBiomas Coleção 11",
+   "scope": "Sorriso",
+   "uf": "MT",
+   "code": "5107925",
+   "bioma": "",
+   "classes": [
+    39
+   ],
+   "focus": {
+    "name": "Sorriso",
+    "bbox": [
+     -55.77562380560415,
+     -12.69195,
+     -55.77562380560415,
+     -12.69195
+    ]
+   },
+   "grain": "municipality",
+   "mode": "areas",
+   "frames": [
+    {
+     "period": "2000",
+     "value": 373879.76023549994,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 373879.76023549994
+      }
+     ]
+    },
+    {
+     "period": "2001",
+     "value": 409814.31544200005,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 409814.31544200005
+      }
+     ]
+    },
+    {
+     "period": "2002",
+     "value": 426045.776129,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 426045.776129
+      }
+     ]
+    },
+    {
+     "period": "2003",
+     "value": 464875.332734,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 464875.332734
+      }
+     ]
+    },
+    {
+     "period": "2004",
+     "value": 473065.553115,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 473065.553115
+      }
+     ]
+    },
+    {
+     "period": "2005",
+     "value": 496499.46442,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 496499.46442
+      }
+     ]
+    },
+    {
+     "period": "2006",
+     "value": 511781.634141,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 511781.634141
+      }
+     ]
+    },
+    {
+     "period": "2007",
+     "value": 518440.1662,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 518440.1662
+      }
+     ]
+    },
+    {
+     "period": "2008",
+     "value": 529370.695762,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 529370.695762
+      }
+     ]
+    },
+    {
+     "period": "2009",
+     "value": 525364.7277780001,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 525364.7277780001
+      }
+     ]
+    },
+    {
+     "period": "2010",
+     "value": 525882.916219,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 525882.916219
+      }
+     ]
+    },
+    {
+     "period": "2011",
+     "value": 522389.000995,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 522389.000995
+      }
+     ]
+    },
+    {
+     "period": "2012",
+     "value": 528276.692801,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 528276.692801
+      }
+     ]
+    },
+    {
+     "period": "2013",
+     "value": 535514.266393,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 535514.266393
+      }
+     ]
+    },
+    {
+     "period": "2014",
+     "value": 527067.802243,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 527067.802243
+      }
+     ]
+    },
+    {
+     "period": "2015",
+     "value": 538535.723475,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 538535.723475
+      }
+     ]
+    },
+    {
+     "period": "2016",
+     "value": 541273.53568,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 541273.53568
+      }
+     ]
+    },
+    {
+     "period": "2017",
+     "value": 548196.433953,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 548196.433953
+      }
+     ]
+    },
+    {
+     "period": "2018",
+     "value": 545872.750172,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 545872.750172
+      }
+     ]
+    },
+    {
+     "period": "2019",
+     "value": 544767.02614,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 544767.02614
+      }
+     ]
+    },
+    {
+     "period": "2020",
+     "value": 525604.818136,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 525604.818136
+      }
+     ]
+    },
+    {
+     "period": "2021",
+     "value": 532530.828405,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 532530.828405
+      }
+     ]
+    },
+    {
+     "period": "2022",
+     "value": 547030.257641,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 547030.257641
+      }
+     ]
+    },
+    {
+     "period": "2023",
+     "value": 548212.03379,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 548212.03379
+      }
+     ]
+    },
+    {
+     "period": "2024",
+     "value": 551068.627617,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 551068.627617
+      }
+     ]
+    },
+    {
+     "period": "2025",
+     "value": 552634.491506,
+     "areas": [
+      {
+       "code": "5107925",
+       "name": "Sorriso",
+       "lon": -55.77562380560415,
+       "lat": -12.69195,
+       "value": 552634.491506
+      }
+     ]
+    }
+   ],
+   "facts": [
+    {
+     "id": "F1",
+     "period": "2000",
+     "title": "Início da série",
+     "value": 373879.76023549994
+    },
+    {
+     "id": "F4",
+     "period": "2020",
+     "title": "Maior queda entre períodos consecutivos",
+     "value": 525604.818136,
+     "baseline_period": "2019",
+     "baseline_value": 544767.02614,
+     "change_pct": -3.5
+    },
+    {
+     "id": "F2",
+     "period": "2025",
+     "title": "Maior valor observado",
+     "value": 552634.491506
+    },
+    {
+     "id": "F3",
+     "period": "2025",
+     "title": "Variação no período",
+     "value": 552634.491506,
+     "baseline_period": "2000",
+     "baseline_value": 373879.76023549994,
+     "change_pct": 47.8
+    }
+   ],
+   "max": 552634.491506,
+   "freshness": null,
+   "grid_degrees": null,
+   "method_url": "/metodologia#land_cover",
+   "milestones": [
+    "F1",
+    "F4",
+    "F2",
+    "F3"
+   ]
+  },
+  "dashboard": {
+   "title": "Área de uso e cobertura da terra · Soja",
+   "scope": "Sorriso",
+   "widgets": [
+    {
+     "id": "series",
+     "kind": "line",
+     "title": "Evolução no período (2000–2025)",
+     "subtitle": "",
+     "dataset_id": "T1",
+     "unit": "ha",
+     "source": "MapBiomas Coleção 11 [T1]",
+     "span": 2,
+     "x": "periodo",
+     "y": [
+      "valor"
+     ],
+     "color": null,
+     "sort_by": null,
+     "ascending": false,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "T1",
+     "purpose": "Série temporal do mapa",
+     "source": "MapBiomas Coleção 11",
+     "unit": "ha",
+     "method_url": "/metodologia#land_cover",
+     "columns": [
+      "periodo",
+      "valor"
+     ],
+     "rows": [
+      {
+       "periodo": "2000",
+       "valor": 373879.76023549994
+      },
+      {
+       "periodo": "2001",
+       "valor": 409814.31544200005
+      },
+      {
+       "periodo": "2002",
+       "valor": 426045.776129
+      },
+      {
+       "periodo": "2003",
+       "valor": 464875.332734
+      },
+      {
+       "periodo": "2004",
+       "valor": 473065.553115
+      },
+      {
+       "periodo": "2005",
+       "valor": 496499.46442
+      },
+      {
+       "periodo": "2006",
+       "valor": 511781.634141
+      },
+      {
+       "periodo": "2007",
+       "valor": 518440.1662
+      },
+      {
+       "periodo": "2008",
+       "valor": 529370.695762
+      },
+      {
+       "periodo": "2009",
+       "valor": 525364.7277780001
+      },
+      {
+       "periodo": "2010",
+       "valor": 525882.916219
+      },
+      {
+       "periodo": "2011",
+       "valor": 522389.000995
+      },
+      {
+       "periodo": "2012",
+       "valor": 528276.692801
+      },
+      {
+       "periodo": "2013",
+       "valor": 535514.266393
+      },
+      {
+       "periodo": "2014",
+       "valor": 527067.802243
+      },
+      {
+       "periodo": "2015",
+       "valor": 538535.723475
+      },
+      {
+       "periodo": "2016",
+       "valor": 541273.53568
+      },
+      {
+       "periodo": "2017",
+       "valor": 548196.433953
+      },
+      {
+       "periodo": "2018",
+       "valor": 545872.750172
+      },
+      {
+       "periodo": "2019",
+       "valor": 544767.02614
+      },
+      {
+       "periodo": "2020",
+       "valor": 525604.818136
+      },
+      {
+       "periodo": "2021",
+       "valor": 532530.828405
+      },
+      {
+       "periodo": "2022",
+       "valor": 547030.257641
+      },
+      {
+       "periodo": "2023",
+       "valor": 548212.03379
+      },
+      {
+       "periodo": "2024",
+       "valor": 551068.627617
+      },
+      {
+       "periodo": "2025",
+       "valor": 552634.491506
+      }
+     ]
+    },
+    {
+     "label": "D1",
+     "purpose": "Série anual de Sorriso/MT: área plantada de soja (IBGE), soja/pastagem/floresta/desmatamento mapeados por satélite (MapBiomas)",
+     "columns": [
+      "ano",
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "bioma_predominante",
+      "ibge_soja_area_plantada_ha",
+      "ibge_soja_producao_t",
+      "mapbiomas_soja_ha",
+      "mapbiomas_pastagem_ha",
+      "mapbiomas_floresta_ha",
+      "mapbiomas_desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2000,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 360000.0,
+       "ibge_soja_producao_t": 1188000.0,
+       "mapbiomas_soja_ha": 373879.76023549994,
+       "mapbiomas_pastagem_ha": 31186.86136958,
+       "mapbiomas_floresta_ha": 325418.7238776228,
+       "mapbiomas_desmatamento_ha": 17922.246023693282
+      },
+      {
+       "ano": 2001,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 390000.0,
+       "ibge_soja_producao_t": 1269450.0,
+       "mapbiomas_soja_ha": 409814.31544200005,
+       "mapbiomas_pastagem_ha": 27446.21130861,
+       "mapbiomas_floresta_ha": 308964.18651718483,
+       "mapbiomas_desmatamento_ha": 17060.475498447035
+      },
+      {
+       "ano": 2002,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 475000.0,
+       "ibge_soja_producao_t": 1482000.0,
+       "mapbiomas_soja_ha": 426045.776129,
+       "mapbiomas_pastagem_ha": 25655.16022408,
+       "mapbiomas_floresta_ha": 287804.45719762746,
+       "mapbiomas_desmatamento_ha": 20968.8986748874
+      },
+      {
+       "ano": 2003,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 523000.0,
+       "ibge_soja_producao_t": 1600380.0,
+       "mapbiomas_soja_ha": 464875.332734,
+       "mapbiomas_pastagem_ha": 23320.478425909998,
+       "mapbiomas_floresta_ha": 263689.08091937134,
+       "mapbiomas_desmatamento_ha": 23981.601687613533
+      },
+      {
+       "ano": 2004,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 547867.0,
+       "ibge_soja_producao_t": 1688120.0,
+       "mapbiomas_soja_ha": 473065.553115,
+       "mapbiomas_pastagem_ha": 24486.625038500002,
+       "mapbiomas_floresta_ha": 250293.09084022732,
+       "mapbiomas_desmatamento_ha": 13568.292163191389
+      },
+      {
+       "ano": 2005,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 582356.0,
+       "ibge_soja_producao_t": 1804669.0,
+       "mapbiomas_soja_ha": 496499.46442,
+       "mapbiomas_pastagem_ha": 23688.991652419998,
+       "mapbiomas_floresta_ha": 245084.14990931127,
+       "mapbiomas_desmatamento_ha": 6445.009214430009
+      },
+      {
+       "ano": 2006,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 597858.0,
+       "ibge_soja_producao_t": 1789974.0,
+       "mapbiomas_soja_ha": 511781.634141,
+       "mapbiomas_pastagem_ha": 22970.51467737,
+       "mapbiomas_floresta_ha": 242996.72502816326,
+       "mapbiomas_desmatamento_ha": 3001.166246148493
+      },
+      {
+       "ano": 2007,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 543000.0,
+       "ibge_soja_producao_t": 1662666.0,
+       "mapbiomas_soja_ha": 518440.1662,
+       "mapbiomas_pastagem_ha": 22092.22756837,
+       "mapbiomas_floresta_ha": 241385.58974796947,
+       "mapbiomas_desmatamento_ha": 2350.727927026388
+      },
+      {
+       "ano": 2008,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 575000.0,
+       "ibge_soja_producao_t": 1794000.0,
+       "mapbiomas_soja_ha": 529370.695762,
+       "mapbiomas_pastagem_ha": 21218.06914743,
+       "mapbiomas_floresta_ha": 238154.39624090536,
+       "mapbiomas_desmatamento_ha": 3833.1911546366323
+      },
+      {
+       "ano": 2009,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 590000.0,
+       "ibge_soja_producao_t": 1840800.0,
+       "mapbiomas_soja_ha": 525364.7277780001,
+       "mapbiomas_pastagem_ha": 21656.77089748,
+       "mapbiomas_floresta_ha": 237104.30382122935,
+       "mapbiomas_desmatamento_ha": 1353.144672680798
+      },
+      {
+       "ano": 2010,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 608000.0,
+       "ibge_soja_producao_t": 1814400.0,
+       "mapbiomas_soja_ha": 525882.916219,
+       "mapbiomas_pastagem_ha": 20832.9257569,
+       "mapbiomas_floresta_ha": 236838.12409617612,
+       "mapbiomas_desmatamento_ha": 984.3150118343459
+      },
+      {
+       "ano": 2011,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 600200.0,
+       "ibge_soja_producao_t": 2088540.0,
+       "mapbiomas_soja_ha": 522389.000995,
+       "mapbiomas_pastagem_ha": 19846.22519336,
+       "mapbiomas_floresta_ha": 236859.51148782743,
+       "mapbiomas_desmatamento_ha": 685.5819115721476
+      },
+      {
+       "ano": 2012,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 605700.0,
+       "ibge_soja_producao_t": 1961880.0,
+       "mapbiomas_soja_ha": 528276.692801,
+       "mapbiomas_pastagem_ha": 18565.260740359998,
+       "mapbiomas_floresta_ha": 237073.11182227335,
+       "mapbiomas_desmatamento_ha": 798.41607323012
+      },
+      {
+       "ano": 2013,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 619900.0,
+       "ibge_soja_producao_t": 1926930.0,
+       "mapbiomas_soja_ha": 535514.266393,
+       "mapbiomas_pastagem_ha": 16975.29930071,
+       "mapbiomas_floresta_ha": 236097.10516792492,
+       "mapbiomas_desmatamento_ha": 1610.418800024374
+      },
+      {
+       "ano": 2014,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 635000.0,
+       "ibge_soja_producao_t": 1981800.0,
+       "mapbiomas_soja_ha": 527067.802243,
+       "mapbiomas_pastagem_ha": 16846.38307615,
+       "mapbiomas_floresta_ha": 234986.6418278909,
+       "mapbiomas_desmatamento_ha": 1573.7544189573618
+      },
+      {
+       "ano": 2015,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 625900.0,
+       "ibge_soja_producao_t": 1951710.0,
+       "mapbiomas_soja_ha": 538535.723475,
+       "mapbiomas_pastagem_ha": 17112.55935467,
+       "mapbiomas_floresta_ha": 234158.53246046393,
+       "mapbiomas_desmatamento_ha": 1422.7021742680467
+      },
+      {
+       "ano": 2016,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 620000.0,
+       "ibge_soja_producao_t": 1771200.0,
+       "mapbiomas_soja_ha": 541273.53568,
+       "mapbiomas_pastagem_ha": 16228.38022826,
+       "mapbiomas_floresta_ha": 234426.49095070694,
+       "mapbiomas_desmatamento_ha": 392.538612249513
+      },
+      {
+       "ano": 2017,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 620000.0,
+       "ibge_soja_producao_t": 2157600.0,
+       "mapbiomas_soja_ha": 548196.433953,
+       "mapbiomas_pastagem_ha": 15324.464557660001,
+       "mapbiomas_floresta_ha": 234049.2452426077,
+       "mapbiomas_desmatamento_ha": 543.015665472243
+      },
+      {
+       "ano": 2018,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 600000.0,
+       "ibge_soja_producao_t": 2232000.0,
+       "mapbiomas_soja_ha": 545872.750172,
+       "mapbiomas_pastagem_ha": 15760.66183557,
+       "mapbiomas_floresta_ha": 233739.8447841124,
+       "mapbiomas_desmatamento_ha": 539.7945175290049
+      },
+      {
+       "ano": 2019,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 605000.0,
+       "ibge_soja_producao_t": 2141700.0,
+       "mapbiomas_soja_ha": 544767.02614,
+       "mapbiomas_pastagem_ha": 15474.14731409,
+       "mapbiomas_floresta_ha": 233547.92056556378,
+       "mapbiomas_desmatamento_ha": 385.984098699975
+      },
+      {
+       "ano": 2020,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 590000.0,
+       "ibge_soja_producao_t": 2283300.0,
+       "mapbiomas_soja_ha": 525604.818136,
+       "mapbiomas_pastagem_ha": 14939.41341935,
+       "mapbiomas_floresta_ha": 233193.55559897964,
+       "mapbiomas_desmatamento_ha": 637.2188460698729
+      },
+      {
+       "ano": 2021,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 605000.0,
+       "ibge_soja_producao_t": 2010960.0,
+       "mapbiomas_soja_ha": 532530.828405,
+       "mapbiomas_pastagem_ha": 14166.14725145,
+       "mapbiomas_floresta_ha": 232890.59508475545,
+       "mapbiomas_desmatamento_ha": 628.0268320129669
+      },
+      {
+       "ano": 2022,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 598500.0,
+       "ibge_soja_producao_t": 2118690.0,
+       "mapbiomas_soja_ha": 547030.257641,
+       "mapbiomas_pastagem_ha": 13450.876333920001,
+       "mapbiomas_floresta_ha": 232751.58416057844,
+       "mapbiomas_desmatamento_ha": 412.10735197136
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 598500.0,
+       "ibge_soja_producao_t": 2244375.0,
+       "mapbiomas_soja_ha": 548212.03379,
+       "mapbiomas_pastagem_ha": 12726.095025,
+       "mapbiomas_floresta_ha": 231593.6086631797,
+       "mapbiomas_desmatamento_ha": 836.7708629027239
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 600000.0,
+       "ibge_soja_producao_t": 2084520.0,
+       "mapbiomas_soja_ha": 551068.627617,
+       "mapbiomas_pastagem_ha": 12309.849890500001,
+       "mapbiomas_floresta_ha": 230975.19272664006,
+       "mapbiomas_desmatamento_ha": 529.0337689695031
+      },
+      {
+       "ano": 2025,
+       "codigo_municipio_ibge": "5107925",
+       "municipio": "Sorriso",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "ibge_soja_area_plantada_ha": 550000.0,
+       "ibge_soja_producao_t": 2343000.0,
+       "mapbiomas_soja_ha": 552634.491506,
+       "mapbiomas_pastagem_ha": 12184.64276776,
+       "mapbiomas_floresta_ha": 230486.67020716507,
+       "mapbiomas_desmatamento_ha": 308.98468016972305
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [
+    {
+     "id": "F4",
+     "period": "2020",
+     "title": "Maior queda entre períodos consecutivos",
+     "value": 525604.818136,
+     "baseline_period": "2019",
+     "baseline_value": 544767.02614,
+     "change_pct": -3.5
+    },
+    {
+     "id": "F3",
+     "period": "2025",
+     "title": "Variação no período",
+     "value": 552634.491506,
+     "baseline_period": "2000",
+     "baseline_value": 373879.76023549994,
+     "change_pct": 47.8
+    }
+   ],
+   "method_url": "/metodologia#land_cover"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 7514,
+  "output_tokens": 2563,
+  "cache_read_tokens": 6144,
+  "cache_creation_tokens": 0,
+  "total_tokens": 16221,
+  "llm_calls": 3,
+  "llm_trace_id": "72c55ae41fb9",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Série anual de Sorriso/MT: área plantada de soja (IBGE), soja/pastagem/floresta/desmatamento mapeados por satélite (MapBiomas)",
+    "ok": true,
+    "rows": 26,
+    "seconds": 0.04,
+    "output": "SELECT ano, codigo_municipio_ibge, municipio, uf, bioma_predominante,\n       ibge_soja_area_plantada_ha, ibge_soja_producao_t,\n       mapbiomas_soja_ha, mapbiomas_pastagem_ha, mapbiomas_floresta_ha, mapbiomas_desmatamento_ha\nFROM gold.mv_territorio_municipal_ano\nWHERE codigo_municipio_ibge = '5107925' AND ano BETWEEN 2000 AND 2025\nORDER BY ano;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "T1",
+    "purpose": "Série temporal do mapa",
+    "source": "MapBiomas Coleção 11",
+    "unit": "ha",
+    "method_url": "/metodologia#land_cover",
+    "columns": [
+     "periodo",
+     "valor"
+    ],
+    "rows": [
+     {
+      "periodo": "2000",
+      "valor": 373879.76023549994
+     },
+     {
+      "periodo": "2001",
+      "valor": 409814.31544200005
+     },
+     {
+      "periodo": "2002",
+      "valor": 426045.776129
+     },
+     {
+      "periodo": "2003",
+      "valor": 464875.332734
+     },
+     {
+      "periodo": "2004",
+      "valor": 473065.553115
+     },
+     {
+      "periodo": "2005",
+      "valor": 496499.46442
+     },
+     {
+      "periodo": "2006",
+      "valor": 511781.634141
+     },
+     {
+      "periodo": "2007",
+      "valor": 518440.1662
+     },
+     {
+      "periodo": "2008",
+      "valor": 529370.695762
+     },
+     {
+      "periodo": "2009",
+      "valor": 525364.7277780001
+     },
+     {
+      "periodo": "2010",
+      "valor": 525882.916219
+     },
+     {
+      "periodo": "2011",
+      "valor": 522389.000995
+     },
+     {
+      "periodo": "2012",
+      "valor": 528276.692801
+     },
+     {
+      "periodo": "2013",
+      "valor": 535514.266393
+     },
+     {
+      "periodo": "2014",
+      "valor": 527067.802243
+     },
+     {
+      "periodo": "2015",
+      "valor": 538535.723475
+     },
+     {
+      "periodo": "2016",
+      "valor": 541273.53568
+     },
+     {
+      "periodo": "2017",
+      "valor": 548196.433953
+     },
+     {
+      "periodo": "2018",
+      "valor": 545872.750172
+     },
+     {
+      "periodo": "2019",
+      "valor": 544767.02614
+     },
+     {
+      "periodo": "2020",
+      "valor": 525604.818136
+     },
+     {
+      "periodo": "2021",
+      "valor": 532530.828405
+     },
+     {
+      "periodo": "2022",
+      "valor": 547030.257641
+     },
+     {
+      "periodo": "2023",
+      "valor": 548212.03379
+     },
+     {
+      "periodo": "2024",
+      "valor": 551068.627617
+     },
+     {
+      "periodo": "2025",
+      "valor": 552634.491506
+     }
+    ]
+   },
+   {
+    "label": "D1",
+    "purpose": "Série anual de Sorriso/MT: área plantada de soja (IBGE), soja/pastagem/floresta/desmatamento mapeados por satélite (MapBiomas)",
+    "columns": [
+     "ano",
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "bioma_predominante",
+     "ibge_soja_area_plantada_ha",
+     "ibge_soja_producao_t",
+     "mapbiomas_soja_ha",
+     "mapbiomas_pastagem_ha",
+     "mapbiomas_floresta_ha",
+     "mapbiomas_desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2000,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 360000.0,
+      "ibge_soja_producao_t": 1188000.0,
+      "mapbiomas_soja_ha": 373879.76023549994,
+      "mapbiomas_pastagem_ha": 31186.86136958,
+      "mapbiomas_floresta_ha": 325418.7238776228,
+      "mapbiomas_desmatamento_ha": 17922.246023693282
+     },
+     {
+      "ano": 2001,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 390000.0,
+      "ibge_soja_producao_t": 1269450.0,
+      "mapbiomas_soja_ha": 409814.31544200005,
+      "mapbiomas_pastagem_ha": 27446.21130861,
+      "mapbiomas_floresta_ha": 308964.18651718483,
+      "mapbiomas_desmatamento_ha": 17060.475498447035
+     },
+     {
+      "ano": 2002,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 475000.0,
+      "ibge_soja_producao_t": 1482000.0,
+      "mapbiomas_soja_ha": 426045.776129,
+      "mapbiomas_pastagem_ha": 25655.16022408,
+      "mapbiomas_floresta_ha": 287804.45719762746,
+      "mapbiomas_desmatamento_ha": 20968.8986748874
+     },
+     {
+      "ano": 2003,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 523000.0,
+      "ibge_soja_producao_t": 1600380.0,
+      "mapbiomas_soja_ha": 464875.332734,
+      "mapbiomas_pastagem_ha": 23320.478425909998,
+      "mapbiomas_floresta_ha": 263689.08091937134,
+      "mapbiomas_desmatamento_ha": 23981.601687613533
+     },
+     {
+      "ano": 2004,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 547867.0,
+      "ibge_soja_producao_t": 1688120.0,
+      "mapbiomas_soja_ha": 473065.553115,
+      "mapbiomas_pastagem_ha": 24486.625038500002,
+      "mapbiomas_floresta_ha": 250293.09084022732,
+      "mapbiomas_desmatamento_ha": 13568.292163191389
+     },
+     {
+      "ano": 2005,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 582356.0,
+      "ibge_soja_producao_t": 1804669.0,
+      "mapbiomas_soja_ha": 496499.46442,
+      "mapbiomas_pastagem_ha": 23688.991652419998,
+      "mapbiomas_floresta_ha": 245084.14990931127,
+      "mapbiomas_desmatamento_ha": 6445.009214430009
+     },
+     {
+      "ano": 2006,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 597858.0,
+      "ibge_soja_producao_t": 1789974.0,
+      "mapbiomas_soja_ha": 511781.634141,
+      "mapbiomas_pastagem_ha": 22970.51467737,
+      "mapbiomas_floresta_ha": 242996.72502816326,
+      "mapbiomas_desmatamento_ha": 3001.166246148493
+     },
+     {
+      "ano": 2007,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 543000.0,
+      "ibge_soja_producao_t": 1662666.0,
+      "mapbiomas_soja_ha": 518440.1662,
+      "mapbiomas_pastagem_ha": 22092.22756837,
+      "mapbiomas_floresta_ha": 241385.58974796947,
+      "mapbiomas_desmatamento_ha": 2350.727927026388
+     },
+     {
+      "ano": 2008,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 575000.0,
+      "ibge_soja_producao_t": 1794000.0,
+      "mapbiomas_soja_ha": 529370.695762,
+      "mapbiomas_pastagem_ha": 21218.06914743,
+      "mapbiomas_floresta_ha": 238154.39624090536,
+      "mapbiomas_desmatamento_ha": 3833.1911546366323
+     },
+     {
+      "ano": 2009,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 590000.0,
+      "ibge_soja_producao_t": 1840800.0,
+      "mapbiomas_soja_ha": 525364.7277780001,
+      "mapbiomas_pastagem_ha": 21656.77089748,
+      "mapbiomas_floresta_ha": 237104.30382122935,
+      "mapbiomas_desmatamento_ha": 1353.144672680798
+     },
+     {
+      "ano": 2010,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 608000.0,
+      "ibge_soja_producao_t": 1814400.0,
+      "mapbiomas_soja_ha": 525882.916219,
+      "mapbiomas_pastagem_ha": 20832.9257569,
+      "mapbiomas_floresta_ha": 236838.12409617612,
+      "mapbiomas_desmatamento_ha": 984.3150118343459
+     },
+     {
+      "ano": 2011,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 600200.0,
+      "ibge_soja_producao_t": 2088540.0,
+      "mapbiomas_soja_ha": 522389.000995,
+      "mapbiomas_pastagem_ha": 19846.22519336,
+      "mapbiomas_floresta_ha": 236859.51148782743,
+      "mapbiomas_desmatamento_ha": 685.5819115721476
+     },
+     {
+      "ano": 2012,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 605700.0,
+      "ibge_soja_producao_t": 1961880.0,
+      "mapbiomas_soja_ha": 528276.692801,
+      "mapbiomas_pastagem_ha": 18565.260740359998,
+      "mapbiomas_floresta_ha": 237073.11182227335,
+      "mapbiomas_desmatamento_ha": 798.41607323012
+     },
+     {
+      "ano": 2013,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 619900.0,
+      "ibge_soja_producao_t": 1926930.0,
+      "mapbiomas_soja_ha": 535514.266393,
+      "mapbiomas_pastagem_ha": 16975.29930071,
+      "mapbiomas_floresta_ha": 236097.10516792492,
+      "mapbiomas_desmatamento_ha": 1610.418800024374
+     },
+     {
+      "ano": 2014,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 635000.0,
+      "ibge_soja_producao_t": 1981800.0,
+      "mapbiomas_soja_ha": 527067.802243,
+      "mapbiomas_pastagem_ha": 16846.38307615,
+      "mapbiomas_floresta_ha": 234986.6418278909,
+      "mapbiomas_desmatamento_ha": 1573.7544189573618
+     },
+     {
+      "ano": 2015,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 625900.0,
+      "ibge_soja_producao_t": 1951710.0,
+      "mapbiomas_soja_ha": 538535.723475,
+      "mapbiomas_pastagem_ha": 17112.55935467,
+      "mapbiomas_floresta_ha": 234158.53246046393,
+      "mapbiomas_desmatamento_ha": 1422.7021742680467
+     },
+     {
+      "ano": 2016,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 620000.0,
+      "ibge_soja_producao_t": 1771200.0,
+      "mapbiomas_soja_ha": 541273.53568,
+      "mapbiomas_pastagem_ha": 16228.38022826,
+      "mapbiomas_floresta_ha": 234426.49095070694,
+      "mapbiomas_desmatamento_ha": 392.538612249513
+     },
+     {
+      "ano": 2017,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 620000.0,
+      "ibge_soja_producao_t": 2157600.0,
+      "mapbiomas_soja_ha": 548196.433953,
+      "mapbiomas_pastagem_ha": 15324.464557660001,
+      "mapbiomas_floresta_ha": 234049.2452426077,
+      "mapbiomas_desmatamento_ha": 543.015665472243
+     },
+     {
+      "ano": 2018,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 600000.0,
+      "ibge_soja_producao_t": 2232000.0,
+      "mapbiomas_soja_ha": 545872.750172,
+      "mapbiomas_pastagem_ha": 15760.66183557,
+      "mapbiomas_floresta_ha": 233739.8447841124,
+      "mapbiomas_desmatamento_ha": 539.7945175290049
+     },
+     {
+      "ano": 2019,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 605000.0,
+      "ibge_soja_producao_t": 2141700.0,
+      "mapbiomas_soja_ha": 544767.02614,
+      "mapbiomas_pastagem_ha": 15474.14731409,
+      "mapbiomas_floresta_ha": 233547.92056556378,
+      "mapbiomas_desmatamento_ha": 385.984098699975
+     },
+     {
+      "ano": 2020,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 590000.0,
+      "ibge_soja_producao_t": 2283300.0,
+      "mapbiomas_soja_ha": 525604.818136,
+      "mapbiomas_pastagem_ha": 14939.41341935,
+      "mapbiomas_floresta_ha": 233193.55559897964,
+      "mapbiomas_desmatamento_ha": 637.2188460698729
+     },
+     {
+      "ano": 2021,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 605000.0,
+      "ibge_soja_producao_t": 2010960.0,
+      "mapbiomas_soja_ha": 532530.828405,
+      "mapbiomas_pastagem_ha": 14166.14725145,
+      "mapbiomas_floresta_ha": 232890.59508475545,
+      "mapbiomas_desmatamento_ha": 628.0268320129669
+     },
+     {
+      "ano": 2022,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 598500.0,
+      "ibge_soja_producao_t": 2118690.0,
+      "mapbiomas_soja_ha": 547030.257641,
+      "mapbiomas_pastagem_ha": 13450.876333920001,
+      "mapbiomas_floresta_ha": 232751.58416057844,
+      "mapbiomas_desmatamento_ha": 412.10735197136
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 598500.0,
+      "ibge_soja_producao_t": 2244375.0,
+      "mapbiomas_soja_ha": 548212.03379,
+      "mapbiomas_pastagem_ha": 12726.095025,
+      "mapbiomas_floresta_ha": 231593.6086631797,
+      "mapbiomas_desmatamento_ha": 836.7708629027239
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 600000.0,
+      "ibge_soja_producao_t": 2084520.0,
+      "mapbiomas_soja_ha": 551068.627617,
+      "mapbiomas_pastagem_ha": 12309.849890500001,
+      "mapbiomas_floresta_ha": 230975.19272664006,
+      "mapbiomas_desmatamento_ha": 529.0337689695031
+     },
+     {
+      "ano": 2025,
+      "codigo_municipio_ibge": "5107925",
+      "municipio": "Sorriso",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "ibge_soja_area_plantada_ha": 550000.0,
+      "ibge_soja_producao_t": 2343000.0,
+      "mapbiomas_soja_ha": 552634.491506,
+      "mapbiomas_pastagem_ha": 12184.64276776,
+      "mapbiomas_floresta_ha": 230486.67020716507,
+      "mapbiomas_desmatamento_ha": 308.98468016972305
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [
+   {
+    "key": "timeline",
+    "label": "Reproduzir evolução",
+    "summary": "Área de uso e cobertura da terra · Soja"
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Área de uso e cobertura da terra · Soja"
+   },
+   {
+    "key": "data",
+    "label": "Conferir dados",
+    "summary": "Série temporal e recorte"
+   }
+  ],
+  "sources": [],
+  "seconds": 16.2
+ }
+}

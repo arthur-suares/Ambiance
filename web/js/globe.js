@@ -68,7 +68,7 @@ if (host) {
     camera.position.set(0, 0, 7.5);
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
@@ -536,216 +536,447 @@ if (host) {
         flatWorld.add(orbit);
     });
 
+    /* ------------------------------------------------------------------
+     * Terra realista: fotos de satélite 4096 px (Solar System Scope, CC BY 4.0),
+     * dia/noite com luzes das cidades, relevo, brilho do sol no oceano,
+     * nuvens com sombra e atmosfera que fica alaranjada no crepúsculo.
+     * ------------------------------------------------------------------ */
     const earthRadius = 2.85;
-    const geometry = new THREE.SphereGeometry(earthRadius, 88, 64);
-    const material = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0x141e27,
-        emissiveIntensity: 0.55,
-        roughness: 1,
-        metalness: 0,
-    });
-    const planetaryPalette = {
-        oceanDeep: new THREE.Color("#24445E"),
-        ocean: new THREE.Color("#2E4A63"),
-        ice: new THREE.Color("#839AAB"),
-        land: new THREE.Color("#6C7878"),
-        night: new THREE.Color("#101918"),
-    };
-    material.onBeforeCompile = (shader) => {
-        shader.uniforms.uOceanDeep = { value: planetaryPalette.oceanDeep };
-        shader.uniforms.uOcean = { value: planetaryPalette.ocean };
-        shader.uniforms.uIce = { value: planetaryPalette.ice };
-        shader.uniforms.uLand = { value: planetaryPalette.land };
-        shader.uniforms.uNight = { value: planetaryPalette.night };
+    // Sol vindo do alto à esquerda: parte do globo fica no lado da noite, com as cidades acesas.
+    const SUN_DIRECTION = new THREE.Vector3(-5, 2.4, 2.6).normalize();
+    const SUN_BASE = SUN_DIRECTION.clone();
+    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 
-        shader.vertexShader = shader.vertexShader.replace(
-            "#include <common>",
-            "#include <common>\nvarying vec3 vEarthWorldNormal;",
-        );
-        shader.vertexShader = shader.vertexShader.replace(
-            "#include <defaultnormal_vertex>",
-            "#include <defaultnormal_vertex>\nvEarthWorldNormal = normalize(mat3(modelMatrix) * objectNormal);",
-        );
-        shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <common>",
-            `#include <common>
-            uniform vec3 uOceanDeep;
-            uniform vec3 uOcean;
-            uniform vec3 uIce;
-            uniform vec3 uLand;
-            uniform vec3 uNight;
-            varying vec3 vEarthWorldNormal;`,
-        );
-        shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <map_fragment>",
-            `#include <map_fragment>
-            vec3 sourceColor = diffuseColor.rgb;
-            float sourceLuminance = dot(sourceColor, vec3(0.299, 0.587, 0.114));
-            float oceanMask = smoothstep(0.008, 0.032, sourceColor.b - sourceColor.g);
-            float landIce = smoothstep(0.26, 0.65, sourceLuminance) * (1.0 - oceanMask);
-            float detail = mix(0.58, 1.5, smoothstep(0.02, 0.32, sourceLuminance));
-            vec3 landColor = mix(uLand, uIce, landIce * 0.45);
-            float oceanBlend = 0.62 + smoothstep(0.03, 0.26, sourceLuminance) * 0.16;
-            vec3 oceanColor = mix(uOceanDeep, uOcean, oceanBlend);
-            vec3 dayColor = mix(landColor, oceanColor, oceanMask) * detail;
-            float dayLuminance = dot(dayColor, vec3(0.299, 0.587, 0.114));
-            dayColor = mix(vec3(dayLuminance), dayColor, 1.32);
-            float sunlight = max(dot(normalize(vEarthWorldNormal), normalize(vec3(-4.0, 3.0, 5.0))), 0.0);
-            float dayMask = smoothstep(0.015, 0.42, sunlight);
-            vec3 nightColor = mix(uNight, uOceanDeep, oceanMask * 0.28);
-            diffuseColor.rgb = mix(nightColor, dayColor, dayMask);`,
-        );
+    const earthUniforms = {
+        uDay: { value: null },
+        uNight: { value: null },
+        uDetail: { value: null }, // R = relevo, G = rugosidade (oceano liso)
+        uClouds: { value: null }, // mapa de nuvens 8k (Solar System Scope) reduzido a 4096
+        uSun: { value: SUN_DIRECTION },
+        uCloudOffset: { value: 0 },
+        uReady: { value: 0 },
+        uAtmosphereDay: { value: new THREE.Color("#4db2ff") },
+        uAtmosphereTwilight: { value: new THREE.Color("#bc490b") },
     };
-    material.customProgramCacheKey = () => "earth-biome-palette-v4";
-    const earth = new THREE.Mesh(geometry, material);
+
+    const sphereTangentVertex = /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vNormalW;
+        varying vec3 vTangentW;
+        varying vec3 vBitangentW;
+        varying vec3 vPositionW;
+        void main() {
+            vUv = uv;
+            vec3 n = normalize(position);
+            // Leste (u crescente) e norte (v crescente) na esfera do three.js.
+            vec3 t = normalize(vec3(n.z, 0.0, -n.x) + vec3(1e-5, 0.0, 0.0));
+            vec3 b = cross(n, t);
+            mat3 m = mat3(modelMatrix);
+            vNormalW = normalize(m * n);
+            vTangentW = normalize(m * t);
+            vBitangentW = normalize(m * b);
+            vec4 world = modelMatrix * vec4(position, 1.0);
+            vPositionW = world.xyz;
+            gl_Position = projectionMatrix * viewMatrix * world;
+        }
+    `;
+
+    const toneMap = /* glsl */ `
+        vec3 acesFilm(vec3 x) {
+            return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+        }
+    `;
+
+    const earthMaterial = new THREE.ShaderMaterial({
+        uniforms: earthUniforms,
+        vertexShader: sphereTangentVertex,
+        fragmentShader: /* glsl */ `
+            uniform sampler2D uDay;
+            uniform sampler2D uNight;
+            uniform sampler2D uDetail;
+            uniform sampler2D uClouds;
+            uniform vec3 uSun;
+            uniform float uCloudOffset;
+            uniform float uReady;
+            uniform vec3 uAtmosphereDay;
+            uniform vec3 uAtmosphereTwilight;
+            varying vec2 vUv;
+            varying vec3 vNormalW;
+            varying vec3 vTangentW;
+            varying vec3 vBitangentW;
+            varying vec3 vPositionW;
+            ${toneMap}
+            void main() {
+                vec3 geometryNormal = normalize(vNormalW);
+                vec3 viewDirection = normalize(cameraPosition - vPositionW);
+                vec4 detail = texture2D(uDetail, vUv);
+
+                // Relevo a partir do mapa de altura (diferenças finitas em um texel).
+                vec2 texel = vec2(1.0 / 4096.0, 1.0 / 2048.0);
+                float hx = texture2D(uDetail, vUv + vec2(texel.x, 0.0)).r - detail.r;
+                float hy = texture2D(uDetail, vUv + vec2(0.0, texel.y)).r - detail.r;
+                // Oceano liso (rugosidade baixa): sem relevo, para o reflexo do sol ficar limpo.
+                float water = 1.0 - smoothstep(0.08, 0.35, detail.g);
+                vec3 normal = normalize(geometryNormal - 2.2 * (1.0 - water) * (hx * vTangentW + hy * vBitangentW));
+
+                float sunOrientation = dot(geometryNormal, uSun);
+                float dayStrength = smoothstep(-0.22, 0.45, sunOrientation);
+                float diffuse = max(dot(normal, uSun), 0.0);
+
+                vec3 day = texture2D(uDay, vUv).rgb;
+                // Sombra das nuvens (a camada gira por cima, então a amostra acompanha o giro).
+                float cloudShadow = smoothstep(0.3, 1.0, texture2D(uClouds, vUv + vec2(uCloudOffset + 0.0015, -0.001)).r);
+                vec3 color = day * (0.05 + 1.5 * diffuse) * (1.0 - 0.22 * cloudShadow);
+
+                // Brilho especular só onde a superfície é lisa (oceano).
+                vec3 halfway = normalize(uSun + viewDirection);
+                float sheen = max(dot(normal, halfway), 0.0);
+                float specular = pow(sheen, 160.0) * 0.38 + pow(sheen, 28.0) * 0.07;
+                color += vec3(1.0, 0.9, 0.74) * specular * water * diffuse * (1.0 - 0.8 * cloudShadow);
+
+                vec3 night = texture2D(uNight, vUv).rgb;
+                vec3 nightColor = pow(night, vec3(1.35)) * vec3(1.45, 1.12, 0.78) * 1.7 + vec3(0.004, 0.008, 0.016);
+                color = mix(nightColor, color, dayStrength);
+
+                // Atmosfera vista de lado: azul no dia, alaranjada no crepúsculo.
+                float fresnel = 1.0 - abs(dot(viewDirection, geometryNormal));
+                vec3 atmosphereColor = mix(uAtmosphereTwilight, uAtmosphereDay, smoothstep(-0.25, 0.75, sunOrientation));
+                float atmosphereMix = clamp(smoothstep(-0.15, 1.0, sunOrientation) * pow(fresnel, 2.4), 0.0, 1.0);
+                color = mix(color, atmosphereColor * 1.1, atmosphereMix * 0.85);
+
+                color = acesFilm(color * 1.05);
+                // Antes das texturas chegarem, um oceano escuro em vez de branco.
+                color = mix(vec3(0.03, 0.06, 0.09), color, uReady);
+                gl_FragColor = vec4(color, 1.0);
+                #include <colorspace_fragment>
+            }
+        `,
+    });
+
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(earthRadius, 192, 128), earthMaterial);
     earth.rotation.z = -0.13;
     globe.add(earth);
 
-    const cityMaterial = new THREE.MeshBasicMaterial({
-        map: new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat),
+    // Nuvens: filhas da Terra, para girarem no mesmo eixo inclinado.
+    // Forma vem da foto de satélite (canal B); ruído fractal recorta as bordas e dá detalhe de perto;
+    // amostras deslocadas na direção do sol criam volume (lado iluminado x lado na sombra).
+    const cloudsMaterial = new THREE.ShaderMaterial({
+        uniforms: { uClouds: earthUniforms.uClouds, uSun: earthUniforms.uSun, uReady: earthUniforms.uReady },
+        vertexShader: sphereTangentVertex.replace(
+            "varying vec2 vUv;",
+            "varying vec2 vUv;\n        varying vec3 vObject;",
+        ).replace("vUv = uv;", "vUv = uv;\n            vObject = position;"),
+        fragmentShader: /* glsl */ `
+            uniform sampler2D uClouds;
+            uniform vec3 uSun;
+            uniform float uReady;
+            varying vec2 vUv;
+            varying vec3 vObject;
+            varying vec3 vNormalW;
+            varying vec3 vTangentW;
+            varying vec3 vBitangentW;
+            varying vec3 vPositionW;
+            float hash(vec3 p) {
+                p = fract(p * 0.3183099 + 0.1);
+                p *= 17.0;
+                return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }
+            float noise(vec3 x) {
+                vec3 i = floor(x);
+                vec3 f = fract(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x),
+                               mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+                           mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
+                               mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+            }
+            float fbm(vec3 p) {
+                float value = 0.0;
+                float amplitude = 0.5;
+                for (int octave = 0; octave < 4; octave++) {
+                    value += amplitude * noise(p);
+                    p *= 2.17;
+                    amplitude *= 0.5;
+                }
+                return value;
+            }
+            float cloudAt(vec2 uv) {
+                return texture2D(uClouds, uv).r;
+            }
+            void main() {
+                vec3 normal = normalize(vNormalW);
+                vec3 viewDirection = normalize(cameraPosition - vPositionW);
+                float sunOrientation = dot(normal, uSun);
+
+                // Densidade: foto + bordas recortadas por ruído (mais fino de perto).
+                float base = cloudAt(vUv);
+                float erosion = fbm(vObject * 9.0) * 0.6 + fbm(vObject * 38.0) * 0.4;
+                float density = smoothstep(0.1, 0.72, base + (erosion - 0.5) * 0.22 * (1.0 - base));
+
+                // Volume: compara com a densidade alguns texels na direção do sol.
+                vec2 toSun = vec2(dot(uSun, vTangentW), dot(uSun, vBitangentW));
+                vec2 sunStep = toSun * vec2(1.0 / 4096.0, 1.0 / 2048.0) * 5.0;
+                float towardSun = cloudAt(vUv + sunStep);
+                float awayFromSun = cloudAt(vUv - sunStep);
+                float relief = clamp((awayFromSun - towardSun) * 2.4, -0.5, 0.5);
+                float thickness = smoothstep(0.35, 1.0, base);
+                float shade = clamp(0.86 + relief * 0.55 - thickness * 0.08 + erosion * 0.12, 0.45, 1.08);
+
+                // Luz do dia, que alcança as nuvens um pouco além do terminador (estão mais altas).
+                float light = smoothstep(-0.2, 0.5, sunOrientation);
+                vec3 dayColor = vec3(1.0, 0.995, 0.985) * shade;
+                // Crepúsculo: nuvens tingidas de laranja/rosa na linha do dia.
+                float dusk = exp(-pow((sunOrientation - 0.02) / 0.12, 2.0));
+                dayColor = mix(dayColor, vec3(1.0, 0.62, 0.42) * shade, dusk * 0.65);
+                vec3 color = mix(vec3(0.012, 0.016, 0.026), dayColor, light);
+
+                float rim = 1.0 - abs(dot(viewDirection, normal));
+                float alpha = density * mix(0.22, 1.0, light) * (1.0 - 0.5 * pow(rim, 3.0)) * uReady;
+                gl_FragColor = vec4(color, alpha);
+                #include <colorspace_fragment>
+            }
+        `,
+        transparent: true,
+        depthWrite: false,
+    });
+    const clouds = new THREE.Mesh(new THREE.SphereGeometry(earthRadius * 1.006, 160, 108), cloudsMaterial);
+    earth.add(clouds);
+
+    // Halo atmosférico em volta do disco.
+    const atmosphereMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+            uSun: earthUniforms.uSun,
+            uAtmosphereDay: earthUniforms.uAtmosphereDay,
+            uAtmosphereTwilight: earthUniforms.uAtmosphereTwilight,
+            uOpacity: { value: 1 },
+        },
+        vertexShader: sphereTangentVertex,
+        fragmentShader: /* glsl */ `
+            uniform vec3 uSun;
+            uniform vec3 uAtmosphereDay;
+            uniform vec3 uAtmosphereTwilight;
+            uniform float uOpacity;
+            varying vec3 vNormalW;
+            varying vec3 vPositionW;
+            void main() {
+                vec3 normal = normalize(vNormalW);
+                vec3 viewDirection = normalize(cameraPosition - vPositionW);
+                float sunOrientation = dot(normal, uSun);
+                float fresnel = 1.0 - abs(dot(viewDirection, normal));
+                float alpha = pow(clamp((1.0 - fresnel) / 0.27, 0.0, 1.0), 3.0);
+                alpha *= smoothstep(-0.3, 0.9, sunOrientation) * uOpacity;
+                vec3 color = mix(uAtmosphereTwilight, uAtmosphereDay, smoothstep(-0.25, 0.75, sunOrientation));
+                gl_FragColor = vec4(color * 1.25, alpha);
+                #include <colorspace_fragment>
+            }
+        `,
+        side: THREE.BackSide,
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
     });
-    cityMaterial.map.needsUpdate = true;
-    cityMaterial.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader.replace(
-            "#include <common>",
-            "#include <common>\nvarying vec3 vEarthWorldNormal;",
-        );
-        shader.vertexShader = shader.vertexShader.replace(
-            "#include <defaultnormal_vertex>",
-            "#include <defaultnormal_vertex>\nvEarthWorldNormal = normalize(mat3(modelMatrix) * objectNormal);",
-        );
-        shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <common>",
-            "#include <common>\nvarying vec3 vEarthWorldNormal;",
-        );
-        shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <map_fragment>",
-            `#include <map_fragment>
-            float citySignal = texture2D(map, vMapUv).r;
-            float daylight = max(dot(normalize(vEarthWorldNormal), normalize(vec3(-4.0, 3.0, 5.0))), 0.0);
-            float nightSide = 1.0 - smoothstep(0.0, 0.28, daylight);
-            diffuseColor.rgb = vec3(1.0, 0.65, 0.32);
-            diffuseColor.a *= smoothstep(0.025, 0.2, citySignal) * nightSide;`,
-        );
+    const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(earthRadius * 1.045, 128, 96), atmosphereMaterial);
+    globe.add(atmosphere);
+
+    /* ------------------------------------------------------------------
+     * Céu: milhares de estrelas com brilho e cor reais (classes espectrais),
+     * cintilação nas mais fortes e mais estrelas ao longo da faixa da galáxia.
+     * Fica parado durante o mergulho.
+     * ------------------------------------------------------------------ */
+    const sky = new THREE.Group();
+    // A faixa da galáxia passa pelos dois cantos de cima (a parte do céu que o globo não cobre).
+    const bandA = new THREE.Vector3(-0.62, 0.34, -1).normalize();
+    const bandB = new THREE.Vector3(0.6, 0.16, -1).normalize();
+    const bandNormal = new THREE.Vector3().crossVectors(bandA, bandB).normalize();
+    sky.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bandNormal);
+    scene.add(sky);
+
+    const skyRandom = (() => {
+        let seed = 20260;
+        return () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
+    })();
+    const gaussian = () => {
+        const u = Math.max(skyRandom(), 1e-6);
+        return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * skyRandom());
     };
-    cityMaterial.customProgramCacheKey = () => "earth-city-lights-night-side-v1";
-
-    const cityLights = new THREE.Mesh(
-        new THREE.SphereGeometry(earthRadius + 0.012, 88, 64),
-        cityMaterial,
-    );
-    cityLights.rotation.z = earth.rotation.z;
-    globe.add(cityLights);
-
-    const cloudsMaterial = new THREE.MeshStandardMaterial({
-        color: 0xf2f7fa,
-        transparent: true,
-        opacity: 0.38,
-        depthWrite: false,
-        roughness: 1,
-    });
-    const clouds = new THREE.Mesh(
-        new THREE.SphereGeometry(earthRadius + 0.02, 88, 64),
-        cloudsMaterial,
-    );
-    globe.add(clouds);
-
-    scene.add(new THREE.HemisphereLight(0xd8ead8, 0x14231b, 1.8));
-    scene.add(new THREE.AmbientLight(0xc4e4cd, 0.8));
-    const sunlight = new THREE.DirectionalLight(0xeaf3df, 2.6);
-    sunlight.position.set(-4, 3, 5);
-    scene.add(sunlight);
-
-    function makeFallbackMap() {
-        const canvas = document.createElement("canvas");
-        canvas.width = 2048;
-        canvas.height = 1024;
-        const context = canvas.getContext("2d");
-        context.fillStyle = "#12392e";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.fillStyle = "#83ae79";
-        const land = [
-            [[.08,.25],[.13,.14],[.2,.12],[.24,.19],[.3,.22],[.28,.32],[.23,.37],[.21,.48],[.16,.52],[.12,.42]],
-            [[.25,.51],[.3,.48],[.33,.58],[.32,.72],[.29,.87],[.26,.78],[.24,.64]],
-            [[.43,.23],[.48,.2],[.5,.25],[.48,.31],[.44,.29]],
-            [[.45,.32],[.53,.29],[.57,.35],[.55,.47],[.52,.59],[.49,.72],[.45,.62],[.43,.48]],
-            [[.52,.23],[.61,.17],[.72,.18],[.79,.25],[.88,.27],[.91,.37],[.85,.43],[.78,.41],[.75,.48],[.68,.44],[.64,.36],[.57,.39]],
-            [[.77,.57],[.84,.56],[.87,.63],[.84,.7],[.78,.68]],
-            [[.12,.1],[.17,.06],[.21,.08],[.2,.14],[.15,.16]],
-        ];
-        for (const shape of land) {
-            context.beginPath();
-            context.moveTo(shape[0][0] * canvas.width, shape[0][1] * canvas.height);
-            for (const [x, y] of shape.slice(1)) context.lineTo(x * canvas.width, y * canvas.height);
-            context.closePath();
-            context.fill();
+    // Cores aproximadas das classes O/B (azuladas) até K/M (alaranjadas), com as brancas mais comuns.
+    const skyStarPalette = [
+        [0.62, 0.72, 1.0, 0.07],
+        [0.78, 0.85, 1.0, 0.16],
+        [0.94, 0.96, 1.0, 0.32],
+        [1.0, 0.97, 0.9, 0.22],
+        [1.0, 0.88, 0.72, 0.15],
+        [1.0, 0.76, 0.56, 0.08],
+    ];
+    const skyPickStarColor = () => {
+        let r = skyRandom();
+        for (const [red, green, blue, weight] of skyStarPalette) {
+            if ((r -= weight) <= 0) return [red, green, blue];
         }
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        material.map = texture;
-        material.color.set(0xffffff);
-        material.needsUpdate = true;
+        return [1, 1, 1];
+    };
+
+    const SKY_RADIUS = 60;
+    const STAR_COUNT = 24000;
+    const skyStarPositions = new Float32Array(STAR_COUNT * 3);
+    const skyStarColors = new Float32Array(STAR_COUNT * 3);
+    const skyStarSizes = new Float32Array(STAR_COUNT);
+    const skyStarPhases = new Float32Array(STAR_COUNT);
+    for (let index = 0; index < STAR_COUNT; index++) {
+        // 40% das estrelas se concentram na faixa da galáxia (equador do grupo `sky`).
+        const inBand = skyRandom() < 0.4;
+        const longitude = skyRandom() * Math.PI * 2;
+        const latitude = inBand
+            ? gaussian() * 0.12
+            : Math.asin(skyRandom() * 2 - 1);
+        skyStarPositions[index * 3] = Math.cos(latitude) * Math.cos(longitude) * SKY_RADIUS;
+        skyStarPositions[index * 3 + 1] = Math.sin(latitude) * SKY_RADIUS;
+        skyStarPositions[index * 3 + 2] = Math.cos(latitude) * Math.sin(longitude) * SKY_RADIUS;
+        // Distribuição de magnitudes: muitas fracas, poucas fortes.
+        const magnitude = Math.pow(skyRandom(), 11);
+        skyStarSizes[index] = 0.6 + magnitude * 5.4 + skyRandom() * 0.5;
+        const [red, green, blue] = skyPickStarColor();
+        skyStarColors.set([red, green, blue], index * 3);
+        skyStarPhases[index] = skyRandom() * Math.PI * 2;
     }
+    const skyStarGeometry = new THREE.BufferGeometry();
+    skyStarGeometry.setAttribute("position", new THREE.BufferAttribute(skyStarPositions, 3));
+    skyStarGeometry.setAttribute("color", new THREE.BufferAttribute(skyStarColors, 3));
+    skyStarGeometry.setAttribute("size", new THREE.BufferAttribute(skyStarSizes, 1));
+    skyStarGeometry.setAttribute("phase", new THREE.BufferAttribute(skyStarPhases, 1));
+
+    const skyUniforms = {
+        uTime: { value: 0 },
+        uPixelRatio: { value: renderer.getPixelRatio() },
+        uFade: { value: 1 },
+    };
+    const skyStarMaterial = new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        vertexShader: /* glsl */ `
+            attribute float size;
+            attribute float phase;
+            uniform float uTime;
+            uniform float uPixelRatio;
+            varying vec3 vColor;
+            varying float vBrightness;
+            varying float vSize;
+            void main() {
+                vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+                gl_Position = projectionMatrix * viewPosition;
+                // Cintilação: só as estrelas mais fortes, devagar e de leve.
+                float strength = smoothstep(1.6, 4.5, size);
+                float twinkle = 1.0 + strength * 0.22 * sin(uTime * (0.8 + fract(phase) * 1.7) + phase * 7.0);
+                vBrightness = clamp(0.32 + size * 0.2, 0.0, 1.3) * twinkle;
+                vColor = color;
+                vSize = size;
+                gl_PointSize = max(2.6, size * 2.6) * uPixelRatio;
+            }
+        `,
+        fragmentShader: /* glsl */ `
+            uniform float uFade;
+            varying vec3 vColor;
+            varying float vBrightness;
+            varying float vSize;
+            void main() {
+                vec2 p = gl_PointCoord - 0.5;
+                float r = length(p) * 2.0;
+                // Núcleo nítido + halo suave.
+                float core = exp(-r * r * 14.0);
+                float halo = exp(-r * r * 5.0) * 0.22;
+                // Raios de difração discretos só nas mais brilhantes.
+                float spikes = 0.0;
+                if (vSize > 3.6) {
+                    float cross = max(exp(-abs(p.x) * 70.0) * exp(-abs(p.y) * 5.0), exp(-abs(p.y) * 70.0) * exp(-abs(p.x) * 5.0));
+                    spikes = cross * smoothstep(3.6, 5.5, vSize) * 0.55;
+                }
+                float alpha = (core + halo + spikes) * vBrightness * uFade;
+                if (alpha < 0.004) discard;
+                gl_FragColor = vec4(mix(vColor, vec3(1.0), core * 0.55), alpha);
+                #include <colorspace_fragment>
+            }
+        `,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+    });
+    const skyStars = new THREE.Points(skyStarGeometry, skyStarMaterial);
+    skyStars.renderOrder = -2;
+    sky.add(skyStars);
+
+
+    document.body.classList.toggle("webgl-sky", !flatWallpaper);
+    sky.visible = !flatWallpaper;
+    const applySkyScene = updateWallpaperScene;
+    updateWallpaperScene = (flat) => {
+        sky.visible = !flat;
+        document.body.classList.toggle("webgl-sky", !flat);
+        applySkyScene(flat);
+    };
 
     const textureLoader = new THREE.TextureLoader();
-    textureLoader.load(
-        "https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg",
-        (texture) => {
-            texture.colorSpace = THREE.SRGBColorSpace;
-            material.map = texture;
-            material.needsUpdate = true;
-            applyPolarEarthTexture(texture.image);
-        },
-        undefined,
-        makeFallbackMap,
-    );
+    const loadTexture = (url, srgb) =>
+        new Promise((resolve, reject) => {
+            textureLoader.load(
+                url,
+                (texture) => {
+                    if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
+                    texture.anisotropy = maxAnisotropy;
+                    resolve(texture);
+                },
+                undefined,
+                reject,
+            );
+        });
 
-    textureLoader.load(
-        "https://threejs.org/examples/textures/planets/earth_lights_2048.png",
-        (texture) => {
-            texture.colorSpace = THREE.SRGBColorSpace;
-            cityMaterial.map = texture;
-            cityMaterial.needsUpdate = true;
-        },
-    );
-
-    textureLoader.load(
-        "https://threejs.org/examples/textures/planets/earth_clouds_1024.png",
-        (texture) => {
-            texture.colorSpace = THREE.SRGBColorSpace;
-            cloudsMaterial.map = texture;
-            cloudsMaterial.needsUpdate = true;
-        },
-        undefined,
-        () => {
-            const canvas = document.createElement("canvas");
-            canvas.width = 1024;
-            canvas.height = 512;
-            const context = canvas.getContext("2d");
-            let seed = 41;
-            const random = () => {
-                seed = (seed * 16807) % 2147483647;
-                return (seed - 1) / 2147483646;
+    Promise.all([
+        loadTexture("/img/earth_day_4096.jpg", true),
+        loadTexture("/img/earth_night_4096.jpg", true),
+        loadTexture("/img/earth_bump_roughness_clouds_4096.jpg", false),
+        loadTexture("/img/earth_clouds_4096.jpg", false),
+    ])
+        .then(([day, night, detail, cloudMap]) => {
+            earthUniforms.uDay.value = day;
+            earthUniforms.uNight.value = night;
+            earthUniforms.uDetail.value = detail;
+            earthUniforms.uClouds.value = cloudMap;
+            const start = performance.now();
+            const fadeIn = () => {
+                const progress = Math.min((performance.now() - start) / 900, 1);
+                earthUniforms.uReady.value = progress * progress * (3 - 2 * progress);
+                renderWallpaper();
+                if (progress < 1) requestAnimationFrame(fadeIn);
             };
-            for (let index = 0; index < 180; index++) {
-                const x = random() * canvas.width;
-                const y = random() * canvas.height;
-                const radius = 8 + random() * 36;
-                context.fillStyle = `rgba(228, 239, 244, ${0.025 + random() * 0.06})`;
-                context.beginPath();
-                context.ellipse(x, y, radius * 1.8, radius * 0.6, random() * Math.PI, 0, Math.PI * 2);
-                context.fill();
-            }
-            const fallbackClouds = new THREE.CanvasTexture(canvas);
-            fallbackClouds.colorSpace = THREE.SRGBColorSpace;
-            cloudsMaterial.map = fallbackClouds;
-            cloudsMaterial.needsUpdate = true;
-        },
-    );
+            fadeIn();
+        })
+        .catch((error) => console.warn("Não foi possível carregar as texturas da Terra.", error));
+
+    // A Terra Plana monta o disco a partir da textura antiga; só baixa quando esse modo é usado.
+    let polarRequested = false;
+    const ensurePolarTexture = () => {
+        if (polarRequested) return;
+        polarRequested = true;
+        textureLoader.load("https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg", (texture) =>
+            applyPolarEarthTexture(texture.image),
+        );
+    };
+    const applyWallpaperScene = updateWallpaperScene;
+    updateWallpaperScene = (flat) => {
+        if (flat) ensurePolarTexture();
+        applyWallpaperScene(flat);
+    };
+    if (flatWallpaper) ensurePolarTexture();
+
+    const updateEarthShaders = () => {
+        // Deslocamento da camada de nuvens em u (girar +a em y desloca a textura em -a/2π).
+        earthUniforms.uCloudOffset.value = -clouds.rotation.y / (Math.PI * 2);
+        // Ao mergulhar, a câmera entra no halo: ele some antes disso.
+        const distance = camera.position.distanceTo(globe.getWorldPosition(new THREE.Vector3()));
+        atmosphereMaterial.uniforms.uOpacity.value = THREE.MathUtils.smoothstep(distance, earthRadius * 1.1, earthRadius * 1.6);
+    };
 
     const resize = () => {
         const width = host.clientWidth;
@@ -799,9 +1030,12 @@ if (host) {
                 camera.lookAt(0, 0, 0);
             } else if (!diving) {
                 globe.rotation.y += 0.00035;
-                clouds.rotation.y += 0.00065;
+                clouds.rotation.y += 0.0002;
             }
         }
+        updateEarthShaders();
+        skyUniforms.uTime.value = time;
+        if (!reducedMotion) sky.rotation.y += 0.000025;
         renderer.render(scene, camera);
         if (!reducedMotion) requestAnimationFrame(animate);
     };
@@ -859,77 +1093,167 @@ if (host) {
         return current + delta;
     };
 
-    const makeCloudTexture = (seedValue) => {
-        const size = 256;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const context = canvas.getContext("2d");
-        let seed = seedValue;
-        const random = () => {
-            seed = (seed * 16807) % 2147483647;
-            return (seed - 1) / 2147483646;
-        };
-        for (let index = 0; index < 26; index++) {
-            const angle = random() * Math.PI * 2;
-            const distance = Math.pow(random(), 0.7) * size * 0.26;
-            const x = size / 2 + Math.cos(angle) * distance * 1.25;
-            const y = size / 2 + Math.sin(angle) * distance * 0.7;
-            const radius = size * (0.1 + random() * 0.16);
-            // Topo branco, base levemente acinzentada (volume).
-            const shade = Math.round(y > size / 2 ? 252 - (y - size / 2) * 0.32 : 255);
-            const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
-            gradient.addColorStop(0, `rgba(${shade}, ${shade}, ${Math.min(255, shade + 3)}, ${0.5 + random() * 0.22})`);
-            gradient.addColorStop(0.55, `rgba(${shade - 6}, ${shade - 4}, ${shade}, ${0.18 + random() * 0.1})`);
-            gradient.addColorStop(1, "rgba(240, 243, 247, 0)");
-            context.fillStyle = gradient;
-            context.beginPath();
-            context.arc(x, y, radius, 0, Math.PI * 2);
-            context.fill();
+    /* Campos de nuvens do mergulho: três camadas em alturas diferentes, geradas no shader com
+     * ruído fractal distorcido (formas irregulares que se desfazem nas bordas), iluminadas pelo
+     * sol e com a sombra da camada baixa projetada no chão. A câmera atravessa as três.
+     * Cada camada é calculada uma vez numa textura (o ruído é caro); por quadro só se lê a textura. */
+    const cloudFieldShader = /* glsl */ `
+        uniform float uCoverage;
+        uniform float uScale;
+        uniform vec2 uSeed;
+        uniform vec2 uSun;
+        uniform float uWisp;
+        varying vec2 vUv;
+        float hash(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
         }
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        return texture;
+        float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float fbm(vec2 p) {
+            float value = 0.0;
+            float amplitude = 0.5;
+            mat2 rotate = mat2(0.8, 0.6, -0.6, 0.8);
+            for (int octave = 0; octave < 6; octave++) {
+                value += amplitude * noise(p);
+                p = rotate * p * 2.02 + 3.7;
+                amplitude *= 0.5;
+            }
+            return value;
+        }
+        float field(vec2 p) {
+            vec2 warp = vec2(fbm(p + 1.3), fbm(p + vec2(5.2, 8.1)));
+            return fbm(p + (1.05 + uWisp * 0.6) * warp);
+        }
+        void main() {
+            vec2 p = vUv * uScale + uSeed;
+            float d = field(p);
+            float density = smoothstep(uCoverage, uCoverage + 0.22 + uWisp * 0.1, d);
+            // Bordas do campo somem de forma irregular (sem quadrado nem círculo visível).
+            float r = length(vUv - 0.5) * 2.0;
+            float fade = 1.0 - smoothstep(0.45, 0.98, r + (fbm(vUv * 6.0 + uSeed) - 0.5) * 0.35);
+            float alpha = density * fade;
+            // Volume: encosta voltada ao sol mais clara, lado oposto e miolo espesso mais cinza.
+            float towardSun = field(p + uSun * 0.06);
+            float lit = clamp(0.78 + (d - towardSun) * 4.2, 0.0, 1.0);
+            float thick = smoothstep(uCoverage + 0.1, uCoverage + 0.45, d);
+            vec3 shadowTone = vec3(0.6, 0.65, 0.72);
+            vec3 color = mix(shadowTone, vec3(1.0, 0.995, 0.98), lit) * (1.0 - thick * 0.12);
+            gl_FragColor = vec4(color, alpha);
+        }
+    `;
+
+    const bakeScene = new THREE.Scene();
+    const bakeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const bakeQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+    bakeScene.add(bakeQuad);
+    const bakeCloudField = (options, sunLocal) => {
+        const target = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false });
+        target.texture.generateMipmaps = false;
+        bakeQuad.material = new THREE.ShaderMaterial({
+            uniforms: {
+                uCoverage: { value: options.coverage },
+                uScale: { value: options.scale },
+                uSeed: { value: new THREE.Vector2(options.seed, options.seed * 0.7) },
+                uSun: { value: sunLocal },
+                uWisp: { value: options.wisp || 0 },
+            },
+            vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+            fragmentShader: cloudFieldShader,
+            depthTest: false,
+            depthWrite: false,
+        });
+        const previous = renderer.getRenderTarget();
+        renderer.setRenderTarget(target);
+        renderer.render(bakeScene, bakeCamera);
+        renderer.setRenderTarget(previous);
+        bakeQuad.material.dispose();
+        return target.texture;
     };
 
     const buildCloudBank = (point, normal) => {
         const bank = new THREE.Group();
-        const textures = [11, 23, 37, 53].map(makeCloudTexture);
         const tangent = new THREE.Vector3(0, 1, 0).cross(normal).normalize();
-        const bitangent = normal.clone().cross(tangent).normalize();
-        let seed = 977;
-        const random = () => {
-            seed = (seed * 16807) % 2147483647;
-            return (seed - 1) / 2147483646;
+        // Direção "contra o sol" no plano da superfície (o sol do mergulho vem de cima, à esquerda).
+        const sunOffset = new THREE.Vector3(-0.35, 0.3, 0);
+        const towardSun = sunOffset.clone().addScaledVector(normal, -sunOffset.dot(normal)).normalize();
+        const orientation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        const axisX = new THREE.Vector3(1, 0, 0).applyQuaternion(orientation);
+        const axisY = new THREE.Vector3(0, 1, 0).applyQuaternion(orientation);
+        const sunLocal = new THREE.Vector2(towardSun.dot(axisX), towardSun.dot(axisY)).normalize();
+
+        const layers = [];
+        const addLayer = (options) => {
+            const uniforms = {
+                uMap: { value: options.map || bakeCloudField(options, sunLocal) },
+                uOpacity: { value: 0 },
+                uShift: { value: options.shift || new THREE.Vector2() },
+                uShadow: { value: options.shadow ? 1 : 0 },
+            };
+            const mesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(options.size, options.size),
+                new THREE.ShaderMaterial({
+                    uniforms,
+                    vertexShader: /* glsl */ `
+                        varying vec2 vUv;
+                        void main() {
+                            vUv = uv;
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }
+                    `,
+                    fragmentShader: /* glsl */ `
+                        uniform sampler2D uMap;
+                        uniform float uOpacity;
+                        uniform vec2 uShift;
+                        uniform float uShadow;
+                        varying vec2 vUv;
+                        void main() {
+                            vec4 cloud = texture2D(uMap, vUv + uShift);
+                            float alpha = cloud.a * uOpacity;
+                            if (alpha < 0.003) discard;
+                            if (uShadow > 0.5) {
+                                gl_FragColor = vec4(0.0, 0.0, 0.0, alpha * 0.38);
+                                return;
+                            }
+                            gl_FragColor = vec4(cloud.rgb, alpha);
+                            #include <colorspace_fragment>
+                        }
+                    `,
+                    transparent: true,
+                    depthWrite: false,
+                    side: THREE.DoubleSide,
+                }),
+            );
+            mesh.quaternion.copy(orientation);
+            mesh.position.copy(point).addScaledVector(normal, options.height);
+            mesh.renderOrder = options.order;
+            bank.add(mesh);
+            layers.push({ uniforms, strength: options.strength ?? 1 });
+            return uniforms.uMap.value;
         };
-        const sprites = [];
-        for (let index = 0; index < 150; index++) {
-            const height = 0.04 + Math.pow(random(), 1.3) * 0.56;
-            const spread = 0.08 + height * 0.9 + random() * 0.32;
-            const angle = random() * Math.PI * 2;
-            const radial = Math.sqrt(random()) * spread;
-            const position = point.clone()
-                .addScaledVector(normal, height)
-                .addScaledVector(tangent, Math.cos(angle) * radial)
-                .addScaledVector(bitangent, Math.sin(angle) * radial);
-            const material = new THREE.SpriteMaterial({
-                map: textures[index % textures.length],
-                transparent: true,
-                depthWrite: false,
-                opacity: 0,
-                rotation: random() * Math.PI * 2,
-                color: new THREE.Color().setHSL(0.58, 0.06, 0.93 + random() * 0.07),
-            });
-            const sprite = new THREE.Sprite(material);
-            const scale = 0.05 + random() * 0.13 + height * 0.16;
-            sprite.scale.set(scale * 1.4, scale, 1);
-            sprite.position.copy(position);
-            sprite.userData = { base: 0.55 + random() * 0.45, drift: (random() - 0.5) * 0.4 };
-            bank.add(sprite);
-            sprites.push(sprite);
-        }
+
+        // Camada baixa (cúmulos densos) + a sombra dela no chão, deslocada para longe do sol.
+        const low = { height: 0.07, size: 2.8, scale: 13, coverage: 0.54, seed: 3.1, order: 4 };
+        const shadowShift = sunLocal.clone().multiplyScalar(low.height * 0.6 / low.size);
+        const lowMap = addLayer(low);
+        addLayer({ ...low, map: lowMap, height: 0.008, shadow: true, shift: shadowShift, order: 3 });
+        // Camada média, mais esparsa; e a alta, fina e esgarçada.
+        addLayer({ height: 0.2, size: 3.2, scale: 7, coverage: 0.6, seed: 11.7, order: 5, strength: 0.85 });
+        addLayer({ height: 0.42, size: 3.8, scale: 4, coverage: 0.62, seed: 27.3, order: 6, wisp: 0.4, strength: 0.55 });
+
         scene.add(bank);
-        return { bank, sprites, tangent };
+        const update = (opacity) => {
+            layers.forEach(({ uniforms, strength }) => {
+                uniforms.uOpacity.value = opacity * strength;
+            });
+        };
+        return { bank, update, tangent };
     };
 
     // Véu de nuvens em tela cheia (DOM), para a passagem final e a chegada no outro globo.
@@ -999,13 +1323,13 @@ if (host) {
         const startCamera = camera.position.clone();
         const startFov = camera.fov;
         const startDistance = final.point.distanceTo(startCamera);
-        const { bank, sprites, tangent } = buildCloudBank(final.point, final.normal);
+        const { bank, update: updateCloudBank } = buildCloudBank(final.point, final.normal);
         const lookTarget = new THREE.Vector3();
         const state = { spin: 0, approach: 0, plunge: 0, clouds: 0, veil: 0, roll: 0 };
 
         const apply = () => {
             globe.rotation.y = THREE.MathUtils.lerp(startRotation, endRotation, state.spin);
-            clouds.rotation.y += 0.0012;
+            clouds.rotation.y += 0.0004;
             const { point, normal } = surfaceAt(globe.rotation.y);
             // Distância até a superfície: aproxima, depois mergulha atravessando as nuvens.
             const hover = THREE.MathUtils.lerp(startDistance, HOVER_HEIGHT, state.approach);
@@ -1017,29 +1341,28 @@ if (host) {
             camera.lookAt(lookTarget);
             camera.fov = startFov + state.plunge * 26;
             camera.updateProjectionMatrix();
+            // O sol gira junto até o Brasil, para a chegada ser de dia (sem a linha do crepúsculo no território).
+            const sunTarget = normal.clone().add(new THREE.Vector3(-0.35, 0.3, 0)).normalize();
+            SUN_DIRECTION.copy(SUN_BASE).lerp(sunTarget, THREE.MathUtils.smootherstep(state.spin, 0, 1)).normalize();
 
             // A camada de nuvens acompanha o giro final (fica presa à superfície).
             bank.position.copy(point).sub(final.point);
-            const time = clock.getElapsedTime();
-            sprites.forEach((sprite) => {
-                sprite.material.opacity = state.clouds * sprite.userData.base;
-                sprite.material.rotation += sprite.userData.drift * 0.002;
-                sprite.position.addScaledVector(tangent, Math.sin(time + sprite.userData.drift * 9) * 0.00008);
-            });
+            updateCloudBank(state.clouds);
             if (veil) veil.style.opacity = String(state.veil);
         };
 
         await new Promise((resolve) => {
             const timeline = gsap.timeline({ onUpdate: apply, onComplete: resolve });
-            // 1) o planeta gira até o Brasil; 2) a câmera para acima do território, com as nuvens
-            // aparecendo lá embaixo; 3) mergulho atravessando a camada; 4) o véu cobre a tela.
+            // Direto ao ponto: o planeta gira até o Brasil enquanto a câmera já desce, e a descida
+            // emenda no mergulho sem frear (aproximação e mergulho aceleram e terminam juntos, então
+            // a velocidade só cresce); o véu cobre a tela ao atravessar as nuvens.
             timeline
-                .to(state, { spin: 1, duration: 1.5, ease: "power2.inOut" }, 0)
-                .to(state, { approach: 1, duration: 1.9, ease: "power3.inOut" }, 0.5)
-                .to(state, { clouds: 1, duration: 1.0, ease: "sine.out" }, 1.5)
-                .to(state, { roll: 0.3, duration: 2.0, ease: "sine.inOut" }, 1.8)
-                .to(state, { plunge: 1, duration: 1.35, ease: "power3.in" }, 2.45)
-                .to(state, { veil: 1, duration: 0.4, ease: "power2.in" }, 3.4);
+                .to(state, { spin: 1, duration: 1.2, ease: "power2.inOut" }, 0)
+                .to(state, { approach: 1, duration: 1.95, ease: "power2.in" }, 0.15)
+                .to(state, { clouds: 1, duration: 0.6, ease: "sine.out" }, 0.9)
+                .to(state, { roll: 0.3, duration: 1.3, ease: "sine.inOut" }, 0.8)
+                .to(state, { plunge: 1, duration: 0.85, ease: "power2.in" }, 1.25)
+                .to(state, { veil: 1, duration: 0.35, ease: "power2.in" }, 1.8);
         });
         try {
             // O globo (/globo/) lê esta marca e abre as mesmas nuvens que cobrem a tela agora.
