@@ -1,0 +1,495 @@
+"""Testes de autenticação, segurança e estatísticas da área administrativa (/admin)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from http.cookies import SimpleCookie
+import io
+import json
+from pathlib import Path
+import re
+
+import bcrypt
+import pytest
+
+from src import admin_auth, web
+from src.admin_stats import compute_admin_stats
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _call_handler(
+    method: str,
+    path: str,
+    *,
+    body: dict | None = None,
+    raw_body: bytes | None = None,
+    headers: dict[str, str] | None = None,
+    client_ip: str = "127.0.0.1",
+):
+    if raw_body is not None:
+        payload_bytes = raw_body
+    elif body is not None:
+        payload_bytes = json.dumps(body).encode("utf-8")
+    else:
+        payload_bytes = b""
+
+    req_headers = {"Host": "127.0.0.1:8000"}
+    if body is not None and raw_body is None:
+        req_headers["Content-Type"] = "application/json"
+    if payload_bytes:
+        req_headers["Content-Length"] = str(len(payload_bytes))
+    if headers:
+        req_headers.update(headers)
+
+    handler = object.__new__(web.Handler)
+    handler.command = method
+    handler.path = path
+    handler.headers = req_headers
+    handler.client_address = (client_ip, 54321)
+    handler.rfile = io.BytesIO(payload_bytes)
+    handler.wfile = io.BytesIO()
+
+    captured: dict = {"status": None, "headers": {}, "set_cookies": [], "body": b""}
+
+    def fake_send_response(code, message=None):
+        captured["status"] = code
+
+    def fake_send_header(key, value):
+        low = key.lower()
+        captured["headers"][low] = value
+        if low == "set-cookie":
+            captured["set_cookies"].append(value)
+
+    def fake_end_headers():
+        pass
+
+    handler.send_response = fake_send_response
+    handler.send_header = fake_send_header
+    handler.end_headers = fake_end_headers
+
+    if method == "GET":
+        handler.do_GET()
+    elif method == "POST":
+        handler.do_POST()
+    else:
+        raise ValueError(method)
+
+    captured["body"] = handler.wfile.getvalue()
+    try:
+        captured["json"] = json.loads(captured["body"].decode("utf-8"))
+    except Exception:
+        captured["json"] = None
+    return captured
+
+
+def _extract_cookie_value(set_cookie_header: str, name: str = admin_auth.ADMIN_COOKIE_NAME) -> str:
+    jar = SimpleCookie()
+    jar.load(set_cookie_header)
+    return jar[name].value
+
+
+@pytest.fixture
+def admin_env(monkeypatch):
+    password = "SenhaSuperSegura!2026"
+    pw_hash = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=4)).decode("utf-8")
+    secret = "a" * 64
+    monkeypatch.setenv("ADMIN_PASSWORD_HASH", pw_hash)
+    monkeypatch.setenv("ADMIN_SECRET", secret)
+    admin_auth.reset_rate_limiter()
+    yield {"password": password, "hash": pw_hash, "secret": secret}
+    admin_auth.reset_rate_limiter()
+
+
+def test_admin_closed_by_default_without_password_hash(monkeypatch):
+    monkeypatch.delenv("ADMIN_PASSWORD_HASH", raising=False)
+    monkeypatch.delenv("ADMIN_SECRET", raising=False)
+
+    for path in (
+        "/admin",
+        "/admin/",
+        "/admin/login",
+        "/monitor",
+        "/monitor/",
+        "/monitor.js",
+        "/api/llm/tracker",
+        "/api/llm/trace?id=abc",
+        "/api/admin/stats",
+    ):
+        res = _call_handler("GET", path)
+        assert res["status"] == 404, f"esperava 404 em GET {path}, veio {res['status']}"
+
+    post_res = _call_handler("POST", "/admin/login", body={"password": "qualquer"})
+    assert post_res["status"] == 404
+
+    # Também fechado se existir hash sem ADMIN_SECRET
+    pw_hash = bcrypt.hashpw(b"abc", bcrypt.gensalt(rounds=4)).decode("utf-8")
+    monkeypatch.setenv("ADMIN_PASSWORD_HASH", pw_hash)
+    assert _call_handler("GET", "/admin")["status"] == 404
+    assert _call_handler("GET", "/api/admin/stats")["status"] == 404
+
+
+def test_unauthenticated_redirects_pages_and_returns_404_on_apis(admin_env):
+    for page in ("/admin", "/admin/", "/monitor", "/monitor/"):
+        res = _call_handler("GET", page)
+        assert res["status"] == 302
+        assert res["headers"]["location"] == "/admin/login"
+
+    login_res = _call_handler("GET", "/admin/login")
+    assert login_res["status"] == 200
+    assert "Entrar" in login_res["body"].decode("utf-8")
+
+    for hidden_path in (
+        "/api/llm/tracker",
+        "/api/llm/trace?id=trace-1",
+        "/api/admin/stats",
+        "/monitor.js",
+    ):
+        res = _call_handler("GET", hidden_path)
+        assert res["status"] == 404, f"esperava 404 em {hidden_path}"
+
+
+def test_rate_limiting_after_five_failures_and_audit_log_no_password(admin_env, caplog, monkeypatch):
+    fake_now = [1_700_000_000.0]
+    monkeypatch.setattr(admin_auth.time, "time", lambda: fake_now[0])
+
+    wrong_pw = "senha-errada-super-secreta"
+    ip_blocked = "10.0.0.1"
+
+    with caplog.at_level("INFO", logger="ambiance.admin"):
+        for attempt in range(1, 5):
+            r = _call_handler(
+                "POST",
+                "/admin/login",
+                body={"password": wrong_pw},
+                client_ip=ip_blocked,
+                headers={"Origin": "http://127.0.0.1:8000"},
+            )
+            assert r["status"] == 401
+            assert r["json"]["attempts_remaining"] == 5 - attempt
+
+        # 5ª senha errada aciona o bloqueio de 15 min
+        r5 = _call_handler(
+            "POST",
+            "/admin/login",
+            body={"password": wrong_pw},
+            client_ip=ip_blocked,
+            headers={"Origin": "http://127.0.0.1:8000"},
+        )
+        assert r5["status"] == 429
+        assert int(r5["headers"]["retry-after"]) == admin_auth.LOCKOUT_SECONDS
+
+        # Mesmo com a senha CORRETA, o IP bloqueado segue recusado
+        r_correct_while_locked = _call_handler(
+            "POST",
+            "/admin/login",
+            body={"password": admin_env["password"]},
+            client_ip=ip_blocked,
+            headers={"Origin": "http://127.0.0.1:8000"},
+        )
+        assert r_correct_while_locked["status"] == 429
+
+        # Outro IP não é afetado
+        r_other_ip = _call_handler(
+            "POST",
+            "/admin/login",
+            body={"password": admin_env["password"]},
+            client_ip="10.0.0.2",
+            headers={"Origin": "http://127.0.0.1:8000"},
+        )
+        assert r_other_ip["status"] == 200
+
+        # Após 15 minutos + 1 segundo, o IP volta a conseguir entrar
+        fake_now[0] += admin_auth.LOCKOUT_SECONDS + 1
+        r_unblocked = _call_handler(
+            "POST",
+            "/admin/login",
+            body={"password": admin_env["password"]},
+            client_ip=ip_blocked,
+            headers={"Origin": "http://127.0.0.1:8000"},
+        )
+        assert r_unblocked["status"] == 200
+
+    joined_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "falhou" in joined_logs
+    assert "bem-sucedido" in joined_logs
+    assert wrong_pw not in joined_logs
+    assert admin_env["password"] not in joined_logs
+
+
+def test_login_cookie_attributes_tamper_expiration_and_logout(admin_env, monkeypatch):
+    fake_now = [1_700_000_000.0]
+    monkeypatch.setattr(admin_auth.time, "time", lambda: fake_now[0])
+
+    # Cross-origin CSRF em POST /admin/login bloqueado
+    csrf_res = _call_handler(
+        "POST",
+        "/admin/login",
+        body={"password": admin_env["password"]},
+        headers={"Origin": "https://atacante.example"},
+    )
+    assert csrf_res["status"] == 403
+
+    # Login válido atrás de HTTPS marca Secure + HttpOnly + SameSite=Strict + Max-Age=28800
+    login_res = _call_handler(
+        "POST",
+        "/admin/login",
+        body={"password": admin_env["password"]},
+        headers={
+            "Origin": "http://127.0.0.1:8000",
+            "X-Forwarded-Proto": "https",
+        },
+    )
+    assert login_res["status"] == 200
+    assert login_res["json"]["ok"] is True
+    set_cookie = login_res["headers"]["set-cookie"]
+    assert f"{admin_auth.ADMIN_COOKIE_NAME}=" in set_cookie
+    assert "HttpOnly" in set_cookie
+    assert "SameSite=Strict" in set_cookie
+    assert "Secure" in set_cookie
+    assert f"Max-Age={8 * 3600}" in set_cookie
+
+    token = _extract_cookie_value(set_cookie)
+    cookie_hdr = {"Cookie": f"{admin_auth.ADMIN_COOKIE_NAME}={token}"}
+
+    # Acesso liberado em páginas e APIs com cookie válido
+    assert _call_handler("GET", "/admin", headers=cookie_hdr)["status"] == 200
+    assert _call_handler("GET", "/monitor", headers=cookie_hdr)["status"] == 200
+    assert _call_handler("GET", "/monitor.js", headers=cookie_hdr)["status"] == 200
+    assert _call_handler("GET", "/api/llm/tracker", headers=cookie_hdr)["status"] == 200
+    stats_res = _call_handler("GET", "/api/admin/stats", headers=cookie_hdr)
+    assert stats_res["status"] == 200
+    assert "questions" in stats_res["json"]
+
+    # /admin/login autenticado redireciona para /admin
+    login_when_authed = _call_handler("GET", "/admin/login", headers=cookie_hdr)
+    assert login_when_authed["status"] == 302
+    assert login_when_authed["headers"]["location"] == "/admin"
+
+    # Cookie adulterado é recusado
+    payload_b64, sig = token.split(".", 1)
+    flipped_sig = ("0" if sig[0] != "0" else "1") + sig[1:]
+    tampered_hdr = {"Cookie": f"{admin_auth.ADMIN_COOKIE_NAME}={payload_b64}.{flipped_sig}"}
+    assert _call_handler("GET", "/admin", headers=tampered_hdr)["status"] == 302
+    assert _call_handler("GET", "/api/llm/tracker", headers=tampered_hdr)["status"] == 404
+
+    # Cookie expirado após 8h é recusado
+    fake_now[0] += (8 * 3600) + 5
+    assert _call_handler("GET", "/admin", headers=cookie_hdr)["status"] == 302
+    assert _call_handler("GET", "/api/admin/stats", headers=cookie_hdr)["status"] == 404
+
+    # Volta o relógio e testa logout
+    fake_now[0] -= (8 * 3600) + 5
+    logout_res = _call_handler(
+        "POST",
+        "/admin/logout",
+        body={},
+        headers={**cookie_hdr, "Origin": "http://127.0.0.1:8000"},
+    )
+    assert logout_res["status"] == 200
+    clear_hdr = logout_res["headers"]["set-cookie"]
+    assert f"{admin_auth.ADMIN_COOKIE_NAME}=" in clear_hdr
+    assert "Max-Age=0" in clear_hdr
+
+
+def test_compute_admin_stats_matches_sample_events_and_traces():
+    tz = timezone(timedelta(hours=-3))
+    now = datetime(2026, 12, 7, 15, 0, tzinfo=tz)
+
+    events = [
+        # Hoje (2026-12-07) - Chat (2 etapas)
+        {
+            "obs_id": "o1",
+            "trace_id": "t-today-chat",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-12-07T11:00:00-03:00",
+            "estimated_cost_usd": 0.001,
+            "seconds": 1.5,
+            "ok": True,
+        },
+        {
+            "obs_id": "o2",
+            "trace_id": "t-today-chat",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.synthesis_fallback",
+            "timestamp": "2026-12-07T11:00:04-03:00",
+            "estimated_cost_usd": 0.002,
+            "seconds": 2.0,
+            "ok": True,
+        },
+        # 3 dias atrás (2026-12-04) - Dashboard (2 etapas)
+        {
+            "obs_id": "o3",
+            "trace_id": "t-3d-dash",
+            "route": "POST /api/dashboard",
+            "stage": "dashboard.orchestrator.plan",
+            "timestamp": "2026-12-04T10:00:00-03:00",
+            "estimated_cost_usd": 0.005,
+            "seconds": 5.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "o4",
+            "trace_id": "t-3d-dash",
+            "route": "POST /api/dashboard",
+            "stage": "dashboard.data_agent.turn_1",
+            "timestamp": "2026-12-04T10:00:15-03:00",
+            "estimated_cost_usd": 0.007,
+            "seconds": 10.0,
+            "ok": True,
+        },
+        # 12 dias atrás (2026-11-25) - Leis
+        {
+            "obs_id": "o5",
+            "trace_id": "t-12d-laws",
+            "route": "POST /api/ask",
+            "stage": "rag.answer",
+            "timestamp": "2026-11-25T14:00:00-03:00",
+            "estimated_cost_usd": 0.004,
+            "seconds": 2.5,
+            "ok": True,
+        },
+        # 45 dias atrás (2026-10-23, fora da janela de 30 dias) - Chat
+        {
+            "obs_id": "o6",
+            "trace_id": "t-45d-old",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.loop.turn_1",
+            "timestamp": "2026-10-23T09:00:00-03:00",
+            "estimated_cost_usd": 0.020,
+            "seconds": 10.0,
+            "ok": True,
+        },
+    ]
+
+    traces = [
+        {
+            "trace_id": "t-today-chat",
+            "name": "chatbot-request",
+            "route": "POST /api/ask",
+            "start_timestamp": "2026-12-07T11:00:00-03:00",
+            "end_timestamp": "2026-12-07T11:00:04.500-03:00",
+            "seconds": 4.5,
+            "input": {"question": "Soja em Sorriso", "mode": "agro"},
+            "output": {"answer": "Dados de Sorriso"},
+            "observations": [],
+        },
+        {
+            "trace_id": "t-today-cache",
+            "name": "chatbot-request",
+            "route": "POST /api/ask",
+            "start_timestamp": "2026-12-07T12:00:00-03:00",
+            "end_timestamp": "2026-12-07T12:00:00.010-03:00",
+            "seconds": 0.01,
+            "input": {"question": "Soja em Sorriso", "mode": "agro"},
+            "output": {"answer": "Dados de Sorriso", "cached_response": True},
+            "observations": [{"type": "event", "name": "ask_cache_hit"}],
+        },
+        {
+            "trace_id": "t-3d-dash",
+            "name": "painel-dashboard",
+            "route": "POST /api/dashboard",
+            "start_timestamp": "2026-12-04T10:00:00-03:00",
+            "end_timestamp": "2026-12-04T10:00:18-03:00",
+            "seconds": 18.0,
+            "input": {"question": "Painel do Pará"},
+            "output": {"title": "Pará"},
+            "observations": [],
+        },
+        {
+            "trace_id": "t-3d-replay",
+            "name": "chatbot-request",
+            "route": "POST /api/ask",
+            "start_timestamp": "2026-12-04T16:00:00-03:00",
+            "end_timestamp": "2026-12-04T16:00:00.020-03:00",
+            "seconds": 0.02,
+            "input": {"question": "Pergunta gravada", "mode": "agro"},
+            "output": {"answer": "Gravada", "replayed": True},
+            "observations": [{"type": "event", "name": "ask_replay_hit"}],
+        },
+        {
+            "trace_id": "t-12d-laws",
+            "name": "pergunta-legislacao",
+            "route": "POST /api/ask",
+            "start_timestamp": "2026-11-25T14:00:00-03:00",
+            "end_timestamp": "2026-11-25T14:00:02.500-03:00",
+            "seconds": 2.5,
+            "input": {"question": "Reserva Legal na Amazônia", "mode": "laws"},
+            "output": {"answer": "Art. 12 [L1]"},
+            "observations": [],
+        },
+        {
+            "trace_id": "t-45d-old",
+            "name": "chatbot-request",
+            "route": "POST /api/ask",
+            "start_timestamp": "2026-10-23T09:00:00-03:00",
+            "end_timestamp": "2026-10-23T09:00:10-03:00",
+            "seconds": 10.0,
+            "input": {"question": "Pergunta antiga", "mode": "agro"},
+            "output": {"answer": "Antiga"},
+            "observations": [],
+        },
+    ]
+
+    stats = compute_admin_stats(events, traces, now=now)
+
+    assert stats["questions"] == {"today": 2, "last_7d": 4, "last_30d": 5, "total": 6}
+    assert stats["cost"]["today_usd"] == pytest.approx(0.003)
+    assert stats["cost"]["last_7d_usd"] == pytest.approx(0.015)
+    assert stats["cost"]["last_30d_usd"] == pytest.approx(0.019)
+    assert stats["cost"]["total_usd"] == pytest.approx(0.039)
+    assert stats["cost"]["avg_per_question_usd"] == pytest.approx(0.0065)
+    assert stats["cost"]["avg_per_question_30d_usd"] == pytest.approx(0.0038)
+
+    assert stats["latency"]["avg_seconds"] == pytest.approx(5.84)
+    assert stats["latency"]["max_seconds"] == pytest.approx(18.0)
+    assert stats["latency"]["slowest_trace_id"] == "t-3d-dash"
+
+    assert stats["cache_replay"] == {
+        "cached_count": 1,
+        "replayed_count": 1,
+        "saved_count": 2,
+        "total_questions": 6,
+        "pct": 33.3,
+    }
+
+    daily_by_date = {d["date"]: d for d in stats["daily"]}
+    assert len(stats["daily"]) == 30
+    assert daily_by_date["2026-12-07"]["questions"] == 2
+    assert daily_by_date["2026-12-07"]["cost_usd"] == pytest.approx(0.003)
+    assert daily_by_date["2026-12-07"]["saved_count"] == 1
+    assert daily_by_date["2026-12-04"]["questions"] == 2
+    assert daily_by_date["2026-12-04"]["cost_usd"] == pytest.approx(0.012)
+    assert daily_by_date["2026-11-25"]["questions"] == 1
+    assert daily_by_date["2026-11-25"]["cost_usd"] == pytest.approx(0.004)
+
+    assert [r["trace_id"] for r in stats["top_expensive"][:2]] == ["t-45d-old", "t-3d-dash"]
+    assert [r["trace_id"] for r in stats["top_slowest"][:2]] == ["t-3d-dash", "t-45d-old"]
+
+    assert stats["by_part"]["chat"]["cost_usd"] == pytest.approx(0.023)
+    assert stats["by_part"]["dashboard"]["cost_usd"] == pytest.approx(0.012)
+    assert stats["by_part"]["laws"]["cost_usd"] == pytest.approx(0.004)
+
+
+def test_public_ui_has_no_monitor_links_and_admin_ui_has_no_jargon():
+    product_js = (PROJECT_ROOT / "web" / "product.js").read_text(encoding="utf-8")
+    assert "Monitor IA" not in product_js
+    assert "/monitor" not in product_js
+
+    studio_html = (PROJECT_ROOT / "web" / "studio.html").read_text(encoding="utf-8")
+    studio_js = (PROJECT_ROOT / "web" / "studio.js").read_text(encoding="utf-8")
+    assert "product-monitor" not in studio_html
+    assert "product-monitor" not in studio_js
+    assert "/monitor" not in studio_js
+
+    map_panel = (PROJECT_ROOT / "front-v2" / "src" / "components" / "panels" / "MapPanel.tsx").read_text(encoding="utf-8")
+    assert "Monitor IA" not in map_panel
+    assert "fetchLlmTracker" not in map_panel
+
+    monitor_html = (PROJECT_ROOT / "web" / "monitor.html").read_text(encoding="utf-8")
+    visible_text = re.sub(r"<[^>]+>", " ", monitor_html)
+    for forbidden in ("trace", "span", "pipeline", "llm", "waterfall"):
+        assert not re.search(rf"\b{forbidden}\b", visible_text, re.IGNORECASE), (
+            f"Jargão proibido encontrado no HTML do admin: {forbidden}"
+        )

@@ -5,7 +5,6 @@ import type {
   DeterResponse,
   FacilitiesResponse,
   FlowsResponse,
-  LlmTrackerResponse,
   MethodologyResponse,
   MunicipalitySearchHit,
   PipelineHealth,
@@ -291,10 +290,6 @@ export function fetchSatelliteComparison(
     undefined,
     20000,
   );
-}
-
-export function fetchLlmTracker(limit = 50): Promise<LlmTrackerResponse> {
-  return jsonFetch<LlmTrackerResponse>(`/api/llm/tracker?limit=${limit}`, undefined, 8000);
 }
 
 export function fetchMethodology(): Promise<MethodologyResponse> {

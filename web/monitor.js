@@ -5,13 +5,30 @@
   const fmtInt = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 0});
   const fmtPct = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 1});
   const fmtSec = new Intl.NumberFormat("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  const fmtUsd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 5});
+  const fmtUsd = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 5,
+  });
+  const fmtUsdShort = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
   const fmtTime = new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
+  });
+  const fmtDateShort = new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
   const ROLE_COLORS = {
@@ -21,14 +38,16 @@
     tool: "#d97706",
   };
   const ROLE_LABELS = {
-    system: "System",
-    user: "User",
-    assistant: "Assistant",
-    tool: "Tool",
+    system: "Instruções",
+    user: "Usuário",
+    assistant: "Assistente",
+    tool: "Dados consultados",
   };
 
   const state = {
+    stats: null,
     payload: null,
+    dailyDays: 30,
     activeTab: "traces",
     stage: "",
     traceId: "",
@@ -55,11 +74,26 @@
     return node;
   }
 
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    return node;
+  }
+
   function formatTimestamp(iso) {
     if (!iso) return "—";
     const dt = new Date(iso);
     if (Number.isNaN(dt.getTime())) return iso;
     return fmtTime.format(dt);
+  }
+
+  function formatDateShort(iso) {
+    if (!iso) return "—";
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return iso;
+    return fmtDateShort.format(dt);
   }
 
   function formatTokens(val) {
@@ -85,6 +119,45 @@
     } catch {
       return String(value);
     }
+  }
+
+  function humanizeStage(stage) {
+    const raw = String(stage || "").trim();
+    if (!raw || raw === "untagged") return "Outras chamadas";
+    if (raw === "agro_chat.synthesis_fallback") return "Chat · Resumo final";
+    let m = raw.match(/^agro_chat\.loop\.turn_(\d+)$/);
+    if (m) return `Chat · Consulta ${m[1]}`;
+    if (raw === "dashboard.orchestrator.plan") return "Painel · Planejamento";
+    if (raw === "dashboard.orchestrator.propose_spec") return "Painel · Montagem dos gráficos";
+    if (raw === "dashboard.reviewer.review_spec") return "Painel · Revisão";
+    if (raw === "dashboard.studio.propose_spec") return "Painel rápido · Montagem";
+    m = raw.match(/^dashboard\.orchestrator\.revise_(\d+)$/);
+    if (m) return `Painel · Ajuste ${m[1]}`;
+    m = raw.match(/^dashboard\.data_agent\.turn_(\d+)$/);
+    if (m) return `Painel · Busca de dados ${m[1]}`;
+    m = raw.match(/^agent\.loop\.turn_(\d+)$/);
+    if (m) return `Assistente · Passo ${m[1]}`;
+    if (raw === "rag.answer") return "Leis · Resposta jurídica";
+    if (raw === "map_chat.ask_map") return "Mapa · Consulta";
+    if (raw === "ask_cache_hit") return "Resposta do cache";
+    if (raw === "dashboard_cache_hit") return "Painel do cache";
+    if (raw === "ask_replay_hit") return "Resposta gravada";
+    if (raw === "tool:query_agro_sql") return "Consulta à base de dados";
+    if (raw === "tool:search_laws") return "Busca nas leis";
+    if (raw === "tool:set_map_view") return "Ajuste do mapa";
+    if (raw.startsWith("tool:")) return `Ferramenta · ${raw.slice(5)}`;
+    return raw;
+  }
+
+  function humanizeRouteName(name, route) {
+    const key = String(name || route || "").trim();
+    if (!key || key === "ambiance-llm") return "Chamadas avulsas";
+    if (key === "chatbot-request" || key === "POST /api/ask") return "Chat";
+    if (key === "pergunta-legislacao") return "Leis";
+    if (key === "mapa-soja") return "Mapa";
+    if (key === "painel-dashboard" || key === "POST /api/dashboard") return "Painel (Dashboard)";
+    if (key === "POST /api/chat") return "Conversa";
+    return key;
   }
 
   function copyButton(getText, label = "Copiar") {
@@ -117,15 +190,17 @@
     return `${base}/project/${project}/traces`;
   }
 
-  function buildTable(headers, rows, emptyText) {
+  function buildTable(headers, rows, emptyText, tableClass = "") {
     if (!rows.length) {
       return el("p", "monitor-empty", emptyText);
     }
-    const table = el("table", "monitor-table");
+    const table = el("table", tableClass ? `monitor-table ${tableClass}` : "monitor-table");
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     for (const h of headers) {
-      headRow.append(el("th", h.num ? "num" : "", h.label));
+      const th = el("th", h.num ? "num" : "", h.label);
+      if (h.className) th.classList.add(h.className);
+      headRow.append(th);
     }
     thead.append(headRow);
     const tbody = document.createElement("tbody");
@@ -136,7 +211,7 @@
 
   function switchTab(tabName) {
     state.activeTab = tabName;
-    document.querySelectorAll(".monitor-tab").forEach(btn => {
+    document.querySelectorAll(".monitor-tab[data-monitor-tab]").forEach(btn => {
       const on = btn.dataset.monitorTab === tabName;
       btn.classList.toggle("is-active", on);
       btn.setAttribute("aria-selected", String(on));
@@ -146,73 +221,36 @@
     $("monitor-tab-generations").hidden = tabName !== "generations";
   }
 
-  function renderHeader(summary, events) {
-    const badge = $("monitor-lf-badge");
-    const link = $("monitor-lf-link");
-    const lfUrl = langfuseProjectUrl(summary);
+  // ---------------- Resumo administrativo (topo) ----------------
 
-    if (summary?.langfuse_configured && lfUrl) {
-      badge.textContent = "Langfuse conectado";
-      badge.className = "monitor-badge is-connected";
-      link.href = lfUrl;
-      link.hidden = false;
-    } else {
-      badge.textContent = "Log local ativo";
-      badge.className = "monitor-badge is-local";
-      link.hidden = true;
-    }
-
-    const updated = state.lastUpdated ? fmtTime.format(state.lastUpdated) : "—";
-    $("monitor-status").textContent =
-      `Atualizado às ${updated} · ${fmtInt.format(events.length)} chamada(s) · Clique em qualquer trace para auditar.`;
-  }
-
-  function renderKpis(summary) {
-    const container = $("monitor-kpis");
+  function renderAdminSummaryKpis(stats) {
+    const container = $("admin-summary-kpis");
     container.replaceChildren();
-    const totals = summary?.totals || {};
-    const calls = Number(totals.calls || 0);
-    const errors = Number(totals.error_calls || 0);
-    const inTok = Number(totals.input_tokens || 0);
-    const outTok = Number(totals.output_tokens || 0);
-    const cacheRead = Number(totals.cache_read_tokens || 0);
-    const cacheWrite = Number(totals.cache_creation_tokens || 0);
-    const totalTok = Number(totals.total_tokens || 0);
-    const costUsd = Number(totals.estimated_cost_usd || 0);
-    const seconds = Number(totals.seconds || 0);
-    const traceCount = Object.keys(summary?.by_trace || {}).length;
-    const sessionCount = Object.keys(summary?.by_session || {}).filter(k => k !== "(sem-sessão)").length;
-
-    const promptBase = inTok + cacheRead + cacheWrite;
-    const cachePct = promptBase > 0 ? (cacheRead / promptBase) * 100 : 0;
-    const avgSec = calls > 0 ? seconds / calls : 0;
-    const avgCalls = traceCount > 0 ? calls / traceCount : 0;
+    const q = stats?.questions || {};
+    const cost = stats?.cost || {};
+    const lat = stats?.latency || {};
+    const cr = stats?.cache_replay || {};
 
     const cards = [
       {
-        label: "Chamadas LLM",
-        value: formatTokens(calls),
-        sub: errors > 0 ? `${formatTokens(errors)} com erro` : `${formatTokens(totals.ok_calls || 0)} com sucesso`,
+        label: "Perguntas respondidas",
+        value: `${fmtInt.format(q.last_30d || 0)} nos últimos 30 dias`,
+        sub: `Hoje: ${fmtInt.format(q.today || 0)} · 7 dias: ${fmtInt.format(q.last_7d || 0)} · Total: ${fmtInt.format(q.total || 0)}`,
       },
       {
-        label: "Tokens totais",
-        value: formatTokens(totalTok),
-        sub: `In ${formatTokens(inTok)} · Out ${formatTokens(outTok)} · ${fmtUsd.format(costUsd)}`,
+        label: "Custo estimado (US$)",
+        value: fmtUsdShort.format(cost.last_30d_usd || 0),
+        sub: `Hoje: ${fmtUsd.format(cost.today_usd || 0)} · 7 dias: ${fmtUsd.format(cost.last_7d_usd || 0)} · Média: ${fmtUsd.format(cost.avg_per_question_usd || 0)}/pergunta`,
       },
       {
-        label: "Leitura de cache",
-        value: formatTokens(cacheRead),
-        sub: `${fmtPct.format(cachePct)}% do contexto reutilizado`,
+        label: "Tempo de resposta",
+        value: `${fmtSec.format(lat.avg_seconds || 0)} s em média`,
+        sub: `Mais lento: ${fmtSec.format(lat.max_seconds || 0)} s`,
       },
       {
-        label: "Latência acumulada",
-        value: `${fmtSec.format(seconds)} s`,
-        sub: `Média de ${fmtSec.format(avgSec)} s por chamada`,
-      },
-      {
-        label: "Traces / Sessões",
-        value: `${formatTokens(traceCount)} / ${formatTokens(sessionCount)}`,
-        sub: `Média de ${fmtPct.format(avgCalls)} chamada(s) por trace`,
+        label: "Sem gastar IA",
+        value: `${fmtPct.format(cr.pct || 0)}%`,
+        sub: `${fmtInt.format(cr.cached_count || 0)} do cache · ${fmtInt.format(cr.replayed_count || 0)} de respostas gravadas (${fmtInt.format(cr.saved_count || 0)}/${fmtInt.format(cr.total_questions || 0)})`,
       },
     ];
 
@@ -223,6 +261,273 @@
     }
   }
 
+  function renderDailyChart(stats) {
+    const container = $("admin-daily-chart");
+    const readout = $("admin-daily-readout");
+    const allDays = stats?.daily || [];
+    const slice = allDays.slice(-state.dailyDays);
+
+    if (!slice.length) {
+      container.replaceChildren(el("p", "monitor-empty", "Ainda não há histórico diário registrado."));
+      return;
+    }
+
+    const totalQ = slice.reduce((acc, d) => acc + Number(d.questions || 0), 0);
+    const totalCost = slice.reduce((acc, d) => acc + Number(d.cost_usd || 0), 0);
+    readout.textContent = `${slice.length} dias · ${fmtInt.format(totalQ)} pergunta(s) · ${fmtUsd.format(totalCost)}. Passe o mouse ou toque em um dia para detalhar.`;
+
+    const W = 680;
+    const H = 210;
+    const padL = 34;
+    const padR = 54;
+    const padT = 18;
+    const padB = 30;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const maxQ = Math.max(1, ...slice.map(d => Number(d.questions || 0)));
+    const maxCost = Math.max(0.0001, ...slice.map(d => Number(d.cost_usd || 0)));
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "admin-daily-svg",
+      role: "img",
+      "aria-label": "Gráfico de perguntas e custo por dia",
+    });
+
+    // Linhas horizontais discretas
+    for (let step = 0; step <= 3; step++) {
+      const ratio = step / 3;
+      const y = padT + plotH * (1 - ratio);
+      svg.append(svgEl("line", {
+        x1: padL,
+        y1: y.toFixed(1),
+        x2: W - padR,
+        y2: y.toFixed(1),
+        stroke: "#e0e3d6",
+        "stroke-width": 1,
+      }));
+      const qTick = Math.round(maxQ * ratio);
+      const tLeft = svgEl("text", {
+        x: padL - 6,
+        y: (y + 3).toFixed(1),
+        "text-anchor": "end",
+        class: "admin-svg-axis",
+      });
+      tLeft.textContent = String(qTick);
+      svg.append(tLeft);
+
+      const cTick = maxCost * ratio;
+      const tRight = svgEl("text", {
+        x: W - padR + 6,
+        y: (y + 3).toFixed(1),
+        "text-anchor": "start",
+        class: "admin-svg-axis is-cost",
+      });
+      tRight.textContent = `$${cTick.toFixed(cTick >= 0.01 ? 2 : 4)}`;
+      svg.append(tRight);
+    }
+
+    const n = slice.length;
+    const slotW = plotW / n;
+    const barW = Math.max(4, Math.min(24, slotW * 0.6));
+    const labelEvery = n <= 10 ? 1 : (n <= 18 ? 2 : 5);
+    const linePts = [];
+
+    slice.forEach((day, idx) => {
+      const cx = padL + slotW * idx + slotW / 2;
+      const qVal = Number(day.questions || 0);
+      const cVal = Number(day.cost_usd || 0);
+      const barH = qVal > 0 ? Math.max(3, (qVal / maxQ) * plotH) : 0;
+      const barY = padT + plotH - barH;
+      const costY = padT + plotH - (cVal / maxCost) * plotH;
+      linePts.push(`${cx.toFixed(1)},${costY.toFixed(1)}`);
+
+      if (barH > 0) {
+        svg.append(svgEl("rect", {
+          x: (cx - barW / 2).toFixed(1),
+          y: barY.toFixed(1),
+          width: barW.toFixed(1),
+          height: barH.toFixed(1),
+          rx: 3,
+          fill: "#216247",
+          opacity: "0.86",
+        }));
+      }
+
+      if (idx % labelEvery === 0 || idx === n - 1) {
+        const lbl = svgEl("text", {
+          x: cx.toFixed(1),
+          y: H - 8,
+          "text-anchor": "middle",
+          class: "admin-svg-axis",
+        });
+        lbl.textContent = day.label;
+        svg.append(lbl);
+      }
+    });
+
+    if (linePts.length > 1) {
+      svg.append(svgEl("polyline", {
+        fill: "none",
+        stroke: "#d97706",
+        "stroke-width": 2.2,
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round",
+        points: linePts.join(" "),
+      }));
+    }
+
+    slice.forEach((day, idx) => {
+      const cx = padL + slotW * idx + slotW / 2;
+      const cVal = Number(day.cost_usd || 0);
+      const costY = padT + plotH - (cVal / maxCost) * plotH;
+
+      if (cVal > 0 || Number(day.questions || 0) > 0) {
+        svg.append(svgEl("circle", {
+          cx: cx.toFixed(1),
+          cy: costY.toFixed(1),
+          r: 3.2,
+          fill: "#d97706",
+          stroke: "#fffef9",
+          "stroke-width": 1.2,
+        }));
+      }
+
+      const hit = svgEl("rect", {
+        x: (padL + slotW * idx).toFixed(1),
+        y: padT,
+        width: slotW.toFixed(1),
+        height: plotH,
+        fill: "transparent",
+        class: "admin-svg-hit",
+        tabindex: "0",
+      });
+      const titleNode = svgEl("title");
+      titleNode.textContent = `${day.label}: ${fmtInt.format(day.questions)} pergunta(s) · ${fmtUsd.format(cVal)}`;
+      hit.append(titleNode);
+      const showDay = () => {
+        readout.textContent = `${day.label}: ${fmtInt.format(day.questions || 0)} pergunta(s) · Custo ${fmtUsd.format(cVal)} · ${fmtInt.format(day.saved_count || 0)} sem gastar IA`;
+      };
+      hit.addEventListener("mouseenter", showDay);
+      hit.addEventListener("focus", showDay);
+      hit.addEventListener("click", showDay);
+      svg.append(hit);
+    });
+
+    const legend = el("div", "admin-chart-legend");
+    const lQ = el("span", "admin-legend-item");
+    lQ.append(el("i", "is-q"), "Perguntas (barras)");
+    const lC = el("span", "admin-legend-item");
+    lC.append(el("i", "is-c"), "Custo em US$ (linha)");
+    legend.append(lQ, lC);
+
+    container.replaceChildren(svg, legend);
+  }
+
+  function renderPartsBreakdown(stats) {
+    const container = $("admin-parts-breakdown");
+    const byPart = stats?.by_part || {};
+    const ordered = ["chat", "dashboard", "laws"].map(k => byPart[k]).filter(Boolean);
+
+    if (!ordered.length) {
+      container.replaceChildren(el("p", "monitor-empty", "Sem dados por área até o momento."));
+      return;
+    }
+
+    const rows = ordered.map(part => {
+      const row = el("div", "admin-part-row");
+      const top = el("div", "admin-part-head");
+      top.append(
+        el("strong", "", part.label),
+        el("span", "num admin-part-cost", `${fmtUsd.format(part.cost_usd || 0)} (${fmtPct.format(part.pct || 0)}%)`)
+      );
+
+      const track = el("div", "admin-part-track");
+      const fill = el("div", `admin-part-fill is-${part.key}`);
+      fill.style.width = `${part.pct > 0 ? Math.max(4, Math.round(part.pct)) : 0}%`;
+      track.append(fill);
+
+      const meta = el(
+        "small",
+        "monitor-hint",
+        `${fmtInt.format(part.questions || 0)} pergunta(s) · ${fmtInt.format(part.calls || 0)} chamada(s) · ${fmtSec.format(part.seconds || 0)} s`
+      );
+      row.append(top, track, meta);
+      return row;
+    });
+
+    container.replaceChildren(...rows);
+  }
+
+  function renderTopQuestionsTable(containerId, items, emptyText) {
+    const container = $(containerId);
+    const rows = (items || []).map(item => {
+      const tr = document.createElement("tr");
+      if (item.trace_id) {
+        tr.className = "monitor-row-interactive";
+        tr.title = "Clique para ver as etapas desta pergunta";
+        tr.addEventListener("click", () => openTraceDrawer(item.trace_id));
+      }
+
+      const qCell = document.createElement("td");
+      const qWrap = el("div", "admin-top-q-wrap");
+      const qText = el(
+        "span",
+        "admin-top-q",
+        item.question || item.part_label || "Pergunta sem texto registrado"
+      );
+      if (item.question) qText.title = item.question;
+      qWrap.append(qText);
+      const metaBadges = el("div", "admin-top-meta");
+      metaBadges.append(el("span", "monitor-chip", item.part_label || "Chat"));
+      if (item.no_ai) {
+        metaBadges.append(el("span", "monitor-chip obs-chip-cached", "Sem IA"));
+      }
+      qWrap.append(metaBadges);
+      qCell.append(qWrap);
+
+      tr.append(
+        qCell,
+        el("td", "nowrap", formatDateShort(item.timestamp)),
+        el("td", "num nowrap", `${fmtSec.format(item.seconds || 0)} s`),
+        el("td", "num nowrap", fmtUsd.format(item.cost_usd || 0))
+      );
+      return tr;
+    });
+
+    const table = buildTable(
+      [
+        {label: "Pergunta", className: "admin-col-q"},
+        {label: "Data", className: "admin-col-date"},
+        {label: "Tempo", num: true, className: "admin-col-time"},
+        {label: "Custo", num: true, className: "admin-col-cost"},
+      ],
+      rows,
+      emptyText,
+      "admin-top-table"
+    );
+    container.replaceChildren(table);
+  }
+
+  // ---------------- Detalhamento (reaproveitado do Monitor) ----------------
+
+  function renderHeader(summary, events) {
+    const link = $("monitor-lf-link");
+    const lfUrl = langfuseProjectUrl(summary);
+
+    if (summary?.langfuse_configured && lfUrl) {
+      link.href = lfUrl;
+      link.hidden = false;
+    } else {
+      link.hidden = true;
+    }
+
+    const updated = state.lastUpdated ? fmtTime.format(state.lastUpdated) : "—";
+    $("monitor-status").textContent =
+      `Atualizado às ${updated} · ${fmtInt.format(events.length)} chamada(s) carregada(s) no detalhe.`;
+  }
+
   function renderHistogram(summary) {
     const container = $("monitor-histogram");
     const entries = Object.entries(summary?.by_trace || {})
@@ -230,7 +535,7 @@
       .slice(-24);
 
     if (!entries.length) {
-      container.replaceChildren(el("p", "monitor-empty", "Sem traces suficientes para exibir o gráfico de atividade."));
+      container.replaceChildren(el("p", "monitor-empty", "Sem perguntas suficientes para exibir a atividade recente."));
       return;
     }
 
@@ -243,7 +548,7 @@
       const bar = el("span", `monitor-hist-bar${bucket.ok === false ? " is-error" : ""}`);
       bar.style.height = `${pct}%`;
       const shortLabel = formatTimestamp(bucket.last_timestamp).split(", ")[1] || tid.slice(0, 6);
-      col.title = `${tid}\n${bucket.question || bucket.route || ""}\n${formatTokens(bucket.total_tokens)} tokens · ${fmtSec.format(bucket.seconds || 0)} s`;
+      col.title = `${bucket.question || humanizeRouteName(bucket.name, bucket.route)}\n${fmtUsd.format(bucket.estimated_cost_usd || 0)} · ${fmtSec.format(bucket.seconds || 0)} s`;
       col.append(bar, el("small", "monitor-hist-lbl", shortLabel));
       col.addEventListener("click", () => openTraceDrawer(tid));
       barsWrap.append(col);
@@ -262,7 +567,7 @@
       const tr = document.createElement("tr");
       tr.className = "monitor-row-interactive";
       if (state.stage === stageName) tr.classList.add("is-selected");
-      tr.title = "Clique para filtrar Generations por esta etapa";
+      tr.title = "Clique para filtrar as chamadas por esta etapa";
       tr.addEventListener("click", () => {
         state.stage = stageName;
         syncFilterControls();
@@ -271,10 +576,11 @@
       });
 
       const stageCell = document.createElement("td");
-      stageCell.append(el("code", "monitor-code", stageName));
+      stageCell.append(el("strong", "admin-stage-name", humanizeStage(stageName)));
 
-      const barCell = document.createElement("td", "num");
-      const wrap = document.createElement("div", "monitor-token-bar");
+      const barCell = document.createElement("td");
+      barCell.className = "num";
+      const wrap = el("div", "monitor-token-bar");
       wrap.append(el("span", "", formatTokens(bucket.total_tokens)));
       const track = el("div", "monitor-bar");
       const fill = el("div", "monitor-bar-fill");
@@ -290,6 +596,7 @@
         el("td", "num", formatTokens(bucket.cache_read_tokens)),
         el("td", "num", formatTokens(bucket.output_tokens)),
         barCell,
+        el("td", "num nowrap", fmtUsd.format(bucket.estimated_cost_usd || 0)),
         el("td", "num nowrap", `${fmtSec.format(bucket.seconds || 0)} s`)
       );
       return tr;
@@ -300,9 +607,10 @@
         {label: "Etapa"},
         {label: "Chamadas", num: true},
         {label: "Entrada", num: true},
-        {label: "Cache Hit", num: true},
+        {label: "Reuso", num: true},
         {label: "Saída", num: true},
-        {label: "Total Tokens", num: true},
+        {label: "Volume total", num: true},
+        {label: "Custo est.", num: true},
         {label: "Tempo", num: true},
       ],
       rows,
@@ -321,63 +629,58 @@
       const tr = document.createElement("tr");
       tr.className = "monitor-row-interactive";
       if (state.drawer.open && state.drawer.traceId === tid) tr.classList.add("is-selected");
-      tr.title = "Clique para abrir auditoria detalhada (Waterfall, Spans e Prompt)";
+      tr.title = "Clique para abrir as etapas da resposta";
       tr.addEventListener("click", event => {
         if (event.target.closest("a, button")) return;
         openTraceDrawer(tid);
       });
 
-      const traceCell = document.createElement("td");
-      const traceWrap = el("div", "monitor-trace-cell");
-      const traceCode = el("code", "monitor-code monitor-trace-id", tid);
-      traceCode.title = tid;
-      traceWrap.append(traceCode);
-      if (bucket.question) {
-        const qPreview = el("small", "monitor-q-preview", bucket.question);
-        qPreview.title = bucket.question;
-        traceWrap.append(qPreview);
+      const qCell = document.createElement("td");
+      const qWrap = el("div", "monitor-trace-cell");
+      const qTitle = bucket.question || humanizeRouteName(bucket.name, bucket.route);
+      const qSpan = el("span", "admin-row-question", qTitle);
+      if (bucket.question) qSpan.title = bucket.question;
+      qWrap.append(qSpan);
+      if (tid !== "(sem-trace)") {
+        qWrap.append(el("small", "monitor-q-preview", `Código ${tid}`));
       }
-      traceCell.append(traceWrap);
+      qCell.append(qWrap);
 
       const obsCell = document.createElement("td");
       const obsChips = el("div", "monitor-chips");
-      if (bucket.span_count) obsChips.append(el("span", "monitor-chip obs-chip-span", `${bucket.span_count} span`));
-      obsChips.append(el("span", "monitor-chip obs-chip-gen", `${bucket.generation_count || bucket.calls} gen`));
-      if (bucket.event_count) obsChips.append(el("span", "monitor-chip obs-chip-event", `${bucket.event_count} ev`));
+      if (bucket.span_count) obsChips.append(el("span", "monitor-chip obs-chip-span", `${bucket.span_count} tarefa(s)`));
+      obsChips.append(el("span", "monitor-chip obs-chip-gen", `${bucket.generation_count || bucket.calls} etapa(s)`));
+      if (bucket.event_count) obsChips.append(el("span", "monitor-chip obs-chip-event", `${bucket.event_count} evento(s)`));
       obsCell.append(obsChips);
 
       const statusCell = document.createElement("td");
       const ok = bucket.ok !== false && Number(bucket.error_calls || 0) === 0;
       statusCell.append(
-        el("span", ok ? "monitor-status-ok" : "monitor-status-err", ok ? "OK" : `${bucket.error_calls} erro(s)`)
+        el("span", ok ? "monitor-status-ok" : "monitor-status-err", ok ? "Concluída" : `${bucket.error_calls} erro(s)`)
       );
 
       const actionCell = document.createElement("td");
       const actionWrap = el("div", "monitor-row-actions");
-      const auditBtn = el("button", "monitor-btn monitor-btn-sm", "Auditar");
+      const auditBtn = el("button", "monitor-btn monitor-btn-sm", "Ver etapas");
       auditBtn.type = "button";
       auditBtn.addEventListener("click", () => openTraceDrawer(tid));
       actionWrap.append(auditBtn);
       const traceHref = langfuseTraceUrl(summary, tid);
-      if (traceHref) {
-        const a = el("a", "monitor-ext-link", "LF ↗");
+      if (summary?.langfuse_configured && traceHref) {
+        const a = el("a", "monitor-ext-link", "↗");
         a.href = traceHref;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.title = "Abrir trace no Langfuse";
+        a.title = "Abrir no painel externo";
         actionWrap.append(a);
       }
       actionCell.append(actionWrap);
 
       tr.append(
         el("td", "nowrap", formatTimestamp(bucket.last_timestamp || bucket.first_timestamp)),
-        traceCell,
-        el("td", "nowrap", bucket.name || bucket.route || "—"),
+        qCell,
+        el("td", "nowrap", humanizeRouteName(bucket.name, bucket.route)),
         obsCell,
-        el("td", "num", formatTokens(bucket.input_tokens)),
-        el("td", "num", formatTokens(bucket.cache_read_tokens)),
-        el("td", "num", formatTokens(bucket.output_tokens)),
-        el("td", "num", formatTokens(bucket.total_tokens)),
         el("td", "num nowrap", fmtUsd.format(bucket.estimated_cost_usd || 0)),
         el("td", "num nowrap", `${fmtSec.format(bucket.seconds || 0)} s`),
         statusCell,
@@ -389,20 +692,16 @@
     const table = buildTable(
       [
         {label: "Horário"},
-        {label: "Trace / Pergunta"},
-        {label: "Tipo"},
-        {label: "Observations"},
-        {label: "Entrada", num: true},
-        {label: "Cache", num: true},
-        {label: "Saída", num: true},
-        {label: "Total", num: true},
+        {label: "Pergunta"},
+        {label: "Área"},
+        {label: "Etapas da resposta"},
         {label: "Custo est.", num: true},
         {label: "Tempo", num: true},
-        {label: "Status"},
-        {label: "Auditar"},
+        {label: "Resultado"},
+        {label: "Detalhes"},
       ],
       rows,
-      "Nenhuma requisição rastreada até o momento."
+      "Nenhuma pergunta registrada até o momento."
     );
     container.replaceChildren(table);
   }
@@ -414,7 +713,7 @@
     );
 
     if (!sessions.length) {
-      container.replaceChildren(el("p", "monitor-empty", "Nenhuma sessão agrupada encontrada."));
+      container.replaceChildren(el("p", "monitor-empty", "Nenhuma conversa agrupada encontrada."));
       return;
     }
 
@@ -422,18 +721,18 @@
       const card = el("article", "session-card");
       const head = el("div", "session-card-head");
       const left = el("div");
+      const titleText = sess.first_question || "Conversa sem texto inicial registrado";
       left.append(
-        el("code", "monitor-code", sess.session_id),
-        el("h3", "session-question", sess.first_question || "Conversa sem texto inicial capturado")
+        el("code", "monitor-code", sess.session_id === "(sem-sessão)" ? "Sem conversa vinculada" : sess.session_id),
+        el("h3", "session-question", titleText)
       );
       const stats = el("div", "session-stats");
       const promptBase = (sess.input_tokens || 0) + (sess.cache_read_tokens || 0);
       const cachePct = promptBase > 0 ? ((sess.cache_read_tokens || 0) / promptBase) * 100 : 0;
       for (const pillTxt of [
-        `${formatTokens(sess.trace_count)} trace(s)`,
-        `${formatTokens(sess.calls)} chamada(s)`,
-        `${formatTokens(sess.total_tokens)} tok`,
-        `Cache ${fmtPct.format(cachePct)}%`,
+        `${formatTokens(sess.trace_count)} pergunta(s)`,
+        `${formatTokens(sess.calls)} etapa(s)`,
+        `Reuso ${fmtPct.format(cachePct)}%`,
         fmtUsd.format(sess.estimated_cost_usd || 0),
         `${fmtSec.format(sess.seconds || 0)} s`,
       ]) {
@@ -452,8 +751,8 @@
         item.append(
           el("span", "nowrap", formatTimestamp(tb.last_timestamp || tb.first_timestamp)),
           el("code", "monitor-code", tid),
-          el("span", "session-trace-q", tb.question || tb.name || tb.route || "—"),
-          el("span", "num nowrap", `${formatTokens(tb.total_tokens)} tok · ${fmtSec.format(tb.seconds || 0)} s`)
+          el("span", "session-trace-q", tb.question || humanizeRouteName(tb.name, tb.route)),
+          el("span", "num nowrap", `${fmtUsd.format(tb.estimated_cost_usd || 0)} · ${fmtSec.format(tb.seconds || 0)} s`)
         );
         item.addEventListener("click", () => openTraceDrawer(tid));
         list.append(item);
@@ -477,7 +776,7 @@
       });
 
     $("monitor-events-count").textContent =
-      `Mostrando ${fmtInt.format(filtered.length)} de ${fmtInt.format(allEvents.length)} chamada(s). Clique em uma linha para inspecionar Prompt e Completion.`;
+      `Mostrando ${fmtInt.format(filtered.length)} de ${fmtInt.format(allEvents.length)} chamada(s). Clique em uma linha para ver o texto enviado e a resposta.`;
 
     const rows = filtered.map(ev => {
       const tr = document.createElement("tr");
@@ -489,9 +788,9 @@
       });
 
       const traceCell = document.createElement("td");
-      const traceBtn = el("button", "monitor-inline-filter monitor-trace-id", tid);
+      const traceBtn = el("button", "monitor-inline-filter monitor-trace-id", tid === "(sem-trace)" ? "Avulsa" : tid);
       traceBtn.type = "button";
-      traceBtn.title = `Filtrar lista por ${tid}`;
+      traceBtn.title = tid === "(sem-trace)" ? "Chamada sem pergunta vinculada" : `Filtrar lista pela pergunta ${tid}`;
       traceBtn.addEventListener("click", () => {
         state.traceId = state.traceId === tid ? "" : tid;
         syncFilterControls();
@@ -500,13 +799,13 @@
       traceCell.append(traceBtn);
 
       const stageCell = document.createElement("td");
-      stageCell.append(el("code", "monitor-code", ev.stage || "untagged"));
+      stageCell.append(el("span", "admin-stage-name", humanizeStage(ev.stage || "untagged")));
 
       const toolsCell = document.createElement("td");
       const toolList = ev.tool_calls_returned || [];
       if (toolList.length) {
         const chips = el("div", "monitor-chips");
-        for (const t of toolList) chips.append(el("span", "monitor-chip", t));
+        for (const t of toolList) chips.append(el("span", "monitor-chip", humanizeStage(`tool:${t}`)));
         toolsCell.append(chips);
       } else {
         toolsCell.textContent = "—";
@@ -514,32 +813,29 @@
 
       const statusCell = document.createElement("td");
       if (ev.ok) {
-        statusCell.append(el("span", "monitor-status-ok", ev.stop_reason || "ok"));
+        statusCell.append(el("span", "monitor-status-ok", "Sucesso"));
       } else {
-        statusCell.append(el("span", "monitor-status-err", ev.error || "erro"));
+        statusCell.append(el("span", "monitor-status-err", ev.error || "Erro"));
       }
 
-      const tokensSummary =
-        `${formatTokens(ev.input_tokens)} / ${formatTokens(ev.cache_read_tokens)} / ${formatTokens(ev.output_tokens)} (${formatTokens(ev.total_tokens)})`;
-
-      const traceHref = langfuseTraceUrl(summary, tid);
-      const lfCell = document.createElement("td");
+      const actionsCell = document.createElement("td");
       const actions = el("div", "monitor-row-actions");
       if (tid !== "(sem-trace)") {
-        const inspectBtn = el("button", "monitor-btn monitor-btn-sm", "Prompt");
+        const inspectBtn = el("button", "monitor-btn monitor-btn-sm", "Ver etapas");
         inspectBtn.type = "button";
         inspectBtn.addEventListener("click", () => openTraceDrawer(tid, ev.obs_id || ""));
         actions.append(inspectBtn);
       }
-      if (traceHref) {
+      const traceHref = langfuseTraceUrl(summary, tid);
+      if (summary?.langfuse_configured && traceHref) {
         const a = el("a", "monitor-ext-link", "↗");
         a.href = traceHref;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.title = "Abrir trace no Langfuse";
+        a.title = "Abrir no painel externo";
         actions.append(a);
       }
-      lfCell.append(actions);
+      actionsCell.append(actions);
 
       const modelCell = el("td", "monitor-model", ev.model || "—");
       modelCell.title = ev.model || "";
@@ -550,10 +846,10 @@
         stageCell,
         modelCell,
         toolsCell,
-        el("td", "num nowrap", tokensSummary),
+        el("td", "num nowrap", fmtUsd.format(ev.estimated_cost_usd || 0)),
         el("td", "num nowrap", formatDurationMs(ev.ms, ev.seconds)),
         statusCell,
-        lfCell
+        actionsCell
       );
       return tr;
     });
@@ -561,14 +857,14 @@
     const table = buildTable(
       [
         {label: "Horário"},
-        {label: "Trace ID"},
+        {label: "Pergunta"},
         {label: "Etapa"},
         {label: "Modelo"},
-        {label: "Tools"},
-        {label: "In / Cache / Out (Total)", num: true},
+        {label: "Consultas"},
+        {label: "Custo est.", num: true},
         {label: "Tempo", num: true},
-        {label: "Status"},
-        {label: "Inspecionar"},
+        {label: "Resultado"},
+        {label: "Detalhes"},
       ],
       rows,
       "Nenhuma chamada corresponde aos filtros selecionados."
@@ -583,7 +879,7 @@
     select.replaceChildren(el("option", "", "Todas as etapas"));
     select.firstElementChild.value = "";
     for (const st of stages) {
-      const opt = el("option", "", st);
+      const opt = el("option", "", humanizeStage(st));
       opt.value = st;
       select.append(opt);
     }
@@ -596,7 +892,7 @@
     $("monitor-filter-status").value = state.status;
     const pill = $("monitor-trace-pill");
     if (state.traceId) {
-      pill.textContent = `Trace: ${state.traceId}`;
+      pill.textContent = `Pergunta: ${state.traceId}`;
       pill.hidden = false;
     } else {
       pill.hidden = true;
@@ -615,16 +911,31 @@
   }
 
   function renderAll() {
-    if (!state.payload) return;
-    const {events = [], summary = {}} = state.payload;
-    renderHeader(summary, events);
-    renderKpis(summary);
-    syncStageSelect(summary);
-    syncFilterControls();
-    renderFilteredSections();
+    if (state.stats) {
+      renderAdminSummaryKpis(state.stats);
+      renderDailyChart(state.stats);
+      renderPartsBreakdown(state.stats);
+      renderTopQuestionsTable(
+        "admin-top-expensive",
+        state.stats.top_expensive,
+        "Ainda não há perguntas registradas."
+      );
+      renderTopQuestionsTable(
+        "admin-top-slowest",
+        state.stats.top_slowest,
+        "Ainda não há perguntas registradas."
+      );
+    }
+    if (state.payload) {
+      const {events = [], summary = {}} = state.payload;
+      renderHeader(summary, events);
+      syncStageSelect(summary);
+      syncFilterControls();
+      renderFilteredSections();
+    }
   }
 
-  // ---------------- Trace Audit Drawer & Prompt Inspector ----------------
+  // ---------------- Gaveta de detalhes da pergunta ----------------
 
   function closeTraceDrawer() {
     state.drawer.open = false;
@@ -647,15 +958,21 @@
 
     $("trace-drawer").hidden = false;
     document.body.classList.add("drawer-open");
-    $("drawer-title").textContent = `Trace: ${traceId}`;
+    $("drawer-title").textContent = "Etapas da resposta";
     $("drawer-badges").replaceChildren();
     $("drawer-io").replaceChildren();
-    $("drawer-waterfall").replaceChildren(el("p", "monitor-empty", "Carregando auditoria completa do trace…"));
+    $("drawer-waterfall").replaceChildren(el("p", "monitor-empty", "Carregando etapas da pergunta…"));
     $("drawer-obs-detail").replaceChildren();
     renderTraces(state.payload?.summary || {});
 
     try {
       const res = await fetch(`/api/llm/trace?id=${encodeURIComponent(traceId)}`, {cache: "no-store"});
+      if (res.status === 401 || res.status === 404) {
+        if (res.status === 401) {
+          window.location.href = "/admin/login";
+          return;
+        }
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const detail = await res.json();
       if (!state.drawer.open || state.drawer.traceId !== traceId) return;
@@ -668,7 +985,7 @@
       renderDrawer();
     } catch (err) {
       $("drawer-waterfall").replaceChildren(
-        el("p", "monitor-empty", `Não foi possível carregar os detalhes do trace: ${err.message}`)
+        el("p", "monitor-empty", `Não foi possível carregar os detalhes desta pergunta: ${err.message}`)
       );
     }
   }
@@ -679,10 +996,10 @@
     const totals = detail.totals || {};
     const obsList = detail.observations || [];
 
-    $("drawer-title").textContent = `Trace: ${detail.name || detail.route || detail.trace_id}`;
+    $("drawer-title").textContent = `Etapas da resposta · ${humanizeRouteName(detail.name, detail.route)}`;
     const ok = detail.ok !== false && Number(totals.error_calls || 0) === 0;
     const statusPill = $("drawer-status-pill");
-    statusPill.textContent = ok ? "OK" : `${totals.error_calls || 1} erro(s)`;
+    statusPill.textContent = ok ? "Concluída" : `${totals.error_calls || 1} erro(s)`;
     statusPill.className = ok ? "monitor-status-ok" : "monitor-status-err";
 
     const badges = $("drawer-badges");
@@ -690,11 +1007,11 @@
     const promptBase = (totals.input_tokens || 0) + (totals.cache_read_tokens || 0);
     const cachePct = promptBase > 0 ? ((totals.cache_read_tokens || 0) / promptBase) * 100 : 0;
     for (const txt of [
-      `id: ${detail.trace_id}`,
-      detail.session_id ? `session: ${detail.session_id}` : "sem sessão",
-      `${obsList.length} observation(s)`,
+      `Código ${detail.trace_id}`,
+      detail.session_id ? `Conversa ${detail.session_id}` : "Pergunta avulsa",
+      `${obsList.length} etapa(s)`,
       `${formatDurationMs(detail.ms, detail.seconds)}`,
-      `${formatTokens(totals.total_tokens)} tok (cache ${fmtPct.format(cachePct)}%)`,
+      `Reuso ${fmtPct.format(cachePct)}%`,
       fmtUsd.format(totals.estimated_cost_usd || 0),
     ]) {
       badges.append(el("span", "monitor-chip", txt));
@@ -730,24 +1047,45 @@
     };
 
     const inp = detail.input;
-    const inpText = typeof inp === "object" && inp && inp.question ? inp.question : inp;
+    let inpText = typeof inp === "object" && inp && inp.question ? inp.question : inp;
+    if (!inpText) {
+      for (const obs of detail.observations || []) {
+        const userMsg = (obs.prompt_messages || []).find(m => m.role === "user");
+        const candidate = String(userMsg?.content || userMsg?.preview || "").trim();
+        if (candidate) {
+          inpText = candidate
+            .replace(/^(?:Pergunta do usuário|Pedido)\s*:\s*/i, "")
+            .split("<documento")[0]
+            .split("\n")[0]
+            .trim();
+          break;
+        }
+      }
+    }
     const inpMeta = typeof inp === "object" && inp
-      ? [inp.mode && `modo=${inp.mode}`, inp.domain && `domínio=${inp.domain}`, inp.history_turns ? `histórico=${inp.history_turns} turnos` : ""].filter(Boolean).join(" · ")
+      ? [
+          inp.mode && `modo=${inp.mode}`,
+          inp.domain && `área=${inp.domain}`,
+          inp.history_turns ? `histórico=${inp.history_turns} turno(s)` : "",
+        ].filter(Boolean).join(" · ")
       : "";
 
     const out = detail.output;
-    const outText = typeof out === "object" && out && out.answer ? out.answer : out;
+    const outText = typeof out === "object" && out && (out.answer || out.title)
+      ? (out.answer || out.title)
+      : out;
     const outMeta = typeof out === "object" && out
       ? [
-          out.cached_response ? "resposta em cache HTTP" : "",
-          out.views?.length ? `abas: ${out.views.join(", ")}` : "",
-          out.sources_count ? `${out.sources_count} fontes` : "",
+          out.cached_response ? "vinda do cache (sem gastar IA)" : "",
+          out.replayed ? "resposta gravada (sem gastar IA)" : "",
+          out.views?.length ? `visões: ${out.views.join(", ")}` : "",
+          out.sources_count ? `${out.sources_count} fonte(s)` : "",
         ].filter(Boolean).join(" · ")
       : "";
 
     container.append(
-      makeBox("Entrada do Trace", inpText || "Não registrada (trace legado)", inpMeta),
-      makeBox("Saída final do Trace", outText || detail.error || "Não registrada (trace legado)", outMeta)
+      makeBox("Pergunta enviada", inpText || "Não registrada", inpMeta),
+      makeBox("Resposta gerada", outText || detail.error || "Não registrada", outMeta)
     );
   }
 
@@ -756,10 +1094,10 @@
     const obsList = detail.observations || [];
     const totals = detail.totals || {};
     $("drawer-wf-summary").textContent =
-      `${totals.spans || 0} span(s) · ${totals.generations || 0} generation(s) · ${totals.events || 0} event(s) · total ${formatDurationMs(detail.ms, detail.seconds)}`;
+      `${totals.generations || 0} chamada(s) de IA · ${totals.spans || 0} tarefa(s) · ${totals.events || 0} evento(s) · total ${formatDurationMs(detail.ms, detail.seconds)}`;
 
     if (!obsList.length) {
-      container.replaceChildren(el("p", "monitor-empty", "Nenhuma observation registrada neste trace."));
+      container.replaceChildren(el("p", "monitor-empty", "Nenhuma etapa interna registrada para esta pergunta."));
       return;
     }
 
@@ -791,12 +1129,12 @@
       const labelWrap = el("div", "waterfall-label");
       labelWrap.style.paddingLeft = `${depth * 18}px`;
       const otype = (obs.type || "span").toLowerCase();
-      const badgeLabel = otype === "generation" ? "GEN" : otype.toUpperCase();
+      const badgeLabel = otype === "generation" ? "IA" : (otype === "event" ? "EVENTO" : "ETAPA");
       const badge = el("span", `obs-type-badge is-${otype}`, badgeLabel);
-      const nameSpan = el("span", "waterfall-name", obs.name || obs.stage || "observation");
+      const nameSpan = el("span", "waterfall-name", humanizeStage(obs.name || obs.stage || "Etapa"));
       labelWrap.append(badge, nameSpan);
       if (otype === "generation" && Number(obs.cache_read_tokens || 0) > 0) {
-        labelWrap.append(el("span", "monitor-chip obs-chip-cached", "Cached"));
+        labelWrap.append(el("span", "monitor-chip obs-chip-cached", "Reuso"));
       }
       if (obs.ok === false) {
         labelWrap.append(el("span", "monitor-status-err", "Erro"));
@@ -814,8 +1152,7 @@
       const metrics = el("div", "waterfall-metrics");
       metrics.append(el("strong", "nowrap", formatDurationMs(obs.duration_ms, obs.seconds)));
       if (otype === "generation") {
-        const speed = obs.tok_per_sec ? ` · ${fmtPct.format(obs.tok_per_sec)} tok/s` : "";
-        metrics.append(el("small", "nowrap", `${formatTokens(obs.total_tokens)} tok${speed}`));
+        metrics.append(el("small", "nowrap", fmtUsd.format(obs.estimated_cost_usd || 0)));
       } else {
         metrics.append(el("small", "nowrap", `+${Math.round(obs.offset_ms || 0)} ms`));
       }
@@ -841,7 +1178,7 @@
     const detail = state.drawer.detail;
     const obs = (detail?.observations || []).find(o => o.id === state.drawer.selectedObsId);
     if (!obs) {
-      container.replaceChildren(el("p", "monitor-empty", "Selecione uma observation no Waterfall acima."));
+      container.replaceChildren(el("p", "monitor-empty", "Selecione uma etapa na linha do tempo acima."));
       return;
     }
 
@@ -850,14 +1187,14 @@
 
     const head = el("div", "drawer-card-head");
     const titleBox = el("div", "drawer-obs-title");
+    const typeLabel = otype === "generation" ? "CHAMADA IA" : (otype === "event" ? "EVENTO" : "ETAPA");
     titleBox.append(
-      el("span", `obs-type-badge is-${otype}`, otype === "generation" ? "GENERATION" : otype.toUpperCase()),
-      el("h3", "", obs.name || obs.stage || "Observation")
+      el("span", `obs-type-badge is-${otype}`, typeLabel),
+      el("h3", "", humanizeStage(obs.name || obs.stage || "Etapa"))
     );
     const pills = el("div", "drawer-badges");
     if (obs.model) pills.append(el("span", "monitor-chip", obs.model));
-    if (obs.stop_reason) pills.append(el("span", "monitor-chip", `stop: ${obs.stop_reason}`));
-    if (Number(obs.cache_read_tokens || 0) > 0) pills.append(el("span", "monitor-chip obs-chip-cached", "Cached"));
+    if (Number(obs.cache_read_tokens || 0) > 0) pills.append(el("span", "monitor-chip obs-chip-cached", "Com reuso de cache"));
     if (obs.tok_per_sec) pills.append(el("span", "monitor-chip", `${fmtPct.format(obs.tok_per_sec)} tok/s`));
     pills.append(el("span", "monitor-chip", formatDurationMs(obs.duration_ms, obs.seconds)));
     if (otype === "generation") pills.append(el("span", "monitor-chip", fmtUsd.format(obs.estimated_cost_usd || 0)));
@@ -871,9 +1208,9 @@
 
     const tabs = el("div", "monitor-tabs drawer-subtabs");
     for (const [key, label] of [
-      ["prompt", `Prompt (${obs.prompt_messages?.length || obs.messages_count || 0} msgs)`],
-      ["completion", `Completion (${formatTokens(obs.output_tokens)} tok)`],
-      ["usage", "Usage & Raw JSON"],
+      ["prompt", `Texto enviado (${obs.prompt_messages?.length || obs.messages_count || 0} mensagens)`],
+      ["completion", `Resposta gerada (${formatTokens(obs.output_tokens)} tokens)`],
+      ["usage", "Consumo e dados completos"],
     ]) {
       const btn = el("button", `monitor-tab${state.drawer.obsSubTab === key ? " is-active" : ""}`, label);
       btn.type = "button";
@@ -906,11 +1243,11 @@
       card.append(h, el("pre", "code-pre", formatJson(val)));
       return card;
     };
-    grid.append(mk("Input da operação", obs.input), mk("Output da operação", obs.error || obs.output));
+    grid.append(mk("Dados de entrada", obs.input), mk("Resultado da etapa", obs.error || obs.output));
     container.append(grid);
 
     const rawDetails = el("details", "drawer-raw-details");
-    rawDetails.append(el("summary", "", "Metadata & Raw JSON"));
+    rawDetails.append(el("summary", "", "Registro completo da etapa"));
     rawDetails.append(el("pre", "code-pre", formatJson(obs)));
     container.append(rawDetails);
   }
@@ -919,15 +1256,13 @@
     const msgs = obs.prompt_messages || [];
     const roleBreakdown = obs.role_breakdown || {};
 
-    // Top OpenRouter-inspired card: Tokens per message + Usage + By role
     const summaryGrid = el("div", "prompt-summary-grid");
 
-    // Left: Tokens per message proportional bar
     const chartCard = el("div", "prompt-chart-card");
     const chartHead = el("div", "drawer-io-head");
     chartHead.append(
-      el("strong", "", "Tokens por mensagem"),
-      el("small", "monitor-hint", `${formatTokens(obs.input_tokens + obs.cache_read_tokens + obs.cache_creation_tokens)} tokens de entrada`)
+      el("strong", "", "Volume por mensagem"),
+      el("small", "monitor-hint", `${formatTokens(obs.input_tokens + obs.cache_read_tokens + obs.cache_creation_tokens)} tokens enviados`)
     );
     chartCard.append(chartHead);
 
@@ -939,7 +1274,7 @@
         const seg = el("button", `prompt-msg-seg role-${m.role}${m.cached_hint ? " is-cached" : ""}`);
         seg.type = "button";
         seg.style.width = `${share}%`;
-        seg.title = `#${m.index} · ${ROLE_LABELS[m.role] || m.role} · ~${formatTokens(m.est_tokens)} tok${m.cached_hint ? " (cached)" : ""}\n${m.preview}`;
+        seg.title = `#${m.index} · ${ROLE_LABELS[m.role] || m.role} · ~${formatTokens(m.est_tokens)} tok${m.cached_hint ? " (reaproveitado)" : ""}\n${m.preview}`;
         seg.addEventListener("click", () => {
           state.drawer.promptRole = "all";
           state.drawer.promptSearch = "";
@@ -949,7 +1284,7 @@
         barTrack.append(seg);
       }
     } else {
-      barTrack.append(el("span", "monitor-hint", "Sem breakdown de mensagens (trace legado)."));
+      barTrack.append(el("span", "monitor-hint", "Sem divisão de mensagens registrada."));
     }
     chartCard.append(barTrack);
 
@@ -962,35 +1297,33 @@
       legend.append(item);
     }
     const cachedLegend = el("span", "prompt-legend-item");
-    cachedLegend.append(el("i", "is-cached-swatch"), "Cached");
+    cachedLegend.append(el("i", "is-cached-swatch"), "Reaproveitado");
     legend.append(cachedLegend);
     chartCard.append(legend);
 
-    // Middle: Token / Cache / Cost summary
     const statsCard = el("div", "prompt-meta-card");
     const promptTotal = Number(obs.input_tokens || 0) + Number(obs.cache_read_tokens || 0) + Number(obs.cache_creation_tokens || 0);
     const uncachedPct = promptTotal > 0 ? (Number(obs.input_tokens || 0) / promptTotal) * 100 : 0;
     const cachedPct = promptTotal > 0 ? (Number(obs.cache_read_tokens || 0) / promptTotal) * 100 : 0;
     const statsRows = [
       ["Entrada nova", `${formatTokens(obs.input_tokens)} (${fmtPct.format(uncachedPct)}%)`],
-      ["Cached (read)", `${formatTokens(obs.cache_read_tokens)} (${fmtPct.format(cachedPct)}%)`],
-      ["Cache write", formatTokens(obs.cache_creation_tokens)],
+      ["Reuso de cache", `${formatTokens(obs.cache_read_tokens)} (${fmtPct.format(cachedPct)}%)`],
+      ["Gravação cache", formatTokens(obs.cache_creation_tokens)],
       ["Saída", formatTokens(obs.output_tokens)],
       ["Custo est.", fmtUsd.format(obs.estimated_cost_usd || 0)],
-      ["Tools disp.", String(obs.tools_names?.length || obs.tools_count || 0)],
+      ["Ferramentas", String(obs.tools_names?.length || obs.tools_count || 0)],
     ];
     const dl = el("dl", "prompt-kv-list");
     for (const [k, v] of statsRows) {
       dl.append(el("dt", "", k), el("dd", "num", v));
     }
-    statsCard.append(el("strong", "prompt-subhead", "Tokens & Cache"), dl);
+    statsCard.append(el("strong", "prompt-subhead", "Consumo & Cache"), dl);
 
-    // Right: By role breakdown
     const roleCard = el("div", "prompt-meta-card");
     const roleTable = el("table", "prompt-role-table");
     const rHead = document.createElement("thead");
     const rHr = document.createElement("tr");
-    rHr.append(el("th", "", "By role"), el("th", "num", "%"), el("th", "num", "#"));
+    rHr.append(el("th", "", "Por tipo"), el("th", "num", "%"), el("th", "num", "#"));
     rHead.append(rHr);
     const rBody = document.createElement("tbody");
     for (const role of ["system", "assistant", "tool", "user"]) {
@@ -1012,13 +1345,12 @@
         el(
           "p",
           "monitor-empty",
-          `Trace legado sem payload completo de mensagens (system_chars=${formatTokens(obs.system_chars)}, messages_count=${obs.messages_count || 0}, tools_count=${obs.tools_count || 0}). Faça uma nova pergunta para auditar cada mensagem.`
+          "O conteúdo detalhado das mensagens não foi salvo para esta chamada."
         )
       );
       return;
     }
 
-    // Filter & browser container (keeps searchInput mounted so typing never loses focus)
     const browser = el("div", "prompt-browser");
     const leftPane = el("div", "prompt-list-pane");
     const searchBar = el("div", "prompt-search-bar");
@@ -1030,11 +1362,11 @@
 
     const roleSelect = el("select", "monitor-select");
     for (const [val, label] of [
-      ["all", "Todos os papéis"],
-      ["system", "System"],
-      ["user", "User"],
-      ["assistant", "Assistant"],
-      ["tool", "Tool"],
+      ["all", "Todos os tipos"],
+      ["system", "Instruções"],
+      ["user", "Usuário"],
+      ["assistant", "Assistente"],
+      ["tool", "Dados consultados"],
     ]) {
       const opt = el("option", "", label);
       opt.value = val;
@@ -1072,14 +1404,14 @@
           el("span", "prompt-msg-num", `#${m.index}`),
           el("span", `role-badge role-${m.role}`, ROLE_LABELS[m.role] || m.role)
         );
-        if (m.cached_hint) top.append(el("span", "monitor-chip obs-chip-cached", "cached"));
+        if (m.cached_hint) top.append(el("span", "monitor-chip obs-chip-cached", "reuso"));
         top.append(el("small", "prompt-msg-tok", `~${formatTokens(m.est_tokens)} tok`));
 
         const prev = el("div", "prompt-msg-preview", m.preview);
         row.append(top, prev);
         if (m.tool_calls?.length) {
-          const tcNames = m.tool_calls.map(tc => tc.name).filter(Boolean).join(", ");
-          row.append(el("div", "prompt-msg-tools", `${m.tool_calls.length} tool call(s): ${tcNames}`));
+          const tcNames = m.tool_calls.map(tc => humanizeStage(`tool:${tc.name}`)).filter(Boolean).join(", ");
+          row.append(el("div", "prompt-msg-tools", `${m.tool_calls.length} consulta(s): ${tcNames}`));
         }
         row.addEventListener("click", () => {
           state.drawer.promptMsgIdx = i;
@@ -1115,7 +1447,7 @@
       navGroup.append(prevBtn, counter, nextBtn);
 
       const viewActions = el("div", "prompt-viewer-actions");
-      const rawBtn = el("button", `monitor-btn monitor-btn-sm${state.drawer.promptRaw ? " is-active" : ""}`, "</> Raw JSON");
+      const rawBtn = el("button", `monitor-btn monitor-btn-sm${state.drawer.promptRaw ? " is-active" : ""}`, "Registro completo");
       rawBtn.type = "button";
       rawBtn.addEventListener("click", () => {
         state.drawer.promptRaw = !state.drawer.promptRaw;
@@ -1134,8 +1466,7 @@
         } else {
           const metaLine = el("div", "prompt-viewer-meta");
           metaLine.append(el("span", `role-badge role-${selectedMsg.role}`, ROLE_LABELS[selectedMsg.role] || selectedMsg.role));
-          metaLine.append(el("span", "monitor-chip", `${formatTokens(selectedMsg.chars)} chars · ~${formatTokens(selectedMsg.est_tokens)} tok`));
-          if (selectedMsg.tool_use_id) metaLine.append(el("span", "monitor-chip", `tool_use_id: ${selectedMsg.tool_use_id}`));
+          metaLine.append(el("span", "monitor-chip", `${formatTokens(selectedMsg.chars)} caracteres · ~${formatTokens(selectedMsg.est_tokens)} tok`));
           viewerBody.append(metaLine);
           if (selectedMsg.content) {
             viewerBody.append(el("pre", "code-pre prompt-content-pre", selectedMsg.content));
@@ -1144,7 +1475,7 @@
             for (const tc of selectedMsg.tool_calls) {
               const tcCard = el("div", "tool-call-card");
               tcCard.append(
-                el("strong", "", `Tool call · ${tc.name} (${tc.id || "sem-id"})`),
+                el("strong", "", humanizeStage(`tool:${tc.name}`)),
                 el("pre", "code-pre", formatJson(tc.input))
               );
               viewerBody.append(tcCard);
@@ -1176,9 +1507,9 @@
       if (obs.error) {
         body.append(el("pre", "code-pre", obs.error));
       } else if (obs.tool_calls_returned?.length) {
-        body.append(el("p", "monitor-hint", `Tool calls retornadas: ${obs.tool_calls_returned.join(", ")}`));
+        body.append(el("p", "monitor-hint", `Consultas solicitadas: ${obs.tool_calls_returned.map(t => humanizeStage(`tool:${t}`)).join(", ")}`));
       } else {
-        body.append(el("p", "monitor-empty", "Sem blocos de completion detalhados para esta chamada."));
+        body.append(el("p", "monitor-empty", "Sem texto de resposta detalhado para esta chamada."));
       }
       return;
     }
@@ -1196,7 +1527,7 @@
       } else if (block.type === "tool_use") {
         const card = el("div", "tool-call-card");
         card.append(
-          el("strong", "", `Tool call solicitada · ${block.name} (${block.id || "sem-id"})`),
+          el("strong", "", humanizeStage(`tool:${block.name}`)),
           el("pre", "code-pre", formatJson(block.input))
         );
         body.append(card);
@@ -1208,23 +1539,23 @@
 
   function renderGenerationUsageAndRaw(body, obs) {
     const head = el("div", "drawer-io-head");
-    head.append(el("strong", "", "Métricas e Payload Raw JSON"), copyButton(() => formatJson(obs)));
+    head.append(el("strong", "", "Números e registro da etapa"), copyButton(() => formatJson(obs)));
     body.append(head);
 
     const grid = el("div", "drawer-usage-grid");
     for (const [k, v] of [
-      ["Stage", obs.stage || obs.name || "—"],
+      ["Etapa", humanizeStage(obs.stage || obs.name || "—")],
       ["Modelo", obs.model || "—"],
-      ["Input (novo)", formatTokens(obs.input_tokens)],
-      ["Cache Read", formatTokens(obs.cache_read_tokens)],
-      ["Cache Write", formatTokens(obs.cache_creation_tokens)],
-      ["Output", formatTokens(obs.output_tokens)],
-      ["Total Tokens", formatTokens(obs.total_tokens)],
+      ["Entrada nova", formatTokens(obs.input_tokens)],
+      ["Reuso de cache", formatTokens(obs.cache_read_tokens)],
+      ["Gravação cache", formatTokens(obs.cache_creation_tokens)],
+      ["Saída", formatTokens(obs.output_tokens)],
+      ["Total de tokens", formatTokens(obs.total_tokens)],
       ["Velocidade", obs.tok_per_sec ? `${fmtPct.format(obs.tok_per_sec)} tok/s` : "—"],
       ["Custo estimado", fmtUsd.format(obs.estimated_cost_usd || 0)],
       ["Tempo", formatDurationMs(obs.duration_ms, obs.seconds)],
-      ["Max Tokens", obs.max_tokens ? formatTokens(obs.max_tokens) : "—"],
-      ["Tools enviadas", obs.tools_names?.length ? obs.tools_names.join(", ") : String(obs.tools_count || 0)],
+      ["Limite de saída", obs.max_tokens ? formatTokens(obs.max_tokens) : "—"],
+      ["Ferramentas disponíveis", obs.tools_names?.length ? obs.tools_names.map(t => humanizeStage(`tool:${t}`)).join(", ") : String(obs.tools_count || 0)],
     ]) {
       const box = el("div", "drawer-usage-box");
       box.append(el("small", "", k), el("strong", "", v));
@@ -1240,16 +1571,43 @@
     refreshBtn.disabled = true;
     try {
       const limit = Number($("monitor-limit").value || 200);
-      const res = await fetch(`/api/llm/tracker?limit=${encodeURIComponent(limit)}`, {cache: "no-store"});
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      state.payload = await res.json();
+      const [statsRes, trackerRes] = await Promise.all([
+        fetch("/api/admin/stats", {cache: "no-store"}),
+        fetch(`/api/llm/tracker?limit=${encodeURIComponent(limit)}`, {cache: "no-store"}),
+      ]);
+      if (statsRes.status === 401 || trackerRes.status === 401 || statsRes.status === 404 || trackerRes.status === 404) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      if (!statsRes.ok) throw new Error(`HTTP ${statsRes.status}`);
+      if (!trackerRes.ok) throw new Error(`HTTP ${trackerRes.status}`);
+      state.stats = await statsRes.json();
+      state.payload = await trackerRes.json();
       state.lastUpdated = new Date();
       renderAll();
     } catch (err) {
-      $("monitor-status").textContent = `Falha ao carregar métricas: ${err.message}`;
+      $("monitor-status").textContent = `Falha ao carregar estatísticas: ${err.message}`;
     } finally {
       state.loading = false;
       refreshBtn.disabled = false;
+    }
+  }
+
+  async function handleLogout() {
+    const btn = $("admin-logout");
+    btn.disabled = true;
+    try {
+      await fetch("/admin/logout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: "{}",
+        cache: "no-store",
+      });
+    } finally {
+      window.location.href = "/admin/login";
     }
   }
 
@@ -1257,6 +1615,17 @@
     document.querySelectorAll(".monitor-tab[data-monitor-tab]").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.monitorTab));
     });
+    document.querySelectorAll("[data-daily-days]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.dailyDays = Number(btn.dataset.dailyDays || 30);
+        document.querySelectorAll("[data-daily-days]").forEach(b => {
+          b.classList.toggle("is-active", b === btn);
+        });
+        if (state.stats) renderDailyChart(state.stats);
+      });
+    });
+
+    $("admin-logout").addEventListener("click", handleLogout);
     $("monitor-refresh").addEventListener("click", refresh);
     $("monitor-limit").addEventListener("change", refresh);
     $("monitor-filter-stage").addEventListener("change", event => {
@@ -1283,14 +1652,9 @@
       if (event.key === "Escape" && state.drawer.open) closeTraceDrawer();
     });
 
-    window.addEventListener("message", event => {
-      if (event.origin === location.origin && event.data?.type === "ambiance:monitor-refresh") {
-        refresh();
-      }
-    });
     setInterval(() => {
       if ($("monitor-auto").checked && !document.hidden) refresh();
-    }, 5000);
+    }, 10000);
     refresh();
   }
 

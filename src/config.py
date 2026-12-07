@@ -121,3 +121,7 @@ _VOICE_RECORD_DIR_RAW = os.getenv("VOICE_RECORD_DIR", "").strip()
 VOICE_RECORD_DIR: Path | None = (
     resolve_project_path(_VOICE_RECORD_DIR_RAW) if _VOICE_RECORD_DIR_RAW else None
 )
+
+# --- Painel administrativo (/admin) ---
+ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH", "").strip()
+ADMIN_SECRET = os.getenv("ADMIN_SECRET", "").strip()

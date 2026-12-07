@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import {
-  Activity,
+  BookOpen,
   Building2,
   Eye,
   Flame,
@@ -10,9 +10,9 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
-import { fetchLlmTracker, fetchMethodology } from "../../api/ambianceClient";
+import { fetchMethodology } from "../../api/ambianceClient";
 import { useWorkspace } from "../../state/useWorkspaceStore";
-import type { LlmTrackerResponse, MethodologyResponse } from "../../types";
+import type { MethodologyResponse } from "../../types";
 
 export const MapPanel: React.FC = () => {
   const {
@@ -38,15 +38,13 @@ export const MapPanel: React.FC = () => {
   const selectedCode = territorySelection?.code && /^\d{7}$/.test(territorySelection.code) ? territorySelection.code : "";
   const flowScope = { origin: selectedCode, uf: territorySelection?.uf ?? "" };
 
-  const [monitorOpen, setMonitorOpen] = useState(false);
-  const [tracker, setTracker] = useState<LlmTrackerResponse | null>(null);
+  const [methodologyOpen, setMethodologyOpen] = useState(false);
   const [methodology, setMethodology] = useState<MethodologyResponse | null>(null);
 
-  const openMonitor = () => {
-    const next = !monitorOpen;
-    setMonitorOpen(next);
+  const openMethodology = () => {
+    const next = !methodologyOpen;
+    setMethodologyOpen(next);
     if (next && pipelineHealth.online) {
-      fetchLlmTracker(20).then(setTracker).catch(() => null);
       fetchMethodology().then(setMethodology).catch(() => null);
     }
   };
@@ -427,58 +425,40 @@ export const MapPanel: React.FC = () => {
           <button
             type="button"
             className="btn-ghost full-width"
-            onClick={openMonitor}
-            aria-expanded={monitorOpen}
+            onClick={openMethodology}
+            aria-expanded={methodologyOpen}
           >
-            <Activity size={15} aria-hidden="true" />
-            <span>{monitorOpen ? "Ocultar Monitor IA & Metodologia" : "Monitor IA & Metodologia"}</span>
+            <BookOpen size={15} aria-hidden="true" />
+            <span>{methodologyOpen ? "Ocultar Metodologia" : "Metodologia"}</span>
           </button>
 
-          {monitorOpen && (
-            <div className="monitor-box">
-              {tracker && (
-                <div className="monitor-stats">
-                  <div>
-                    <span>Traces</span>
-                    <strong>{tracker.summary.total_traces ?? tracker.events.length}</strong>
-                  </div>
-                  <div>
-                    <span>Chamadas LLM</span>
-                    <strong>{tracker.summary.total_llm_calls ?? 0}</strong>
-                  </div>
-                  <div>
-                    <span>Tokens</span>
-                    <strong>{tracker.summary.total_tokens ?? 0}</strong>
-                  </div>
+          {methodologyOpen && methodology && (() => {
+            const entries = Array.isArray(methodology.sources)
+              ? methodology.sources.map((s) => ({
+                  title: s.name || s.label || "Fonte",
+                  detail: s.caveat || s.scope || "",
+                }))
+              : Object.values(methodology.metrics ?? {}).map((m) => ({
+                  title: m.label || m.source || "Indicador",
+                  detail: m.caveat || m.source || "",
+                }));
+            if (entries.length === 0) return null;
+            return (
+              <div className="monitor-box">
+                <div className="methodology-mini">
+                  <strong>Fontes dos dados ({entries.length})</strong>
+                  <ul>
+                    {entries.slice(0, 5).map((item, idx) => (
+                      <li key={idx}>
+                        <strong>{item.title}</strong>
+                        {item.detail ? `: ${item.detail}` : ""}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              )}
-              {methodology && (() => {
-                const entries = Array.isArray(methodology.sources)
-                  ? methodology.sources.map((s) => ({
-                      title: s.name || s.label || "Fonte",
-                      detail: s.caveat || s.scope || "",
-                    }))
-                  : Object.values(methodology.metrics ?? {}).map((m) => ({
-                      title: m.label || m.source || "Indicador",
-                      detail: m.caveat || m.source || "",
-                    }));
-                if (entries.length === 0) return null;
-                return (
-                  <div className="methodology-mini">
-                    <strong>Fontes dos dados ({entries.length})</strong>
-                    <ul>
-                      {entries.slice(0, 5).map((item, idx) => (
-                        <li key={idx}>
-                          <strong>{item.title}</strong>
-                          {item.detail ? `: ${item.detail}` : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
+              </div>
+            );
+          })()}
         </section>
       )}
 

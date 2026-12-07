@@ -2173,20 +2173,15 @@
     $("product-title").textContent = AmbianceProduct.pages[view].label;
     updateProductScope();
     AmbianceProduct.highlight(view);
-    const external = view === "explore" || view === "method" || view === "monitor";
+    const external = view === "explore" || view === "method";
     document.querySelector(".studio-workspace").hidden = external;
     $("product-external").hidden = !external;
     $("product-explore").hidden = view !== "explore";
     $("product-method").hidden = view !== "method";
-    $("product-monitor").hidden = view !== "monitor";
     $("new-chat-btn").hidden = view !== "studio" || !turns.length;
   }
 
   function updateProductScope(period) {
-    if (document.body.dataset.productView === "monitor") {
-      $("product-scope").textContent = "Consumo de IA · Tokens, etapas e Langfuse";
-      return;
-    }
     const {temporal, map_spec: map} = activeTurnObj?.data || {};
     const year = period || temporal?.frames.findLast(frame => frame.value != null)?.period || map?.year;
     const territory = temporal?.scope || map?.uf || map?.bioma || "Brasil";
@@ -2223,8 +2218,6 @@
     if (frame.dataset.route !== url.href) {
       frame.dataset.route = url.href;
       frame.src = url.href;
-    } else if (view === "monitor") {
-      frame.contentWindow?.postMessage({type: "ambiance:monitor-refresh"}, location.origin);
     }
     requestAnimationFrame(() => frame.contentWindow?.dispatchEvent(new frame.contentWindow.Event("resize")));
   }
@@ -2244,7 +2237,7 @@
     // município e rotas); antes abria sempre em "Brasil · Nenhum indicador".
     const ctx = activeTurnObj?.data;
     if (view === "explore" && !href && ctx && (ctx.map_spec || ctx.temporal)) carryContext = true;
-    if (view === "explore" || view === "method" || view === "monitor") {
+    if (view === "explore" || view === "method") {
       openExternalView(view, href, carryContext);
       return;
     }
@@ -2300,7 +2293,7 @@
       navigateProduct(event.detail.view, event.detail.href, Boolean(event.detail.carryContext)));
     window.addEventListener("message", event => {
       if (event.origin !== location.origin || event.data?.type !== "ambiance:navigate") return;
-      if (![$("product-explore").contentWindow, $("product-method").contentWindow, $("product-monitor").contentWindow].includes(event.source)) return;
+      if (![$("product-explore").contentWindow, $("product-method").contentWindow].includes(event.source)) return;
       if (Object.hasOwn(AmbianceProduct.pages, event.data.view)) {
         navigateProduct(event.data.view, event.data.href, Boolean(event.data.carryContext));
       }

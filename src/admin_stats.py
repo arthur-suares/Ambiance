@@ -1,0 +1,548 @@
+"""Agregação de estatísticas de uso da IA para o painel administrativo (/admin)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import re
+from typing import Any
+
+from src import llm_tracker
+
+PART_LABELS = {
+    "chat": "Chat",
+    "dashboard": "Painel (Dashboard)",
+    "laws": "Leis",
+}
+
+_PROMPT_PREFIX_RE = re.compile(r"^(?:Pergunta do usuário|Pedido)\s*:\s*", re.IGNORECASE)
+
+
+def _ensure_aware(dt: datetime, fallback_tz: Any) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc).astimezone(fallback_tz)
+    return dt.astimezone(fallback_tz)
+
+
+def _parse_dt(iso: str | None, tz: Any) -> datetime | None:
+    if not iso or not isinstance(iso, str):
+        return None
+    raw = iso.strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return _ensure_aware(dt, tz)
+
+
+def _classify_part(
+    stage: str = "",
+    route: str = "",
+    trace_name: str = "",
+    mode: str = "",
+) -> str:
+    st = (stage or "").strip().lower()
+    rt = (route or "").strip().lower()
+    tn = (trace_name or "").strip().lower()
+    md = (mode or "").strip().lower()
+
+    if st.startswith("dashboard.") or "/api/dashboard" in rt or tn == "painel-dashboard":
+        return "dashboard"
+    if (
+        st.startswith("rag.")
+        or tn == "pergunta-legislacao"
+        or md == "laws"
+        or "law" in st
+        or "lei" in st
+    ):
+        return "laws"
+    return "chat"
+
+
+def _event_cost_usd(ev: dict[str, Any]) -> float:
+    if ev.get("estimated_cost_usd") is not None:
+        return float(ev.get("estimated_cost_usd") or 0.0)
+    return llm_tracker.estimate_cost_usd(
+        str(ev.get("model") or ""),
+        int(ev.get("input_tokens", 0) or 0),
+        int(ev.get("output_tokens", 0) or 0),
+        int(ev.get("cache_read_tokens", 0) or 0),
+        int(ev.get("cache_creation_tokens", 0) or 0),
+    )
+
+
+def _extract_question_from_trace(
+    trace_doc: dict[str, Any] | None,
+    q_events: list[dict[str, Any]],
+) -> str:
+    if trace_doc:
+        inp = trace_doc.get("input")
+        if isinstance(inp, dict) and inp.get("question"):
+            return str(inp["question"]).strip()
+        if isinstance(inp, str) and inp.strip():
+            return inp.strip()
+
+        for obs in trace_doc.get("observations") or []:
+            if obs.get("type") != "generation":
+                continue
+            for msg in obs.get("prompt_messages") or []:
+                if msg.get("role") != "user":
+                    continue
+                candidate = str(msg.get("content") or msg.get("preview") or "").strip()
+                if not candidate:
+                    continue
+                candidate = _PROMPT_PREFIX_RE.sub("", candidate).strip()
+                candidate = candidate.split("<documento", 1)[0].split("\n", 1)[0].strip()
+                if candidate:
+                    return candidate[:240]
+
+    for ev in q_events:
+        if ev.get("question"):
+            return str(ev["question"]).strip()
+    return ""
+
+
+def _build_question_records(
+    events: list[dict[str, Any]],
+    traces: list[dict[str, Any]] | None,
+    tz: Any,
+) -> list[dict[str, Any]]:
+    trace_map: dict[str, dict[str, Any]] = {}
+    for tr in traces or []:
+        if not isinstance(tr, dict):
+            continue
+        tid = str(tr.get("trace_id") or "").strip()
+        if tid:
+            trace_map[tid] = tr
+
+    events_by_trace: dict[str, list[dict[str, Any]]] = {}
+    unlinked_idx = 0
+    for ev in events or []:
+        if not isinstance(ev, dict):
+            continue
+        raw_tid = str(ev.get("trace_id") or "").strip()
+        if not raw_tid or raw_tid == "(sem-trace)":
+            unlinked_idx += 1
+            key = f"__unlinked_{unlinked_idx}"
+        else:
+            key = raw_tid
+        events_by_trace.setdefault(key, []).append(ev)
+
+    all_keys = list(dict.fromkeys([*trace_map.keys(), *events_by_trace.keys()]))
+    records: list[dict[str, Any]] = []
+
+    for key in all_keys:
+        trace_doc = trace_map.get(key)
+        raw_events = events_by_trace.get(key, [])
+        is_unlinked = key.startswith("__unlinked_")
+        trace_id = "" if is_unlinked else key
+
+        trace_obs = list((trace_doc or {}).get("observations") or [])
+        seen_obs_ids = {
+            str(ev.get("obs_id"))
+            for ev in raw_events
+            if ev.get("obs_id")
+        }
+
+        gen_events: list[dict[str, Any]] = []
+        cached = False
+        replayed = False
+
+        for ev in raw_events:
+            st = str(ev.get("stage") or "").strip()
+            if ev.get("cached_response") or st in ("ask_cache_hit", "dashboard_cache_hit"):
+                cached = True
+                continue
+            if ev.get("replayed") or st == "ask_replay_hit":
+                replayed = True
+                continue
+            gen_events.append(ev)
+
+        for obs in trace_obs:
+            otype = obs.get("type")
+            oname = str(obs.get("name") or "")
+            if otype == "event":
+                if oname in ("ask_cache_hit", "dashboard_cache_hit"):
+                    cached = True
+                elif oname == "ask_replay_hit":
+                    replayed = True
+            elif otype == "generation":
+                oid = str(obs.get("id") or "")
+                if oid and oid in seen_obs_ids:
+                    continue
+                if not raw_events:
+                    gen_events.append(obs)
+
+        if trace_doc:
+            out = trace_doc.get("output")
+            if isinstance(out, dict):
+                if out.get("cached_response"):
+                    cached = True
+                if out.get("replayed"):
+                    replayed = True
+
+        has_output = bool(trace_doc and trace_doc.get("output") is not None)
+        if not gen_events and not cached and not replayed and not has_output:
+            continue
+
+        trace_name = str((trace_doc or {}).get("name") or "")
+        trace_route = str((trace_doc or {}).get("route") or "")
+        inp = (trace_doc or {}).get("input")
+        trace_mode = str(inp.get("mode") or "") if isinstance(inp, dict) else ""
+
+        ts_candidates: list[str] = []
+        if trace_doc:
+            for k in ("end_timestamp", "start_timestamp"):
+                val = str(trace_doc.get(k) or "").strip()
+                if val:
+                    ts_candidates.append(val)
+        for ev in raw_events:
+            val = str(ev.get("timestamp") or ev.get("start_timestamp") or "").strip()
+            if val:
+                ts_candidates.append(val)
+
+        dt_best: datetime | None = None
+        ts_best = ""
+        for cand in ts_candidates:
+            parsed = _parse_dt(cand, tz)
+            if parsed is not None:
+                dt_best = parsed
+                ts_best = cand
+                break
+        if dt_best is None and ts_candidates:
+            ts_best = ts_candidates[0]
+
+        event_parts: list[dict[str, Any]] = []
+        total_cost = 0.0
+        sum_ev_seconds = 0.0
+        for ev in gen_events:
+            cost = _event_cost_usd(ev)
+            secs = max(0.0, float(ev.get("seconds", 0.0) or 0.0))
+            ev_part = _classify_part(
+                str(ev.get("stage") or ""),
+                str(ev.get("route") or trace_route),
+                trace_name,
+                trace_mode,
+            )
+            total_cost += cost
+            sum_ev_seconds += secs
+            event_parts.append({"part": ev_part, "cost_usd": cost, "seconds": secs})
+
+        if not gen_events and trace_doc:
+            total_cost = float((trace_doc.get("totals") or {}).get("estimated_cost_usd") or 0.0)
+
+        trace_secs = float((trace_doc or {}).get("seconds") or 0.0)
+        if trace_doc and (trace_secs > 0.0 or not gen_events):
+            q_seconds = max(0.0, trace_secs)
+        else:
+            q_seconds = sum_ev_seconds
+
+        if event_parts:
+            part_counts = {"dashboard": 0, "laws": 0, "chat": 0}
+            for ep in event_parts:
+                part_counts[ep["part"]] += 1
+            if part_counts["dashboard"] > 0 and trace_route == "/api/dashboard":
+                q_part = "dashboard"
+            elif part_counts["dashboard"] > 0 and part_counts["chat"] == 0:
+                q_part = "dashboard"
+            elif part_counts["laws"] > 0 and part_counts["chat"] == 0 and part_counts["dashboard"] == 0:
+                q_part = "laws"
+            else:
+                q_part = _classify_part(
+                    str(gen_events[0].get("stage") or ""),
+                    trace_route or str(gen_events[0].get("route") or ""),
+                    trace_name,
+                    trace_mode,
+                )
+        else:
+            q_part = _classify_part("", trace_route, trace_name, trace_mode)
+
+        question_text = _extract_question_from_trace(trace_doc, raw_events)
+        no_ai = bool(cached or replayed)
+
+        records.append({
+            "trace_id": trace_id,
+            "question": question_text,
+            "timestamp": ts_best,
+            "dt": dt_best,
+            "seconds": round(q_seconds, 3),
+            "cost_usd": round(total_cost, 6),
+            "calls": len(gen_events),
+            "cached": cached,
+            "replayed": replayed,
+            "no_ai": no_ai,
+            "part": q_part,
+            "part_label": PART_LABELS[q_part],
+            "event_parts": event_parts,
+        })
+
+    return records
+
+
+def compute_admin_stats(
+    events: list[dict[str, Any]],
+    traces: list[dict[str, Any]] | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Calcula métricas resumidas para o painel administrativo a partir de eventos e traces."""
+    now_dt = now if now is not None else datetime.now().astimezone()
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=timezone.utc)
+    tz = now_dt.tzinfo
+
+    today_date = now_dt.date()
+    cutoff_7d = today_date - timedelta(days=6)
+    cutoff_30d = today_date - timedelta(days=29)
+
+    records = _build_question_records(events, traces, tz)
+
+    q_today = 0
+    q_7d = 0
+    q_30d = 0
+    q_total = len(records)
+
+    cost_today = 0.0
+    cost_7d = 0.0
+    cost_30d = 0.0
+    cost_total = 0.0
+
+    cached_count = 0
+    replayed_count = 0
+    saved_count = 0
+
+    daily_map: dict[str, dict[str, Any]] = {}
+    for offset in range(29, -1, -1):
+        d = today_date - timedelta(days=offset)
+        key = d.isoformat()
+        daily_map[key] = {
+            "date": key,
+            "label": d.strftime("%d/%m"),
+            "questions": 0,
+            "cost_usd": 0.0,
+            "saved_count": 0,
+            "calls": 0,
+        }
+
+    by_part: dict[str, dict[str, Any]] = {
+        key: {
+            "key": key,
+            "label": label,
+            "cost_usd": 0.0,
+            "pct": 0.0,
+            "calls": 0,
+            "questions": 0,
+            "seconds": 0.0,
+        }
+        for key, label in PART_LABELS.items()
+    }
+
+    for rec in records:
+        cost = float(rec["cost_usd"])
+        cost_total += cost
+        if rec["cached"]:
+            cached_count += 1
+        if rec["replayed"]:
+            replayed_count += 1
+        if rec["no_ai"]:
+            saved_count += 1
+
+        q_part = rec["part"]
+        by_part[q_part]["questions"] += 1
+        if rec["event_parts"]:
+            for ep in rec["event_parts"]:
+                pb = by_part[ep["part"]]
+                pb["cost_usd"] += float(ep["cost_usd"])
+                pb["calls"] += 1
+                pb["seconds"] += float(ep["seconds"])
+        else:
+            pb = by_part[q_part]
+            pb["cost_usd"] += cost
+            pb["seconds"] += float(rec["seconds"])
+
+        dt = rec["dt"]
+        if dt is not None:
+            d = dt.date()
+            if d == today_date:
+                q_today += 1
+                cost_today += cost
+            if cutoff_7d <= d <= today_date:
+                q_7d += 1
+                cost_7d += cost
+            if cutoff_30d <= d <= today_date:
+                q_30d += 1
+                cost_30d += cost
+            d_key = d.isoformat()
+            if d_key in daily_map:
+                bucket = daily_map[d_key]
+                bucket["questions"] += 1
+                bucket["cost_usd"] += cost
+                bucket["calls"] += int(rec["calls"])
+                if rec["no_ai"]:
+                    bucket["saved_count"] += 1
+
+    for bucket in daily_map.values():
+        bucket["cost_usd"] = round(bucket["cost_usd"], 6)
+
+    total_part_cost = sum(b["cost_usd"] for b in by_part.values())
+    for bucket in by_part.values():
+        bucket["cost_usd"] = round(bucket["cost_usd"], 6)
+        bucket["seconds"] = round(bucket["seconds"], 2)
+        bucket["pct"] = (
+            round((bucket["cost_usd"] / total_part_cost) * 100.0, 1)
+            if total_part_cost > 0
+            else 0.0
+        )
+
+    total_seconds = sum(float(r["seconds"]) for r in records)
+    avg_seconds = round(total_seconds / q_total, 2) if q_total > 0 else 0.0
+    slowest_rec = max(records, key=lambda r: (r["seconds"], r["cost_usd"]), default=None)
+    max_seconds = round(float(slowest_rec["seconds"]), 2) if slowest_rec else 0.0
+
+    def _public_row(r: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "trace_id": r["trace_id"],
+            "question": r["question"],
+            "timestamp": r["timestamp"],
+            "seconds": round(float(r["seconds"]), 2),
+            "cost_usd": round(float(r["cost_usd"]), 6),
+            "part": r["part"],
+            "part_label": r["part_label"],
+            "no_ai": r["no_ai"],
+        }
+
+    top_expensive = [
+        _public_row(r)
+        for r in sorted(
+            records,
+            key=lambda r: (r["cost_usd"], r["seconds"], r["timestamp"]),
+            reverse=True,
+        )[:10]
+    ]
+    top_slowest = [
+        _public_row(r)
+        for r in sorted(
+            records,
+            key=lambda r: (r["seconds"], r["cost_usd"], r["timestamp"]),
+            reverse=True,
+        )[:10]
+    ]
+
+    return {
+        "questions": {
+            "today": q_today,
+            "last_7d": q_7d,
+            "last_30d": q_30d,
+            "total": q_total,
+        },
+        "cost": {
+            "today_usd": round(cost_today, 6),
+            "last_7d_usd": round(cost_7d, 6),
+            "last_30d_usd": round(cost_30d, 6),
+            "total_usd": round(cost_total, 6),
+            "avg_per_question_usd": round(cost_total / q_total, 6) if q_total > 0 else 0.0,
+            "avg_per_question_30d_usd": round(cost_30d / q_30d, 6) if q_30d > 0 else 0.0,
+        },
+        "latency": {
+            "avg_seconds": avg_seconds,
+            "max_seconds": max_seconds,
+            "slowest_trace_id": slowest_rec["trace_id"] if slowest_rec else "",
+            "slowest_question": slowest_rec["question"] if slowest_rec else "",
+        },
+        "cache_replay": {
+            "cached_count": cached_count,
+            "replayed_count": replayed_count,
+            "saved_count": saved_count,
+            "total_questions": q_total,
+            "pct": round((saved_count / q_total) * 100.0, 1) if q_total > 0 else 0.0,
+        },
+        "daily": list(daily_map.values()),
+        "top_expensive": top_expensive,
+        "top_slowest": top_slowest,
+        "by_part": by_part,
+    }
+
+
+def _event_dedup_key(ev: dict[str, Any]) -> Any:
+    obs_id = ev.get("obs_id")
+    if obs_id:
+        return ("obs", str(obs_id))
+    return (
+        "ev",
+        str(ev.get("trace_id") or ""),
+        str(ev.get("timestamp") or ""),
+        str(ev.get("stage") or ""),
+        float(ev.get("seconds", 0.0) or 0.0),
+    )
+
+
+def _read_all_disk_events(log_path: Path | None) -> list[dict[str, Any]]:
+    if log_path is None or not log_path.is_file():
+        return []
+    out: list[dict[str, Any]] = []
+    try:
+        with log_path.open("r", encoding="utf-8") as handle:
+            for raw in handle:
+                line = raw.strip()
+                if not line:
+                    continue
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(item, dict):
+                    out.append(item)
+    except OSError:
+        return []
+    return out
+
+
+def _read_all_disk_traces(traces_dir: Path | None) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    if traces_dir is None or not traces_dir.is_dir():
+        return out
+    try:
+        paths = sorted(traces_dir.glob("*.json"))
+    except OSError:
+        return out
+    for target in paths:
+        try:
+            doc = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(doc, dict):
+            tid = str(doc.get("trace_id") or "").strip()
+            if tid:
+                out[tid] = doc
+    return out
+
+
+def load_admin_stats(*, now: datetime | None = None) -> dict[str, Any]:
+    """Carrega todos os eventos e traces salvos (disco + memória) e gera as estatísticas."""
+    log_path = llm_tracker._log_path()
+    traces_dir = llm_tracker._traces_dir()
+
+    disk_events = _read_all_disk_events(log_path)
+    mem_events = llm_tracker.get_events(limit=0)
+
+    seen: set[Any] = set()
+    all_events: list[dict[str, Any]] = []
+    for ev in (*disk_events, *mem_events):
+        if not isinstance(ev, dict):
+            continue
+        key = _event_dedup_key(ev)
+        if key in seen:
+            continue
+        seen.add(key)
+        all_events.append(ev)
+
+    trace_by_id = _read_all_disk_traces(traces_dir)
+    with llm_tracker._LOCK:
+        for tid, doc in llm_tracker._TRACE_DETAILS.items():
+            if tid and isinstance(doc, dict):
+                trace_by_id[tid] = doc
+
+    return compute_admin_stats(all_events, list(trace_by_id.values()), now=now)

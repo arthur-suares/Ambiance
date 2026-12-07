@@ -23,12 +23,11 @@ from pathlib import Path
 import re
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlsplit
-
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, parse_qsl, urlparse, urlsplit
 
 import src.config as config_mod
-from src import ask_replay
+from src import admin_auth, ask_replay
+from src.admin_stats import load_admin_stats
 from src.config import DUCKDB_PATH, OPENROUTER_API_KEY, PROJECT_ROOT
 from src.dashboard.cache import dashboard_cache_key, get_cached_dashboard, save_cached_dashboard
 # O agente e o pipeline de chat carregam o DuckDB: são importados só quando usados (ver /api/chat),
@@ -289,9 +288,6 @@ class Handler(BaseHTTPRequestHandler):
             "/map_layers.css": ("map_layers.css", "text/css; charset=utf-8"),
             "/metodologia": ("methodology.html", "text/html; charset=utf-8"),
             "/metodologia/": ("methodology.html", "text/html; charset=utf-8"),
-            "/monitor": ("monitor.html", "text/html; charset=utf-8"),
-            "/monitor/": ("monitor.html", "text/html; charset=utf-8"),
-            "/monitor.js": ("monitor.js", "text/javascript; charset=utf-8"),
             "/explorar": ("agro_map.html", "text/html; charset=utf-8"),
             "/explorar/": ("agro_map.html", "text/html; charset=utf-8"),
             "/explorar/agro_map.css": ("agro_map.css", "text/css; charset=utf-8"),
@@ -446,8 +442,228 @@ class Handler(BaseHTTPRequestHandler):
             self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
             return True
 
+    def _client_ip(self) -> str:
+        addr = getattr(self, "client_address", None)
+        if isinstance(addr, (tuple, list)) and addr:
+            return str(addr[0] or "").strip() or "127.0.0.1"
+        return "127.0.0.1"
+
+    def _admin_security_headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
+        headers = {
+            "Cache-Control": "no-store, private",
+            "Pragma": "no-cache",
+            "X-Frame-Options": "DENY",
+        }
+        if extra:
+            headers.update(extra)
+        return headers
+
+    def _redirect(self, location: str, extra_headers: dict[str, str] | None = None) -> None:
+        self.send_response(302)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        for key, value in self._admin_security_headers(extra_headers).items():
+            self.send_header(key, value)
+        self.end_headers()
+
+    def _handle_admin_get(self, parsed) -> bool:
+        p = parsed.path
+        page_routes = ("/admin", "/admin/", "/monitor", "/monitor/")
+        login_routes = ("/admin/login", "/admin/login/")
+        api_routes = ("/api/llm/tracker", "/api/llm/trace", "/api/admin/stats")
+        if p not in page_routes and p not in login_routes and p != "/monitor.js" and p not in api_routes:
+            return False
+
+        sec_headers = self._admin_security_headers()
+        if not admin_auth.is_admin_enabled():
+            if p in api_routes:
+                self._json(404, {"error": "not found"}, extra_headers=sec_headers)
+            else:
+                self._send(404, "text/plain; charset=utf-8", b"not found", extra_headers=sec_headers)
+            return True
+
+        authed = admin_auth.is_authenticated(self.headers)
+        if p in login_routes:
+            if authed:
+                self._redirect("/admin")
+            else:
+                self._send(
+                    200,
+                    "text/html; charset=utf-8",
+                    (WEB_ROOT / "admin_login.html").read_bytes(),
+                    extra_headers=sec_headers,
+                )
+            return True
+
+        if p in page_routes:
+            if not authed:
+                self._redirect("/admin/login")
+            else:
+                self._send(
+                    200,
+                    "text/html; charset=utf-8",
+                    (WEB_ROOT / "monitor.html").read_bytes(),
+                    extra_headers=sec_headers,
+                )
+            return True
+
+        if p == "/monitor.js":
+            if not authed:
+                self._send(404, "text/plain; charset=utf-8", b"not found", extra_headers=sec_headers)
+            else:
+                self._send(
+                    200,
+                    "text/javascript; charset=utf-8",
+                    (WEB_ROOT / "monitor.js").read_bytes(),
+                    extra_headers=sec_headers,
+                )
+            return True
+
+        if not authed:
+            self._json(404, {"error": "not found"}, extra_headers=sec_headers)
+            return True
+
+        if p == "/api/admin/stats":
+            self._json(200, load_admin_stats(), extra_headers=sec_headers)
+            return True
+
+        if p == "/api/llm/tracker":
+            from src.llm_tracker import get_events, summarize_events
+
+            qs = parse_qs(parsed.query)
+            trace_id = (qs.get("trace_id", [""])[0] or "").strip() or None
+            stage = (qs.get("stage", [""])[0] or "").strip() or None
+            try:
+                raw_limit = int((qs.get("limit", ["200"])[0] or "200"))
+            except ValueError:
+                raw_limit = 200
+            limit = max(1, min(500, raw_limit))
+            events = get_events(trace_id=trace_id, limit=limit, stage=stage)
+            self._json(200, {"events": events, "summary": summarize_events(events)}, extra_headers=sec_headers)
+            return True
+
+        if p == "/api/llm/trace":
+            from src.llm_tracker import get_trace_detail
+
+            qs = parse_qs(parsed.query)
+            trace_id = (qs.get("id", [""])[0] or qs.get("trace_id", [""])[0] or "").strip()
+            if not trace_id:
+                self._json(400, {"error": "Parâmetro 'id' é obrigatório."}, extra_headers=sec_headers)
+                return True
+            detail = get_trace_detail(trace_id)
+            if detail is None:
+                self._json(404, {"error": "Pergunta não encontrada."}, extra_headers=sec_headers)
+                return True
+            self._json(200, detail, extra_headers=sec_headers)
+            return True
+
+        return False
+
+    def _handle_admin_post(self, clean_path: str) -> bool:
+        login_paths = ("/admin/login", "/admin/login/", "/api/admin/login")
+        logout_paths = ("/admin/logout", "/admin/logout/", "/api/admin/logout")
+        if clean_path not in login_paths and clean_path not in logout_paths:
+            return False
+
+        sec_headers = self._admin_security_headers()
+        if not admin_auth.is_admin_enabled():
+            self._json(404, {"error": "not found"}, extra_headers=sec_headers)
+            return True
+
+        if not self._check_csrf():
+            return True
+
+        ct = (self.headers.get("Content-Type") or "").lower()
+        accept = (self.headers.get("Accept") or "").lower()
+        wants_json = "application/json" in ct or "application/json" in accept or clean_path.startswith("/api/")
+        secure = is_https_request(self.headers)
+        ip = self._client_ip()
+
+        if clean_path in logout_paths:
+            cookie = admin_auth.build_admin_clear_cookie(secure=secure)
+            admin_auth.log_logout(ip)
+            if wants_json:
+                self._json(
+                    200,
+                    {"ok": True, "redirect": "/admin/login"},
+                    extra_headers=self._admin_security_headers({"Set-Cookie": cookie}),
+                )
+            else:
+                self._redirect("/admin/login", extra_headers={"Set-Cookie": cookie})
+            return True
+
+        try:
+            raw_len = int(self.headers.get("Content-Length", 0) or 0)
+        except (TypeError, ValueError):
+            raw_len = 0
+        raw_bytes = self.rfile.read(min(max(raw_len, 0), 4096)) if raw_len > 0 else b""
+        password = ""
+        if "application/x-www-form-urlencoded" in ct:
+            try:
+                form = dict(parse_qsl(raw_bytes.decode("utf-8", errors="ignore"), keep_blank_values=True))
+                if isinstance(form.get("password"), str):
+                    password = form["password"]
+            except Exception:
+                password = ""
+        else:
+            try:
+                data = json.loads(raw_bytes or b"{}")
+                if isinstance(data, dict) and isinstance(data.get("password"), str):
+                    password = data["password"]
+            except Exception:
+                password = ""
+
+        locked, retry_after = admin_auth.LOGIN_LIMITER.check_locked(ip)
+        if locked:
+            admin_auth.log_login_blocked(ip, retry_after)
+            mins = max(1, (retry_after + 59) // 60)
+            msg = f"Muitas tentativas incorretas. Tente novamente em {mins} minuto(s)."
+            extra = self._admin_security_headers({"Retry-After": str(retry_after)})
+            if wants_json:
+                self._json(429, {"error": msg, "retry_after": retry_after}, extra_headers=extra)
+            else:
+                self._send(429, "text/plain; charset=utf-8", msg.encode("utf-8"), extra_headers=extra)
+            return True
+
+        if not admin_auth.verify_password(password):
+            locked_now, attempts, retry_after = admin_auth.LOGIN_LIMITER.record_failure(ip)
+            admin_auth.log_login_failure(ip, attempts, locked_now)
+            if locked_now:
+                msg = "Muitas tentativas incorretas. Acesso bloqueado por 15 minutos."
+                extra = self._admin_security_headers({"Retry-After": str(retry_after)})
+                if wants_json:
+                    self._json(429, {"error": msg, "retry_after": retry_after}, extra_headers=extra)
+                else:
+                    self._send(429, "text/plain; charset=utf-8", msg.encode("utf-8"), extra_headers=extra)
+            else:
+                remaining = max(0, admin_auth.MAX_FAILED_ATTEMPTS - attempts)
+                msg = "Senha incorreta."
+                if wants_json:
+                    self._json(401, {"error": msg, "attempts_remaining": remaining}, extra_headers=sec_headers)
+                else:
+                    self._send(401, "text/plain; charset=utf-8", msg.encode("utf-8"), extra_headers=sec_headers)
+            return True
+
+        admin_auth.LOGIN_LIMITER.record_success(ip)
+        admin_auth.log_login_success(ip)
+        token = admin_auth.create_session_token()
+        cookie = admin_auth.build_admin_set_cookie(token, secure=secure)
+        if wants_json:
+            self._json(
+                200,
+                {"ok": True, "redirect": "/admin"},
+                extra_headers=self._admin_security_headers({"Set-Cookie": cookie}),
+            )
+        else:
+            self._redirect("/admin", extra_headers={"Set-Cookie": cookie})
+        return True
+
     def do_GET(self):
-        clean_path, _, _ = self.path.partition("?")
+        parsed = urlsplit(self.path)
+        if self._handle_admin_get(parsed):
+            return
+        clean_path = parsed.path
         if self._handle_agro_get():
             return
         from src.map_demo import handle_map_get
@@ -469,31 +685,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._handle_voice_record_questions()
         if clean_path == "/api/session/history":
             return self._handle_session_history()
-        parsed = urlsplit(self.path)
-        if parsed.path == "/api/llm/tracker":
-            from src.llm_tracker import get_events, summarize_events
-
-            qs = parse_qs(parsed.query)
-            trace_id = (qs.get("trace_id", [""])[0] or "").strip() or None
-            stage = (qs.get("stage", [""])[0] or "").strip() or None
-            try:
-                raw_limit = int((qs.get("limit", ["200"])[0] or "200"))
-            except ValueError:
-                raw_limit = 200
-            limit = max(1, min(500, raw_limit))
-            events = get_events(trace_id=trace_id, limit=limit, stage=stage)
-            return self._json(200, {"events": events, "summary": summarize_events(events)})
-        if parsed.path == "/api/llm/trace":
-            from src.llm_tracker import get_trace_detail
-
-            qs = parse_qs(parsed.query)
-            trace_id = (qs.get("id", [""])[0] or "").strip()
-            if not trace_id:
-                return self._json(400, {"error": "Parâmetro 'id' é obrigatório."})
-            detail = get_trace_detail(trace_id)
-            if detail is None:
-                return self._json(404, {"error": "Trace não encontrado."})
-            return self._json(200, detail)
         if clean_path in ("/chat", "/chat/"):
             return self._send(200, "text/html; charset=utf-8", INDEX_HTML.read_bytes())
         if clean_path.startswith("/dashboards/"):
@@ -504,6 +695,9 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, "text/plain", b"not found")
 
     def do_POST(self):
+        clean_path, _, _ = self.path.partition("?")
+        if self._handle_admin_post(clean_path):
+            return
         from src.llm_tracker import llm_trace
 
         with llm_trace(
@@ -515,6 +709,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle_post(self):
         clean_path, _, _ = self.path.partition("?")
+        if self._handle_admin_post(clean_path):
+            return
         if clean_path == "/api/voice":
             return self._handle_voice()
         if clean_path == "/api/voice/speak":
@@ -996,6 +1192,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle_dashboard(self):
         """Gera um painel completo com o agente de dashboard (Orquestrador → Dados → Dashboard → Revisor)."""
+        from src.llm_tracker import llm_event, set_trace_io
+
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             question = (body.get("question") or "").strip() if isinstance(body, dict) else ""
@@ -1003,9 +1201,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "Pergunta vazia."})
             if not _analytics_available():
                 return self._json(503, {"error": "O painel completo precisa da base DuckDB (Trase) em data/processed/."})
+            set_trace_io(name="painel-dashboard", input_data={"question": question})
             chat_context = body.get("context") if isinstance(body.get("context"), dict) else None
             cached = get_cached_dashboard(question, chat_context)
             if cached is not None:  # painel já gerado antes (inclusive antes de reiniciar o servidor): sem LLM
+                llm_event("dashboard_cache_hit", input_data={"question": question}, output_data={"cached_response": True})
+                set_trace_io(output_data={"title": cached["title"] or question, "cached_response": True})
                 return self._json(200, {
                     "url": f"/dashboards/{cached['filename']}",
                     "title": cached["title"] or question,
@@ -1017,9 +1218,11 @@ class Handler(BaseHTTPRequestHandler):
             result = _dashboard_job(question, chat_context).result(timeout=600)
             if not result.output_path:
                 return self._json(500, {"error": "O agente não gerou o arquivo do painel."})
+            title = result.spec.title if getattr(result.spec, "title", None) else result.plan.dashboard_goal
+            set_trace_io(output_data={"title": title, "domain": result.domain, "revisions": result.revisions_used})
             return self._json(200, {
                 "url": f"/dashboards/{Path(result.output_path).name}",
-                "title": result.spec.title if getattr(result.spec, "title", None) else result.plan.dashboard_goal,
+                "title": title,
                 "domain": result.domain,
                 "seconds": round(result.seconds, 1),
                 "revisions": result.revisions_used,
