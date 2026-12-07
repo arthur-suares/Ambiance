@@ -260,8 +260,26 @@ export const MapPanel: React.FC = () => {
                       }
                     />
                   </div>
+                  <div className="segmented-mini" role="group" aria-label="Forma dos alertas">
+                    <button
+                      type="button"
+                      className={pipelineLayers.deter.mode !== "hex" ? "is-active" : ""}
+                      onClick={() => void loadDeterLayer({ mode: "points" })}
+                    >
+                      Pontos
+                    </button>
+                    <button
+                      type="button"
+                      className={pipelineLayers.deter.mode === "hex" ? "is-active" : ""}
+                      onClick={() => void loadDeterLayer({ mode: "hex" })}
+                    >
+                      Hexágonos
+                    </button>
+                  </div>
                   <small className="panel-hint">
-                    Clique num alerta para ver as imagens de satélite de antes e depois.
+                    {pipelineLayers.deter.mode === "hex"
+                      ? "No 3D cada hexágono sobe conforme a quantidade de alertas."
+                      : "Clique num alerta para ver as imagens de satélite de antes e depois."}
                   </small>
                 </div>
               )}

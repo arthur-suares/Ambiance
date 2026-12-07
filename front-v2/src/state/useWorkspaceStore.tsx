@@ -37,6 +37,7 @@ import type {
   CameraState,
   ChatMessage,
   DeterPoint,
+  DeterResponse,
   DrawerTab,
   InvestigationSnapshot,
   LayerSettings,
@@ -124,6 +125,7 @@ const DEFAULT_PIPELINE_LAYERS: PipelineLayersState = {
     year: 2025,
     uf: "",
     bioma: "",
+    mode: "points",
     data: null,
     loading: false,
     error: null,
@@ -245,6 +247,21 @@ function computeFeatureBbox(geom: GeoJSON.Geometry): [number, number, number, nu
   return [minX, minY, maxX, maxY];
 }
 
+/** Caixa que envolve os alertas (ignora os 2% mais afastados de cada lado). */
+function pointsBbox(points: DeterPoint[]): [number, number, number, number] | null {
+  if (!points || points.length === 0) return null;
+  const lons = points.map((p) => p.lon).filter(Number.isFinite).sort((a, b) => a - b);
+  const lats = points.map((p) => p.lat).filter(Number.isFinite).sort((a, b) => a - b);
+  if (lons.length === 0 || lats.length === 0) return null;
+  const pick = (values: number[], q: number) => values[Math.min(values.length - 1, Math.max(0, Math.round(q * (values.length - 1))))];
+  const trim = points.length >= 50 ? 0.02 : 0;
+  const box: [number, number, number, number] = [pick(lons, trim), pick(lats, trim), pick(lons, 1 - trim), pick(lats, 1 - trim)];
+  // Um alerta só (ou todos no mesmo lugar): abre um pouco a caixa.
+  if (box[2] - box[0] < 0.2) { box[0] -= 0.1; box[2] += 0.1; }
+  if (box[3] - box[1] < 0.2) { box[1] -= 0.1; box[3] += 0.1; }
+  return box;
+}
+
 function cloneSnapshot(state: WorkspaceState): InvestigationSnapshot {
   return JSON.parse(
     JSON.stringify({
@@ -273,6 +290,7 @@ function cloneSnapshot(state: WorkspaceState): InvestigationSnapshot {
           year: state.pipelineLayers.deter.year,
           uf: state.pipelineLayers.deter.uf,
           bioma: state.pipelineLayers.deter.bioma,
+          mode: state.pipelineLayers.deter.mode,
         },
         recentFires: {
           enabled: state.pipelineLayers.recentFires.enabled,
@@ -314,7 +332,9 @@ interface WorkspaceActions {
   setHighlightCodes: (codes: string[]) => void;
   loadChoroplethLayer: (patch?: Partial<{ enabled: boolean; metric: string; year: number; uf: string; bioma: string }>) => Promise<void>;
   loadFlowsLayer: (patch?: Partial<{ enabled: boolean; product: "soja" | "bovinos"; year: number; uf: string; origin: string }>) => Promise<void>;
-  loadDeterLayer: (patch?: Partial<{ enabled: boolean; year: number; uf: string; bioma: string }>) => Promise<void>;
+  loadDeterLayer: (
+    patch?: Partial<{ enabled: boolean; year: number; uf: string; bioma: string; mode: "points" | "hex" }>,
+  ) => Promise<DeterResponse | null>;
   loadRecentFiresLayer: (patch?: Partial<{ enabled: boolean; hours: 1 | 6 | 24; uf: string }>) => Promise<void>;
   loadFacilitiesLayer: (patch?: Partial<{ enabled: boolean; chain: "soja" | "bovinos"; uf: string }>) => Promise<void>;
   loadLiveTemporalMetric: (metric: string, code?: string, uf?: string) => Promise<void>;
@@ -762,14 +782,29 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [selectedFlowOrigin, loadFlowsLayer]);
 
   const loadDeterLayer = useCallback(
-    async (patch?: Partial<{ enabled: boolean; year: number; uf: string; bioma: string }>) => {
+    async (
+      patch?: Partial<{ enabled: boolean; year: number; uf: string; bioma: string; mode: "points" | "hex" }>,
+    ): Promise<DeterResponse | null> => {
       const cur = stateRef.current.pipelineLayers.deter;
       const nextCfg = {
         enabled: patch?.enabled ?? cur.enabled,
         year: patch?.year ?? cur.year,
         uf: patch?.uf ?? cur.uf,
         bioma: patch?.bioma ?? cur.bioma,
+        mode: patch?.mode ?? cur.mode ?? "points",
       };
+      // Só trocou pontos <-> hexágonos: os mesmos alertas, sem buscar de novo.
+      const sameQuery =
+        cur.data && cur.enabled && nextCfg.enabled &&
+        nextCfg.year === cur.year && nextCfg.uf === cur.uf && nextCfg.bioma === cur.bioma;
+      if (sameQuery) {
+        setState((prev) => ({
+          ...prev,
+          pipelineLayers: { ...prev.pipelineLayers, deter: { ...prev.pipelineLayers.deter, mode: nextCfg.mode } },
+          isDirty: true,
+        }));
+        return cur.data;
+      }
       if (!nextCfg.enabled) {
         setState((prev) => ({
           ...prev,
@@ -779,7 +814,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           },
           isDirty: true,
         }));
-        return;
+        return null;
       }
       setState((prev) => ({
         ...prev,
@@ -809,6 +844,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             },
           },
         }));
+        return data;
       } catch (err) {
         setState((prev) => ({
           ...prev,
@@ -822,6 +858,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             },
           },
         }));
+        return null;
       }
     },
     [],
@@ -1145,11 +1182,34 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         });
       }
       if (mapSpec.show_deter) {
+        const view3d = Boolean(mapSpec.view_3d);
+        const fitToAlerts = !(Array.isArray(mapSpec.highlight_codes) && mapSpec.highlight_codes.length > 0);
         void loadDeterLayer({
           enabled: true,
-          year: mapSpec.year ?? 2025,
+          year: mapSpec.deter_year ?? mapSpec.year ?? 2025,
           uf: mapSpec.uf ?? "",
           bioma: mapSpec.bioma ?? "",
+          mode: mapSpec.deter_mode === "hex" ? "hex" : "points",
+        }).then((data) => {
+          // Enquadra a região dos alertas (e inclina a câmera quando a resposta pede 3D).
+          const bbox = fitToAlerts && data ? pointsBbox(data.points) : null;
+          if (!bbox && !view3d) return;
+          setState((prev) => ({
+            ...prev,
+            cameraCommand: bbox
+              ? nextCommand({
+                  kind: "fitBounds",
+                  bbox,
+                  ...(view3d ? { pitch: 55, bearing: -18 } : {}),
+                })
+              : nextCommand({
+                  kind: "flyTo",
+                  center: prev.camera.center,
+                  zoom: prev.camera.zoom,
+                  pitch: 55,
+                  bearing: -18,
+                }),
+          }));
         });
       }
       if (mapSpec.show_facilities) {

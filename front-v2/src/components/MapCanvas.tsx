@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { StarfieldBackdrop } from "./StarfieldBackdrop";
 import { MapboxOverlay } from "@deck.gl/mapbox";
-import { ArcLayer, ScatterplotLayer } from "@deck.gl/layers";
+import { ArcLayer, ColumnLayer, ScatterplotLayer } from "@deck.gl/layers";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { fetchBrazilGeoJson } from "../api/ambianceClient";
 import ufsData from "../data/ufs.json";
@@ -65,6 +65,73 @@ function recolorBasemapLayer(layer: maplibregl.LayerSpecification): maplibregl.L
   const colors = BASEMAP_COLORS[layer.id];
   if (!colors || !("paint" in layer)) return layer;
   return { ...layer, paint: { ...(layer.paint as Record<string, unknown>), ...colors } } as maplibregl.LayerSpecification;
+}
+
+// Alertas DETER agrupados em hexágonos: cada célula vira uma coluna de 6 lados, com altura e cor
+// pela quantidade de alertas. O tamanho da célula acompanha a área coberta pelos alertas.
+interface DeterHexBin {
+  position: [number, number];
+  count: number;
+  areaKm2: number;
+  municipios: string[];
+}
+
+function binDeterHexagons(points: DeterPoint[]): { bins: DeterHexBin[]; radiusKm: number; extentKm: number; maxCount: number } {
+  const valid = points.filter((p) => Number.isFinite(p.lon) && Number.isFinite(p.lat));
+  if (valid.length === 0) return { bins: [], radiusKm: 10, extentKm: 0, maxCount: 0 };
+  const lat0 = valid.reduce((sum, p) => sum + p.lat, 0) / valid.length;
+  const kmPerLon = 111.32 * Math.cos((lat0 * Math.PI) / 180);
+  const kmPerLat = 110.57;
+  const xs = valid.map((p) => p.lon * kmPerLon);
+  const ys = valid.map((p) => p.lat * kmPerLat);
+  const extentKm = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const radiusKm = Math.min(60, Math.max(4, extentKm / 40));
+  const cells = new Map<string, DeterHexBin & { names: Set<string> }>();
+  valid.forEach((point, index) => {
+    // Grade hexagonal "pontuda" em coordenadas axiais, com arredondamento cúbico.
+    const fq = ((Math.sqrt(3) / 3) * xs[index] - ys[index] / 3) / radiusKm;
+    const fr = ((2 / 3) * ys[index]) / radiusKm;
+    let q = Math.round(fq);
+    let r = Math.round(fr);
+    const s = Math.round(-fq - fr);
+    const dq = Math.abs(q - fq);
+    const dr = Math.abs(r - fr);
+    const ds = Math.abs(s + fq + fr);
+    if (dq > dr && dq > ds) q = -r - s;
+    else if (dr > ds) r = -q - s;
+    const key = `${q}:${r}`;
+    let cell = cells.get(key);
+    if (!cell) {
+      const cx = radiusKm * Math.sqrt(3) * (q + r / 2);
+      const cy = radiusKm * 1.5 * r;
+      cell = { position: [cx / kmPerLon, cy / kmPerLat], count: 0, areaKm2: 0, municipios: [], names: new Set() };
+      cells.set(key, cell);
+    }
+    cell.count += 1;
+    cell.areaKm2 += point.area_km2 || 0;
+    if (point.municipio) cell.names.add(point.municipio);
+  });
+  const bins = [...cells.values()].map(({ names, ...cell }) => ({ ...cell, municipios: [...names].slice(0, 3) }));
+  const maxCount = bins.reduce((max, bin) => Math.max(max, bin.count), 0);
+  return { bins, radiusKm, extentKm, maxCount };
+}
+
+// Amarelo -> laranja -> vermelho escuro (mesma família dos pontos de alerta).
+const HEX_RAMP: [number, number, number][] = [
+  [254, 224, 139],
+  [253, 174, 97],
+  [244, 109, 67],
+  [215, 48, 39],
+  [165, 0, 38],
+];
+
+function hexColor(ratio: number): [number, number, number, number] {
+  const t = Math.min(1, Math.max(0, ratio)) * (HEX_RAMP.length - 1);
+  const i = Math.min(HEX_RAMP.length - 2, Math.floor(t));
+  const f = t - i;
+  const a = HEX_RAMP[i];
+  const b = HEX_RAMP[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, 225];
 }
 
 const EMPTY_FC: GeoJSON.FeatureCollection = {
@@ -598,7 +665,7 @@ export const MapCanvas: React.FC = () => {
       const isMobile = window.innerWidth <= 768;
       const wanted = isMobile
         ? { top: 88, right: 32, bottom: 260, left: 32 }
-        : freeAreaPadding({ top: 92, right: 110, bottom: 110, left: 110 });
+        : freeAreaPadding({ top: 72, right: 56, bottom: 96, left: 56 });
       // A margem nunca pode ser maior que o mapa: em janela estreita (ou painel escondido) a
       // biblioteca do mapa falhava e derrubava a página inteira (tela branca).
       const padding = fitPadding(wanted, map.getContainer());
@@ -610,8 +677,9 @@ export const MapCanvas: React.FC = () => {
           ],
           {
             padding,
-            maxZoom: 9.2,
-            pitch: map.getPitch(),
+            maxZoom: 10,
+            pitch: cameraCommand.pitch ?? map.getPitch(),
+            bearing: cameraCommand.bearing ?? map.getBearing(),
             duration: instant ? 0 : 1400,
             essential: false,
           },
@@ -699,6 +767,12 @@ export const MapCanvas: React.FC = () => {
     basemapReady,
   ]);
 
+  const in3D = camera.pitch > 5;
+  const deterHex = useMemo(
+    () => binDeterHexagons(pipelineLayers.deter.data?.points ?? []),
+    [pipelineLayers.deter.data],
+  );
+
   // Sync deck.gl MapboxOverlay layers (flows, DETER, recent fires, facilities, anchor)
   useEffect(() => {
     const overlay = overlayRef.current;
@@ -742,7 +816,47 @@ export const MapCanvas: React.FC = () => {
       );
     }
 
-    if (pipelineLayers.deter.enabled && pipelineLayers.deter.data?.points?.length) {
+    if (pipelineLayers.deter.enabled && pipelineLayers.deter.mode === "hex" && deterHex.bins.length) {
+      const { bins, radiusKm, extentKm, maxCount } = deterHex;
+      // Coluna mais alta ~ 1/3 da largura da região: dá para comparar sem tapar o mapa.
+      const maxElevation = Math.max(20000, extentKm * 1000 * 0.33);
+      deckLayers.push(
+        new ColumnLayer<DeterHexBin>({
+          id: "inpe-deter-hex",
+          data: bins,
+          pickable: true,
+          diskResolution: 6,
+          angle: 30,
+          radius: radiusKm * 1000,
+          coverage: 0.9,
+          // 2D: hexágonos planos, na cor exata da escala; 3D: colunas iluminadas que sobem.
+          extruded: in3D,
+          getPosition: (d) => d.position,
+          getFillColor: (d) => hexColor(Math.sqrt(d.count / (maxCount || 1))),
+          // No 2D as células ficam chapadas; no 3D sobem com a quantidade de alertas.
+          getElevation: (d) => (in3D ? (d.count / (maxCount || 1)) * maxElevation : 0),
+          updateTriggers: { getElevation: [in3D, maxCount, maxElevation] },
+          transitions: { getElevation: { duration: 700, easing: (t: number) => 1 - Math.pow(1 - t, 3) } },
+          material: { ambient: 0.55, diffuse: 0.55, shininess: 24, specularColor: [255, 236, 210] },
+          onHover: (info) => {
+            if (!info.object) {
+              setTooltip(null);
+              return;
+            }
+            const bin = info.object;
+            setTooltip({
+              x: info.x,
+              y: info.y,
+              title: `${bin.count.toLocaleString("pt-BR")} alerta${bin.count === 1 ? "" : "s"} DETER`,
+              lines: [
+                `${bin.areaKm2.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km² desmatados`,
+                bin.municipios.join(", "),
+              ].filter(Boolean),
+            });
+          },
+        }),
+      );
+    } else if (pipelineLayers.deter.enabled && pipelineLayers.deter.data?.points?.length) {
       deckLayers.push(
         new ScatterplotLayer<DeterPoint>({
           id: "inpe-deter-alerts",
@@ -882,6 +996,8 @@ export const MapCanvas: React.FC = () => {
     layers.measurementChoropleth,
     pipelineLayers.flows,
     pipelineLayers.deter,
+    deterHex,
+    in3D,
     pipelineLayers.recentFires,
     pipelineLayers.facilities,
     setSelectedAlert,

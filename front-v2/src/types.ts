@@ -331,6 +331,10 @@ export interface AskPipelineResponse {
     show_flows?: boolean;
     flow_product?: "soja" | "bovinos";
     show_deter?: boolean;
+    deter_year?: number;
+    deter_mode?: "points" | "hex";
+    view_3d?: boolean;
+    basemap?: string;
     show_facilities?: boolean;
   } | null;
   sources?: LawSource[];
@@ -415,6 +419,8 @@ export interface PipelineLayersState {
     year: number;
     uf: string;
     bioma: string;
+    /** "hex": alertas agrupados em hexágonos (colunas elevadas no 3D). */
+    mode: "points" | "hex";
     data: DeterResponse | null;
     loading: boolean;
     error: string | null;
