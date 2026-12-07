@@ -5,18 +5,30 @@
   const fmtInt = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 0});
   const fmtPct = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 1});
   const fmtSec = new Intl.NumberFormat("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  const fmtUsd = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 4,
-    maximumFractionDigits: 5,
-  });
-  const fmtUsdShort = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
+  const fmtNum2 = new Intl.NumberFormat("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const fmtNum4 = new Intl.NumberFormat("pt-BR", {minimumFractionDigits: 4, maximumFractionDigits: 4});
+
+  function formatUsdFixed2(v) {
+    return `US$ ${fmtNum2.format(Number(v || 0))}`;
+  }
+  function formatUsdFixed4(v) {
+    return `US$ ${fmtNum4.format(Number(v || 0))}`;
+  }
+  function formatUsdTotal(v) {
+    const n = Number(v || 0);
+    if (n === 0 || Math.abs(n) >= 0.01) return formatUsdFixed2(n);
+    return formatUsdFixed4(n);
+  }
+  function formatUsdDetail(v) {
+    const n = Number(v || 0);
+    if (n === 0 || Math.abs(n) >= 0.1) return formatUsdFixed2(n);
+    return formatUsdFixed4(n);
+  }
+  function usdFormatterFor(targetVal, detail = false) {
+    const n = Math.abs(Number(targetVal || 0));
+    if (n > 0 && (detail ? n < 0.1 : n < 0.01)) return formatUsdFixed4;
+    return formatUsdFixed2;
+  }
   const fmtTime = new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "2-digit",
@@ -224,6 +236,11 @@
   const owState = {
     statsSig: "",
     eventsSig: "",
+    histSig: "",
+    histMetric: "Custo",
+    histHover: null,
+    histLastVal: 0,
+    histLastMetric: "Custo",
     tuRange: "14D",
     tuOff: [],
     tuHover: null,
@@ -398,12 +415,25 @@
     return dayObj?.label || "—";
   }
 
-  function formatUsdCompact(v) {
-    const n = Number(v || 0);
-    if (n >= 100) return `$${n.toLocaleString("en-US", {minimumFractionDigits: 0, maximumFractionDigits: 0})}`;
-    if (n >= 1) return `$${n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-    if (n === 0) return "$0.00";
-    return `$${n.toLocaleString("en-US", {minimumFractionDigits: 4, maximumFractionDigits: 4})}`;
+  function formatHistAxisTime(iso, sameDay) {
+    if (!iso) return "—";
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return "—";
+    if (sameDay) {
+      return dt.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+    }
+    return dt.toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).replace(",", "");
+  }
+
+  function truncateText(text, max = 38) {
+    const s = String(text || "").trim();
+    if (s.length <= max) return s;
+    return `${s.slice(0, max - 1).trimEnd()}…`;
   }
 
   function smoothCurve(pts, minY, maxY) {
@@ -475,7 +505,7 @@
     numSpan.style.fontSize = "52px";
     const unitSpan = el("span", "", shownCount === 1 ? "pergunta" : "perguntas");
     unitSpan.style.cssText = `font-size:14px;font-weight:500;color:${OW_LIGHT.fg2};`;
-    const costSpan = el("span", "", `· ${formatUsdCompact(shownCost)}`);
+    const costSpan = el("span", "", `· ${formatUsdTotal(shownCost)}`);
     costSpan.style.cssText = `font-size:14px;font-weight:600;color:${OW_LIGHT.fg};font-variant-numeric:tabular-nums;`;
     statusRow.append(numSpan, unitSpan, costSpan);
     plate.append(statusRow);
@@ -504,7 +534,7 @@
       const targetN = active !== null ? rowSum(shown[active]) : totalShown;
       const targetC = active !== null ? Number(slice[active]?.cost_usd || 0) : totalCostRange;
       unitSpan.textContent = targetN === 1 ? "pergunta" : "perguntas";
-      costSpan.textContent = `· ${formatUsdCompact(targetC)}`;
+      costSpan.textContent = `· ${formatUsdTotal(targetC)}`;
       tweenNumber(numSpan, owState.tuLastNum, targetN, 220, v => fmtInt.format(Math.round(v)), v => {
         owState.tuLastNum = v;
       });
@@ -703,7 +733,7 @@
 
     const heroRow = document.createElement("div");
     heroRow.style.cssText = "margin-top:20px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;";
-    const heroVal = el("div", "ow-num", formatUsdCompact(h === null ? total : series[h]));
+    const heroVal = el("div", "ow-num", formatUsdTotal(h === null ? total : series[h]));
     heroVal.style.fontSize = "52px";
     heroRow.append(heroVal);
 
@@ -717,22 +747,22 @@
         `${up ? "+" : "−"}${Math.abs(delta).toFixed(1).replace(".", ",")}%`,
       ]));
     } else if (ok) {
-      chipSlot.append(owChip(accent, [`Hoje ${formatUsdCompact(costInfo.today_usd || 0)}`]));
+      chipSlot.append(owChip(accent, [`Hoje ${formatUsdTotal(costInfo.today_usd || 0)}`]));
     }
     chipSlot.hidden = h !== null;
     heroRow.append(chipSlot);
     plate.append(heroRow);
 
     const targetVal = h === null ? total : series[h];
-    tweenNumber(heroVal, owState.rpLastVal, targetVal, h === null ? 800 : 180, formatUsdCompact, v => {
+    tweenNumber(heroVal, owState.rpLastVal, targetVal, h === null ? 800 : 180, usdFormatterFor(targetVal, false), v => {
       owState.rpLastVal = v;
     });
 
     const defaultSub = !ok
       ? "Ainda sem histórico de custo"
       : before > 0
-        ? `vs os ${half} dias anteriores · Média ${fmtUsd.format(costInfo.avg_per_question_usd || 0)}/pergunta`
-        : `Média ${fmtUsd.format(costInfo.avg_per_question_usd || 0)}/pergunta · 7 dias: ${formatUsdCompact(costInfo.last_7d_usd || 0)}`;
+        ? `vs os ${half} dias anteriores · Média ${formatUsdDetail(costInfo.avg_per_question_usd || 0)}/pergunta`
+        : `Média ${formatUsdDetail(costInfo.avg_per_question_usd || 0)}/pergunta`;
     const subEl = el("div", "", h === null ? defaultSub : `${formatDayPt(slice[h], h === slice.length - 1)} · ${fmtInt.format(slice[h]?.questions || 0)} pergunta(s)`);
     subEl.style.cssText = `font-size:13px;color:${OW_LIGHT.fg2};margin-top:8px;min-height:18px;font-variant-numeric:tabular-nums;`;
     plate.append(subEl);
@@ -741,8 +771,8 @@
       const chartBox = el("div", "ow-rp-chart");
       chartBox.tabIndex = 0;
       chartBox.setAttribute("role", "img");
-      chartBox.setAttribute("aria-label", `Custo estimado, ${period}: ${formatUsdCompact(total)}. Use as setas para ler cada dia.`);
-      chartBox.style.cssText = `position:relative;margin-top:18px;height:${H}px;cursor:crosshair;touch-action:pan-y;outline:none;`;
+      chartBox.setAttribute("aria-label", `Custo estimado, ${period}: ${formatUsdTotal(total)}. Use as setas para ler cada dia.`);
+      chartBox.style.cssText = `position:relative;margin-top:16px;flex:1;min-height:${H}px;cursor:crosshair;touch-action:pan-y;outline:none;`;
 
       const revealWrap = document.createElement("div");
       const shouldReveal = owState.rpRevealPeriod !== period;
@@ -751,7 +781,7 @@
 
       const gid = `ow-rp-grad-${period}`;
       const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none"});
-      svg.style.cssText = `width:100%;height:${H}px;display:block;overflow:visible;`;
+      svg.style.cssText = "width:100%;height:100%;display:block;overflow:visible;";
       const defs = svgEl("defs");
       const grad = svgEl("linearGradient", {id: gid, x1: 0, x2: 0, y1: 0, y2: 1});
       grad.append(
@@ -825,14 +855,14 @@
         glowDiv.style.opacity = String(next === null ? 0.2 : 0.32);
         chipSlot.hidden = next !== null;
         if (next === null) {
-          heroVal.textContent = formatUsdCompact(total);
+          heroVal.textContent = formatUsdTotal(total);
           owState.rpLastVal = total;
           subEl.textContent = defaultSub;
           guideLine.style.display = "none";
           dot.style.display = "none";
         } else {
           const v = series[next];
-          heroVal.textContent = formatUsdCompact(v);
+          heroVal.textContent = formatUsdTotal(v);
           owState.rpLastVal = v;
           subEl.textContent = `${formatDayPt(slice[next], next === slice.length - 1)} · ${fmtInt.format(slice[next]?.questions || 0)} pergunta(s)`;
           const [px, py] = pts[next];
@@ -841,7 +871,7 @@
           guideLine.setAttribute("y1", py);
           guideLine.style.display = "";
           dot.style.left = `${(px / W) * 100}%`;
-          dot.style.top = `${py}px`;
+          dot.style.top = `${(py / H) * 100}%`;
           dot.style.display = "";
         }
         rulerLines.forEach(({ln, major}, i) => {
@@ -870,12 +900,27 @@
       });
     } else {
       const empty = document.createElement("div");
-      empty.style.cssText = `margin-top:18px;height:${H + 42}px;border-radius:20px;display:grid;place-items:center;`;
+      empty.style.cssText = `margin-top:18px;flex:1;min-height:${H + 42}px;border-radius:20px;display:grid;place-items:center;`;
       const msg = el("span", "", "O custo diário aparecerá aqui conforme o uso.");
       msg.style.cssText = `font-size:13px;color:${OW_LIGHT.fg3};`;
       empty.append(msg);
       plate.append(empty);
     }
+
+    const rpFooter = el("div", "ow-rp-footer");
+    for (const [lblTxt, valTxt] of [
+      ["Hoje", formatUsdTotal(costInfo.today_usd || 0)],
+      ["7 dias", formatUsdTotal(costInfo.last_7d_usd || 0)],
+      ["Média / perg.", formatUsdDetail(costInfo.avg_per_question_usd || 0)],
+    ]) {
+      const box = el("div", "ow-rp-stat");
+      const lEl = el("span", "ow-label", lblTxt);
+      lEl.style.color = OW_LIGHT.fg3;
+      const vEl = el("span", "ow-rp-stat-val", valTxt);
+      box.append(lEl, vEl);
+      rpFooter.append(box);
+    }
+    plate.append(rpFooter);
 
     host.replaceChildren(plate);
   }
@@ -1008,11 +1053,11 @@
     const avgShare = ordered.length ? ordered.reduce((s, g) => s + Math.min(1, g.pct / 100), 0) / ordered.length : 0;
 
     const {plate} = owPlate(accent, 0.14 + avgShare * 0.28, "ow-plate-narrow");
-    const rightLbl = el("span", "ow-label", `${formatUsdCompact(totalCost)} total`);
+    const rightLbl = el("span", "ow-label", `${formatUsdTotal(totalCost)} total`);
     plate.append(owHead(accent, OW_ICONS.target, "Custo por área", rightLbl));
 
     const body = document.createElement("div");
-    body.style.cssText = "display:flex;align-items:center;gap:14px;margin-top:18px;";
+    body.style.cssText = "display:flex;align-items:center;gap:14px;margin-top:18px;flex:1;";
 
     const ringWrap = document.createElement("div");
     ringWrap.style.cssText = `position:relative;width:${SIZE}px;height:${SIZE}px;flex:none;`;
@@ -1101,7 +1146,7 @@
 
       const valRow = document.createElement("div");
       valRow.style.cssText = `font-size:15px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;color:${OW_LIGHT.fg};`;
-      valRow.append(document.createTextNode(formatUsdCompact(g.cost)));
+      valRow.append(document.createTextNode(formatUsdTotal(g.cost)));
       const qSub = el("span", "", ` / ${fmtInt.format(g.questions)} perg.`);
       qSub.style.cssText = `color:${OW_LIGHT.fg3};font-weight:500;font-size:12px;`;
       valRow.append(qSub);
@@ -1219,15 +1264,15 @@
     const avgSec = stats?.latency?.avg_seconds ?? 0;
     statusLine.append(
       dotBox,
-      document.createTextNode(`${list.length} ${list.length === 1 ? "área" : "áreas"} · últimas ${maxChecks} chamadas · ${fmtSec.format(avgSec)} s`)
+      document.createTextNode(`${list.length} ${list.length === 1 ? "área" : "áreas"} · últimas ${maxChecks} respostas · ${fmtSec.format(avgSec)} s`)
     );
     plate.append(statusLine);
 
     const listEl = document.createElement("div");
-    listEl.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr);margin-top:16px;";
+    listEl.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr);margin-top:auto;padding-top:16px;";
 
     if (!list.length) {
-      const empty = el("div", "", "Ainda não há chamadas registradas");
+      const empty = el("div", "", "Ainda não há respostas registradas");
       empty.style.cssText = `padding:18px 0;text-align:center;font-size:13px;color:${OW_LIGHT.fg3};`;
       listEl.append(empty);
     } else {
@@ -1358,7 +1403,7 @@
         qCell,
         el("td", "nowrap", formatDateShort(item.timestamp)),
         el("td", "num nowrap", `${fmtSec.format(item.seconds || 0)} s`),
-        el("td", "num nowrap", fmtUsd.format(item.cost_usd || 0))
+        el("td", "num nowrap", formatUsdDetail(item.cost_usd || 0))
       );
       return tr;
     });
@@ -1391,36 +1436,251 @@
     }
 
     const updated = state.lastUpdated ? fmtTime.format(state.lastUpdated) : "—";
-    $("monitor-status").textContent =
-      `Atualizado às ${updated} · ${fmtInt.format(events.length)} chamada(s) carregada(s) no detalhe.`;
+    $("monitor-status").textContent = `Atualizado às ${updated}.`;
   }
 
   function renderHistogram(summary) {
-    const container = $("monitor-histogram");
+    const host = $("monitor-histogram");
+    if (!host) return;
+    const accent = "#165b3a";
+    const metric = owState.histMetric;
     const entries = Object.entries(summary?.by_trace || {})
-      .sort((a, b) => String(a[1].last_timestamp || "").localeCompare(String(b[1].last_timestamp || "")))
+      .sort((a, b) => String(a[1].last_timestamp || a[1].first_timestamp || "").localeCompare(String(b[1].last_timestamp || b[1].first_timestamp || "")))
       .slice(-24);
 
-    if (!entries.length) {
-      container.replaceChildren(el("p", "monitor-empty", "Sem perguntas suficientes para exibir a atividade recente."));
+    const items = entries.map(([tid, b]) => ({
+      tid,
+      bucket: b,
+      cost: Number(b.estimated_cost_usd || 0),
+      seconds: Number(b.seconds || 0),
+      hasErr: b.ok === false || Number(b.error_calls || 0) > 0,
+      label: b.question || humanizeRouteName(b.name, b.route),
+      time: b.last_timestamp || b.first_timestamp || "",
+    }));
+
+    const {plate, glowDiv} = owPlate(accent, 0.2, "ow-plate-full");
+    const seg = owSegmented(["Custo", "Tempo"], metric, next => {
+      owState.histMetric = next;
+      owState.histHover = null;
+      renderHistogram(state.payload?.summary || {});
+    }, "Métrica da atividade recente");
+    plate.append(owHead(accent, OW_ICONS.bolt, "Atividade recente", seg));
+
+    if (!items.length) {
+      const empty = el("div", "", "Sem perguntas suficientes para exibir a atividade recente.");
+      empty.style.cssText = `padding:36px 12px;text-align:center;font-size:13px;color:${OW_LIGHT.fg3};`;
+      plate.append(empty);
+      host.replaceChildren(plate);
       return;
     }
 
-    const maxTok = entries.reduce((m, [, b]) => Math.max(m, b.total_tokens || 0), 0) || 1;
-    const barsWrap = el("div", "monitor-hist-bars");
-    for (const [tid, bucket] of entries) {
-      const col = el("button", "monitor-hist-col");
+    const totalCost = items.reduce((s, it) => s + it.cost, 0);
+    const totalSec = items.reduce((s, it) => s + it.seconds, 0);
+    const valOf = it => (metric === "Custo" ? it.cost : it.seconds);
+    const totalMetric = metric === "Custo" ? totalCost : totalSec;
+    const peak = Math.max(metric === "Custo" ? 1e-9 : 1e-6, ...items.map(valOf));
+
+    const h = owState.histHover !== null && owState.histHover < items.length ? owState.histHover : null;
+    const activeItem = h !== null ? items[h] : null;
+    const defaultEyebrow = items.length === 1 ? "ÚLTIMA PERGUNTA" : `ÚLTIMAS ${items.length} PERGUNTAS`;
+    const labelEl = el(
+      "div",
+      "ow-label",
+      activeItem
+        ? `${formatDateShort(activeItem.time)} · ${humanizeRouteName(activeItem.bucket.name, activeItem.bucket.route)}`
+        : defaultEyebrow
+    );
+    labelEl.style.cssText = `color:${OW_LIGHT.fg3};margin-top:18px;font-variant-numeric:tabular-nums;`;
+    plate.append(labelEl);
+
+    const statusRow = document.createElement("div");
+    statusRow.setAttribute("role", "status");
+    statusRow.style.cssText = "display:flex;align-items:baseline;column-gap:10px;row-gap:4px;margin-top:8px;flex-wrap:wrap;";
+    const initialVal = activeItem ? valOf(activeItem) : totalMetric;
+    const fmtHero = (val, isDetail) => (metric === "Custo" ? usdFormatterFor(val, isDetail)(val) : `${fmtSec.format(val)} s`);
+    const numSpan = el("span", "ow-num", fmtHero(initialVal, activeItem !== null));
+    numSpan.style.fontSize = "52px";
+    const defaultSubText = `em ${items.length} ${items.length === 1 ? "pergunta" : "perguntas"} · ${
+      metric === "Custo" ? `${fmtSec.format(totalSec)} s no total` : formatUsdTotal(totalCost)
+    }`;
+    const subSpan = el(
+      "span",
+      "",
+      activeItem
+        ? `· ${metric === "Custo" ? `${fmtSec.format(activeItem.seconds)} s` : formatUsdDetail(activeItem.cost)}${activeItem.hasErr ? " · Com erro" : ""}`
+        : defaultSubText
+    );
+    subSpan.style.cssText = `font-size:14px;font-weight:500;color:${OW_LIGHT.fg2};font-variant-numeric:tabular-nums;`;
+    statusRow.append(numSpan, subSpan);
+    plate.append(statusRow);
+
+    const defaultPreviewText = "Passe o mouse ou clique em uma barra.";
+    const previewEl = el("div", `ow-hist-preview${activeItem ? "" : " is-muted"}`, activeItem ? activeItem.label : defaultPreviewText);
+    if (activeItem) previewEl.title = activeItem.label;
+    plate.append(previewEl);
+
+    const startFrom = owState.histLastMetric === metric ? owState.histLastVal : 0;
+    owState.histLastMetric = metric;
+    tweenNumber(
+      numSpan,
+      startFrom,
+      initialVal,
+      activeItem ? 200 : 480,
+      v => fmtHero(v, activeItem !== null),
+      v => { owState.histLastVal = v; }
+    );
+
+    const chart = el("div", "ow-hist-chart");
+    chart.setAttribute("role", "group");
+    chart.setAttribute("aria-label", "Atividade recente. Clique em uma barra ou use as setas para navegar.");
+
+    const barNodes = [];
+    const colNodes = [];
+
+    const applyHover = nextIdx => {
+      const active = nextIdx !== null && nextIdx < items.length ? nextIdx : null;
+      owState.histHover = active;
+      const it = active !== null ? items[active] : null;
+      glowDiv.style.opacity = String(it ? 0.28 : 0.2);
+
+      labelEl.textContent = it
+        ? `${formatDateShort(it.time)} · ${humanizeRouteName(it.bucket.name, it.bucket.route)}`
+        : defaultEyebrow;
+      subSpan.textContent = it
+        ? `· ${metric === "Custo" ? `${fmtSec.format(it.seconds)} s` : formatUsdDetail(it.cost)}${it.hasErr ? " · Com erro" : ""}`
+        : defaultSubText;
+      previewEl.textContent = it ? it.label : defaultPreviewText;
+      previewEl.classList.toggle("is-muted", !it);
+      if (it) previewEl.title = it.label;
+      else previewEl.removeAttribute("title");
+
+      const targetVal = it ? valOf(it) : totalMetric;
+      const fmtFn = metric === "Custo" ? usdFormatterFor(targetVal, it !== null) : (v => `${fmtSec.format(v)} s`);
+      tweenNumber(numSpan, owState.histLastVal, targetVal, 200, fmtFn, v => {
+        owState.histLastVal = v;
+      });
+
+      barNodes.forEach(({node, hue: barHue}, idx) => {
+        const isLit = active === null || active === idx;
+        node.style.opacity = isLit ? "1" : "0.32";
+        node.style.boxShadow = active === idx ? `0 -6px 16px -6px ${owMix(barHue, 80)}` : "none";
+      });
+    };
+
+    items.forEach((it, idx) => {
+      const val = valOf(it);
+      const col = el("button", "ow-hist-col");
       col.type = "button";
-      const pct = Math.max(8, Math.round(((bucket.total_tokens || 0) / maxTok) * 100));
-      const bar = el("span", `monitor-hist-bar${bucket.ok === false ? " is-error" : ""}`);
-      bar.style.height = `${pct}%`;
-      const shortLabel = formatTimestamp(bucket.last_timestamp).split(", ")[1] || tid.slice(0, 6);
-      col.title = `${bucket.question || humanizeRouteName(bucket.name, bucket.route)}\n${fmtUsd.format(bucket.estimated_cost_usd || 0)} · ${fmtSec.format(bucket.seconds || 0)} s`;
-      col.append(bar, el("small", "monitor-hist-lbl", shortLabel));
-      col.addEventListener("click", () => openTraceDrawer(tid));
-      barsWrap.append(col);
+      col.setAttribute("data-ow-hover", "off");
+      col.setAttribute(
+        "aria-label",
+        `${it.label} · ${formatUsdDetail(it.cost)} · ${fmtSec.format(it.seconds)} s`
+      );
+      col.title = `${it.label}\n${formatUsdDetail(it.cost)} · ${fmtSec.format(it.seconds)} s`;
+
+      const barHue = it.hasErr ? OW_LIGHT.down : accent;
+      const bar = document.createElement("span");
+      if (val > 0) {
+        const pct = Math.max(5, (val / peak) * 100);
+        const bg = it.hasErr ? owMix(OW_LIGHT.down, 78, OW_LIGHT.lo) : accent;
+        bar.style.cssText = `width:100%;height:${pct}%;min-height:4px;border-radius:4px 4px 1px 1px;background-color:${bg};opacity:${h === null || h === idx ? 1 : 0.32};box-shadow:${h === idx ? `0 -6px 16px -6px ${owMix(barHue, 80)}` : "none"};transition:height .55s cubic-bezier(.2,.8,.2,1),opacity .2s;`;
+      } else {
+        const bg = it.hasErr ? owMix(OW_LIGHT.down, 78, OW_LIGHT.lo) : OW_LIGHT.tick;
+        bar.style.cssText = `width:100%;height:3px;border-radius:2px;background-color:${bg};opacity:${h === null || h === idx ? 1 : 0.32};`;
+      }
+
+      col.addEventListener("pointerenter", () => applyHover(idx));
+      col.addEventListener("focus", () => applyHover(idx));
+      col.addEventListener("click", () => {
+        if (it.tid !== "(sem-trace)") openTraceDrawer(it.tid);
+      });
+      col.append(bar);
+      colNodes.push(col);
+      barNodes.push({node: bar, hue: barHue});
+      chart.append(col);
+    });
+
+    chart.addEventListener("pointerleave", () => applyHover(null));
+    chart.addEventListener("focusout", e => {
+      if (!chart.contains(e.relatedTarget)) applyHover(null);
+    });
+    chart.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        applyHover(null);
+        return;
+      }
+      if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        const target = e.key === "Home" ? 0 : items.length - 1;
+        colNodes[target]?.focus();
+        return;
+      }
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const cur = owState.histHover ?? colNodes.indexOf(document.activeElement);
+      const next = cur < 0 ? (d > 0 ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, cur + d));
+      colNodes[next]?.focus();
+    });
+    plate.append(chart);
+
+    const ruler = document.createElement("div");
+    ruler.setAttribute("aria-hidden", "true");
+    ruler.style.cssText = `height:8px;margin-top:8px;border-radius:99px;background-image:repeating-linear-gradient(90deg,${OW_LIGHT.tick} 0 2px,transparent 2px 6px);`;
+    plate.append(ruler);
+
+    const datesRow = el("div", "ow-hist-dates");
+    datesRow.setAttribute("aria-hidden", "true");
+    datesRow.style.cssText = `display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:${OW_LIGHT.fg3};font-variant-numeric:tabular-nums;`;
+    const dtFirst = items[0]?.time ? new Date(items[0].time) : null;
+    const dtLast = items[items.length - 1]?.time ? new Date(items[items.length - 1].time) : null;
+    const sameDay = Boolean(
+      dtFirst && dtLast && !Number.isNaN(dtFirst.getTime()) && !Number.isNaN(dtLast.getTime())
+      && dtFirst.toDateString() === dtLast.toDateString()
+    );
+    const tickIndices = items.length === 1
+      ? [0]
+      : items.length === 2
+        ? [0, 1]
+        : [0, Math.floor((items.length - 1) / 2), items.length - 1];
+    for (const idx of tickIndices) {
+      datesRow.append(el("span", "", formatHistAxisTime(items[idx].time, sameDay)));
     }
-    container.replaceChildren(barsWrap);
+    plate.append(datesRow);
+
+    let mostExp = items[0];
+    let slowest = items[0];
+    for (const it of items) {
+      if (it.cost > mostExp.cost || (it.cost === mostExp.cost && it.seconds > mostExp.seconds)) mostExp = it;
+      if (it.seconds > slowest.seconds || (it.seconds === slowest.seconds && it.cost > slowest.cost)) slowest = it;
+    }
+    const buildHighlightChip = (prefix, metricText, item, hue) => {
+      const chip = owChip(hue, [
+        el("span", "ow-hist-chip-text", `${prefix}: ${metricText} · ${truncateText(item.label, 38)}`),
+      ]);
+      chip.classList.add("ow-hist-chip-btn");
+      chip.title = `${prefix}: ${metricText} — ${item.label}`;
+      if (item.tid !== "(sem-trace)") {
+        chip.setAttribute("role", "button");
+        chip.tabIndex = 0;
+        chip.addEventListener("click", () => openTraceDrawer(item.tid));
+        chip.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openTraceDrawer(item.tid);
+          }
+        });
+      }
+      return chip;
+    };
+    const chipsRow = el("div", "ow-hist-chips");
+    chipsRow.append(
+      buildHighlightChip("Mais cara", formatUsdDetail(mostExp.cost), mostExp, accent),
+      buildHighlightChip("Mais lenta", `${fmtSec.format(slowest.seconds)} s`, slowest, "#24724a")
+    );
+    plate.append(chipsRow);
+
+    host.replaceChildren(plate);
   }
 
   function renderStages(summary) {
@@ -1463,7 +1723,7 @@
         el("td", "num", formatTokens(bucket.cache_read_tokens)),
         el("td", "num", formatTokens(bucket.output_tokens)),
         barCell,
-        el("td", "num nowrap", fmtUsd.format(bucket.estimated_cost_usd || 0)),
+        el("td", "num nowrap", formatUsdTotal(bucket.estimated_cost_usd || 0)),
         el("td", "num nowrap", `${fmtSec.format(bucket.seconds || 0)} s`)
       );
       return tr;
@@ -1548,7 +1808,7 @@
         qCell,
         el("td", "nowrap", humanizeRouteName(bucket.name, bucket.route)),
         obsCell,
-        el("td", "num nowrap", fmtUsd.format(bucket.estimated_cost_usd || 0)),
+        el("td", "num nowrap", formatUsdDetail(bucket.estimated_cost_usd || 0)),
         el("td", "num nowrap", `${fmtSec.format(bucket.seconds || 0)} s`),
         statusCell,
         actionCell
@@ -1600,7 +1860,7 @@
         `${formatTokens(sess.trace_count)} pergunta(s)`,
         `${formatTokens(sess.calls)} etapa(s)`,
         `Reuso ${fmtPct.format(cachePct)}%`,
-        fmtUsd.format(sess.estimated_cost_usd || 0),
+        formatUsdTotal(sess.estimated_cost_usd || 0),
         `${fmtSec.format(sess.seconds || 0)} s`,
       ]) {
         stats.append(el("span", "monitor-chip", pillTxt));
@@ -1619,7 +1879,7 @@
           el("span", "nowrap", formatTimestamp(tb.last_timestamp || tb.first_timestamp)),
           el("code", "monitor-code", tid),
           el("span", "session-trace-q", tb.question || humanizeRouteName(tb.name, tb.route)),
-          el("span", "num nowrap", `${fmtUsd.format(tb.estimated_cost_usd || 0)} · ${fmtSec.format(tb.seconds || 0)} s`)
+          el("span", "num nowrap", `${formatUsdDetail(tb.estimated_cost_usd || 0)} · ${fmtSec.format(tb.seconds || 0)} s`)
         );
         item.addEventListener("click", () => openTraceDrawer(tid));
         list.append(item);
@@ -1713,7 +1973,7 @@
         stageCell,
         modelCell,
         toolsCell,
-        el("td", "num nowrap", fmtUsd.format(ev.estimated_cost_usd || 0)),
+        el("td", "num nowrap", formatUsdDetail(ev.estimated_cost_usd || 0)),
         el("td", "num nowrap", formatDurationMs(ev.ms, ev.seconds)),
         statusCell,
         actionsCell
@@ -1770,7 +2030,6 @@
   function renderFilteredSections() {
     if (!state.payload) return;
     const {events = [], summary = {}} = state.payload;
-    renderHistogram(summary);
     renderStages(summary);
     renderTraces(summary);
     renderSessions(summary);
@@ -1804,6 +2063,16 @@
       if (nextEventsSig !== owState.eventsSig) {
         owState.eventsSig = nextEventsSig;
         renderOwApiHealth(state.stats, state.payload);
+      }
+      const traceEntries = Object.entries(summary?.by_trace || {})
+        .sort((a, b) => String(a[1].last_timestamp || a[1].first_timestamp || "").localeCompare(String(b[1].last_timestamp || b[1].first_timestamp || "")))
+        .slice(-24);
+      const nextHistSig = traceEntries
+        .map(([tid, b]) => `${tid}:${b.last_timestamp || ""}:${b.estimated_cost_usd || 0}:${b.seconds || 0}:${b.ok === false ? 0 : 1}`)
+        .join("|");
+      if (nextHistSig !== owState.histSig || !traceEntries.length) {
+        owState.histSig = nextHistSig || "__empty__";
+        renderHistogram(summary);
       }
       renderHeader(summary, events);
       syncStageSelect(summary);
@@ -1889,7 +2158,7 @@
       `${obsList.length} etapa(s)`,
       `${formatDurationMs(detail.ms, detail.seconds)}`,
       `Reuso ${fmtPct.format(cachePct)}%`,
-      fmtUsd.format(totals.estimated_cost_usd || 0),
+      formatUsdDetail(totals.estimated_cost_usd || 0),
     ]) {
       badges.append(el("span", "monitor-chip", txt));
     }
@@ -2029,7 +2298,7 @@
       const metrics = el("div", "waterfall-metrics");
       metrics.append(el("strong", "nowrap", formatDurationMs(obs.duration_ms, obs.seconds)));
       if (otype === "generation") {
-        metrics.append(el("small", "nowrap", fmtUsd.format(obs.estimated_cost_usd || 0)));
+        metrics.append(el("small", "nowrap", formatUsdDetail(obs.estimated_cost_usd || 0)));
       } else {
         metrics.append(el("small", "nowrap", `+${Math.round(obs.offset_ms || 0)} ms`));
       }
@@ -2074,7 +2343,7 @@
     if (Number(obs.cache_read_tokens || 0) > 0) pills.append(el("span", "monitor-chip obs-chip-cached", "Com reuso de cache"));
     if (obs.tok_per_sec) pills.append(el("span", "monitor-chip", `${fmtPct.format(obs.tok_per_sec)} unid./s`));
     pills.append(el("span", "monitor-chip", formatDurationMs(obs.duration_ms, obs.seconds)));
-    if (otype === "generation") pills.append(el("span", "monitor-chip", fmtUsd.format(obs.estimated_cost_usd || 0)));
+    if (otype === "generation") pills.append(el("span", "monitor-chip", formatUsdDetail(obs.estimated_cost_usd || 0)));
     head.append(titleBox, pills);
     container.append(head);
 
@@ -2187,7 +2456,7 @@
       ["Reuso de cache", `${formatTokens(obs.cache_read_tokens)} (${fmtPct.format(cachedPct)}%)`],
       ["Gravação cache", formatTokens(obs.cache_creation_tokens)],
       ["Saída", formatTokens(obs.output_tokens)],
-      ["Custo est.", fmtUsd.format(obs.estimated_cost_usd || 0)],
+      ["Custo est.", formatUsdDetail(obs.estimated_cost_usd || 0)],
       ["Ferramentas", String(obs.tools_names?.length || obs.tools_count || 0)],
     ];
     const dl = el("dl", "prompt-kv-list");
@@ -2429,7 +2698,7 @@
       ["Saída", formatTokens(obs.output_tokens)],
       ["Volume total", formatTokens(obs.total_tokens)],
       ["Velocidade", obs.tok_per_sec ? `${fmtPct.format(obs.tok_per_sec)} unid./s` : "—"],
-      ["Custo estimado", fmtUsd.format(obs.estimated_cost_usd || 0)],
+      ["Custo estimado", formatUsdDetail(obs.estimated_cost_usd || 0)],
       ["Tempo", formatDurationMs(obs.duration_ms, obs.seconds)],
       ["Limite de saída", obs.max_tokens ? formatTokens(obs.max_tokens) : "—"],
       ["Ferramentas disponíveis", obs.tools_names?.length ? obs.tools_names.map(t => humanizeStage(`tool:${t}`)).join(", ") : String(obs.tools_count || 0)],

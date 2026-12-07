@@ -539,50 +539,6 @@ body[data-product-view="explore"] .studio-header { display: none; }
   gap: 16px;
   min-width: 0;
 }
-.monitor-histogram {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px 16px 10px;
-  overflow-x: auto;
-  min-width: 0;
-}
-.monitor-hist-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 92px;
-}
-.monitor-hist-col {
-  flex: 1 1 0;
-  min-width: 14px;
-  max-width: 44px;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.monitor-hist-bar {
-  width: 100%;
-  border-radius: 4px 4px 2px 2px;
-  background: var(--accent);
-  transition: transform 0.12s ease, opacity 0.12s ease;
-}
-.monitor-hist-bar.is-error { background: #c23b33; }
-.monitor-hist-col:hover .monitor-hist-bar { opacity: 0.85; transform: translateY(-2px); }
-.monitor-hist-lbl {
-  font-size: 10px;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  max-width: 100%;
-}
 .monitor-trace-cell {
   display: flex;
   flex-direction: column;
@@ -1219,20 +1175,25 @@ body[data-product-page="monitor"] .monitor-page {
   grid-template-columns: repeat(2, minmax(0, 560px));
   justify-content: space-between;
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
 }
 .admin-ow-narrow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 360px));
   justify-content: space-between;
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
 }
 .ow-slot {
   width: 100%;
   min-width: 0;
   display: flex;
   justify-content: center;
+  align-items: stretch;
+}
+.ow-slot-full {
+  width: 100%;
+  display: block;
 }
 
 /* Oversight Supply Light Kit (paleta Ambiance #165b3a) */
@@ -1254,8 +1215,23 @@ body[data-product-page="monitor"] .monitor-page {
   box-shadow: var(--ow-rim), var(--ow-drop);
   -webkit-font-smoothing: antialiased;
 }
-.ow-plate-wide { max-width: 560px; }
-.ow-plate-narrow { max-width: 360px; }
+.ow-plate-wide {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.ow-plate-narrow {
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.ow-plate-full {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+}
 .ow-plate-table {
   border-radius: 28px;
   padding: 22px 22px 24px;
@@ -1424,6 +1400,96 @@ body[data-product-page="monitor"] .monitor-page {
 .ow-ah-btn:focus-visible {
   outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
   outline-offset: 2px;
+}
+.ow-rp-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ow-hair);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ow-rp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ow-rp-stat-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ow-fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ow-hist-preview {
+  font-size: 13px;
+  color: var(--ow-fg2);
+  margin-top: 8px;
+  min-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ow-hist-preview.is-muted {
+  color: var(--ow-fg3);
+}
+.ow-hist-chart {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 132px;
+  margin-top: 20px;
+  outline: none;
+}
+.ow-hist-chart:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+.ow-hist-col {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.ow-hist-col:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.ow-hist-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  min-width: 0;
+}
+.ow-hist-chip-btn {
+  border: 0;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.ow-hist-chip-btn:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ow-hue) 70%, transparent);
+  outline-offset: 2px;
+}
+.ow-hist-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 .ow-gr-row {
   all: unset;
@@ -1755,6 +1821,7 @@ body.admin-login-body {
   .ow-plate-wide,
   .ow-plate-narrow {
     max-width: 560px;
+    height: auto;
   }
 }
 @media (max-width: 600px) {
@@ -1764,4 +1831,9 @@ body.admin-login-body {
   .ow-plate { border-radius: 26px; padding: 18px 18px 20px; }
   .ow-plate-wide,
   .ow-plate-narrow { max-width: 100%; }
+  .ow-rp-footer { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ow-rp-stat-val { font-size: 13px; }
+  .ow-hist-chart { gap: 4px; }
+  .ow-plate-full .ow-num,
+  .ow-plate-wide .ow-num { font-size: 40px !important; }
 }

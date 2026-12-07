@@ -41,10 +41,10 @@
             <input type="checkbox" id="monitor-auto" checked />
             Atualização automática (10s)
           </label>
-          <select id="monitor-limit" class="monitor-select" aria-label="Quantidade de chamadas detalhadas">
-            <option value="50">Últimas 50 chamadas</option>
-            <option value="200" selected>Últimas 200 chamadas</option>
-            <option value="500">Últimas 500 chamadas</option>
+          <select id="monitor-limit" class="monitor-select" aria-label="Quantidade de respostas recentes">
+            <option value="50">Últimas 50 respostas</option>
+            <option value="200" selected>Últimas 200 respostas</option>
+            <option value="500">Últimas 500 respostas</option>
           </select>
         </div>
       </header>
@@ -102,15 +102,7 @@
         </div>
 
         <div id="monitor-tab-traces" class="monitor-tab-pane">
-          <section class="product-card monitor-section" aria-labelledby="monitor-hist-heading">
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="monitor-hist-heading">Atividade recente (volume por pergunta)</h2>
-                <p class="monitor-hint">Passe o mouse ou clique em uma barra para abrir os detalhes da pergunta.</p>
-              </div>
-            </div>
-            <div id="monitor-histogram" class="monitor-histogram"></div>
-          </section>
+          <div id="monitor-histogram" class="ow-slot ow-slot-full"></div>
 
           <section class="product-card monitor-section" aria-labelledby="monitor-stages-heading">
             <div class="monitor-section-head">
