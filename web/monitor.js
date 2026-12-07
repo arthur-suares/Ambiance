@@ -66,6 +66,12 @@
     status: "all",
     loading: false,
     lastUpdated: null,
+    limits: {
+      stages: 10,
+      traces: 10,
+      sessions: 10,
+      events: 10,
+    },
     drawer: {
       open: false,
       traceId: "",
@@ -108,6 +114,22 @@
     return fmtDateShort.format(dt);
   }
 
+  function formatRelativeDate(iso) {
+    if (!iso) return "—";
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return String(iso);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dateStart = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    const diffDays = Math.round((todayStart - dateStart) / 86400000);
+    const hhmm = dt.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+    if (diffDays === 0) return `hoje ${hhmm}`;
+    if (diffDays === 1) return `ontem ${hhmm}`;
+    const dd = String(dt.getDate()).padStart(2, "0");
+    const mm = String(dt.getMonth() + 1).padStart(2, "0");
+    return `${dd}/${mm}`;
+  }
+
   function formatTokens(val) {
     return fmtInt.format(Number(val || 0));
   }
@@ -135,7 +157,7 @@
 
   function humanizeStage(stage) {
     const raw = String(stage || "").trim();
-    if (!raw || raw === "untagged") return "Outras chamadas";
+    if (!raw || raw === "untagged") return "Outras etapas";
     if (raw === "agro_chat.synthesis_fallback") return "Chat · Resumo final";
     let m = raw.match(/^agro_chat\.loop\.turn_(\d+)$/);
     if (m) return `Chat · Consulta ${m[1]}`;
@@ -163,13 +185,59 @@
 
   function humanizeRouteName(name, route) {
     const key = String(name || route || "").trim();
-    if (!key || key === "ambiance-llm") return "Chamadas avulsas";
+    if (!key || key === "ambiance-llm") return "Perguntas avulsas";
     if (key === "chatbot-request" || key === "POST /api/ask") return "Chat";
     if (key === "pergunta-legislacao") return "Leis";
     if (key === "mapa-soja") return "Mapa";
-    if (key === "painel-dashboard" || key === "POST /api/dashboard") return "Painel (Dashboard)";
+    if (key === "painel-dashboard" || key === "POST /api/dashboard") return "Painel";
     if (key === "POST /api/chat") return "Conversa";
     return key;
+  }
+
+  function resolveArea(partOrName, route = "", stage = "") {
+    const joined = `${partOrName || ""} ${route || ""} ${stage || ""}`.toLowerCase();
+    if (
+      joined.includes("dashboard") ||
+      joined.includes("painel")
+    ) {
+      return {key: "dashboard", label: "Painel", hue: "#0f766e"};
+    }
+    if (
+      joined.includes("legislacao") ||
+      joined.includes("rag.") ||
+      joined.includes("law") ||
+      joined.includes("leis") ||
+      joined.includes("jurid")
+    ) {
+      return {key: "laws", label: "Leis", hue: "#b07219"};
+    }
+    if (joined.includes("mapa")) {
+      return {key: "map", label: "Mapa", hue: "#2f6f4e"};
+    }
+    if (
+      joined.includes("chat") ||
+      joined.includes("/api/ask") ||
+      joined.includes("ask_") ||
+      joined.includes("agent.")
+    ) {
+      return {key: "chat", label: "Chat", hue: "#165b3a"};
+    }
+    return {key: "other", label: "Outros", hue: "#546c5c"};
+  }
+
+  function splitStageDisplay(stage) {
+    const full = humanizeStage(stage);
+    const area = resolveArea("", "", stage);
+    const dotIdx = full.indexOf(" · ");
+    const stageLabel = dotIdx > 0 ? full.slice(dotIdx + 3) : full;
+    return {area, stageLabel};
+  }
+
+  function owAreaChip(partOrName, route = "", stage = "") {
+    const area = resolveArea(partOrName, route, stage);
+    const chip = owChip(area.hue, [area.label]);
+    chip.classList.add("ow-area-chip");
+    return chip;
   }
 
   function copyButton(getText, label = "Copiar") {
@@ -237,6 +305,8 @@
     statsSig: "",
     eventsSig: "",
     histSig: "",
+    tablesSig: "",
+    stagesMetric: "Custo",
     histMetric: "Custo",
     histHover: null,
     histLastVal: 0,
@@ -287,6 +357,9 @@
     ping: "M244,56v48a12,12,0,0,1-12,12H184a12,12,0,1,1,0-24H201.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76,76,0,1,0,127,204h1a75.53,75.53,0,0,0,52.15-20.72,12,12,0,0,1,16.49,17.45A99.45,99.45,0,0,1,128,228h-1.37A100,100,0,1,1,198.51,57.06L220,76.72V56a12,12,0,0,1,24,0Z",
     target: "M221.87,83.16A104.1,104.1,0,1,1,195.67,49l22.67-22.68a8,8,0,0,1,11.32,11.32L167.6,99.71h0l-37.71,37.71-23.95,23.95a40,40,0,0,0,62-35.67,8,8,0,1,1,16-.9,56,56,0,0,1-95.5,42.79h0a56,56,0,0,1,73.13-84.43L184.3,60.39a87.88,87.88,0,1,0,23.13,29.67,8,8,0,0,1,14.44-6.9Z",
     check: "M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z",
+    layers: "M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z",
+    list: "M88,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H96A8,8,0,0,1,88,64Zm128,56H96a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm0,64H96a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM44,52A12,12,0,1,0,56,64,12,12,0,0,0,44,52Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,116Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,180Z",
+    chats: "M169.57,72.59A80,80,0,0,0,32.73,149.84l-8.1,28.34a16,16,0,0,0,19.19,19.19l28.34-8.1a80.13,80.13,0,0,0,19.65,7.39,72,72,0,0,0,104,28.62l23.51,6.71a16,16,0,0,0,19.19-19.19l-6.71-23.51A72,72,0,0,0,169.57,72.59ZM75.1,173.45a8,8,0,0,0-5.86.08l-28.42,8.12,8.12-28.42a8,8,0,0,0,.08-5.86A64,64,0,1,1,168,128,64.07,64.07,0,0,1,75.1,173.45Z",
   };
 
   const owMix = (c, pct, base = "transparent") => `color-mix(in oklab, ${c} ${pct}%, ${base})`;
@@ -1372,54 +1445,178 @@
     host.replaceChildren(plate);
   }
 
-  function renderTopQuestionsTable(containerId, items, emptyText) {
-    const container = $(containerId);
-    const rows = (items || []).map(item => {
+  function renderTopQuestionsTable(containerId, items, opts) {
+    const host = $(containerId);
+    if (!host) return;
+    const list = items || [];
+    const {
+      title,
+      hint,
+      icon,
+      accent = "#165b3a",
+      primary = "cost",
+      emptyText = "Ainda não há perguntas registradas.",
+    } = opts;
+
+    const {plate} = owPlate(accent, 0.16, "ow-plate-full ow-plate-list");
+    plate.append(owHead(accent, icon, title, owChip(accent, [`${fmtInt.format(list.length)} ${list.length === 1 ? "pergunta" : "perguntas"}`])));
+    plate.append(el("p", "ow-tbl-hint", hint));
+
+    const maxVal = Math.max(
+      primary === "cost" ? 1e-9 : 1e-6,
+      ...list.map(it => (primary === "cost" ? Number(it.cost_usd || 0) : Number(it.seconds || 0)))
+    );
+
+    const rows = list.map((item, idx) => {
       const tr = document.createElement("tr");
+      const qLabel = item.question || resolveArea(item.part || item.part_label).label || "Pergunta sem texto registrado";
       if (item.trace_id) {
-        tr.className = "monitor-row-interactive";
-        tr.title = "Clique para ver as etapas desta pergunta";
-        tr.addEventListener("click", () => openTraceDrawer(item.trace_id));
+        makeInteractiveRow(tr, {
+          onActivate: () => openTraceDrawer(item.trace_id),
+          ariaLabel: `Posição ${idx + 1}: ${qLabel}, ${formatUsdDetail(item.cost_usd || 0)}, ${fmtSec.format(item.seconds || 0)} s`,
+        });
+      } else {
+        tr.className = "ow-tbl-row";
       }
 
-      const qCell = document.createElement("td");
-      const qWrap = el("div", "admin-top-q-wrap");
-      const qText = el(
-        "span",
-        "admin-top-q",
-        item.question || item.part_label || "Pergunta sem texto registrado"
-      );
+      const qCell = el("td", "ow-cell-main");
+      const qWrap = el("div", "ow-q-wrap");
+      const qText = el("span", "ow-q-text", qLabel);
       if (item.question) qText.title = item.question;
       qWrap.append(qText);
-      const metaBadges = el("div", "admin-top-meta");
-      metaBadges.append(el("span", "monitor-chip", item.part_label || "Chat"));
       if (item.no_ai) {
-        metaBadges.append(el("span", "monitor-chip obs-chip-cached", "Sem IA"));
+        const subMeta = el("div", "ow-q-submeta");
+        const c = owChip("#24724a", ["Sem IA"]);
+        c.classList.add("ow-area-chip");
+        subMeta.append(c);
+        qWrap.append(subMeta);
       }
-      qWrap.append(metaBadges);
       qCell.append(qWrap);
 
-      tr.append(
-        qCell,
-        el("td", "nowrap", formatDateShort(item.timestamp)),
-        el("td", "num nowrap", `${fmtSec.format(item.seconds || 0)} s`),
-        el("td", "num nowrap", formatUsdDetail(item.cost_usd || 0))
+      const areaCell = el("td", "ow-cell-area");
+      areaCell.append(owAreaChip(item.part || item.part_label));
+
+      const dateCell = el("td", "ow-cell-date ow-date-cell", formatRelativeDate(item.timestamp));
+      dateCell.title = formatTimestamp(item.timestamp);
+
+      const secVal = Number(item.seconds || 0);
+      const costVal = Number(item.cost_usd || 0);
+      const primaryVal = primary === "cost" ? costVal : secVal;
+
+      const secondaryCell = el(
+        "td",
+        "num ow-cell-sub ow-sub-val",
+        primary === "cost" ? `${fmtSec.format(secVal)} s` : formatUsdDetail(costVal)
       );
+      secondaryCell.setAttribute("data-label", primary === "cost" ? "Tempo" : "Custo");
+
+      const metricCell = owMetricCell({
+        valueText: primary === "cost" ? formatUsdDetail(costVal) : `${fmtSec.format(secVal)} s`,
+        ratio: maxVal > 0 ? primaryVal / maxVal : 0,
+        hue: accent,
+        label: primary === "cost" ? "Custo" : "Tempo",
+      });
+
+      tr.append(owRankCell(idx), qCell, areaCell, dateCell, secondaryCell, metricCell);
       return tr;
     });
 
-    const table = buildTable(
+    const table = buildOwTable(
       [
-        {label: "Pergunta", className: "admin-col-q"},
-        {label: "Data", className: "admin-col-date"},
-        {label: "Tempo", num: true, className: "admin-col-time"},
-        {label: "Custo", num: true, className: "admin-col-cost"},
+        {label: "#", className: "ow-col-rank"},
+        {label: "Pergunta", className: "ow-col-q"},
+        {label: "Área", className: "ow-col-area"},
+        {label: "Data", className: "ow-col-date"},
+        {label: primary === "cost" ? "Tempo" : "Custo", num: true, className: "ow-col-sub"},
+        {label: primary === "cost" ? "Custo" : "Tempo", num: true, className: "ow-col-metric"},
       ],
       rows,
-      emptyText,
-      "admin-top-table"
+      emptyText
     );
-    container.replaceChildren(table);
+    const wrap = el("div", "ow-table-wrap");
+    wrap.append(table);
+    plate.append(wrap);
+    host.replaceChildren(plate);
+  }
+
+  function owRankCell(idx) {
+    const td = el("td", "ow-cell-rank");
+    const badge = el("span", `ow-rank${idx < 3 ? " is-top" : ""}${idx === 0 ? " is-first" : ""}`, String(idx + 1));
+    td.append(badge);
+    return td;
+  }
+
+  function owMetricCell({valueText, ratio, hue, subText = "", label = ""}) {
+    const td = el("td", "num ow-cell-metric");
+    if (label) td.setAttribute("data-label", label);
+    const wrap = el("div", "ow-metric-cell");
+    const top = el("div", "ow-metric-top");
+    if (label) top.append(el("span", "ow-metric-mob-lbl", label));
+    top.append(el("span", "ow-metric-val", valueText));
+    if (subText) top.append(el("span", "ow-metric-pct", subText));
+    const fillRatio = ratio > 0 ? Math.max(0.04, Math.min(1, ratio)) : 0;
+    wrap.append(top, owTrack(hue, fillRatio, null, 5));
+    td.append(wrap);
+    return td;
+  }
+
+  function makeInteractiveRow(tr, {onActivate, ariaLabel = "", selected = false}) {
+    tr.classList.add("ow-tbl-row", "is-clickable");
+    if (selected) tr.classList.add("is-selected");
+    tr.setAttribute("data-ow-hover", "off");
+    tr.tabIndex = 0;
+    tr.setAttribute("role", "button");
+    if (ariaLabel) tr.setAttribute("aria-label", ariaLabel);
+    tr.addEventListener("click", event => {
+      if (event.target.closest("a, button")) return;
+      onActivate();
+    });
+    tr.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        if (event.target.closest("a, button") && event.target !== tr) return;
+        event.preventDefault();
+        onActivate();
+      }
+    });
+  }
+
+  function owShowMoreFooter(shown, total, onMore, onCollapse) {
+    if (total <= 10) return null;
+    const footer = el("div", "ow-more-wrap");
+    const rem = total - shown;
+    const btn = el(
+      "button",
+      "ow-more-btn",
+      rem > 0
+        ? `Ver mais (${fmtInt.format(rem)} ${rem === 1 ? "restante" : "restantes"})`
+        : "Mostrar menos"
+    );
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      if (rem > 0) onMore();
+      else onCollapse();
+    });
+    footer.append(btn);
+    return footer;
+  }
+
+  function buildOwTable(headers, rows, emptyText, tableClass = "") {
+    if (!rows.length) {
+      return el("p", "monitor-empty", emptyText);
+    }
+    const table = el("table", tableClass ? `ow-table ${tableClass}` : "ow-table");
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    for (const h of headers) {
+      const th = el("th", h.num ? "num" : "", h.label);
+      if (h.className) th.classList.add(h.className);
+      headRow.append(th);
+    }
+    thead.append(headRow);
+    const tbody = document.createElement("tbody");
+    for (const row of rows) tbody.append(row);
+    table.append(thead, tbody);
+    return table;
   }
 
   // ---------------- Detalhamento (reaproveitado do Monitor) ----------------
@@ -1684,214 +1881,297 @@
   }
 
   function renderStages(summary) {
-    const container = $("monitor-stages");
-    const entries = Object.entries(summary?.by_stage || {}).sort(
-      (a, b) => (b[1].total_tokens || 0) - (a[1].total_tokens || 0)
-    );
-    const maxTokens = entries.reduce((mx, [, bucket]) => Math.max(mx, bucket.total_tokens || 0), 0) || 1;
+    const host = $("monitor-stages");
+    if (!host) return;
+    const accent = "#1f7a4d";
+    const metric = owState.stagesMetric;
+    const entries = Object.entries(summary?.by_stage || {}).sort((a, b) => {
+      if (metric === "Tempo") return (Number(b[1].seconds || 0)) - (Number(a[1].seconds || 0));
+      return (Number(b[1].estimated_cost_usd || 0)) - (Number(a[1].estimated_cost_usd || 0));
+    });
 
-    const rows = entries.map(([stageName, bucket]) => {
+    const totalCost = entries.reduce((s, [, b]) => s + Number(b.estimated_cost_usd || 0), 0);
+    const totalSec = entries.reduce((s, [, b]) => s + Number(b.seconds || 0), 0);
+    const maxCost = Math.max(1e-9, ...entries.map(([, b]) => Number(b.estimated_cost_usd || 0)));
+    const maxSec = Math.max(1e-6, ...entries.map(([, b]) => Number(b.seconds || 0)));
+
+    const {plate} = owPlate(accent, 0.16, "ow-plate-full ow-plate-list");
+    const seg = owSegmented(["Custo", "Tempo"], metric, next => {
+      owState.stagesMetric = next;
+      renderStages(state.payload?.summary || {});
+    }, "Ordenar etapas por");
+    plate.append(owHead(accent, OW_ICONS.layers, "Etapas", seg));
+    plate.append(el("p", "ow-tbl-hint", "Clique em uma etapa para filtrar a aba Respostas."));
+
+    const shownEntries = entries.slice(0, state.limits.stages);
+    const rows = shownEntries.map(([stageName, bucket], idx) => {
       const tr = document.createElement("tr");
-      tr.className = "monitor-row-interactive";
-      if (state.stage === stageName) tr.classList.add("is-selected");
-      tr.title = "Clique para filtrar as chamadas por esta etapa";
-      tr.addEventListener("click", () => {
-        state.stage = stageName;
-        syncFilterControls();
-        renderFilteredSections();
-        switchTab("generations");
+      const {area, stageLabel} = splitStageDisplay(stageName);
+      const calls = Number(bucket.calls || 0);
+      const cost = Number(bucket.estimated_cost_usd || 0);
+      const sec = Number(bucket.seconds || 0);
+      const pct = metric === "Tempo"
+        ? (totalSec > 0 ? (sec / totalSec) * 100 : 0)
+        : (totalCost > 0 ? (cost / totalCost) * 100 : 0);
+
+      makeInteractiveRow(tr, {
+        selected: state.stage === stageName,
+        ariaLabel: `Etapa ${idx + 1}: ${area.label} ${stageLabel}, ${calls} vezes, ${formatUsdTotal(cost)}, ${fmtSec.format(sec)} s`,
+        onActivate: () => {
+          state.stage = stageName;
+          state.limits.events = 10;
+          syncFilterControls();
+          renderFilteredSections();
+          switchTab("generations");
+        },
       });
 
-      const stageCell = document.createElement("td");
-      stageCell.append(el("strong", "admin-stage-name", humanizeStage(stageName)));
+      const stageCell = el("td", "ow-cell-main");
+      const nameSpan = el("span", "ow-q-text", stageLabel);
+      nameSpan.title = humanizeStage(stageName);
+      stageCell.append(nameSpan);
 
-      const barCell = document.createElement("td");
-      barCell.className = "num";
-      const wrap = el("div", "monitor-token-bar");
-      wrap.append(el("span", "", formatTokens(bucket.total_tokens)));
-      const track = el("div", "monitor-bar");
-      const fill = el("div", "monitor-bar-fill");
-      fill.style.width = `${Math.max(3, Math.round(((bucket.total_tokens || 0) / maxTokens) * 100))}%`;
-      track.append(fill);
-      wrap.append(track);
-      barCell.append(wrap);
+      const areaCell = el("td", "ow-cell-area");
+      areaCell.append(owAreaChip("", "", stageName));
 
-      tr.append(
-        stageCell,
-        el("td", "num", formatTokens(bucket.calls)),
-        el("td", "num", formatTokens(bucket.input_tokens)),
-        el("td", "num", formatTokens(bucket.cache_read_tokens)),
-        el("td", "num", formatTokens(bucket.output_tokens)),
-        barCell,
-        el("td", "num nowrap", formatUsdTotal(bucket.estimated_cost_usd || 0)),
-        el("td", "num nowrap", `${fmtSec.format(bucket.seconds || 0)} s`)
+      const callsCell = el("td", "num ow-cell-date ow-sub-val");
+      callsCell.append(document.createTextNode(fmtInt.format(calls)));
+      callsCell.append(el("span", "ow-mob-suffix", calls === 1 ? " vez" : " vezes"));
+
+      const secondaryCell = el(
+        "td",
+        "num ow-cell-sub ow-sub-val",
+        metric === "Custo" ? `${fmtSec.format(sec)} s` : formatUsdTotal(cost)
       );
+      secondaryCell.setAttribute("data-label", metric === "Custo" ? "Tempo" : "Custo");
+
+      const metricCell = owMetricCell({
+        valueText: metric === "Custo" ? formatUsdTotal(cost) : `${fmtSec.format(sec)} s`,
+        subText: `${fmtPct.format(pct)}%`,
+        ratio: metric === "Custo" ? cost / maxCost : sec / maxSec,
+        hue: area.hue,
+        label: metric === "Custo" ? "Custo" : "Tempo",
+      });
+
+      tr.append(owRankCell(idx), stageCell, areaCell, callsCell, secondaryCell, metricCell);
       return tr;
     });
 
-    const table = buildTable(
+    const table = buildOwTable(
       [
-        {label: "Etapa"},
-        {label: "Chamadas", num: true},
-        {label: "Entrada", num: true},
-        {label: "Reuso", num: true},
-        {label: "Saída", num: true},
-        {label: "Volume total", num: true},
-        {label: "Custo est.", num: true},
-        {label: "Tempo", num: true},
+        {label: "#", className: "ow-col-rank"},
+        {label: "Etapa", className: "ow-col-q"},
+        {label: "Área", className: "ow-col-area"},
+        {label: "Vezes", num: true, className: "ow-col-date"},
+        {label: metric === "Custo" ? "Tempo" : "Custo", num: true, className: "ow-col-sub"},
+        {label: metric === "Custo" ? "Custo" : "Tempo", num: true, className: "ow-col-metric"},
       ],
       rows,
-      "Nenhuma chamada registrada ainda."
+      "Nenhuma etapa registrada ainda."
     );
-    container.replaceChildren(table);
+    const wrap = el("div", "ow-table-wrap");
+    wrap.append(table);
+    plate.append(wrap);
+
+    const footer = owShowMoreFooter(
+      shownEntries.length,
+      entries.length,
+      () => { state.limits.stages += 10; renderStages(summary); },
+      () => { state.limits.stages = 10; renderStages(summary); }
+    );
+    if (footer) plate.append(footer);
+    host.replaceChildren(plate);
   }
 
   function renderTraces(summary) {
-    const container = $("monitor-traces");
+    const host = $("monitor-traces");
+    if (!host) return;
+    const accent = "#165b3a";
     const entries = Object.entries(summary?.by_trace || {}).sort((a, b) =>
-      String(b[1].last_timestamp || "").localeCompare(String(a[1].last_timestamp || ""))
+      String(b[1].last_timestamp || b[1].first_timestamp || "").localeCompare(String(a[1].last_timestamp || a[1].first_timestamp || ""))
     );
 
-    const rows = entries.map(([tid, bucket]) => {
+    const maxCost = Math.max(1e-9, ...entries.map(([, b]) => Number(b.estimated_cost_usd || 0)));
+    const {plate} = owPlate(accent, 0.16, "ow-plate-full ow-plate-list");
+    plate.append(owHead(accent, OW_ICONS.list, "Perguntas recentes", owChip(accent, [`${fmtInt.format(entries.length)} registradas`])));
+    plate.append(el("p", "ow-tbl-hint", "Clique em uma linha para abrir as etapas da resposta."));
+
+    const shownEntries = entries.slice(0, state.limits.traces);
+    const rows = shownEntries.map(([tid, bucket], idx) => {
       const tr = document.createElement("tr");
-      tr.className = "monitor-row-interactive";
-      if (state.drawer.open && state.drawer.traceId === tid) tr.classList.add("is-selected");
-      tr.title = "Clique para abrir as etapas da resposta";
-      tr.addEventListener("click", event => {
-        if (event.target.closest("a, button")) return;
-        openTraceDrawer(tid);
+      const qTitle = bucket.question || humanizeRouteName(bucket.name, bucket.route);
+      const area = resolveArea(bucket.name, bucket.route);
+      const ts = bucket.last_timestamp || bucket.first_timestamp;
+      const genCount = Number(bucket.generation_count || bucket.calls || 0);
+      const cost = Number(bucket.estimated_cost_usd || 0);
+      const sec = Number(bucket.seconds || 0);
+      const ok = bucket.ok !== false && Number(bucket.error_calls || 0) === 0;
+
+      if (tid !== "(sem-trace)") {
+        makeInteractiveRow(tr, {
+          selected: state.drawer.open && state.drawer.traceId === tid,
+          ariaLabel: `Pergunta ${idx + 1}: ${qTitle}, ${area.label}, ${formatUsdDetail(cost)}, ${fmtSec.format(sec)} s`,
+          onActivate: () => openTraceDrawer(tid),
+        });
+      } else {
+        tr.className = "ow-tbl-row";
+      }
+
+      const qCell = el("td", "ow-cell-main");
+      const qSpan = el("span", "ow-q-text", qTitle);
+      qSpan.title = qTitle;
+      qCell.append(qSpan);
+
+      const areaCell = el("td", "ow-cell-area");
+      areaCell.append(owAreaChip(bucket.name, bucket.route));
+
+      const dateCell = el("td", "ow-cell-date ow-date-cell", formatRelativeDate(ts));
+      dateCell.title = formatTimestamp(ts);
+
+      const stepsCell = el("td", "ow-cell-extra");
+      stepsCell.setAttribute("data-label", "Etapas");
+      const stepsChip = owChip("#546c5c", [`${fmtInt.format(genCount)} ${genCount === 1 ? "etapa" : "etapas"}`]);
+      stepsChip.classList.add("ow-area-chip");
+      stepsCell.append(stepsChip);
+
+      const timeCell = el("td", "num ow-cell-sub ow-sub-val", `${fmtSec.format(sec)} s`);
+      timeCell.setAttribute("data-label", "Tempo");
+
+      const metricCell = owMetricCell({
+        valueText: formatUsdDetail(cost),
+        ratio: cost / maxCost,
+        hue: area.hue,
+        label: "Custo",
       });
 
-      const qCell = document.createElement("td");
-      const qWrap = el("div", "monitor-trace-cell");
-      const qTitle = bucket.question || humanizeRouteName(bucket.name, bucket.route);
-      const qSpan = el("span", "admin-row-question", qTitle);
-      if (bucket.question) qSpan.title = bucket.question;
-      qWrap.append(qSpan);
-      if (tid !== "(sem-trace)") {
-        qWrap.append(el("small", "monitor-q-preview", `Código ${tid}`));
-      }
-      qCell.append(qWrap);
+      const statusCell = el("td", "ow-cell-status");
+      statusCell.setAttribute("data-label", "Resultado");
+      const stChip = owChip(ok ? "#165b3a" : OW_LIGHT.down, [ok ? "Concluída" : `${bucket.error_calls} erro(s)`]);
+      stChip.classList.add("ow-area-chip");
+      statusCell.append(stChip);
 
-      const obsCell = document.createElement("td");
-      const obsChips = el("div", "monitor-chips");
-      if (bucket.span_count) obsChips.append(el("span", "monitor-chip obs-chip-span", `${bucket.span_count} tarefa(s)`));
-      obsChips.append(el("span", "monitor-chip obs-chip-gen", `${bucket.generation_count || bucket.calls} etapa(s)`));
-      if (bucket.event_count) obsChips.append(el("span", "monitor-chip obs-chip-event", `${bucket.event_count} evento(s)`));
-      obsCell.append(obsChips);
-
-      const statusCell = document.createElement("td");
-      const ok = bucket.ok !== false && Number(bucket.error_calls || 0) === 0;
-      statusCell.append(
-        el("span", ok ? "monitor-status-ok" : "monitor-status-err", ok ? "Concluída" : `${bucket.error_calls} erro(s)`)
-      );
-
-      const actionCell = document.createElement("td");
-      const actionWrap = el("div", "monitor-row-actions");
-      const auditBtn = el("button", "monitor-btn monitor-btn-sm", "Ver etapas");
-      auditBtn.type = "button";
-      auditBtn.addEventListener("click", () => openTraceDrawer(tid));
-      actionWrap.append(auditBtn);
-      const traceHref = langfuseTraceUrl(summary, tid);
-      if (summary?.langfuse_configured && traceHref) {
-        const a = el("a", "monitor-ext-link", "↗");
-        a.href = traceHref;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.title = "Abrir no painel externo";
-        actionWrap.append(a);
-      }
-      actionCell.append(actionWrap);
-
-      tr.append(
-        el("td", "nowrap", formatTimestamp(bucket.last_timestamp || bucket.first_timestamp)),
-        qCell,
-        el("td", "nowrap", humanizeRouteName(bucket.name, bucket.route)),
-        obsCell,
-        el("td", "num nowrap", formatUsdDetail(bucket.estimated_cost_usd || 0)),
-        el("td", "num nowrap", `${fmtSec.format(bucket.seconds || 0)} s`),
-        statusCell,
-        actionCell
-      );
+      tr.append(owRankCell(idx), qCell, areaCell, dateCell, stepsCell, timeCell, metricCell, statusCell);
       return tr;
     });
 
-    const table = buildTable(
+    const table = buildOwTable(
       [
-        {label: "Horário"},
-        {label: "Pergunta"},
-        {label: "Área"},
-        {label: "Etapas da resposta"},
-        {label: "Custo est.", num: true},
-        {label: "Tempo", num: true},
-        {label: "Resultado"},
-        {label: "Detalhes"},
+        {label: "#", className: "ow-col-rank"},
+        {label: "Pergunta", className: "ow-col-q"},
+        {label: "Área", className: "ow-col-area"},
+        {label: "Data", className: "ow-col-date"},
+        {label: "Etapas", className: "ow-col-extra"},
+        {label: "Tempo", num: true, className: "ow-col-sub"},
+        {label: "Custo", num: true, className: "ow-col-metric"},
+        {label: "Resultado", className: "ow-col-status"},
       ],
       rows,
       "Nenhuma pergunta registrada até o momento."
     );
-    container.replaceChildren(table);
+    const wrap = el("div", "ow-table-wrap");
+    wrap.append(table);
+    plate.append(wrap);
+
+    const footer = owShowMoreFooter(
+      shownEntries.length,
+      entries.length,
+      () => { state.limits.traces += 10; renderTraces(summary); },
+      () => { state.limits.traces = 10; renderTraces(summary); }
+    );
+    if (footer) plate.append(footer);
+    host.replaceChildren(plate);
   }
 
   function renderSessions(summary) {
-    const container = $("monitor-sessions");
+    const host = $("monitor-sessions");
+    if (!host) return;
+    const accent = "#24724a";
     const sessions = Object.values(summary?.by_session || {}).sort((a, b) =>
       String(b.last_timestamp || "").localeCompare(String(a.last_timestamp || ""))
     );
 
+    const {plate} = owPlate(accent, 0.16, "ow-plate-full ow-plate-list");
+    plate.append(owHead(accent, OW_ICONS.chats, "Conversas", owChip(accent, [`${fmtInt.format(sessions.length)} conversas`])));
+    plate.append(el("p", "ow-tbl-hint", "Perguntas feitas em sequência na mesma conversa."));
+
     if (!sessions.length) {
-      container.replaceChildren(el("p", "monitor-empty", "Nenhuma conversa agrupada encontrada."));
+      plate.append(el("p", "monitor-empty", "Nenhuma conversa agrupada encontrada."));
+      host.replaceChildren(plate);
       return;
     }
 
-    const cards = sessions.map(sess => {
-      const card = el("article", "session-card");
-      const head = el("div", "session-card-head");
-      const left = el("div");
+    const listWrap = el("div", "ow-sessions-grid");
+    const shownSessions = sessions.slice(0, state.limits.sessions);
+    shownSessions.forEach((sess, idx) => {
+      const card = el("article", "ow-session-card");
+      const head = el("div", "ow-session-head");
+      const titleGroup = el("div", "ow-session-title-group");
+      const rank = el("span", `ow-rank${idx < 3 ? " is-top" : ""}${idx === 0 ? " is-first" : ""}`, String(idx + 1));
       const titleText = sess.first_question || "Conversa sem texto inicial registrado";
-      left.append(
-        el("code", "monitor-code", sess.session_id === "(sem-sessão)" ? "Sem conversa vinculada" : sess.session_id),
-        el("h3", "session-question", titleText)
-      );
-      const stats = el("div", "session-stats");
+      const h3 = el("h3", "ow-q-text ow-session-title", titleText);
+      h3.title = titleText;
+      titleGroup.append(rank, h3);
+
+      const stats = el("div", "ow-session-stats");
       const promptBase = (sess.input_tokens || 0) + (sess.cache_read_tokens || 0);
       const cachePct = promptBase > 0 ? ((sess.cache_read_tokens || 0) / promptBase) * 100 : 0;
+      const dateChip = owChip("#546c5c", [formatRelativeDate(sess.last_timestamp)]);
+      dateChip.classList.add("ow-area-chip");
+      dateChip.title = formatTimestamp(sess.last_timestamp);
+      stats.append(dateChip);
       for (const pillTxt of [
         `${formatTokens(sess.trace_count)} pergunta(s)`,
-        `${formatTokens(sess.calls)} etapa(s)`,
         `Reuso ${fmtPct.format(cachePct)}%`,
         formatUsdTotal(sess.estimated_cost_usd || 0),
         `${fmtSec.format(sess.seconds || 0)} s`,
       ]) {
-        stats.append(el("span", "monitor-chip", pillTxt));
+        const c = owChip(accent, [pillTxt]);
+        c.classList.add("ow-area-chip");
+        stats.append(c);
       }
-      head.append(left, stats);
+      head.append(titleGroup, stats);
       card.append(head);
 
-      const list = el("div", "session-trace-list");
+      const list = el("div", "ow-session-list");
       const byTrace = summary?.by_trace || {};
       const orderedIds = [...(sess.trace_ids || [])].reverse();
       for (const tid of orderedIds) {
         const tb = byTrace[tid] || {};
-        const item = el("button", "session-trace-item");
+        const item = el("button", "ow-session-row");
         item.type = "button";
+        item.setAttribute("data-ow-hover", "off");
+        const qTitle = tb.question || humanizeRouteName(tb.name, tb.route);
+        const dt = el("span", "ow-date-cell", formatRelativeDate(tb.last_timestamp || tb.first_timestamp));
+        dt.title = formatTimestamp(tb.last_timestamp || tb.first_timestamp);
+        const qEl = el("span", "ow-session-q", qTitle);
+        qEl.title = qTitle;
         item.append(
-          el("span", "nowrap", formatTimestamp(tb.last_timestamp || tb.first_timestamp)),
-          el("code", "monitor-code", tid),
-          el("span", "session-trace-q", tb.question || humanizeRouteName(tb.name, tb.route)),
-          el("span", "num nowrap", `${formatUsdDetail(tb.estimated_cost_usd || 0)} · ${fmtSec.format(tb.seconds || 0)} s`)
+          dt,
+          owAreaChip(tb.name, tb.route),
+          qEl,
+          el("span", "num nowrap ow-sub-val", `${fmtSec.format(tb.seconds || 0)} s`),
+          el("span", "num nowrap ow-metric-val", formatUsdDetail(tb.estimated_cost_usd || 0))
         );
         item.addEventListener("click", () => openTraceDrawer(tid));
         list.append(item);
       }
       card.append(list);
-      return card;
+      listWrap.append(card);
     });
+    plate.append(listWrap);
 
-    container.replaceChildren(...cards);
+    const footer = owShowMoreFooter(
+      shownSessions.length,
+      sessions.length,
+      () => { state.limits.sessions += 10; renderSessions(summary); },
+      () => { state.limits.sessions = 10; renderSessions(summary); }
+    );
+    if (footer) plate.append(footer);
+    host.replaceChildren(plate);
   }
 
   function renderEvents(summary, allEvents) {
+    const accent = "#1e8250";
     const filtered = [...allEvents]
       .reverse()
       .filter(ev => {
@@ -1902,101 +2182,93 @@
         return true;
       });
 
-    $("monitor-events-count").textContent =
-      `Mostrando ${fmtInt.format(filtered.length)} de ${fmtInt.format(allEvents.length)} chamada(s). Clique em uma linha para ver o texto enviado e a resposta.`;
-
-    const rows = filtered.map(ev => {
-      const tr = document.createElement("tr");
-      tr.className = "monitor-row-interactive";
-      const tid = ev.trace_id || "(sem-trace)";
-      tr.addEventListener("click", event => {
-        if (event.target.closest("a, button")) return;
-        if (tid !== "(sem-trace)") openTraceDrawer(tid, ev.obs_id || "");
-      });
-
-      const traceCell = document.createElement("td");
-      const traceBtn = el("button", "monitor-inline-filter monitor-trace-id", tid === "(sem-trace)" ? "Avulsa" : tid);
-      traceBtn.type = "button";
-      traceBtn.title = tid === "(sem-trace)" ? "Chamada sem pergunta vinculada" : `Filtrar lista pela pergunta ${tid}`;
-      traceBtn.addEventListener("click", () => {
-        state.traceId = state.traceId === tid ? "" : tid;
-        syncFilterControls();
-        renderFilteredSections();
-      });
-      traceCell.append(traceBtn);
-
-      const stageCell = document.createElement("td");
-      stageCell.append(el("span", "admin-stage-name", humanizeStage(ev.stage || "untagged")));
-
-      const toolsCell = document.createElement("td");
-      const toolList = ev.tool_calls_returned || [];
-      if (toolList.length) {
-        const chips = el("div", "monitor-chips");
-        for (const t of toolList) chips.append(el("span", "monitor-chip", humanizeStage(`tool:${t}`)));
-        toolsCell.append(chips);
-      } else {
-        toolsCell.textContent = "—";
-      }
-
-      const statusCell = document.createElement("td");
-      if (ev.ok) {
-        statusCell.append(el("span", "monitor-status-ok", "Sucesso"));
-      } else {
-        statusCell.append(el("span", "monitor-status-err", ev.error || "Erro"));
-      }
-
-      const actionsCell = document.createElement("td");
-      const actions = el("div", "monitor-row-actions");
-      if (tid !== "(sem-trace)") {
-        const inspectBtn = el("button", "monitor-btn monitor-btn-sm", "Ver etapas");
-        inspectBtn.type = "button";
-        inspectBtn.addEventListener("click", () => openTraceDrawer(tid, ev.obs_id || ""));
-        actions.append(inspectBtn);
-      }
-      const traceHref = langfuseTraceUrl(summary, tid);
-      if (summary?.langfuse_configured && traceHref) {
-        const a = el("a", "monitor-ext-link", "↗");
-        a.href = traceHref;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.title = "Abrir no painel externo";
-        actions.append(a);
-      }
-      actionsCell.append(actions);
-
-      const modelCell = el("td", "monitor-model", ev.model || "—");
-      modelCell.title = ev.model || "";
-
-      tr.append(
-        el("td", "nowrap", formatTimestamp(ev.timestamp || ev.start_timestamp)),
-        traceCell,
-        stageCell,
-        modelCell,
-        toolsCell,
-        el("td", "num nowrap", formatUsdDetail(ev.estimated_cost_usd || 0)),
-        el("td", "num nowrap", formatDurationMs(ev.ms, ev.seconds)),
-        statusCell,
-        actionsCell
+    const headHost = $("ow-events-head");
+    if (headHost) {
+      headHost.replaceChildren(
+        owHead(accent, OW_ICONS.bolt, "Respostas por etapa", owChip(accent, [`${fmtInt.format(filtered.length)} registros`]))
       );
+    }
+
+    const shown = filtered.slice(0, state.limits.events);
+    $("monitor-events-count").textContent =
+      `Mostrando ${fmtInt.format(shown.length)} de ${fmtInt.format(filtered.length)} registros. Clique em uma linha para abrir os detalhes.`;
+
+    const maxCost = Math.max(1e-9, ...filtered.map(ev => Number(ev.estimated_cost_usd || 0)));
+    const rows = shown.map((ev, idx) => {
+      const tr = document.createElement("tr");
+      const tid = ev.trace_id || "(sem-trace)";
+      const {area, stageLabel} = splitStageDisplay(ev.stage || "untagged");
+      const traceQ = tid !== "(sem-trace)" ? summary?.by_trace?.[tid]?.question : "";
+      const mainLabel = traceQ || humanizeStage(ev.stage || "untagged");
+      const cost = Number(ev.estimated_cost_usd || 0);
+      const ts = ev.timestamp || ev.start_timestamp;
+
+      if (tid !== "(sem-trace)") {
+        makeInteractiveRow(tr, {
+          ariaLabel: `Registro ${idx + 1}: ${mainLabel}, ${area.label} ${stageLabel}, ${formatUsdDetail(cost)}`,
+          onActivate: () => openTraceDrawer(tid, ev.obs_id || ""),
+        });
+      } else {
+        tr.className = "ow-tbl-row";
+      }
+
+      const mainCell = el("td", "ow-cell-main");
+      const qSpan = el("span", "ow-q-text", mainLabel);
+      qSpan.title = mainLabel;
+      mainCell.append(qSpan);
+      if (traceQ) {
+        mainCell.append(el("span", "ow-stage-sub", stageLabel));
+      }
+
+      const areaCell = el("td", "ow-cell-area");
+      areaCell.append(owAreaChip("", ev.route, ev.stage));
+
+      const dateCell = el("td", "ow-cell-date ow-date-cell", formatRelativeDate(ts));
+      dateCell.title = formatTimestamp(ts);
+
+      const timeCell = el("td", "num ow-cell-sub ow-sub-val", formatDurationMs(ev.ms, ev.seconds));
+      timeCell.setAttribute("data-label", "Tempo");
+
+      const metricCell = owMetricCell({
+        valueText: formatUsdDetail(cost),
+        ratio: cost / maxCost,
+        hue: area.hue,
+        label: "Custo",
+      });
+
+      const statusCell = el("td", "ow-cell-status");
+      statusCell.setAttribute("data-label", "Resultado");
+      const stChip = owChip(ev.ok ? accent : OW_LIGHT.down, [ev.ok ? "Sucesso" : "Erro"]);
+      stChip.classList.add("ow-area-chip");
+      if (!ev.ok && ev.error) stChip.title = ev.error;
+      statusCell.append(stChip);
+
+      tr.append(owRankCell(idx), mainCell, areaCell, dateCell, timeCell, metricCell, statusCell);
       return tr;
     });
 
-    const table = buildTable(
+    const host = $("monitor-events");
+    const table = buildOwTable(
       [
-        {label: "Horário"},
-        {label: "Pergunta"},
-        {label: "Etapa"},
-        {label: "Modelo"},
-        {label: "Consultas"},
-        {label: "Custo est.", num: true},
-        {label: "Tempo", num: true},
-        {label: "Resultado"},
-        {label: "Detalhes"},
+        {label: "#", className: "ow-col-rank"},
+        {label: "Pergunta e etapa", className: "ow-col-q"},
+        {label: "Área", className: "ow-col-area"},
+        {label: "Data", className: "ow-col-date"},
+        {label: "Tempo", num: true, className: "ow-col-sub"},
+        {label: "Custo", num: true, className: "ow-col-metric"},
+        {label: "Resultado", className: "ow-col-status"},
       ],
       rows,
-      "Nenhuma chamada corresponde aos filtros selecionados."
+      "Nenhum registro corresponde aos filtros selecionados."
     );
-    $("monitor-events").replaceChildren(table);
+    host.replaceChildren(table);
+    const footer = owShowMoreFooter(
+      shown.length,
+      filtered.length,
+      () => { state.limits.events += 10; renderEvents(summary, allEvents); },
+      () => { state.limits.events = 10; renderEvents(summary, allEvents); }
+    );
+    if (footer) host.append(footer);
   }
 
   function syncStageSelect(summary) {
@@ -2019,7 +2291,8 @@
     $("monitor-filter-status").value = state.status;
     const pill = $("monitor-trace-pill");
     if (state.traceId) {
-      pill.textContent = `Pergunta: ${state.traceId}`;
+      pill.textContent = "Filtro: pergunta selecionada";
+      pill.title = state.traceId;
       pill.hidden = false;
     } else {
       pill.hidden = true;
@@ -2027,9 +2300,31 @@
     $("monitor-clear-filters").hidden = !state.stage && !state.traceId && state.status === "all";
   }
 
+  function computeTablesSig(events, summary) {
+    const lastEv = events[events.length - 1];
+    const stageKeys = Object.keys(summary?.by_stage || {}).length;
+    const traceKeys = Object.keys(summary?.by_trace || {}).length;
+    return [
+      events.length,
+      lastEv?.obs_id || lastEv?.timestamp || "",
+      stageKeys,
+      traceKeys,
+      state.stage,
+      state.traceId,
+      state.status,
+      owState.stagesMetric,
+      state.limits.stages,
+      state.limits.traces,
+      state.limits.sessions,
+      state.limits.events,
+      state.drawer.open ? state.drawer.traceId : "",
+    ].join("|");
+  }
+
   function renderFilteredSections() {
     if (!state.payload) return;
     const {events = [], summary = {}} = state.payload;
+    owState.tablesSig = computeTablesSig(events, summary);
     renderStages(summary);
     renderTraces(summary);
     renderSessions(summary);
@@ -2045,17 +2340,21 @@
         renderOwRevenuePulse(state.stats);
         renderOwUsageMeters(state.stats);
         renderOwGoalRings(state.stats);
+        renderTopQuestionsTable("admin-top-expensive", state.stats.top_expensive, {
+          title: "10 perguntas mais caras",
+          hint: "Clique em uma pergunta para ver as etapas da resposta.",
+          icon: OW_ICONS.coin,
+          accent: "#165b3a",
+          primary: "cost",
+        });
+        renderTopQuestionsTable("admin-top-slowest", state.stats.top_slowest, {
+          title: "10 perguntas mais lentas",
+          hint: "Clique em uma pergunta para ver onde o tempo foi gasto.",
+          icon: OW_ICONS.gauge,
+          accent: "#24724a",
+          primary: "time",
+        });
       }
-      renderTopQuestionsTable(
-        "admin-top-expensive",
-        state.stats.top_expensive,
-        "Ainda não há perguntas registradas."
-      );
-      renderTopQuestionsTable(
-        "admin-top-slowest",
-        state.stats.top_slowest,
-        "Ainda não há perguntas registradas."
-      );
     }
     if (state.payload) {
       const {events = [], summary = {}} = state.payload;
@@ -2077,7 +2376,10 @@
       renderHeader(summary, events);
       syncStageSelect(summary);
       syncFilterControls();
-      renderFilteredSections();
+      const nextTablesSig = computeTablesSig(events, summary);
+      if (nextTablesSig !== owState.tablesSig) {
+        renderFilteredSections();
+      }
     }
   }
 
@@ -2240,7 +2542,7 @@
     const obsList = detail.observations || [];
     const totals = detail.totals || {};
     $("drawer-wf-summary").textContent =
-      `${totals.generations || 0} chamada(s) de IA · ${totals.spans || 0} tarefa(s) · ${totals.events || 0} evento(s) · total ${formatDurationMs(detail.ms, detail.seconds)}`;
+      `${totals.generations || 0} etapa(s) com IA · ${totals.spans || 0} tarefa(s) · ${totals.events || 0} evento(s) · total ${formatDurationMs(detail.ms, detail.seconds)}`;
 
     if (!obsList.length) {
       container.replaceChildren(el("p", "monitor-empty", "Nenhuma etapa interna registrada para esta pergunta."));
@@ -2333,7 +2635,7 @@
 
     const head = el("div", "drawer-card-head");
     const titleBox = el("div", "drawer-obs-title");
-    const typeLabel = otype === "generation" ? "CHAMADA IA" : (otype === "event" ? "EVENTO" : "ETAPA");
+    const typeLabel = otype === "generation" ? "ETAPA IA" : (otype === "event" ? "EVENTO" : "ETAPA");
     titleBox.append(
       el("span", `obs-type-badge is-${otype}`, typeLabel),
       el("h3", "", humanizeStage(obs.name || obs.stage || "Etapa"))
@@ -2491,7 +2793,7 @@
         el(
           "p",
           "monitor-empty",
-          "O conteúdo detalhado das mensagens não foi salvo para esta chamada."
+          "O conteúdo detalhado das mensagens não foi salvo para esta etapa."
         )
       );
       return;
@@ -2655,7 +2957,7 @@
       } else if (obs.tool_calls_returned?.length) {
         body.append(el("p", "monitor-hint", `Consultas solicitadas: ${obs.tool_calls_returned.map(t => humanizeStage(`tool:${t}`)).join(", ")}`));
       } else {
-        body.append(el("p", "monitor-empty", "Sem texto de resposta detalhado para esta chamada."));
+        body.append(el("p", "monitor-empty", "Sem texto de resposta detalhado para esta etapa."));
       }
       return;
     }
@@ -2767,11 +3069,13 @@
     $("monitor-limit").addEventListener("change", refresh);
     $("monitor-filter-stage").addEventListener("change", event => {
       state.stage = event.target.value;
+      state.limits.events = 10;
       syncFilterControls();
       renderFilteredSections();
     });
     $("monitor-filter-status").addEventListener("change", event => {
       state.status = event.target.value;
+      state.limits.events = 10;
       syncFilterControls();
       renderFilteredSections();
     });
@@ -2779,6 +3083,7 @@
       state.stage = "";
       state.traceId = "";
       state.status = "all";
+      state.limits.events = 10;
       syncFilterControls();
       renderFilteredSections();
     });

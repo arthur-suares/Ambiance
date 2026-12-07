@@ -63,28 +63,9 @@
           <div id="ow-api-health" class="ow-slot"></div>
         </div>
 
-        <div class="admin-top-grid">
-          <section class="ow-plate ow-plate-table monitor-section" data-ow-theme="light" aria-labelledby="admin-top-exp-heading">
-            <div class="ow-glow" aria-hidden="true"></div>
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="admin-top-exp-heading">10 perguntas mais caras</h2>
-                <p class="monitor-hint">Clique em uma pergunta para ver as etapas da resposta.</p>
-              </div>
-            </div>
-            <div id="admin-top-expensive" class="monitor-table-wrap"></div>
-          </section>
-
-          <section class="ow-plate ow-plate-table monitor-section" data-ow-theme="light" aria-labelledby="admin-top-slow-heading">
-            <div class="ow-glow" aria-hidden="true"></div>
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="admin-top-slow-heading">10 perguntas mais lentas</h2>
-                <p class="monitor-hint">Clique em uma pergunta para ver onde o tempo foi gasto.</p>
-              </div>
-            </div>
-            <div id="admin-top-slowest" class="monitor-table-wrap"></div>
-          </section>
+        <div class="admin-top-stack">
+          <div id="admin-top-expensive" class="ow-slot ow-slot-full"></div>
+          <div id="admin-top-slowest" class="ow-slot ow-slot-full"></div>
         </div>
       </section>
 
@@ -92,72 +73,43 @@
         <div class="admin-detail-header">
           <div>
             <h2 id="admin-detail-heading" class="admin-detail-title">Detalhamento das perguntas</h2>
-            <p class="monitor-hint">Lista das perguntas recentes e todas as etapas internas executadas em cada resposta.</p>
+            <p class="monitor-hint">Lista das perguntas recentes e todas as etapas executadas em cada resposta.</p>
           </div>
           <div class="monitor-tabs" role="tablist" aria-label="Visões de detalhamento">
             <button type="button" class="monitor-tab is-active" data-monitor-tab="traces" role="tab" aria-selected="true">Perguntas</button>
             <button type="button" class="monitor-tab" data-monitor-tab="sessions" role="tab" aria-selected="false">Conversas</button>
-            <button type="button" class="monitor-tab" data-monitor-tab="generations" role="tab" aria-selected="false">Chamadas</button>
+            <button type="button" class="monitor-tab" data-monitor-tab="generations" role="tab" aria-selected="false">Respostas</button>
           </div>
         </div>
 
         <div id="monitor-tab-traces" class="monitor-tab-pane">
           <div id="monitor-histogram" class="ow-slot ow-slot-full"></div>
-
-          <section class="product-card monitor-section" aria-labelledby="monitor-stages-heading">
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="monitor-stages-heading">Consumo por etapa</h2>
-                <p class="monitor-hint">Clique em uma etapa para filtrar a lista de chamadas.</p>
-              </div>
-            </div>
-            <div id="monitor-stages" class="monitor-table-wrap"></div>
-          </section>
-
-          <section class="product-card monitor-section" aria-labelledby="monitor-traces-heading">
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="monitor-traces-heading">Perguntas recentes</h2>
-                <p class="monitor-hint">Clique em qualquer linha para abrir as etapas da resposta.</p>
-              </div>
-            </div>
-            <div id="monitor-traces" class="monitor-table-wrap"></div>
-          </section>
+          <div id="monitor-stages" class="ow-slot ow-slot-full"></div>
+          <div id="monitor-traces" class="ow-slot ow-slot-full"></div>
         </div>
 
         <div id="monitor-tab-sessions" class="monitor-tab-pane" hidden>
-          <section class="product-card monitor-section" aria-labelledby="monitor-sessions-heading">
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="monitor-sessions-heading">Conversas agrupadas</h2>
-                <p class="monitor-hint">Perguntas feitas em sequência na mesma conversa.</p>
-              </div>
-            </div>
-            <div id="monitor-sessions" class="monitor-sessions-list"></div>
-          </section>
+          <div id="monitor-sessions" class="ow-slot ow-slot-full"></div>
         </div>
 
         <div id="monitor-tab-generations" class="monitor-tab-pane" hidden>
-          <section class="product-card monitor-section" aria-labelledby="monitor-events-heading">
-            <div class="monitor-section-head">
-              <div>
-                <h2 id="monitor-events-heading">Chamadas de modelo</h2>
-                <p id="monitor-events-count" class="monitor-hint"></p>
-              </div>
-              <div class="monitor-filters">
-                <select id="monitor-filter-stage" class="monitor-select" aria-label="Filtrar por etapa">
-                  <option value="">Todas as etapas</option>
-                </select>
-                <select id="monitor-filter-status" class="monitor-select" aria-label="Filtrar por status">
-                  <option value="all">Todos os resultados</option>
-                  <option value="ok">Somente sucesso</option>
-                  <option value="error">Somente erros</option>
-                </select>
-                <span id="monitor-trace-pill" class="monitor-trace-pill" hidden></span>
-                <button type="button" id="monitor-clear-filters" class="monitor-btn" hidden>Limpar filtros</button>
-              </div>
+          <section class="ow-plate ow-plate-full ow-plate-list" data-ow-theme="light" style="--ow-hue: #1e8250;" aria-label="Respostas por etapa">
+            <div class="ow-glow" aria-hidden="true"></div>
+            <div id="ow-events-head"></div>
+            <p id="monitor-events-count" class="ow-tbl-hint"></p>
+            <div class="ow-tbl-filters">
+              <select id="monitor-filter-stage" class="monitor-select" aria-label="Filtrar por etapa">
+                <option value="">Todas as etapas</option>
+              </select>
+              <select id="monitor-filter-status" class="monitor-select" aria-label="Filtrar por resultado">
+                <option value="all">Todos os resultados</option>
+                <option value="ok">Somente sucesso</option>
+                <option value="error">Somente erros</option>
+              </select>
+              <span id="monitor-trace-pill" class="monitor-trace-pill" hidden></span>
+              <button type="button" id="monitor-clear-filters" class="monitor-btn" hidden>Limpar filtros</button>
             </div>
-            <div id="monitor-events" class="monitor-table-wrap"></div>
+            <div id="monitor-events" class="ow-table-wrap"></div>
           </section>
         </div>
       </section>
