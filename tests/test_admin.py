@@ -130,7 +130,7 @@ def test_admin_closed_by_default_without_password_hash(monkeypatch):
 
 
 def test_unauthenticated_redirects_pages_and_returns_404_on_apis(admin_env):
-    for page in ("/admin", "/admin/", "/monitor", "/monitor/"):
+    for page in ("/admin", "/admin/"):
         res = _call_handler("GET", page)
         assert res["status"] == 302
         assert res["headers"]["location"] == "/admin/login"
@@ -140,10 +140,12 @@ def test_unauthenticated_redirects_pages_and_returns_404_on_apis(admin_env):
     assert "Entrar" in login_res["body"].decode("utf-8")
 
     for hidden_path in (
+        "/monitor",
+        "/monitor/",
+        "/monitor.js",
         "/api/llm/tracker",
         "/api/llm/trace?id=trace-1",
         "/api/admin/stats",
-        "/monitor.js",
     ):
         res = _call_handler("GET", hidden_path)
         assert res["status"] == 404, f"esperava 404 em {hidden_path}"

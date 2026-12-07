@@ -469,7 +469,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle_admin_get(self, parsed) -> bool:
         p = parsed.path
-        page_routes = ("/admin", "/admin/", "/monitor", "/monitor/")
+        admin_page_routes = ("/admin", "/admin/")
+        monitor_page_routes = ("/monitor", "/monitor/")
+        page_routes = admin_page_routes + monitor_page_routes
         login_routes = ("/admin/login", "/admin/login/")
         api_routes = ("/api/llm/tracker", "/api/llm/trace", "/api/admin/stats")
         if p not in page_routes and p not in login_routes and p != "/monitor.js" and p not in api_routes:
@@ -498,7 +500,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if p in page_routes:
             if not authed:
-                self._redirect("/admin/login")
+                if p in monitor_page_routes:
+                    self._send(404, "text/plain; charset=utf-8", b"not found", extra_headers=sec_headers)
+                else:
+                    self._redirect("/admin/login")
             else:
                 self._send(
                     200,
@@ -1215,6 +1220,11 @@ class Handler(BaseHTTPRequestHandler):
                     "revisions": 0,
                     "cached": True,
                 })
+            if ask_replay.replay_mode() == "only":
+                return self._json(
+                    404,
+                    {"error": "Sem painel em cache para esta pergunta (ASK_REPLAY=only)."},
+                )
             result = _dashboard_job(question, chat_context).result(timeout=600)
             if not result.output_path:
                 return self._json(500, {"error": "O agente não gerou o arquivo do painel."})

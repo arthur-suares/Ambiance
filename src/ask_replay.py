@@ -69,6 +69,10 @@ def recording_path(mode: str, question: str, history: Any = None) -> Path:
 
 def load(mode: str, question: str, history: Any = None) -> dict | None:
     path = recording_path(mode, question, history)
+    # Perguntas em sequência no mesmo chat enviam `history`; se não houver gravação
+    # específica para esse contexto, reaproveita a gravação da pergunta avulsa.
+    if not path.is_file() and _history_questions(history):
+        path = recording_path(mode, question, None)
     if not path.is_file():
         return None
     try:
