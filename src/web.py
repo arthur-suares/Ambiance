@@ -158,7 +158,7 @@ def resolve_dashboard_path(raw_request_path: str, base_dir: Path | None = None) 
     if "/" in filename or ".." in filename or not DASHBOARD_FILENAME_RE.fullmatch(filename):
         return None
 
-    root_raw = base_dir if base_dir is not None else config_mod.DASHBOARD_OUTPUT_DIR
+    root_raw = base_dir if base_dir is not None else config_mod.get_dashboard_output_dir()
     try:
         root = Path(root_raw).resolve()
         candidate = (root / filename).resolve(strict=True)

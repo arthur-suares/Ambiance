@@ -55,6 +55,7 @@
     assistant: "Assistente",
     tool: "Dados consultados",
   };
+  const MISSING_QUESTION_LABEL = "Pergunta sem texto (registro antigo)";
 
   const state = {
     stats: null,
@@ -1613,7 +1614,7 @@
         row.setAttribute("data-ow-hover", "off");
         if (!item.trace_id) row.disabled = true;
 
-        const qLabel = item.question || resolveArea(item.part || item.part_label).label || "Pergunta sem texto";
+        const qLabel = item.question || MISSING_QUESTION_LABEL;
         const qEl = el("span", "ow-quality-q", qLabel);
         qEl.title = qLabel;
 
@@ -1676,7 +1677,7 @@
 
     const rows = list.map((item, idx) => {
       const tr = document.createElement("tr");
-      const qLabel = item.question || resolveArea(item.part || item.part_label).label || "Pergunta sem texto registrado";
+      const qLabel = item.question || MISSING_QUESTION_LABEL;
       if (item.trace_id) {
         makeInteractiveRow(tr, {
           onActivate: () => openTraceDrawer(item.trace_id),
@@ -1689,7 +1690,7 @@
       const qCell = el("td", "ow-cell-main");
       const qWrap = el("div", "ow-q-wrap");
       const qText = el("span", "ow-q-text", qLabel);
-      if (item.question) qText.title = item.question;
+      qText.title = qLabel;
       qWrap.append(qText);
       if (item.no_ai) {
         const subMeta = el("div", "ow-q-submeta");
@@ -1827,7 +1828,7 @@
     const maxCost = Math.max(1e-9, ...list.map(it => Number(it.total_cost_usd || 0)));
     const rows = list.map((item, idx) => {
       const tr = document.createElement("tr");
-      const qLabel = item.question || "Pergunta sem texto registrado";
+      const qLabel = item.question || MISSING_QUESTION_LABEL;
       const area = resolveArea(item.part || item.part_label);
       const count = Number(item.count || 0);
       const cost = Number(item.total_cost_usd || 0);
@@ -1940,7 +1941,7 @@
       cost: Number(b.estimated_cost_usd || 0),
       seconds: Number(b.seconds || 0),
       hasErr: b.ok === false || Number(b.error_calls || 0) > 0,
-      label: b.question || humanizeRouteName(b.name, b.route),
+      label: b.question || MISSING_QUESTION_LABEL,
       time: b.last_timestamp || b.first_timestamp || "",
     }));
 
@@ -2288,7 +2289,7 @@
     const shownEntries = entries.slice(0, state.limits.traces);
     const rows = shownEntries.map(([tid, bucket], idx) => {
       const tr = document.createElement("tr");
-      const qTitle = bucket.question || humanizeRouteName(bucket.name, bucket.route);
+      const qTitle = bucket.question || MISSING_QUESTION_LABEL;
       const area = resolveArea(bucket.name, bucket.route);
       const ts = bucket.last_timestamp || bucket.first_timestamp;
       const genCount = Number(bucket.generation_count || bucket.calls || 0);
@@ -2396,7 +2397,7 @@
       const head = el("div", "ow-session-head");
       const titleGroup = el("div", "ow-session-title-group");
       const rank = el("span", `ow-rank${idx < 3 ? " is-top" : ""}${idx === 0 ? " is-first" : ""}`, String(idx + 1));
-      const titleText = sess.first_question || "Conversa sem texto inicial registrado";
+      const titleText = sess.first_question || MISSING_QUESTION_LABEL;
       const h3 = el("h3", "ow-q-text ow-session-title", titleText);
       h3.title = titleText;
       titleGroup.append(rank, h3);
@@ -2429,7 +2430,7 @@
         const item = el("button", "ow-session-row");
         item.type = "button";
         item.setAttribute("data-ow-hover", "off");
-        const qTitle = tb.question || humanizeRouteName(tb.name, tb.route);
+        const qTitle = tb.question || MISSING_QUESTION_LABEL;
         const dt = el("span", "ow-date-cell", formatRelativeDate(tb.last_timestamp || tb.first_timestamp));
         dt.title = formatTimestamp(tb.last_timestamp || tb.first_timestamp);
         const qEl = el("span", "ow-session-q", qTitle);
@@ -2487,8 +2488,8 @@
       const tr = document.createElement("tr");
       const tid = ev.trace_id || "(sem-trace)";
       const {area, stageLabel} = splitStageDisplay(ev.stage || "untagged");
-      const traceQ = tid !== "(sem-trace)" ? summary?.by_trace?.[tid]?.question : "";
-      const mainLabel = traceQ || humanizeStage(ev.stage || "untagged");
+      const traceQ = (tid !== "(sem-trace)" ? summary?.by_trace?.[tid]?.question : "") || ev.question || "";
+      const mainLabel = traceQ || MISSING_QUESTION_LABEL;
       const cost = Number(ev.estimated_cost_usd || 0);
       const ts = ev.timestamp || ev.start_timestamp;
 
@@ -2505,9 +2506,7 @@
       const qSpan = el("span", "ow-q-text", mainLabel);
       qSpan.title = mainLabel;
       mainCell.append(qSpan);
-      if (traceQ) {
-        mainCell.append(el("span", "ow-stage-sub", stageLabel));
-      }
+      mainCell.append(el("span", "ow-stage-sub", stageLabel));
 
       const areaCell = el("td", "ow-cell-area");
       areaCell.append(owAreaChip("", ev.route, ev.stage));
@@ -2828,7 +2827,7 @@
       : "";
 
     container.append(
-      makeBox("Pergunta enviada", inpText || "Não registrada", inpMeta),
+      makeBox("Pergunta enviada", inpText || MISSING_QUESTION_LABEL, inpMeta),
       makeBox("Resposta gerada", outText || detail.error || "Não registrada", outMeta)
     );
   }

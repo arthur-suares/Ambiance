@@ -30,6 +30,7 @@ PART_LABELS = {
     "dashboard": "Painel (Dashboard)",
     "laws": "Leis",
 }
+MISSING_QUESTION_LABEL = "Pergunta sem texto (registro antigo)"
 
 QUALITY_CATEGORIES = (
     ("normal", "Respondida normalmente"),
@@ -245,6 +246,10 @@ def _build_question_records(
                 had_synthesis_fallback = True
             if st == "agro_chat.fallback_answer" or ev.get("used_fallback_answer") is True:
                 used_fallback_answer = True
+            elif ev.get("used_fallback_answer") is False and used_fallback_answer is None:
+                used_fallback_answer = False
+            if "has_map_spec" in ev:
+                has_map_spec = bool(ev.get("has_map_spec"))
             if ev.get("cached_response") or st in ("ask_cache_hit", "dashboard_cache_hit"):
                 cached = True
                 continue
@@ -297,8 +302,10 @@ def _build_question_records(
         if not gen_events and not cached and not replayed and not has_output:
             continue
 
-        trace_name = str((trace_doc or {}).get("name") or "")
-        trace_route = str((trace_doc or {}).get("route") or "")
+        first_ev_name = str(raw_events[0].get("name") or "") if raw_events else ""
+        first_ev_route = str(raw_events[0].get("route") or "") if raw_events else ""
+        trace_name = str((trace_doc or {}).get("name") or first_ev_name)
+        trace_route = str((trace_doc or {}).get("route") or first_ev_route)
         inp = (trace_doc or {}).get("input")
         trace_mode = str(inp.get("mode") or "") if isinstance(inp, dict) else ""
 
@@ -346,8 +353,10 @@ def _build_question_records(
         trace_secs = float((trace_doc or {}).get("seconds") or 0.0)
         if trace_doc and (trace_secs > 0.0 or not gen_events):
             q_seconds = max(0.0, trace_secs)
-        else:
+        elif gen_events:
             q_seconds = sum_ev_seconds
+        else:
+            q_seconds = sum(max(0.0, float(ev.get("seconds", 0.0) or 0.0)) for ev in raw_events)
 
         if event_parts:
             part_counts = {"dashboard": 0, "laws": 0, "chat": 0}
@@ -527,9 +536,11 @@ def compute_admin_stats(
     max_seconds = round(float(slowest_rec["seconds"]), 2) if slowest_rec else 0.0
 
     def _public_row(r: dict[str, Any]) -> dict[str, Any]:
+        raw_q = str(r.get("question") or "").strip()
         return {
             "trace_id": r["trace_id"],
-            "question": r["question"],
+            "question": raw_q or MISSING_QUESTION_LABEL,
+            "has_question": bool(raw_q),
             "timestamp": r["timestamp"],
             "seconds": round(float(r["seconds"]), 2),
             "cost_usd": round(float(r["cost_usd"]), 6),
@@ -587,7 +598,7 @@ def compute_admin_stats(
     freq_groups: dict[str, dict[str, Any]] = {}
     for rec in records:
         q_raw = str(rec.get("question") or "").strip()
-        if not q_raw:
+        if not q_raw or q_raw == MISSING_QUESTION_LABEL:
             continue
         norm = ask_replay.normalize_question(q_raw)
         if not norm:
@@ -657,7 +668,11 @@ def compute_admin_stats(
             "avg_seconds": avg_seconds,
             "max_seconds": max_seconds,
             "slowest_trace_id": slowest_rec["trace_id"] if slowest_rec else "",
-            "slowest_question": slowest_rec["question"] if slowest_rec else "",
+            "slowest_question": (
+                (str(slowest_rec["question"] or "").strip() or MISSING_QUESTION_LABEL)
+                if slowest_rec
+                else ""
+            ),
         },
         "cache_replay": {
             "cached_count": cached_count,

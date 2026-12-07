@@ -13,6 +13,17 @@ def resolve_project_path(value: str) -> Path:
     return path.resolve()
 
 
+def get_output_dir() -> Path:
+    """Diretório base de saídas (`AMBIANCE_OUTPUT_DIR` ou `outputs/`)."""
+    raw = os.getenv("AMBIANCE_OUTPUT_DIR", "").strip()
+    if raw:
+        return resolve_project_path(raw)
+    return PROJECT_ROOT / "outputs"
+
+
+OUTPUTS_DIR = get_output_dir()
+
+
 # --- Camada tabular (Parquet -> DuckDB) ---
 # Os Parquet são a fonte; o arquivo DuckDB é gerado a partir deles (python -m src.cli build-db).
 PARQUET_DIR = resolve_project_path(os.getenv("PARQUET_DIR", "data/processed/parquet"))
@@ -80,9 +91,22 @@ DASHBOARD_EXTRA_PARAMS: dict = {"thinking": {"type": "disabled"}} if DASHBOARD_T
 # na conferência. Padrão: comportamento do modelo (thinking ligado). LAW_AGENT_THINKING=disabled desliga.
 LAW_AGENT_THINKING = os.getenv("LAW_AGENT_THINKING", "default").strip().lower()
 LAW_AGENT_EXTRA_PARAMS: dict = {"thinking": {"type": "disabled"}} if LAW_AGENT_THINKING == "disabled" else {}
-DASHBOARD_OUTPUT_DIR = resolve_project_path(
-    os.getenv("DASHBOARD_OUTPUT_DIR", "outputs/dashboards")
+_DEFAULT_DASHBOARD_OUTPUT_DIR = resolve_project_path(
+    os.getenv("DASHBOARD_OUTPUT_DIR", str(OUTPUTS_DIR / "dashboards"))
 )
+DASHBOARD_OUTPUT_DIR = _DEFAULT_DASHBOARD_OUTPUT_DIR
+
+
+def get_dashboard_output_dir() -> Path:
+    """Diretório de saída dos dashboards (respeita `DASHBOARD_OUTPUT_DIR`, `AMBIANCE_OUTPUT_DIR` e monkeypatches)."""
+    if Path(DASHBOARD_OUTPUT_DIR) != _DEFAULT_DASHBOARD_OUTPUT_DIR:
+        return Path(DASHBOARD_OUTPUT_DIR)
+    raw = os.getenv("DASHBOARD_OUTPUT_DIR", "").strip()
+    if raw:
+        return resolve_project_path(raw)
+    if os.getenv("AMBIANCE_OUTPUT_DIR", "").strip():
+        return get_output_dir() / "dashboards"
+    return Path(DASHBOARD_OUTPUT_DIR)
 # Validade do cache persistente de painéis (outputs/dashboards/cache.json), em dias. 0 desliga o cache.
 DASHBOARD_CACHE_DAYS = float(os.getenv("DASHBOARD_CACHE_DAYS", "7"))
 

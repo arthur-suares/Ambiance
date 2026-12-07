@@ -849,3 +849,57 @@ def test_frequent_questions_grouping_and_recorded_detection(tmp_path):
     assert freq[1]["count"] == 2
     assert freq[1]["total_cost_usd"] == pytest.approx(0.01)
     assert freq[1]["recorded"] is True
+
+
+def test_missing_question_label_never_shows_area_name():
+    from src.admin_stats import MISSING_QUESTION_LABEL
+
+    tz = timezone(timedelta(hours=-3))
+    now = datetime(2026, 12, 7, 15, 0, tzinfo=tz)
+    events = [
+        {
+            "obs_id": "m-chat",
+            "trace_id": "t-m-chat",
+            "route": "POST /api/ask",
+            "stage": "agro_chat.synthesis_fallback",
+            "timestamp": "2026-12-02T11:00:00-03:00",
+            "estimated_cost_usd": 0.015,
+            "seconds": 9.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "m-dash",
+            "trace_id": "t-m-dash",
+            "route": "POST /api/dashboard",
+            "stage": "dashboard.data_agent.turn_1",
+            "timestamp": "2026-12-02T11:10:00-03:00",
+            "estimated_cost_usd": 0.010,
+            "seconds": 6.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "m-laws",
+            "trace_id": "t-m-laws",
+            "route": "POST /api/ask",
+            "stage": "rag.answer",
+            "timestamp": "2026-12-02T11:20:00-03:00",
+            "estimated_cost_usd": 0.005,
+            "seconds": 3.0,
+            "ok": True,
+        },
+    ]
+
+    stats = compute_admin_stats(events, traces=[], now=now)
+    forbidden = {"Chat", "Painel", "Painel (Dashboard)", "Leis", ""}
+
+    for row in stats["top_expensive"]:
+        assert row["question"] == MISSING_QUESTION_LABEL
+        assert row["question"] not in forbidden
+    for row in stats["top_slowest"]:
+        assert row["question"] == MISSING_QUESTION_LABEL
+        assert row["question"] not in forbidden
+    for row in stats["quality"]["problematic"]:
+        assert row["question"] == MISSING_QUESTION_LABEL
+        assert row["question"] not in forbidden
+    assert stats["latency"]["slowest_question"] == MISSING_QUESTION_LABEL
+    assert stats["frequent_questions"] == []

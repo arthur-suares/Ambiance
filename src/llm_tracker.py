@@ -20,12 +20,15 @@ import logging
 import os
 from pathlib import Path
 import re
+import sqlite3
+import tempfile
 import threading
 import time
 from typing import Any
 from urllib.request import Request, urlopen
 import uuid
 
+from src import config as config_mod
 from src.config import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
@@ -41,7 +44,10 @@ _LOCK = threading.Lock()
 _EVENTS: deque[dict[str, Any]] = deque(maxlen=500)
 _HYDRATED_PATH: Path | None = None
 _TRACE_DETAILS: OrderedDict[str, dict[str, Any]] = OrderedDict()
-_TRACE_DETAILS_MAX = 200
+_TRACE_DETAILS_MAX = 500
+_TRACE_FILES_MAX = 5000
+_TRACE_FILES_MAX_AGE_DAYS = 90
+_NO_AI_HIT_STAGES = frozenset({"ask_cache_hit", "dashboard_cache_hit", "ask_replay_hit"})
 
 # Approximate pricing per 1M tokens (USD) for audit estimation.
 _MODEL_PRICING_PER_1M: list[tuple[str, tuple[float, float, float]]] = [
@@ -86,7 +92,7 @@ def _log_path() -> Path | None:
     if raw:
         path = Path(raw).expanduser()
         return path if path.is_absolute() else (PROJECT_ROOT / path)
-    return PROJECT_ROOT / "outputs" / "llm_tracker.jsonl"
+    return config_mod.get_output_dir() / "llm_tracker.jsonl"
 
 
 def _traces_dir() -> Path | None:
@@ -155,6 +161,50 @@ def _hydrate_from_disk_locked() -> None:
         _EVENTS.extend(existing)
 
 
+def _prune_trace_files_locked(
+    tdir: Path,
+    *,
+    max_files: int | None = None,
+    max_age_days: int | None = None,
+    now_ts: float | None = None,
+) -> int:
+    """Remove arquivos de trace mais antigos que `max_age_days` ou além de `max_files`."""
+    limit = _TRACE_FILES_MAX if max_files is None else max(1, int(max_files))
+    age_days = _TRACE_FILES_MAX_AGE_DAYS if max_age_days is None else max(0, int(max_age_days))
+    ref_now = time.time() if now_ts is None else float(now_ts)
+    cutoff = ref_now - (age_days * 86400.0) if age_days > 0 else None
+
+    entries: list[tuple[float, Path]] = []
+    for candidate in tdir.glob("*.json"):
+        try:
+            entries.append((candidate.stat().st_mtime, candidate))
+        except OSError:
+            continue
+
+    removed = 0
+    kept: list[tuple[float, Path]] = []
+    for mtime, candidate in entries:
+        if cutoff is not None and mtime < cutoff:
+            try:
+                candidate.unlink(missing_ok=True)
+                removed += 1
+            except OSError:
+                kept.append((mtime, candidate))
+        else:
+            kept.append((mtime, candidate))
+
+    if len(kept) > limit:
+        kept.sort(key=lambda item: item[0])
+        excess = len(kept) - limit
+        for _, oldest in kept[:excess]:
+            try:
+                oldest.unlink(missing_ok=True)
+                removed += 1
+            except OSError:
+                pass
+    return removed
+
+
 def _save_trace_detail_locked(trace_doc: dict[str, Any]) -> None:
     tid = trace_doc.get("trace_id")
     if not tid:
@@ -171,10 +221,7 @@ def _save_trace_detail_locked(trace_doc: dict[str, Any]) -> None:
         tdir.mkdir(parents=True, exist_ok=True)
         target = tdir / _safe_trace_filename(tid)
         target.write_text(json.dumps(trace_doc, ensure_ascii=False, default=str), encoding="utf-8")
-        files = sorted(tdir.glob("*.json"), key=lambda p: p.stat().st_mtime)
-        while len(files) > _TRACE_DETAILS_MAX:
-            oldest = files.pop(0)
-            oldest.unlink(missing_ok=True)
+        _prune_trace_files_locked(tdir)
     except OSError:
         pass
 
@@ -585,6 +632,64 @@ def _finalize_trace_doc(trace_doc: dict[str, Any]) -> dict[str, Any]:
     return trace_doc
 
 
+def _extract_question_from_input(inp: Any) -> str:
+    if isinstance(inp, dict):
+        q = inp.get("question")
+        return _clip_text(str(q).strip(), 2000) if q else ""
+    if isinstance(inp, str):
+        return _clip_text(inp.strip(), 2000)
+    return ""
+
+
+def _extract_question_from_events(events: list[dict[str, Any]]) -> str:
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        q = str(ev.get("question") or "").strip()
+        if q:
+            return q
+    return ""
+
+
+def _detect_no_ai_hit(trace_doc: dict[str, Any]) -> tuple[str, bool, bool]:
+    hit_stage = ""
+    is_cached = False
+    is_replayed = False
+    for obs in reversed(trace_doc.get("observations") or []):
+        if obs.get("type") != "event":
+            continue
+        st = str(obs.get("stage") or obs.get("name") or "").strip()
+        if st in _NO_AI_HIT_STAGES:
+            hit_stage = st
+            is_cached = st in ("ask_cache_hit", "dashboard_cache_hit")
+            is_replayed = st == "ask_replay_hit"
+            break
+    out = trace_doc.get("output")
+    if isinstance(out, dict):
+        if out.get("cached_response"):
+            is_cached = True
+            hit_stage = hit_stage or (
+                "dashboard_cache_hit" if "/api/dashboard" in str(trace_doc.get("route") or "") else "ask_cache_hit"
+            )
+        if out.get("replayed"):
+            is_replayed = True
+            hit_stage = hit_stage or "ask_replay_hit"
+    return hit_stage, is_cached, is_replayed
+
+
+def _append_event_to_store(event: dict[str, Any], path: Path | None) -> None:
+    with _LOCK:
+        _hydrate_from_disk_locked()
+        _EVENTS.append(event)
+        if path is not None:
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with path.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(event, ensure_ascii=False) + "\n")
+            except OSError:
+                pass
+
+
 @contextmanager
 def llm_trace(
     trace_id: str | None = None,
@@ -629,10 +734,45 @@ def llm_trace(
         trace_doc["ms"] = round(elapsed * 1000)
         trace_doc["session_id"] = SESSION_ID.get() or trace_doc["session_id"]
         _finalize_trace_doc(trace_doc)
-        if trace_doc["observations"] or trace_doc["input"] is not None:
+        gen_count = int((trace_doc.get("totals") or {}).get("generations") or 0)
+        if gen_count > 0:
             with _LOCK:
                 _save_trace_detail_locked(trace_doc)
             _emit_langfuse_batch([_trace_create_item(trace_doc, start_iso)])
+        else:
+            hit_stage, is_cached, is_replayed = _detect_no_ai_hit(trace_doc)
+            if is_cached or is_replayed:
+                hit_event: dict[str, Any] = {
+                    "obs_id": uuid.uuid4().hex,
+                    "type": "event",
+                    "start_timestamp": start_iso,
+                    "timestamp": trace_doc["end_timestamp"],
+                    "trace_id": tid,
+                    "session_id": trace_doc["session_id"],
+                    "route": trace_doc["route"],
+                    "name": trace_doc["name"],
+                    "stage": hit_stage,
+                    "question": _extract_question_from_input(trace_doc.get("input")),
+                    "ok": bool(trace_doc.get("ok", True)),
+                    "error": trace_doc.get("error", ""),
+                    "seconds": trace_doc["seconds"],
+                    "ms": trace_doc["ms"],
+                    "cached_response": bool(is_cached),
+                    "replayed": bool(is_replayed),
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                    "cache_read_tokens": 0,
+                    "cache_creation_tokens": 0,
+                    "total_tokens": 0,
+                    "estimated_cost_usd": 0.0,
+                }
+                out = trace_doc.get("output")
+                if isinstance(out, dict):
+                    if "used_fallback_answer" in out:
+                        hit_event["used_fallback_answer"] = bool(out.get("used_fallback_answer"))
+                    if "has_map_spec" in out:
+                        hit_event["has_map_spec"] = bool(out.get("has_map_spec"))
+                _append_event_to_store(hit_event, _log_path())
         _CURRENT_TRACE.reset(tok_trace)
         TRACE_ROUTE.reset(tok_route)
         SESSION_ID.reset(tok_sess)
@@ -836,6 +976,14 @@ def _record_event(
 ) -> None:
     path = _log_path()
     active = _CURRENT_TRACE.get()
+    if active is not None:
+        if not event.get("question"):
+            q = _extract_question_from_input(active.get("input"))
+            if q:
+                event["question"] = q
+        if active.get("name") and not event.get("name"):
+            event["name"] = active["name"]
+
     if obs_detail is not None:
         if active is not None:
             active["observations"].append(obs_detail)
@@ -846,12 +994,12 @@ def _record_event(
                     "trace_id": tid,
                     "session_id": event.get("session_id", ""),
                     "route": event.get("route", ""),
-                    "name": event.get("route") or event.get("stage") or "ambiance-llm",
+                    "name": event.get("name") or event.get("route") or event.get("stage") or "ambiance-llm",
                     "start_timestamp": event.get("start_timestamp") or event.get("timestamp"),
                     "end_timestamp": event.get("timestamp"),
                     "seconds": event.get("seconds", 0.0),
                     "ms": event.get("ms", 0),
-                    "input": None,
+                    "input": {"question": event["question"]} if event.get("question") else None,
                     "output": None,
                     "metadata": {},
                     "ok": bool(event.get("ok", True)),
@@ -867,18 +1015,10 @@ def _record_event(
                     existing["ms"] = total_ms
                     existing["seconds"] = round(total_ms / 1000.0, 3)
                 _finalize_trace_doc(existing)
-                _save_trace_detail_locked(existing)
+                if int((existing.get("totals") or {}).get("generations") or 0) > 0:
+                    _save_trace_detail_locked(existing)
 
-    with _LOCK:
-        _hydrate_from_disk_locked()
-        _EVENTS.append(event)
-        if path is not None:
-            try:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                with path.open("a", encoding="utf-8") as handle:
-                    handle.write(json.dumps(event, ensure_ascii=False) + "\n")
-            except OSError:
-                pass
+    _append_event_to_store(event, path)
     _emit_to_langfuse(event, input_preview, output_preview)
 
 
@@ -909,6 +1049,30 @@ def _peek_trace_detail(trace_id: str) -> dict[str, Any] | None:
     return _load_trace_detail_from_disk(trace_id)
 
 
+def _read_trace_events_from_disk(trace_id: str) -> list[dict[str, Any]]:
+    path = _log_path()
+    if path is None or not path.is_file() or not trace_id:
+        return []
+    out: list[dict[str, Any]] = []
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            for raw in handle:
+                if trace_id not in raw:
+                    continue
+                line = raw.strip()
+                if not line:
+                    continue
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(item, dict) and item.get("trace_id") == trace_id:
+                    out.append(item)
+    except OSError:
+        return []
+    return out
+
+
 def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
     tid = (trace_id or "").strip()
     if not tid:
@@ -917,15 +1081,19 @@ def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
     if doc is None:
         events = get_events(trace_id=tid, limit=500)
         if not events:
+            events = _read_trace_events_from_disk(tid)
+        if not events:
             return None
         observations: list[dict[str, Any]] = []
         for idx, ev in enumerate(events, 1):
+            ev_type = ev.get("type") or "generation"
+            obs_type = "event" if ev_type == "event" else "generation"
             observations.append({
                 "id": ev.get("obs_id") or f"{tid}-gen-{idx}",
                 "parent_observation_id": ev.get("parent_observation_id"),
                 "trace_id": tid,
                 "session_id": ev.get("session_id", ""),
-                "type": "generation",
+                "type": obs_type,
                 "name": ev.get("stage") or "untagged",
                 "stage": ev.get("stage") or "untagged",
                 "start_timestamp": ev.get("start_timestamp") or ev.get("timestamp"),
@@ -934,7 +1102,7 @@ def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
                 "ms": int(ev.get("ms") or round(float(ev.get("seconds", 0.0) or 0.0) * 1000)),
                 "ok": bool(ev.get("ok", True)),
                 "error": ev.get("error", ""),
-                "model": ev.get("model", ""),
+                "model": ev.get("model", "") if obs_type == "generation" else "",
                 "max_tokens": ev.get("max_tokens"),
                 "stop_reason": ev.get("stop_reason"),
                 "input_tokens": int(ev.get("input_tokens", 0) or 0),
@@ -946,12 +1114,16 @@ def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
                 "estimated_cost_usd": float(
                     ev.get("estimated_cost_usd")
                     if ev.get("estimated_cost_usd") is not None
-                    else estimate_cost_usd(
-                        ev.get("model", ""),
-                        int(ev.get("input_tokens", 0) or 0),
-                        int(ev.get("output_tokens", 0) or 0),
-                        int(ev.get("cache_read_tokens", 0) or 0),
-                        int(ev.get("cache_creation_tokens", 0) or 0),
+                    else (
+                        0.0
+                        if obs_type != "generation"
+                        else estimate_cost_usd(
+                            ev.get("model", ""),
+                            int(ev.get("input_tokens", 0) or 0),
+                            int(ev.get("output_tokens", 0) or 0),
+                            int(ev.get("cache_read_tokens", 0) or 0),
+                            int(ev.get("cache_creation_tokens", 0) or 0),
+                        )
                     )
                 ),
                 "tool_calls_returned": ev.get("tool_calls_returned") or [],
@@ -972,16 +1144,17 @@ def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
         span_ms = max(0, round(e_ms - s_ms)) if (s_ms is not None and e_ms is not None) else sum(
             o["ms"] for o in observations
         )
+        q_text = _extract_question_from_events(events)
         doc = _finalize_trace_doc({
             "trace_id": tid,
             "session_id": events[0].get("session_id", ""),
             "route": events[0].get("route", ""),
-            "name": events[0].get("route") or "ambiance-llm",
+            "name": events[0].get("name") or events[0].get("route") or "ambiance-llm",
             "start_timestamp": start_ts,
             "end_timestamp": end_ts,
             "seconds": round(span_ms / 1000.0, 3),
             "ms": span_ms,
-            "input": None,
+            "input": {"question": q_text} if q_text else None,
             "output": None,
             "metadata": {"legacy_summary_only": True},
             "ok": all(o["ok"] for o in observations),
@@ -1052,31 +1225,19 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         }
 
     for ev in events:
-        cost = ev_cost(ev)
-        totals["calls"] += 1
+        if not isinstance(ev, dict):
+            continue
+        is_non_gen = ev.get("type") == "event"
         ok = bool(ev.get("ok", True))
-        if ok:
-            totals["ok_calls"] += 1
-        else:
-            totals["error_calls"] += 1
-        totals["input_tokens"] += ev.get("input_tokens", 0)
-        totals["output_tokens"] += ev.get("output_tokens", 0)
-        totals["cache_read_tokens"] += ev.get("cache_read_tokens", 0)
-        totals["cache_creation_tokens"] += ev.get("cache_creation_tokens", 0)
-        totals["total_tokens"] += ev.get("total_tokens", 0)
-        totals["estimated_cost_usd"] = round(totals["estimated_cost_usd"] + cost, 6)
-        totals["seconds"] = round(totals["seconds"] + float(ev.get("seconds", 0.0)), 3)
-
         stage = ev.get("stage") or "untagged"
-        add_bucket(by_stage.setdefault(stage, empty_bucket()), ev, cost)
-
         tid = ev.get("trace_id") or "(sem-trace)"
+
         trace_bucket = by_trace.setdefault(
             tid,
             {
                 **empty_bucket(),
                 "route": ev.get("route", ""),
-                "name": ev.get("route", "") or "ambiance-llm",
+                "name": ev.get("name") or ev.get("route", "") or "ambiance-llm",
                 "session_id": ev.get("session_id", ""),
                 "question": "",
                 "stages": [],
@@ -1090,8 +1251,10 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                 "generation_count": 0,
             },
         )
-        add_bucket(trace_bucket, ev, cost)
-        trace_bucket["stages"].append(stage)
+        if not trace_bucket["question"] and ev.get("question"):
+            trace_bucket["question"] = str(ev["question"]).strip()
+        if ev.get("name") and trace_bucket["name"] in ("", "ambiance-llm", trace_bucket["route"]):
+            trace_bucket["name"] = str(ev["name"])
         if not trace_bucket["session_id"] and ev.get("session_id"):
             trace_bucket["session_id"] = ev["session_id"]
         if not ok:
@@ -1103,6 +1266,33 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             trace_bucket["first_timestamp"] = start_ts
         if end_ts and (not trace_bucket["last_timestamp"] or end_ts > trace_bucket["last_timestamp"]):
             trace_bucket["last_timestamp"] = end_ts
+
+        if is_non_gen:
+            trace_bucket["event_count"] += 1
+            trace_bucket["stages"].append(stage)
+            if trace_bucket["calls"] == 0:
+                trace_bucket["seconds"] = round(
+                    trace_bucket["seconds"] + float(ev.get("seconds", 0.0) or 0.0), 3
+                )
+            continue
+
+        cost = ev_cost(ev)
+        totals["calls"] += 1
+        if ok:
+            totals["ok_calls"] += 1
+        else:
+            totals["error_calls"] += 1
+        totals["input_tokens"] += ev.get("input_tokens", 0)
+        totals["output_tokens"] += ev.get("output_tokens", 0)
+        totals["cache_read_tokens"] += ev.get("cache_read_tokens", 0)
+        totals["cache_creation_tokens"] += ev.get("cache_creation_tokens", 0)
+        totals["total_tokens"] += ev.get("total_tokens", 0)
+        totals["estimated_cost_usd"] = round(totals["estimated_cost_usd"] + cost, 6)
+        totals["seconds"] = round(totals["seconds"] + float(ev.get("seconds", 0.0)), 3)
+
+        add_bucket(by_stage.setdefault(stage, empty_bucket()), ev, cost)
+        add_bucket(trace_bucket, ev, cost)
+        trace_bucket["stages"].append(stage)
         model = ev.get("model") or ""
         if model and model not in trace_bucket["models"]:
             trace_bucket["models"].append(model)
@@ -1113,14 +1303,15 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             trace_bucket["name"] = detail.get("name") or trace_bucket["name"]
             if detail.get("session_id"):
                 trace_bucket["session_id"] = detail["session_id"]
-            inp = detail.get("input")
-            if isinstance(inp, dict) and inp.get("question"):
-                trace_bucket["question"] = str(inp["question"])
-            elif isinstance(inp, str):
-                trace_bucket["question"] = inp
+            q_detail = _extract_question_from_input(detail.get("input"))
+            if q_detail:
+                trace_bucket["question"] = q_detail
             obs = detail.get("observations") or []
             trace_bucket["span_count"] = sum(1 for o in obs if o.get("type") == "span")
-            trace_bucket["event_count"] = sum(1 for o in obs if o.get("type") == "event")
+            trace_bucket["event_count"] = max(
+                trace_bucket["event_count"],
+                sum(1 for o in obs if o.get("type") == "event"),
+            )
             trace_bucket["generation_count"] = sum(1 for o in obs if o.get("type") == "generation")
         else:
             trace_bucket["generation_count"] = trace_bucket["calls"]
@@ -1170,6 +1361,278 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         "langfuse_url": cfg[0] if cfg else "",
         "langfuse_project_id": project_id,
     }
+
+
+def _clean_question_text(value: Any) -> str:
+    txt = str(value or "").strip()
+    return _clip_text(txt, 2000) if txt else ""
+
+
+def _parse_iso_epoch_s(raw: Any) -> float | None:
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        return float(raw)
+    txt = str(raw or "").strip()
+    if not txt:
+        return None
+    try:
+        return float(txt)
+    except ValueError:
+        pass
+    try:
+        dt = datetime.fromisoformat(txt.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except ValueError:
+        return None
+
+
+def _load_sqlite_trace_questions(sqlite_path: Path | None) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if sqlite_path is None or not sqlite_path.is_file():
+        return out
+    conn = None
+    try:
+        conn = sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True, timeout=2.0)
+        cols = {str(r[1]) for r in conn.execute("PRAGMA table_info(app_chat_turns)").fetchall()}
+        if "llm_trace_id" in cols and "question" in cols:
+            cur = conn.execute(
+                "SELECT llm_trace_id, question FROM app_chat_turns "
+                "WHERE llm_trace_id IS NOT NULL AND llm_trace_id <> '' "
+                "AND question IS NOT NULL AND question <> ''"
+            )
+            for tid, question in cur.fetchall():
+                tid_s = str(tid or "").strip()
+                q_s = _clean_question_text(question)
+                if tid_s and q_s and tid_s not in out:
+                    out[tid_s] = q_s
+        if "payload_json" in cols and "question" in cols:
+            cur = conn.execute(
+                "SELECT question, payload_json FROM app_chat_turns "
+                "WHERE question IS NOT NULL AND question <> '' "
+                "AND payload_json IS NOT NULL AND payload_json <> ''"
+            )
+            for question, pj in cur.fetchall():
+                q_s = _clean_question_text(question)
+                if not q_s:
+                    continue
+                try:
+                    payload = json.loads(pj)
+                except (TypeError, json.JSONDecodeError):
+                    continue
+                if not isinstance(payload, dict):
+                    continue
+                for key in ("llm_trace_id", "trace_id"):
+                    tid_s = str(payload.get(key) or "").strip()
+                    if tid_s and tid_s not in out:
+                        out[tid_s] = q_s
+    except sqlite3.Error:
+        return out
+    finally:
+        if conn is not None:
+            conn.close()
+    return out
+
+
+def _load_dashboard_cache_entries(cache_path: Path | None) -> list[tuple[float, str]]:
+    if cache_path is None or not cache_path.is_file():
+        return []
+    try:
+        raw = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    if not isinstance(raw, dict):
+        return []
+    entries: list[tuple[float, str]] = []
+    for entry in raw.values():
+        if not isinstance(entry, dict):
+            continue
+        ts_s = _parse_iso_epoch_s(entry.get("created_at"))
+        q_s = _clean_question_text(entry.get("question"))
+        if ts_s is not None and q_s:
+            entries.append((ts_s, q_s))
+    entries.sort(key=lambda item: item[0])
+    return entries
+
+
+def recover_questions_in_jsonl(
+    log_path: Path | None = None,
+    *,
+    dashboard_cache_path: Path | None = None,
+    sqlite_path: Path | None = None,
+    pg_trace_questions: dict[str, str] | None = None,
+) -> dict[str, int]:
+    """Preenche `question` em registros históricos do `.jsonl` via fontes somente leitura."""
+    target = log_path if log_path is not None else _log_path()
+    if target is None or not target.is_file():
+        return {"lines_total": 0, "lines_updated": 0, "traces_recovered": 0}
+
+    raw_lines = target.read_text(encoding="utf-8").splitlines()
+    parsed: list[dict[str, Any] | None] = []
+    by_trace: dict[str, list[dict[str, Any]]] = {}
+    for line in raw_lines:
+        stripped = line.strip()
+        if not stripped:
+            parsed.append(None)
+            continue
+        try:
+            obj = json.loads(stripped)
+        except json.JSONDecodeError:
+            parsed.append(None)
+            continue
+        if isinstance(obj, dict):
+            parsed.append(obj)
+            tid = str(obj.get("trace_id") or "").strip()
+            if tid:
+                by_trace.setdefault(tid, []).append(obj)
+        else:
+            parsed.append(None)
+
+    recovered_by_trace: dict[str, str] = {}
+    for tid, group in by_trace.items():
+        q_existing = _extract_question_from_events(group)
+        if q_existing:
+            recovered_by_trace[tid] = q_existing
+
+    for tid, q_sql in _load_sqlite_trace_questions(sqlite_path).items():
+        recovered_by_trace.setdefault(tid, q_sql)
+    if pg_trace_questions:
+        for tid, q_pg in pg_trace_questions.items():
+            tid_s = str(tid or "").strip()
+            q_s = _clean_question_text(q_pg)
+            if tid_s and q_s:
+                recovered_by_trace.setdefault(tid_s, q_s)
+
+    dash_entries = _load_dashboard_cache_entries(dashboard_cache_path)
+    for tid, group in by_trace.items():
+        if tid in recovered_by_trace or not dash_entries:
+            continue
+        is_dash = any(
+            "/api/dashboard" in str(ev.get("route") or "")
+            or str(ev.get("stage") or "").startswith("dashboard.")
+            for ev in group
+        )
+        if not is_dash:
+            continue
+        ts_vals = [
+            t
+            for ev in group
+            for t in (_parse_iso_epoch_s(ev.get("timestamp") or ev.get("start_timestamp")),)
+            if t is not None
+        ]
+        if not ts_vals:
+            continue
+        max_ts = max(ts_vals)
+        matches = [(abs(e_ts - max_ts), q_s) for e_ts, q_s in dash_entries if abs(e_ts - max_ts) <= 5.0]
+        if matches:
+            matches.sort(key=lambda item: item[0])
+            recovered_by_trace[tid] = matches[0][1]
+
+    lines_updated = 0
+    traces_touched: set[str] = set()
+    out_lines: list[str] = []
+    for raw_line, obj in zip(raw_lines, parsed):
+        if obj is None:
+            out_lines.append(raw_line)
+            continue
+        cur_q = _clean_question_text(obj.get("question"))
+        if not cur_q:
+            tid = str(obj.get("trace_id") or "").strip()
+            new_q = recovered_by_trace.get(tid, "") if tid else ""
+            if (
+                not new_q
+                and not tid
+                and not str(obj.get("route") or "").strip()
+                and dash_entries
+                and (
+                    str(obj.get("stage") or "") == "untagged"
+                    or str(obj.get("stage") or "").startswith("dashboard.")
+                )
+            ):
+                ev_ts = _parse_iso_epoch_s(obj.get("timestamp") or obj.get("start_timestamp"))
+                if ev_ts is not None:
+                    win = [
+                        q_s for e_ts, q_s in dash_entries if (e_ts - 90.0) <= ev_ts <= (e_ts + 2.0)
+                    ]
+                    if len(win) == 1:
+                        new_q = win[0]
+            if new_q:
+                obj["question"] = new_q
+                lines_updated += 1
+                if tid:
+                    traces_touched.add(tid)
+                out_lines.append(json.dumps(obj, ensure_ascii=False))
+                continue
+        out_lines.append(raw_line)
+
+    if lines_updated > 0:
+        content = "\n".join(out_lines) + ("\n" if out_lines else "")
+        with _LOCK:
+            tmp_path: Path | None = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="w",
+                    encoding="utf-8",
+                    dir=target.parent,
+                    prefix=f".{target.name}.",
+                    suffix=".tmp",
+                    delete=False,
+                ) as tmp_file:
+                    tmp_path = Path(tmp_file.name)
+                    tmp_file.write(content)
+                os.replace(tmp_path, target)
+            except Exception:
+                if tmp_path is not None:
+                    tmp_path.unlink(missing_ok=True)
+                raise
+            global _HYDRATED_PATH
+            _EVENTS.clear()
+            _HYDRATED_PATH = None
+
+    return {
+        "lines_total": len(raw_lines),
+        "lines_updated": lines_updated,
+        "traces_recovered": len(traces_touched),
+    }
+
+
+def clean_empty_trace_files(traces_dir: Path | None = None) -> dict[str, int]:
+    """Remove arquivos em `llm_traces/` que não possuem nenhuma chamada de IA (`calls == 0`)."""
+    tdir = traces_dir if traces_dir is not None else _traces_dir()
+    if tdir is None or not tdir.is_dir():
+        return {"checked": 0, "deleted": 0, "kept": 0}
+
+    checked = 0
+    deleted = 0
+    kept = 0
+    with _LOCK:
+        for candidate in sorted(tdir.glob("*.json")):
+            checked += 1
+            try:
+                doc = json.loads(candidate.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                kept += 1
+                continue
+            if not isinstance(doc, dict):
+                kept += 1
+                continue
+            totals = doc.get("totals") or {}
+            obs = doc.get("observations") or []
+            has_gen_obs = any(isinstance(o, dict) and o.get("type") == "generation" for o in obs)
+            calls = int(totals.get("calls") or 0)
+            generations = int(totals.get("generations") or 0)
+            if calls == 0 and generations == 0 and not has_gen_obs:
+                try:
+                    candidate.unlink(missing_ok=True)
+                    tid = str(doc.get("trace_id") or "").strip()
+                    if tid:
+                        _TRACE_DETAILS.pop(tid, None)
+                    deleted += 1
+                except OSError:
+                    kept += 1
+            else:
+                kept += 1
+    return {"checked": checked, "deleted": deleted, "kept": kept}
 
 
 class _TrackedMessages:
