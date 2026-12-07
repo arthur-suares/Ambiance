@@ -1,11 +1,12 @@
 import React from "react";
-import { Clock3, FolderKanban, Map as MapIcon } from "lucide-react";
+import { Clock3, FolderKanban, History, Map as MapIcon } from "lucide-react";
 import { useWorkspace } from "../state/useWorkspaceStore";
 import type { DrawerTab } from "../types";
 
 const ITEMS: Array<{ id: Exclude<DrawerTab, null>; label: string; Icon: React.FC<{ size?: number }> }> = [
   { id: "map", label: "Mapa", Icon: MapIcon },
   { id: "investigations", label: "Investigações", Icon: FolderKanban },
+  { id: "history", label: "Histórico", Icon: History },
   { id: "recents", label: "Recentes", Icon: Clock3 },
 ];
 

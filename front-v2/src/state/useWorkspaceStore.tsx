@@ -27,6 +27,14 @@ import {
   getTerritoryByCode,
   resolveAnalyticalQuestion,
 } from "../data/demoDatasets";
+import {
+  addHistoryItem,
+  clearHistoryStore,
+  HISTORY_MAX_ITEMS,
+  listHistoryItems,
+  normalizeQuestion,
+  sortHistoryItemsDesc,
+} from "./historyDb";
 import { loadPersistedStorage, readLiveCamera, savePersistedStorage } from "./storage";
 import type {
   FlowArc,
@@ -39,7 +47,9 @@ import type {
   DeterPoint,
   DeterResponse,
   DrawerTab,
+  HistoryItem,
   InvestigationSnapshot,
+  LandUseItem,
   LayerSettings,
   LayoutMode,
   NoteFinding,
@@ -50,6 +60,7 @@ import type {
   RasterMode,
   SavedInvestigation,
   StudioDashboard,
+  TemporalResponse,
   TerritorySelection,
   WindowRect,
   WindowType,
@@ -86,6 +97,7 @@ export interface WorkspaceState {
   recents: PersistedStorage["recents"];
   rasterStatus: { loading: boolean; error: string | null };
   toastMessage: string | null;
+  historyItems: HistoryItem[];
 }
 
 const DEFAULT_LAYERS: LayerSettings = {
@@ -298,6 +310,101 @@ function buildPipelineConfig(pl: PipelineLayersState): InvestigationSnapshot["pi
   };
 }
 
+function buildMeasurementFromTemporal(
+  temporal: TemporalResponse | null | undefined,
+  fallbackLandUse: LandUseItem[] = [],
+): ActiveMeasurement | null {
+  if (!temporal || !Array.isArray(temporal.frames) || temporal.frames.length === 0) {
+    return null;
+  }
+  const tSeries = temporal.frames
+    .filter((f) => /^\d{4}$/.test(f.period))
+    .map((f) => ({ year: Number(f.period), value: f.value }));
+  if (tSeries.length === 0) return null;
+  const st = computeSeriesStats(tSeries, Number(temporal.frames[0]?.period) || 2000);
+  const localT = temporal.code ? getTerritoryByCode(temporal.code) : undefined;
+  return {
+    territoryCode: temporal.code || temporal.uf || "BR",
+    territoryName: temporal.focus?.name || temporal.scope || localT?.name || "",
+    uf: temporal.uf || localT?.uf || "",
+    metricId: temporal.metric,
+    metricLabel: temporal.label,
+    unit: temporal.unit,
+    source: temporal.source,
+    isDemo: false,
+    requestedStartYear: st.requestedStartYear,
+    series: tSeries,
+    selectedYear: st.lastObserved?.year ?? 2025,
+    landUseLatest: localT?.landUseLatest ?? fallbackLandUse,
+  };
+}
+
+function resolveFocusAndLabel(params: {
+  temporal?: TemporalResponse | null;
+  mapSpec?: AskPipelineResponse["map_spec"];
+  fallbackTerritory?: { code: string; name: string; uf: string; bbox?: [number, number, number, number]; centroid?: [number, number]; biomes?: string[] } | null;
+}): {
+  focusCode: string;
+  territoryLabel: string;
+  territorySelection: TerritorySelection | null;
+} {
+  const { temporal, mapSpec, fallbackTerritory } = params;
+  const focusCode =
+    [temporal?.code, ...(mapSpec?.highlight_codes ?? [])]
+      .map((c) => (c == null ? "" : String(c)))
+      .find((c) => /^\d{7}$/.test(c)) || "";
+  const localT = focusCode ? getTerritoryByCode(focusCode) : undefined;
+
+  let territoryLabel = "";
+  if (focusCode) {
+    const cityName =
+      temporal?.focus?.name ||
+      temporal?.scope ||
+      localT?.name ||
+      (fallbackTerritory?.code === focusCode ? fallbackTerritory.name : "");
+    const uf =
+      temporal?.uf ||
+      localT?.uf ||
+      (fallbackTerritory?.code === focusCode ? fallbackTerritory.uf : "") ||
+      mapSpec?.uf ||
+      "";
+    territoryLabel = [cityName, uf].filter(Boolean).join(", ");
+  } else if (temporal?.focus?.name) {
+    territoryLabel =
+      temporal.uf && temporal.focus.name !== temporal.uf
+        ? `${temporal.focus.name}, ${temporal.uf}`
+        : temporal.focus.name;
+  } else if (temporal?.uf) {
+    territoryLabel = temporal.uf;
+  } else if (mapSpec?.uf) {
+    territoryLabel = mapSpec.uf;
+  } else if (mapSpec?.bioma) {
+    territoryLabel = mapSpec.bioma;
+  } else if (fallbackTerritory) {
+    territoryLabel = `${fallbackTerritory.name}, ${fallbackTerritory.uf}`;
+  }
+
+  let territorySelection: TerritorySelection | null = null;
+  if (localT) {
+    territorySelection = {
+      code: localT.code,
+      name: localT.name,
+      uf: localT.uf,
+      bbox: localT.bbox,
+      centroid: localT.centroid,
+      bioma: localT.biomes.join(" / "),
+    };
+  } else if (focusCode) {
+    territorySelection = {
+      code: focusCode,
+      name: temporal?.focus?.name || temporal?.scope || focusCode,
+      uf: temporal?.uf || mapSpec?.uf || "",
+    };
+  }
+
+  return { focusCode, territoryLabel, territorySelection };
+}
+
 function buildPersistedData(st: WorkspaceState): PersistedStorage {
   const camera = readLiveCamera() ?? st.camera;
   return {
@@ -391,6 +498,8 @@ interface WorkspaceActions {
   createNewInvestigation: () => void;
   renameInvestigation: (id: string, newTitle: string) => void;
   duplicateInvestigation: (id: string) => void;
+  openHistoryItem: (item: HistoryItem) => void;
+  clearAllHistory: () => Promise<void>;
   showToast: (msg: string) => void;
 }
 
@@ -470,6 +579,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       recents: persistedRef.current!.recents,
       rasterStatus: { loading: false, error: null },
       toastMessage: null,
+      historyItems: [],
     };
   });
 
@@ -479,6 +589,21 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const seqRef = useRef(1);
   const toastTimerRef = useRef<number | null>(null);
   const persistTimerRef = useRef<number | null>(null);
+  const historyItemsRef = useRef<HistoryItem[]>([]);
+  historyItemsRef.current = state.historyItems;
+  const historyReadyRef = useRef<Promise<void>>(Promise.resolve());
+
+  const persistHistoryEntry = useCallback((item: HistoryItem) => {
+    void addHistoryItem(item).then((saved) => {
+      if (!saved) return;
+      const next = sortHistoryItemsDesc([
+        item,
+        ...historyItemsRef.current.filter((h) => h.id !== item.id),
+      ]).slice(0, HISTORY_MAX_ITEMS);
+      historyItemsRef.current = next;
+      setState((prev) => ({ ...prev, historyItems: next }));
+    });
+  }, []);
 
   const nextCommand = useCallback(
     (cmd: Omit<CameraCommand, "seq">): CameraCommand => ({
@@ -515,6 +640,24 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       }
     });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Load persistent question history from IndexedDB (no-op if blocked/unavailable)
+  useEffect(() => {
+    let active = true;
+    const ready = listHistoryItems()
+      .then((items) => {
+        if (!active) return;
+        historyItemsRef.current = items;
+        setState((prev) => ({ ...prev, historyItems: items }));
+      })
+      .catch(() => {
+        // Safe fallback when IndexedDB is unavailable
+      });
+    historyReadyRef.current = ready;
     return () => {
       active = false;
     };
@@ -1384,6 +1527,220 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     ],
   );
 
+  const openSavedItemInWorkspace = useCallback(
+    (
+      item: HistoryItem,
+      opts?: { targetChatId?: string; closeDrawer?: boolean; addRecent?: boolean },
+    ) => {
+      const now = new Date().toISOString();
+      const userMsg: ChatMessage = {
+        id: makeId("msg-u"),
+        role: "user",
+        text: item.question,
+        createdAt: now,
+      };
+      const assistantMsg: ChatMessage = {
+        id: makeId("msg-a"),
+        role: "assistant",
+        text: item.answer,
+        createdAt: now,
+        isDemo: item.isDemo,
+        isLive: item.isLive,
+        seconds: item.seconds,
+        domain: item.domain,
+        summary: item.summary,
+        sources: item.sources ?? [],
+        tables: item.tables ?? [],
+        toolCalls: item.toolCalls ?? [],
+        dashboard: item.dashboard ?? null,
+        temporal: item.temporal ?? null,
+        mapSpec: item.mapSpec ?? null,
+        savedFromHistoryAt: item.askedAt,
+        savedFromHistoryId: item.id,
+      };
+
+      const { focusCode, territoryLabel, territorySelection } = resolveFocusAndLabel({
+        temporal: item.temporal,
+        mapSpec: item.mapSpec,
+      });
+      const effectiveFocusCode = item.territoryCode && /^\d{7}$/.test(item.territoryCode)
+        ? item.territoryCode
+        : focusCode;
+      const effectiveSelection = item.territorySelection ?? territorySelection;
+
+      setState((prev) => {
+        const z = nextZIndex(prev.windows);
+        const existingTarget = opts?.targetChatId
+          ? prev.windows.find((w) => w.id === opts.targetChatId)
+          : [...prev.windows]
+              .filter((w) => w.type === "chat")
+              .sort((a, b) => b.zIndex - a.zIndex)[0];
+        const resolvedChatId = existingTarget ? existingTarget.id : makeId("win-chat");
+
+        let updatedWindows = [...prev.windows];
+        const titleSuffix = territoryLabel ? ` · ${territoryLabel.split(",")[0]}` : "";
+
+        if (existingTarget) {
+          updatedWindows = updatedWindows.map((w) =>
+            w.id === resolvedChatId
+              ? {
+                  ...w,
+                  freeRect: !opts?.targetChatId && !w.pinned ? getDefaultWindowRect("chat", 0) : w.freeRect,
+                  title: w.title.split(" · ")[0] + titleSuffix,
+                  minimized: false,
+                  zIndex: z,
+                  chat: {
+                    territoryCode: effectiveFocusCode || w.chat?.territoryCode,
+                    draft: "",
+                    messages: [...(w.chat?.messages ?? []), userMsg, assistantMsg],
+                  },
+                }
+              : w,
+          );
+        } else {
+          const existingChats = updatedWindows.filter((w) => w.type === "chat");
+          const chatWin: WorkspaceWindow = {
+            id: resolvedChatId,
+            type: "chat",
+            title: `Chat ${existingChats.length + 1}${titleSuffix}`,
+            freeRect: getDefaultWindowRect("chat", existingChats.length),
+            gridOrder: updatedWindows.length,
+            zIndex: z,
+            pinned: false,
+            minimized: false,
+            chat: {
+              territoryCode: effectiveFocusCode || undefined,
+              draft: "",
+              messages: [userMsg, assistantMsg],
+            },
+          };
+          updatedWindows.push(chatWin);
+        }
+
+        let nextMeasurement = buildMeasurementFromTemporal(
+          item.temporal,
+          prev.activeMeasurement?.landUseLatest ?? [],
+        );
+        if (!nextMeasurement && item.summary?.territoryCode) {
+          const localT = getTerritoryByCode(item.summary.territoryCode);
+          if (localT) {
+            const st = computeSeriesStats(localT.soySeries, item.summary.requestedStartYear);
+            nextMeasurement = {
+              territoryCode: localT.code,
+              territoryName: localT.name,
+              uf: localT.uf,
+              metricId: "mapbiomas_soja_ha",
+              metricLabel: "Área de soja (MapBiomas)",
+              unit: "ha",
+              source: item.summary.source,
+              isDemo: item.summary.isDemo,
+              requestedStartYear: item.summary.requestedStartYear,
+              series: localT.soySeries,
+              selectedYear: st.lastObserved?.year ?? 2025,
+              landUseLatest: localT.landUseLatest,
+            };
+          }
+        }
+
+        const nextEvidence =
+          (item.tables && item.tables.length > 0) || item.dashboard
+            ? {
+                question: item.question,
+                answer: item.answer,
+                tables: item.tables ?? [],
+                dashboard: item.dashboard ?? null,
+                isLive: Boolean(item.isLive),
+              }
+            : null;
+
+        const mapHandlesCamera = Boolean(
+          item.mapSpec?.show_flows || item.mapSpec?.show_deter || item.mapSpec?.metric,
+        );
+        let nextCmd = prev.cameraCommand;
+        if (!effectiveFocusCode && !mapHandlesCamera) {
+          if (effectiveSelection?.bbox) {
+            nextCmd = nextCommand({ kind: "fitBounds", bbox: effectiveSelection.bbox });
+          } else if (item.temporal?.focus?.bbox) {
+            nextCmd = nextCommand({ kind: "fitBounds", bbox: item.temporal.focus.bbox });
+          } else if (item.camera) {
+            nextCmd = nextCommand({
+              kind: "flyTo",
+              center: item.camera.center,
+              zoom: item.camera.zoom,
+              bearing: item.camera.bearing,
+              pitch: item.camera.pitch,
+            });
+          }
+        }
+
+        const recentLabel = item.territoryLabel || territoryLabel || "";
+        return {
+          ...prev,
+          activeDrawer: opts?.closeDrawer ? null : prev.activeDrawer,
+          activeMeasurement: nextMeasurement,
+          latestPipelineEvidence: nextEvidence,
+          highlightCodes: item.mapSpec?.highlight_codes?.length
+            ? item.mapSpec.highlight_codes.map(String)
+            : [],
+          territorySelection: effectiveSelection ?? prev.territorySelection,
+          cameraCommand: nextCmd,
+          windows: updatedWindows,
+          activeMobileModuleId: resolvedChatId,
+          isDirty: true,
+          recents: opts?.addRecent
+            ? {
+                ...prev.recents,
+                queries: [
+                  {
+                    id: makeId("rq"),
+                    question: item.question,
+                    territoryCode: effectiveFocusCode,
+                    territoryLabel: recentLabel,
+                    askedAt: now,
+                    isDemo: Boolean(item.isDemo),
+                  },
+                  ...prev.recents.queries.filter((q) => q.question !== item.question),
+                ].slice(0, 8),
+              }
+            : prev.recents,
+        };
+      });
+
+      if (item.mapSpec) {
+        applyMapSpec(item.mapSpec);
+      }
+
+      if (effectiveFocusCode) {
+        selectTerritory(effectiveFocusCode, {
+          name:
+            effectiveSelection?.name ||
+            item.temporal?.focus?.name ||
+            item.territoryLabel?.split(",")[0] ||
+            effectiveFocusCode,
+          uf: effectiveSelection?.uf || item.temporal?.uf || item.mapSpec?.uf || "",
+          lon: effectiveSelection?.centroid?.[0],
+          lat: effectiveSelection?.centroid?.[1],
+          bioma: effectiveSelection?.bioma,
+        });
+      }
+    },
+    [applyMapSpec, nextCommand, selectTerritory],
+  );
+
+  const openHistoryItem = useCallback(
+    (item: HistoryItem) => {
+      openSavedItemInWorkspace(item, { closeDrawer: true });
+    },
+    [openSavedItemInWorkspace],
+  );
+
+  const clearAllHistory = useCallback(async () => {
+    await clearHistoryStore();
+    historyItemsRef.current = [];
+    setState((prev) => ({ ...prev, historyItems: [] }));
+    showToast("Histórico apagado");
+  }, [showToast]);
+
   const runAnalyticalQuestion = useCallback(
     (question: string, targetChatId?: string) => {
       const trimmed = question.trim();
@@ -1454,6 +1811,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         }
       }
+      const isFollowUpInChat = Boolean(targetChatId) && historySnapshot.length > 0;
 
       setState((prev) => {
         const z = nextZIndex(prev.windows);
@@ -1568,7 +1926,32 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         };
       });
 
-      if (!shouldUseLivePipeline) return;
+      if (!shouldUseLivePipeline) {
+        persistHistoryEntry({
+          id: assistantMsgId,
+          question: trimmed,
+          normalizedQuestion: normalizeQuestion(trimmed),
+          askedAt: now,
+          territoryCode: territory.code,
+          territoryLabel: `${territory.name}, ${territory.uf}`,
+          territorySelection: {
+            code: territory.code,
+            name: territory.name,
+            uf: territory.uf,
+            bbox: territory.bbox,
+            centroid: territory.centroid,
+            bioma: territory.biomes.join(" / "),
+          },
+          camera: readLiveCamera() ?? stateRef.current.camera,
+          answer: localText,
+          seconds: 0,
+          isDemo: true,
+          isLive: false,
+          isFollowUp: isFollowUpInChat,
+          summary: localSummary,
+        });
+        return;
+      }
 
       // Live backend execution: in parallel fetch PostgreSQL temporal (for soy evolution queries) + /api/ask
       const temporalPromise =
@@ -1592,6 +1975,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       const askMode = detectAskMode(trimmed);
+      const startedAtMs = Date.now();
 
       Promise.all([
         temporalPromise,
@@ -1689,26 +2073,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               landUseLatest: territory.landUseLatest,
             };
           } else if (res.temporal && res.temporal.frames?.length) {
-            const tSeries = res.temporal.frames
-              .filter((f) => /^\d{4}$/.test(f.period))
-              .map((f) => ({ year: Number(f.period), value: f.value }));
-            if (tSeries.length > 0) {
-              const st = computeSeriesStats(tSeries, Number(res.temporal.frames[0]?.period) || 2000);
-              nextMeasurement = {
-                territoryCode: res.temporal.code || res.temporal.uf || "BR",
-                territoryName: res.temporal.focus?.name || res.temporal.scope,
-                uf: res.temporal.uf || "",
-                metricId: res.temporal.metric,
-                metricLabel: res.temporal.label,
-                unit: res.temporal.unit,
-                source: res.temporal.source,
-                isDemo: false,
-                requestedStartYear: st.requestedStartYear,
-                series: tSeries,
-                selectedYear: st.lastObserved?.year ?? 2025,
-                landUseLatest: prev.activeMeasurement?.landUseLatest ?? [],
-              };
-            }
+            nextMeasurement =
+              buildMeasurementFromTemporal(
+                res.temporal,
+                prev.activeMeasurement?.landUseLatest ?? [],
+              ) ?? nextMeasurement;
           }
 
           return {
@@ -1788,9 +2157,53 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             uf: res.temporal?.uf || "",
           });
         }
+
+        const resolvedInfo = resolveFocusAndLabel({
+          temporal: returnedTemporal,
+          mapSpec: res.map_spec,
+          fallbackTerritory: isSoyEvolutionQuery ? territory : null,
+        });
+        const finalSeconds =
+          typeof res.seconds === "number"
+            ? res.seconds
+            : Number(((Date.now() - startedAtMs) / 1000).toFixed(1));
+        persistHistoryEntry({
+          id: assistantMsgId,
+          question: trimmed,
+          normalizedQuestion: normalizeQuestion(trimmed),
+          askedAt: new Date().toISOString(),
+          territoryCode: resolvedInfo.focusCode || (isSoyEvolutionQuery ? territory.code : undefined),
+          territoryLabel: resolvedInfo.territoryLabel || undefined,
+          territorySelection:
+            resolvedInfo.territorySelection ??
+            (isSoyEvolutionQuery
+              ? {
+                  code: territory.code,
+                  name: territory.name,
+                  uf: territory.uf,
+                  bbox: territory.bbox,
+                  centroid: territory.centroid,
+                  bioma: territory.biomes.join(" / "),
+                }
+              : null),
+          camera: readLiveCamera() ?? stateRef.current.camera,
+          answer: res.answer,
+          seconds: finalSeconds,
+          domain: res.domain,
+          isLive: true,
+          isDemo: false,
+          isFollowUp: isFollowUpInChat,
+          tables: res.tables ?? [],
+          sources: res.sources ?? [],
+          toolCalls: res.tool_calls ?? [],
+          mapSpec: res.map_spec ?? null,
+          temporal: returnedTemporal,
+          dashboard: returnedDashboard,
+          summary: liveSummary,
+        });
       });
     },
-    [applyMapSpec, nextCommand, selectTerritory],
+    [applyMapSpec, nextCommand, persistHistoryEntry, selectTerritory],
   );
 
   const selectMeasurementYear = useCallback((year: number) => {
@@ -2384,6 +2797,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createNewInvestigation,
       renameInvestigation,
       duplicateInvestigation,
+      openHistoryItem,
+      clearAllHistory,
       showToast,
     }),
     [
@@ -2433,6 +2848,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createNewInvestigation,
       renameInvestigation,
       duplicateInvestigation,
+      openHistoryItem,
+      clearAllHistory,
       showToast,
     ],
   );

@@ -1,4 +1,4 @@
-export type DrawerTab = "map" | "investigations" | "recents" | null;
+export type DrawerTab = "map" | "investigations" | "history" | "recents" | null;
 export type LayoutMode = "free" | "grid";
 export type WindowType = "chat" | "note" | "dashboard";
 export type RasterMode = "soy" | "all";
@@ -462,6 +462,32 @@ export interface ChatMessage {
   temporal?: TemporalResponse | null;
   mapSpec?: AskPipelineResponse["map_spec"];
   llmTraceId?: string | null;
+  savedFromHistoryAt?: string;
+  savedFromHistoryId?: string;
+}
+
+export interface HistoryItem {
+  id: string;
+  question: string;
+  normalizedQuestion: string;
+  askedAt: string;
+  territoryCode?: string;
+  territoryLabel?: string;
+  territorySelection?: TerritorySelection | null;
+  camera?: CameraState | null;
+  answer: string;
+  seconds?: number;
+  domain?: string;
+  isDemo?: boolean;
+  isLive?: boolean;
+  isFollowUp?: boolean;
+  tables?: PipelineTable[];
+  sources?: LawSource[];
+  toolCalls?: ToolCallInfo[];
+  mapSpec?: AskPipelineResponse["map_spec"];
+  temporal?: TemporalResponse | null;
+  dashboard?: StudioDashboard | null;
+  summary?: ChatMetricsSummary;
 }
 
 export interface NoteFinding {
