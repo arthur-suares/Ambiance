@@ -14,7 +14,8 @@ import { fetchMethodology } from "../../api/ambianceClient";
 import { MAPBIOMAS_QUICK_CLASSES } from "../../data/mapbiomasClasses";
 import { HelpButton } from "../HelpButton";
 import { useWorkspace } from "../../state/useWorkspaceStore";
-import type { MethodologyResponse } from "../../types";
+import type { LlmTrackerResponse, MethodologyResponse } from "../../types";
+import { DeterColumnScaleSlider } from "../MapControls";
 
 function LayerHelp({ name, help }: { name: string; help: string }) {
   return (
@@ -318,7 +319,7 @@ export const MapPanel: React.FC = () => {
                 </label>
                 <LayerHelp name="Alertas de desmatamento" help="Pontos mostram alertas individuais. Hexágonos agrupam alertas próximos e, em 3D, a altura mostra a quantidade." />
               </div>
-              <p id="deter-alerts-help" className="layer-description">Mostra alertas de alteração da vegetação do INPE, por local ou agrupados em hexágonos.</p>
+              <p id="deter-alerts-help" className="layer-description">Mostra alertas de alteração da vegetação do INPE, por local ou agrupados em cilindros.</p>
               {pipelineLayers.deter.enabled && (
                 <div className="pipeline-subcontrols">
                   <div className="pipeline-inline-pair">
@@ -360,14 +361,20 @@ export const MapPanel: React.FC = () => {
                       className={pipelineLayers.deter.mode === "hex" ? "is-active" : ""}
                       onClick={() => void loadDeterLayer({ mode: "hex" })}
                     >
-                      Hexágonos
+                      Cilindros
                     </button>
                   </div>
                   <small className="panel-hint">
                     {pipelineLayers.deter.mode === "hex"
-                      ? "No 3D cada hexágono sobe conforme a quantidade de alertas."
+                      ? "No 3D cada cilindro sobe conforme a quantidade de alertas."
                       : "Cada ponto é um alerta. Toque ou clique para comparar imagens de antes e depois."}
                   </small>
+                  {pipelineLayers.deter.mode === "hex" && (
+                    <DeterColumnScaleSlider
+                      value={layers.deterColumnScale ?? 1}
+                      onChange={(v) => setLayerSetting("deterColumnScale", v)}
+                    />
+                  )}
                   <LayerStatus
                     layer={deter}
                     visibleCount={deter.data?.returned}
