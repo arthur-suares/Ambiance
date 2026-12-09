@@ -20,7 +20,8 @@ export function startActors(flight, motion) {
     const center = new T.Vector3();
 
     async function material(name) {
-        const texture = await loader.loadAsync("img/sobrevoo-" + name + ".webp");
+        const version = name === "vaca" ? "?v=2" : "";
+        const texture = await loader.loadAsync("img/sobrevoo-" + name + ".webp" + version);
         texture.colorSpace = T.SRGBColorSpace;
         return new T.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: T.DoubleSide });
     }

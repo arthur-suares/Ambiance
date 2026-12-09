@@ -469,7 +469,7 @@ def serve_landing_js(name: str) -> Response:
 
 
 @app.get("/img/{name}", tags=["Frontend"], include_in_schema=False)
-def serve_landing_img(name: str) -> Response:
+def serve_landing_img(name: str, request: Request) -> Response:
     if not re.fullmatch(r"[A-Za-z0-9_-]+\.(?:jpg|png|webp)", name):
         return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
     target = WEB_ROOT / "img" / name
@@ -477,10 +477,15 @@ def serve_landing_img(name: str) -> Response:
         return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
     ext = name.rsplit(".", 1)[1]
     ctype = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[ext]
+    stat = target.stat()
+    etag = f'"{stat.st_size}-{stat.st_mtime_ns}"'
+    headers = {"Cache-Control": "public, max-age=0, must-revalidate", "ETag": etag}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
     return Response(
         content=target.read_bytes(),
         media_type=ctype,
-        headers={"Cache-Control": "public, max-age=604800"},
+        headers=headers,
     )
 
 

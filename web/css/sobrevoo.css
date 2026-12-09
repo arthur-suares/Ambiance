@@ -38,7 +38,7 @@
 .flight-product.has-render .flight-render { opacity: 1; }
 .flight-product.has-render .flight-objects { visibility: hidden; }
 .flight-objects > * { position: absolute; height: auto; }
-.actor-vaca { width: min(29%,48vh); aspect-ratio: 384/260; left: 56%; bottom: 26%; background: url("../img/sobrevoo-vaca.webp") 0 0 / 400% 200%; }
+.actor-vaca { width: min(29%,48vh); aspect-ratio: 384/260; left: 56%; bottom: 26%; background: url("../img/sobrevoo-vaca.webp?v=2") 0 0 / 400% 200%; }
 .actor-soja { width: min(48%,84vh); right: -3%; bottom: -3%; }
 .actor-navio { width: 44%; right: 9%; top: 34%; }
 .actor-esteira { width: 35%; right: 49%; top: 43%; opacity: .8; }
