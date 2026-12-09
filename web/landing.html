@@ -54,19 +54,6 @@
             <a class="nav-hover-button" href="#modulos">Módulos</a>
             <a class="nav-hover-button" href="/metodologia">Metodologia</a>
         </nav>
-        <div class="header-actions">
-            <a class="header-cta js-dive-link" href="/globo/">
-                <span class="header-cta-label">Acessar plataforma</span>
-                <span class="header-cta-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false">
-                        <path d="M4 12h15m-6-6 6 6-6 6"/>
-                    </svg>
-                </span>
-            </a>
-            <button class="wallpaper-toggle" type="button" aria-label="Trocar para Terra Plana" aria-description="Simulação visual do modelo terraplanista, sem caráter de representação científica comprovada." aria-pressed="false">
-                <span class="wallpaper-toggle-orb" aria-hidden="true"></span>
-            </button>
-        </div>
     </header>
 
     <main>
@@ -101,9 +88,16 @@
                         <span class="cta-label">Explorar a plataforma</span>
                         <span class="cta-arrow" aria-hidden="true">↗</span>
                     </a>
-                    <a class="secondary-cta" href="#maquete">
-                        <span>Explorar maquete 3D</span>
-                        <span aria-hidden="true">↓</span>
+                    <a class="secondary-cta maquete-cta" href="#maquete">
+                        <span class="maquete-label">Visualização 3D</span>
+                        <span class="maquete-clip" aria-hidden="true">
+                            <span class="maquete-corner maquete-right-top"></span>
+                            <span class="maquete-corner maquete-left-bottom"></span>
+                            <span class="maquete-corner maquete-right-bottom"></span>
+                            <span class="maquete-corner maquete-left-top"></span>
+                        </span>
+                        <span class="maquete-arrow maquete-right-arrow" aria-hidden="true"></span>
+                        <span class="maquete-arrow maquete-left-arrow" aria-hidden="true"></span>
                     </a>
                 </div>
             </div>
@@ -333,8 +327,12 @@
                             <span class="cta-label">Explorar a plataforma</span>
                             <span class="cta-arrow" aria-hidden="true">↗</span>
                         </a>
-                        <button type="button" class="secondary-cta" id="open-demo-modal">
-                            <span>Solicitar demonstração</span>
+                        <button type="button" class="secondary-cta animated-button1 demo-cta" id="open-demo-modal">
+                            <span class="button-edge" aria-hidden="true"></span>
+                            <span class="button-edge" aria-hidden="true"></span>
+                            <span class="button-edge" aria-hidden="true"></span>
+                            <span class="button-edge" aria-hidden="true"></span>
+                            <span class="cta-label">Solicitar demonstração</span>
                         </button>
                     </div>
                 </div>

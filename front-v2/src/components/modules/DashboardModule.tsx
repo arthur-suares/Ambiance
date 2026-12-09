@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { BarChart3, Database, Layers, StickyNote, Table2 } from "lucide-react";
+import {
+  ArrowLeft,
+  BarChart3,
+  Columns2,
+  Database,
+  Download,
+  Layers,
+  StickyNote,
+  Table2,
+} from "lucide-react";
 import {
   computeSeriesStats,
   formatCompactHa,
@@ -8,205 +17,60 @@ import {
   formatSignedHa,
 } from "../../data/analytics";
 import { useWorkspace } from "../../state/useWorkspaceStore";
-import type { DashboardWidget, PipelineTable, WorkspaceWindow } from "../../types";
-
-function widgetKindOf(w: DashboardWidget): string {
-  return w.kind ?? w.type ?? "";
-}
-
-function formatStudioNumber(val: number, unit?: string): string {
-  if (!Number.isFinite(val)) return "—";
-  const abs = Math.abs(val);
-  const formatted =
-    abs >= 100
-      ? new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(val)
-      : Number.isInteger(val)
-        ? new Intl.NumberFormat("pt-BR").format(val)
-        : new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(val);
-  if (!unit || unit === "Unidade conforme coluna") return formatted;
-  return `${formatted} ${unit}`;
-}
-
-function formatStudioSource(source?: string): string {
-  if (!source) return "";
-  const cleaned = source.replace(/^(?:PostgreSQL|DuckDB)\s*[·|-]\s*/i, "").trim();
-  if (!cleaned) return "";
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-}
-
-const StudioChartWidget: React.FC<{
-  widget: DashboardWidget;
-  tables: PipelineTable[];
-}> = ({ widget, tables }) => {
-  const table =
-    tables.find((t) => t.label === widget.dataset_id) ?? tables[0];
-  if (!table || !table.rows.length) return null;
-
-  const kind = widgetKindOf(widget);
-  const xCol = widget.x;
-  const yCol = widget.y?.[0];
-  if (!xCol || !yCol) return null;
-
-  const validRows = table.rows
-    .map((row) => {
-      const yNum = Number(row[yCol]);
-      const xRaw = row[xCol];
-      return {
-        row,
-        xLabel: xRaw == null ? "" : String(xRaw),
-        yVal: Number.isFinite(yNum) ? yNum : null,
-      };
-    })
-    .filter((item) => item.xLabel !== "" && item.yVal !== null) as Array<{
-    row: Record<string, unknown>;
-    xLabel: string;
-    yVal: number;
-  }>;
-
-  if (!validRows.length) return null;
-
-  if (kind === "bar") {
-    const sortCol = widget.sort_by || yCol;
-    const asc = Boolean(widget.ascending);
-    const sorted = [...validRows].sort((a, b) => {
-      const av = Number(a.row[sortCol]);
-      const bv = Number(b.row[sortCol]);
-      if (Number.isFinite(av) && Number.isFinite(bv)) {
-        return asc ? av - bv : bv - av;
-      }
-      return asc
-        ? a.xLabel.localeCompare(b.xLabel)
-        : b.xLabel.localeCompare(a.xLabel);
-    });
-    const shown = sorted.slice(0, widget.top_n ?? 12);
-    const maxVal = Math.max(1e-9, ...shown.map((item) => Math.abs(item.yVal)));
-
-    return (
-      <div className="studio-chart-card">
-        <div className="studio-chart-head">
-          <strong>{widget.title}</strong>
-          {widget.unit && widget.unit !== "Unidade conforme coluna" && (
-            <span className="studio-chart-unit">{widget.unit}</span>
-          )}
-        </div>
-        <div className="studio-bar-list">
-          {shown.map((item, idx) => {
-            const uf = typeof item.row.uf === "string" && !item.xLabel.includes(`(${item.row.uf})`)
-              ? ` (${item.row.uf})`
-              : "";
-            const label = `${item.xLabel}${uf}`;
-            const pct = Math.max(2, (Math.abs(item.yVal) / maxVal) * 100);
-            return (
-              <div key={`${item.xLabel}-${idx}`} className="studio-bar-row">
-                <div className="studio-bar-meta">
-                  <span className="studio-bar-label" title={label}>
-                    {label}
-                  </span>
-                  <span className="studio-bar-val">
-                    {formatStudioNumber(item.yVal, widget.unit)}
-                  </span>
-                </div>
-                <div className="studio-bar-track" aria-hidden="true">
-                  <div className="studio-bar-fill" style={{ width: `${pct.toFixed(1)}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {widget.source && <small className="studio-chart-source">{formatStudioSource(widget.source)}</small>}
-      </div>
-    );
-  }
-
-  // line / area SVG chart
-  const ordered = widget.sort_by
-    ? [...validRows].sort((a, b) => {
-        const av = Number(a.row[widget.sort_by!]);
-        const bv = Number(b.row[widget.sort_by!]);
-        if (Number.isFinite(av) && Number.isFinite(bv)) {
-          return widget.ascending === false ? bv - av : av - bv;
-        }
-        return String(a.row[widget.sort_by!] ?? "").localeCompare(
-          String(b.row[widget.sort_by!] ?? ""),
-        );
-      })
-    : validRows;
-
-  const w = 420;
-  const h = 164;
-  const padL = 54;
-  const padR = 24;
-  const padT = 14;
-  const padB = 26;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const minVal = Math.min(0, ...ordered.map((d) => d.yVal));
-  const maxVal = Math.max(1e-6, ...ordered.map((d) => d.yVal));
-  const spanY = Math.max(1e-6, maxVal - minVal);
-  const xAt = (i: number) =>
-    ordered.length <= 1 ? padL + plotW / 2 : padL + (i / (ordered.length - 1)) * plotW;
-  const yAt = (v: number) => padT + plotH - ((v - minVal) / spanY) * plotH;
-  const lineD = ordered
-    .map((pt, i) => `${i === 0 ? "M" : "L"} ${xAt(i).toFixed(1)} ${yAt(pt.yVal).toFixed(1)}`)
-    .join(" ");
-  const areaD =
-    ordered.length > 1
-      ? `${lineD} L ${xAt(ordered.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xAt(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
-      : "";
-  const labelIndices = new Set(
-    ordered.length <= 3
-      ? ordered.map((_, i) => i)
-      : [0, Math.floor((ordered.length - 1) / 2), ordered.length - 1],
-  );
-
-  return (
-    <div className="studio-chart-card">
-      <div className="studio-chart-head">
-        <strong>{widget.title}</strong>
-        {widget.unit && widget.unit !== "Unidade conforme coluna" && (
-          <span className="studio-chart-unit">{widget.unit}</span>
-        )}
-      </div>
-      <svg viewBox={`0 0 ${w} ${h}`} className="dash-svg studio-line-svg" role="img" aria-label={widget.title}>
-        {[0, 0.5, 1].map((t) => {
-          const val = minVal + spanY * t;
-          const y = yAt(val);
-          return (
-            <g key={t}>
-              <line x1={padL} x2={w - padR} y1={y} y2={y} className="chart-grid-line" />
-              <text x={padL - 6} y={y + 3} textAnchor="end" className="chart-tick-label">
-                {formatCompactHa(val)}
-              </text>
-            </g>
-          );
-        })}
-        {areaD && <path d={areaD} className="chart-area-fill" />}
-        {ordered.length > 1 && <path d={lineD} className="chart-line-stroke" />}
-        {ordered.map((pt, i) => (
-          <g key={`${pt.xLabel}-${i}`}>
-            <circle cx={xAt(i)} cy={yAt(pt.yVal)} r={3.5} className="chart-dot">
-              <title>{`${pt.xLabel}: ${formatStudioNumber(pt.yVal, widget.unit)}`}</title>
-            </circle>
-            {labelIndices.has(i) && (
-              <text x={xAt(i)} y={h - 6} textAnchor="middle" className="chart-tick-label">
-                {pt.xLabel}
-              </text>
-            )}
-          </g>
-        ))}
-      </svg>
-      {widget.source && <small className="studio-chart-source">{formatStudioSource(widget.source)}</small>}
-    </div>
-  );
-};
+import type { PipelineTable, WorkspaceWindow } from "../../types";
+import {
+  cleanAnalyticalTitle,
+  DashboardCharts,
+  DashboardKpiStrip,
+  getDashboardCharts,
+  getDashboardKpis,
+  humanizeColumnName,
+} from "./DashboardCharts";
 
 interface DashboardModuleProps {
   win: WorkspaceWindow;
 }
 
+function exportTablesToCsv(title: string, tables: PipelineTable[]) {
+  const sections: string[] = [];
+  tables.forEach((tbl, idx) => {
+    const header = tbl.purpose || tbl.label || `Tabela ${idx + 1}`;
+    sections.push(`# ${header}`);
+    sections.push(tbl.columns.map((c) => `"${c.replace(/"/g, '""')}"`).join(";"));
+    tbl.rows.forEach((row) => {
+      const cells = tbl.columns.map((col) => {
+        const val = row[col];
+        if (val === null || val === undefined) return "";
+        if (typeof val === "number") return String(val).replace(".", ",");
+        return `"${String(val).replace(/"/g, '""')}"`;
+      });
+      sections.push(cells.join(";"));
+    });
+    sections.push("");
+  });
+
+  const blob = new Blob([`\uFEFF${sections.join("\n")}`], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const slug = title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48);
+  a.href = url;
+  a.download = `ambiance-${slug || "dados"}.csv`;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
   const {
-    activeMeasurement,
+    windows,
+    activeMeasurement: workspaceMeasurement,
     selectMeasurementYear,
     setDashboardTab,
     addFindingToNotes,
@@ -220,9 +84,73 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
     territorySelection,
     selectedTerritories,
     openSelectionStudio,
+    openChatFromHistory,
+    focusWindow,
+    toggleMaximize,
   } = useWorkspace();
 
-  const activeTab = win.dashboard?.activeTab ?? "chart";
+  const rawScoped = win.dashboard?.evidence;
+  const hasScopedData = Boolean(
+    rawScoped &&
+      ((rawScoped.tables && rawScoped.tables.length > 0) ||
+        (rawScoped.dashboard &&
+          ((rawScoped.dashboard.widgets && rawScoped.dashboard.widgets.length > 0) ||
+            (rawScoped.dashboard.tables && rawScoped.dashboard.tables.length > 0)))),
+  );
+  const scopedEvidence = hasScopedData ? rawScoped : undefined;
+  const evidence = scopedEvidence ?? latestPipelineEvidence;
+  const studioDashboard = evidence?.dashboard;
+  const pipelineTables = useMemo(
+    () => (studioDashboard?.tables?.length ? studioDashboard.tables : evidence?.tables ?? []),
+    [studioDashboard?.tables, evidence?.tables],
+  );
+  const charts = useMemo(
+    () => getDashboardCharts(studioDashboard, pipelineTables),
+    [studioDashboard, pipelineTables],
+  );
+  const kpis = useMemo(
+    () => getDashboardKpis(studioDashboard, charts),
+    [studioDashboard, charts],
+  );
+  const fallbackQuestion = !scopedEvidence ? latestPipelineEvidence?.question : undefined;
+  const analyticalTitle = useMemo(
+    () => cleanAnalyticalTitle(studioDashboard?.title ?? fallbackQuestion, charts, pipelineTables),
+    [studioDashboard?.title, fallbackQuestion, charts, pipelineTables],
+  );
+
+  // Prefer evidence charts whenever scoped from Chat OR whenever workspaceMeasurement is absent
+  const activeMeasurement = hasScopedData || (charts.length > 0 && !workspaceMeasurement)
+    ? null
+    : workspaceMeasurement;
+
+  const hasChart = Boolean(activeMeasurement || charts.length > 0);
+  const hasLiveEvidence = Boolean(pipelineTables.length > 0 || charts.length > 0 || kpis.length > 0);
+
+  const requestedTab = win.dashboard?.activeTab ?? "chart";
+  const activeTab =
+    (requestedTab === "chart" && !hasChart) || (requestedTab === "table" && !activeMeasurement)
+      ? "pipeline"
+      : requestedTab;
+
+  const linkedChat = useMemo(() => {
+    if (win.dashboard?.sourceChatId) {
+      const exact = windows.find(
+        (w) => w.type === "chat" && !w.historyOnly && w.id === win.dashboard?.sourceChatId,
+      );
+      if (exact) return exact;
+    }
+    return windows.find((w) => w.type === "chat" && !w.historyOnly) ?? null;
+  }, [windows, win.dashboard?.sourceChatId]);
+
+  const handleBackToChat = () => {
+    if (!linkedChat) return;
+    if (win.maximized) {
+      openChatFromHistory(linkedChat.id, true);
+    } else {
+      focusWindow(linkedChat.id);
+    }
+  };
+
   const [selectedMetric, setSelectedMetric] = useState<string>("ibge_soja_producao_t");
   const defaultUf = useMemo(() => {
     if (selectedTerritories.length === 1) return selectedTerritories[0].uf || "";
@@ -241,7 +169,11 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
     if (selectedTerritories.length === 1 && selectedTerritories[0].kind === "municipality") {
       return selectedTerritories[0].code;
     }
-    if (selectedTerritories.length === 0 && territorySelection?.code && /^\d{7}$/.test(territorySelection.code)) {
+    if (
+      selectedTerritories.length === 0 &&
+      territorySelection?.code &&
+      /^\d{7}$/.test(territorySelection.code)
+    ) {
       return territorySelection.code;
     }
     return undefined;
@@ -270,19 +202,13 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
     );
   }, [activeMeasurement]);
 
-  const hasLiveEvidence = Boolean(
-    latestPipelineEvidence &&
-      ((latestPipelineEvidence.tables?.length ?? 0) > 0 ||
-        (latestPipelineEvidence.dashboard?.widgets?.length ?? 0) > 0),
-  );
-
   if ((!activeMeasurement || !stats) && !hasLiveEvidence) {
     return (
       <div className="module-empty">
         <BarChart3 size={28} aria-hidden="true" />
         <h3>Criar dashboard</h3>
         <p>
-          Configure o indicador, recorte e período abaixo ou faça uma pergunta no chat da IA.
+          Configure o indicador, recorte e período abaixo ou faça uma pergunta no chat do Bob.
         </p>
         {selectedTerritories.length > 0 && (
           <button
@@ -301,12 +227,14 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               value={selectedMetric}
               onChange={(e) => setSelectedMetric(e.target.value)}
             >
-              {Object.entries(agroMeta?.metrics ?? {
-                ibge_soja_producao_t: { label: "Produção de soja (IBGE PAM)", unit: "t" },
-                mapbiomas_desmatamento_ha: { label: "Desmatamento anual (MapBiomas)", unit: "ha" },
-                ibge_bovinos_rebanho_cab: { label: "Rebanho bovino (IBGE PPM)", unit: "cabeças" },
-                seeg_emissao_mut_tco2e: { label: "Emissões MUT (SEEG)", unit: "tCO2e" },
-              }).map(([id, m]) => (
+              {Object.entries(
+                agroMeta?.metrics ?? {
+                  ibge_soja_producao_t: { label: "Produção de soja (IBGE PAM)", unit: "t" },
+                  mapbiomas_desmatamento_ha: { label: "Desmatamento anual (MapBiomas)", unit: "ha" },
+                  ibge_bovinos_rebanho_cab: { label: "Rebanho bovino (IBGE PPM)", unit: "cabeças" },
+                  seeg_emissao_mut_tco2e: { label: "Emissões MUT (SEEG)", unit: "tCO2e" },
+                },
+              ).map(([id, m]) => (
                 <option key={id} value={id}>
                   {m.label} ({m.unit})
                 </option>
@@ -319,7 +247,13 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
                 onChange={(e) => setSelectedUf(e.target.value)}
               >
                 <option value="">Todo o Brasil</option>
-                {(agroMeta?.ufs ?? ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"]).map((uf) => (
+                {(
+                  agroMeta?.ufs ?? [
+                    "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA",
+                    "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN",
+                    "RO", "RR", "RS", "SC", "SE", "SP", "TO",
+                  ]
+                ).map((uf) => (
                   <option key={uf} value={uf}>
                     {uf}
                   </option>
@@ -331,7 +265,9 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
                 min={1985}
                 max={endYear}
                 value={startYear}
-                onChange={(e) => setStartYear(Math.max(1985, Math.min(endYear, Number(e.target.value) || 2015)))}
+                onChange={(e) =>
+                  setStartYear(Math.max(1985, Math.min(endYear, Number(e.target.value) || 2015)))
+                }
               />
               <input
                 type="number"
@@ -339,7 +275,9 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
                 min={startYear}
                 max={2026}
                 value={endYear}
-                onChange={(e) => setEndYear(Math.max(startYear, Math.min(2026, Number(e.target.value) || 2025)))}
+                onChange={(e) =>
+                  setEndYear(Math.max(startYear, Math.min(2026, Number(e.target.value) || 2025)))
+                }
               />
             </div>
             <button
@@ -364,14 +302,17 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
 
   const width = 460;
   const height = 220;
-  const padL = 70; // espaço para o título do eixo não cobrir os números
+  const padL = 70;
   const padR = 16;
   const padT = 18;
   const padB = 34;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
-  const yMax = Math.max(10_000, Math.ceil(((stats?.maxValue ?? 10_000) * 1.08) / 50_000) * 50_000);
+  const yMax = Math.max(
+    10_000,
+    Math.ceil(((stats?.maxValue ?? 10_000) * 1.08) / 50_000) * 50_000,
+  );
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(yMax * t));
 
   const rowLen = stats?.rows.length ?? 0;
@@ -409,12 +350,61 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
     selectMeasurementYear(stats.rows[nextIdx].year);
   };
 
-  const pipelineTables =
-    latestPipelineEvidence?.dashboard?.tables ?? latestPipelineEvidence?.tables ?? [];
-  const studioWidgets = latestPipelineEvidence?.dashboard?.widgets ?? [];
-
   return (
-    <div className="module-dashboard">
+    <div className={`module-dashboard ${win.maximized ? "is-maximized-dash" : ""}`}>
+      {/* Executive Header for Pipeline / Chat Evidence Dashboards */}
+      {!activeMeasurement && hasLiveEvidence && (
+        <div className="dashboard-exec-header">
+          <div className="dashboard-exec-titles">
+            <strong className="dashboard-exec-title">{analyticalTitle}</strong>
+            <small className="dash-sub">
+              {charts.length > 0
+                ? `${charts.length} ${charts.length === 1 ? "visualização interativa" : "visualizações interativas"}`
+                : "Evidências tabulares"}
+              {pipelineTables.length > 0
+                ? ` · ${pipelineTables.length} ${pipelineTables.length === 1 ? "tabela consultada" : "tabelas consultadas"}`
+                : ""}
+            </small>
+          </div>
+
+          <div className="dashboard-exec-actions">
+            {linkedChat && (
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={handleBackToChat}
+                title="Voltar para a conversa com o Bob"
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>Voltar ao chat</span>
+              </button>
+            )}
+            {win.maximized && (
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => toggleMaximize(win.id)}
+                title="Restaurar em janela flutuante sobre o mapa"
+              >
+                <Columns2 size={14} aria-hidden="true" />
+                <span>Ver com mapa</span>
+              </button>
+            )}
+            {pipelineTables.length > 0 && (
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => exportTablesToCsv(analyticalTitle, pipelineTables)}
+                title="Baixar tabelas da consulta em CSV"
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>CSV</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {activeMeasurement && stats && (
         <>
           <div className="dash-header-meta">
@@ -434,23 +424,37 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               </small>
             </div>
 
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() =>
-                addFindingToNotes({
-                  territory: `${activeMeasurement.territoryName}${activeMeasurement.uf ? ` (${activeMeasurement.uf})` : ""}`,
-                  year: activeMeasurement.selectedYear,
-                  valueHa: selectedVal,
-                  periodLabel: `${firstYear}–${lastYear}`,
-                  source: activeMeasurement.source,
-                  isDemo: activeMeasurement.isDemo,
-                })
-              }
-            >
-              <StickyNote size={14} aria-hidden="true" />
-              <span>Adicionar às notas</span>
-            </button>
+            <div className="dashboard-exec-actions">
+              {linkedChat && win.maximized && (
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={handleBackToChat}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  <span>Voltar ao chat</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() =>
+                  addFindingToNotes({
+                    territory: `${activeMeasurement.territoryName}${
+                      activeMeasurement.uf ? ` (${activeMeasurement.uf})` : ""
+                    }`,
+                    year: activeMeasurement.selectedYear,
+                    valueHa: selectedVal,
+                    periodLabel: `${firstYear}–${lastYear}`,
+                    source: activeMeasurement.source,
+                    isDemo: activeMeasurement.isDemo,
+                  })
+                }
+              >
+                <StickyNote size={14} aria-hidden="true" />
+                <span>Adicionar às notas</span>
+              </button>
+            </div>
           </div>
 
           {stats.missingRequestedStart && (
@@ -463,14 +467,17 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
           <div className="dash-kpis">
             <div className="dash-kpi">
               <span>Ano selecionado ({activeMeasurement.selectedYear})</span>
-              <strong data-testid="dash-selected-value">{formatHa(selectedVal, true, activeMeasurement.unit)}</strong>
+              <strong data-testid="dash-selected-value">
+                {formatHa(selectedVal, true, activeMeasurement.unit)}
+              </strong>
             </div>
             <div className="dash-kpi">
               <span>
                 Variação ({firstYear}–{lastYear})
               </span>
               <strong>
-                {formatSignedHa(stats.deltaHa, true, activeMeasurement.unit)} ({formatPct(stats.deltaPct)})
+                {formatSignedHa(stats.deltaHa, true, activeMeasurement.unit)} (
+                {formatPct(stats.deltaPct)})
               </strong>
             </div>
           </div>
@@ -478,30 +485,34 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
       )}
 
       <div className="dash-toolbar">
-        <div className="dash-tabs" role="tablist" aria-label="Visualização da série">
+        <div className="dash-tabs" role="tablist" aria-label="Visualização do painel">
+          {hasChart && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "chart"}
+              className={`dash-tab ${activeTab === "chart" ? "is-active" : ""}`}
+              onClick={() => setDashboardTab(win.id, "chart")}
+            >
+              <BarChart3 size={14} aria-hidden="true" />
+              <span>
+                {charts.length && !activeMeasurement
+                  ? `Gráficos${charts.length > 1 ? ` (${charts.length})` : ""}`
+                  : "Gráfico"}
+              </span>
+            </button>
+          )}
           {activeMeasurement && (
-            <>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "chart"}
-                className={`dash-tab ${activeTab === "chart" ? "is-active" : ""}`}
-                onClick={() => setDashboardTab(win.id, "chart")}
-              >
-                <BarChart3 size={14} aria-hidden="true" />
-                <span>Gráfico</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "table"}
-                className={`dash-tab ${activeTab === "table" ? "is-active" : ""}`}
-                onClick={() => setDashboardTab(win.id, "table")}
-              >
-                <Table2 size={14} aria-hidden="true" />
-                <span>Tabela</span>
-              </button>
-            </>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "table"}
+              className={`dash-tab ${activeTab === "table" ? "is-active" : ""}`}
+              onClick={() => setDashboardTab(win.id, "table")}
+            >
+              <Table2 size={14} aria-hidden="true" />
+              <span>Tabela</span>
+            </button>
           )}
           {(hasLiveEvidence || pipelineHealth.online) && (
             <button
@@ -512,7 +523,11 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               onClick={() => setDashboardTab(win.id, "pipeline")}
             >
               <Database size={14} aria-hidden="true" />
-              <span>Evidências</span>
+              <span>
+                {pipelineTables.length > 0
+                  ? `Dados & Tabelas (${pipelineTables.length})`
+                  : "Evidências"}
+              </span>
             </button>
           )}
         </div>
@@ -530,6 +545,13 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
           </button>
         )}
       </div>
+
+      {activeTab === "chart" && !activeMeasurement && (
+        <div className="dashboard-analytics-body">
+          <DashboardKpiStrip kpis={kpis} />
+          <DashboardCharts charts={charts} isMaximized={Boolean(win.maximized)} />
+        </div>
+      )}
 
       {activeTab === "chart" && activeMeasurement && stats && (
         <div
@@ -609,7 +631,9 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
                 .join(" ");
               const areaD =
                 seg.length > 1
-                  ? `${lineD} L ${seg[seg.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${seg[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+                  ? `${lineD} L ${seg[seg.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(
+                      1,
+                    )} L ${seg[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
                   : "";
               return (
                 <g key={`seg-${idx}`}>
@@ -675,7 +699,11 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
                       r={isSelected ? 5.5 : 3}
                       className={`chart-dot ${isSelected ? "is-selected" : ""}`}
                     >
-                      <title>{`${row.year}: ${formatHa(row.value, true, activeMeasurement.unit)}`}</title>
+                      <title>{`${row.year}: ${formatHa(
+                        row.value,
+                        true,
+                        activeMeasurement.unit,
+                      )}`}</title>
                     </circle>
                   ) : (
                     <circle
@@ -734,7 +762,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
 
       {activeTab === "pipeline" && (
         <div className="dash-pipeline-tab">
-          {pipelineHealth.online && agroMeta && (
+          {!hasScopedData && pipelineHealth.online && agroMeta && (
             <div className="pipeline-metric-loader">
               <select
                 aria-label="Consultar outro indicador"
@@ -758,91 +786,62 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
             </div>
           )}
 
-          {studioWidgets.length > 0 && (
-            <>
-              <div className="studio-widgets-grid">
-                {studioWidgets
-                  .filter((w) => widgetKindOf(w) === "kpi")
-                  .map((w) => (
-                    <div key={w.id} className="dash-kpi">
-                      <span>{w.title}</span>
-                      <strong>
-                        {w.formatted ??
-                          (typeof w.value === "number"
-                            ? formatStudioNumber(w.value, w.unit)
-                            : w.value ?? "—")}
-                      </strong>
-                    </div>
-                  ))}
-              </div>
-              {studioWidgets
-                .filter((w) => ["bar", "line", "area"].includes(widgetKindOf(w)))
-                .map((w) => (
-                  <StudioChartWidget key={w.id} widget={w} tables={pipelineTables} />
-                ))}
-            </>
-          )}
+          {kpis.length > 0 && !hasChart && <DashboardKpiStrip kpis={kpis} />}
 
           {pipelineTables.length > 0 ? (
-            pipelineTables.map((tbl, tIdx) => (
-              <div key={tIdx} className="pipeline-table-block">
-                <div className="pipeline-table-head">
-                  <strong>{tbl.purpose || tbl.label || `Tabela ${tIdx + 1}`}</strong>
-                  {tbl.source && <small>{formatStudioSource(tbl.source)}</small>}
-                </div>
-                <div className="dash-table-wrap">
-                  <table className="dash-table">
-                    <thead>
-                      <tr>
-                        {tbl.columns.map((col) => {
-                          const isNumericCol = tbl.rows.some((r) => typeof r[col] === "number");
-                          return (
-                            <th key={col} className={isNumericCol ? "is-num" : undefined}>
-                              {col}
+            pipelineTables.map((tbl, tIdx) => {
+              // Filter out rows where every metric column is null unless all rows are null
+              const nonEmptyRows = tbl.rows.filter((r) =>
+                tbl.columns.some((c, cIdx) => cIdx > 0 && r[c] !== null && r[c] !== undefined),
+              );
+              const displayRows = nonEmptyRows.length > 0 ? nonEmptyRows : tbl.rows;
+
+              return (
+                <div key={tIdx} className="pipeline-table-block">
+                  <div className="pipeline-table-head">
+                    <strong>{tbl.purpose || tbl.label || `Tabela ${tIdx + 1}`}</strong>
+                    {tbl.source && <small>{tbl.source}</small>}
+                  </div>
+                  <div className="dash-table-wrap">
+                    <table className="dash-table">
+                      <thead>
+                        <tr>
+                          {tbl.columns.map((col) => (
+                            <th key={col} title={col}>
+                              {humanizeColumnName(col)}
                             </th>
-                          );
-                        })}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {tbl.rows.slice(0, 25).map((row, rIdx) => (
-                        <tr key={rIdx}>
-                          {tbl.columns.map((col) => {
-                            const val = row[col];
-                            let txt = "—";
-                            const isNum = typeof val === "number";
-                            if (typeof val === "number") {
-                              if (
-                                /^(#|pos|ano|year|mes|month|codigo|cod|ibge)$/i.test(col) ||
-                                /(^|_)(codigo|cod|code|id)(_|$)/i.test(col) ||
-                                /_ibge$/i.test(col)
-                              ) {
-                                txt = String(Math.trunc(val));
-                              } else if (Number.isInteger(val)) {
-                                txt = new Intl.NumberFormat("pt-BR").format(val);
-                              } else {
-                                txt = formatHa(val, false);
-                              }
-                            } else if (val != null && String(val) !== "") {
-                              txt = String(val);
-                            }
-                            return (
-                              <td key={col} className={isNum ? "is-num" : undefined}>
-                                {txt}
-                              </td>
-                            );
-                          })}
+                          ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {displayRows.slice(0, 30).map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            {tbl.columns.map((col) => {
+                              const val = row[col];
+                              let txt = "—";
+                              if (typeof val === "number") {
+                                if (/^(ano|year|codigo|cod|ibge)/i.test(col)) {
+                                  txt = String(Math.trunc(val));
+                                } else if (Number.isInteger(val)) {
+                                  txt = new Intl.NumberFormat("pt-BR").format(val);
+                                } else {
+                                  txt = formatHa(val, false);
+                                }
+                              } else if (val != null) {
+                                txt = String(val);
+                              }
+                              return <td key={col}>{txt}</td>;
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           ) : (
-            <p className="panel-hint">
-              Nenhuma tabela extra para esta consulta. Use o seletor acima para ver outro indicador.
-            </p>
+            <p className="panel-hint">Nenhuma tabela disponível para esta consulta.</p>
           )}
         </div>
       )}

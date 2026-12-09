@@ -1,38 +1,30 @@
 import * as THREE from "three";
 import { createCloudBurst, loadCloudImages } from "./cloud-burst.js";
 
-const wallpaperToggle = document.querySelector(".wallpaper-toggle");
-let savedWallpaper = null;
-try {
-    savedWallpaper = window.localStorage.getItem("ambiance-wallpaper");
-} catch (error) {
-    console.warn("Não foi possível ler a preferência de papel de parede.", error);
-}
-let flatWallpaper = savedWallpaper === "flat";
 let renderWallpaper = () => {};
 let updateWallpaperScene = () => {};
-
+let flatWallpaper = false;
 const setWallpaper = (flat) => {
     flatWallpaper = flat;
     document.body.classList.toggle("flat-wallpaper", flat);
-    if (wallpaperToggle) {
-        wallpaperToggle.setAttribute("aria-pressed", String(flat));
-        wallpaperToggle.setAttribute(
-            "aria-label",
-            flat ? "Trocar para Terra Redonda" : "Trocar para Terra Plana",
-        );
-    }
     updateWallpaperScene(flat);
-    try {
-        window.localStorage.setItem("ambiance-wallpaper", flat ? "flat" : "round");
-    } catch (error) {
-        console.warn("Não foi possível salvar a preferência de papel de parede.", error);
-    }
     renderWallpaper();
 };
 
-setWallpaper(flatWallpaper);
-wallpaperToggle?.addEventListener("click", () => setWallpaper(!flatWallpaper));
+let tripleClickCount = 0;
+let tripleClickTimer = 0;
+document.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a, button, input, textarea, select")) return;
+    tripleClickCount += 1;
+    window.clearTimeout(tripleClickTimer);
+    tripleClickTimer = window.setTimeout(() => { tripleClickCount = 0; }, 700);
+    if (tripleClickCount >= 3) {
+        tripleClickCount = 0;
+        window.clearTimeout(tripleClickTimer);
+        setWallpaper(!flatWallpaper);
+    }
+});
+setWallpaper(false);
 
 const host = document.querySelector("#globe-scene");
 // Tira o véu de carregamento (landing.html): quando a Terra estiver pronta, sem WebGL, ou no

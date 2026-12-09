@@ -57,7 +57,7 @@ const WorkspaceShell: React.FC = () => {
   return (
     <div
       className={`app-shell layout-${layoutMode} ${activeDrawer ? "has-drawer" : ""} ${
-        windows.length > 0 ? "has-open-windows" : ""
+        windows.some((w) => !w.historyOnly) ? "has-open-windows" : ""
       } ${hasSelectionToolbar ? "has-selection-toolbar" : ""} ${hasSavePill ? "has-save-pill" : ""}`}
     >
       <LeftRail />

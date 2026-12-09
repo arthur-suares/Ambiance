@@ -11,7 +11,7 @@ const ICONS = {
 
 export const MinimizedTray: React.FC = () => {
   const { windows, toggleMinimize, closeWindow } = useWorkspace();
-  const minimized = windows.filter((w) => w.minimized);
+  const minimized = windows.filter((w) => w.minimized && !w.historyOnly);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const hasRecentCompletion = minimized.some(
