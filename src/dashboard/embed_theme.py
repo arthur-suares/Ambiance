@@ -1,16 +1,13 @@
 """Tema claro do Studio para o modo embed (?embed=1 / .is-embed) do Painel completo.
 
-Lê as variáveis de `web/studio.css` e `CHART_COLORS` de `web/studio.js` como fonte única de design.
+Os tokens e as cores vinham de `web/studio.css` e `web/studio.js` (Studio antigo, removido);
+os valores foram fixados aqui para os painéis continuarem com a mesma aparência.
 Todas as regras são escopadas em `.is-embed` para que o painel aberto fora do embed permaneça intacto.
 """
 from __future__ import annotations
 
 import json
-import re
 from functools import lru_cache
-from pathlib import Path
-
-_WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
 _STUDIO_TOKENS_FALLBACK: dict[str, str] = {
     "bg": "#f6f7f4",
@@ -35,39 +32,19 @@ _STUDIO_TOKENS_FALLBACK: dict[str, str] = {
 }
 
 _STUDIO_CHART_COLORS_FALLBACK: tuple[str, ...] = (
-    "#10b981", "#38bdf8", "#f59e0b", "#f43f5e", "#a855f7", "#eab308", "#14b8a6", "#fb7185",
+    "#2f7956", "#39768c", "#b37639", "#a74e61", "#8063a4", "#a98a30", "#2b8c80", "#b96989",
 )
 
 
 @lru_cache(maxsize=1)
 def load_studio_tokens() -> dict[str, str]:
-    """Lê as variáveis CSS do :root em web/studio.css (fonte única de design no modo embed)."""
-    tokens = dict(_STUDIO_TOKENS_FALLBACK)
-    css_path = _WEB_DIR / "studio.css"
-    try:
-        text = css_path.read_text(encoding="utf-8")
-        m = re.search(r":root\s*\{([^}]*)\}", text, flags=re.S)
-        if m:
-            for name, val in re.findall(r"--([a-z0-9-]+)\s*:\s*([^;]+);", m.group(1)):
-                tokens[name.strip()] = val.strip()
-    except OSError:
-        pass
-    return tokens
+    """Variáveis de design do tema claro usadas no modo embed."""
+    return dict(_STUDIO_TOKENS_FALLBACK)
 
 
 @lru_cache(maxsize=1)
 def load_studio_chart_colors() -> tuple[str, ...]:
-    """Lê CHART_COLORS de web/studio.js para alinhar as séries Plotly no modo embed."""
-    js_path = _WEB_DIR / "studio.js"
-    try:
-        text = js_path.read_text(encoding="utf-8")
-        m = re.search(r"CHART_COLORS\s*=\s*\[([^\]]+)\]", text)
-        if m:
-            colors = tuple(re.findall(r"#[0-9a-fA-F]{6}", m.group(1)))
-            if colors:
-                return colors
-    except OSError:
-        pass
+    """Cores das séries Plotly no modo embed."""
     return _STUDIO_CHART_COLORS_FALLBACK
 
 

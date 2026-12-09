@@ -13,62 +13,121 @@
 .hero-ask {
     position: relative;
     width: min(100%, 560px);
-    max-width: calc(100vw - 32px);
-    box-sizing: border-box;
     margin: 4px auto 12px;
     display: flex;
     align-items: center;
     border: 1px solid rgba(215, 237, 159, .38);
     border-radius: 999px;
-    background: rgba(6, 12, 14, .62);
+    background: rgba(6, 12, 14, .78);
     backdrop-filter: blur(14px);
     box-shadow: 0 0 0 0 rgba(215, 237, 159, 0), 0 18px 50px rgba(0, 0, 0, .35);
-    transition: border-color .25s ease, box-shadow .35s ease, transform .5s ease, opacity .5s ease;
+    transition: background-color .25s ease, border-color .25s ease, box-shadow .35s ease, transform .5s ease, opacity .5s ease;
 }
 .hero-ask:focus-within {
     border-color: rgba(215, 237, 159, .85);
+    background: rgba(6, 12, 14, .88);
     box-shadow: 0 0 0 4px rgba(215, 237, 159, .12), 0 18px 50px rgba(0, 0, 0, .35);
 }
-.hero-ask input {
+.hero-ask textarea {
     flex: 1;
     min-width: 0;
     height: 52px;
-    padding: 0 8px 0 24px;
+    min-height: 52px;
+    max-height: 136px;
+    padding: 14px 8px 14px 24px;
     border: 0;
     outline: 0;
     background: transparent;
     color: var(--landing-ink);
     font: 400 14px "DM Sans", sans-serif;
+    line-height: 22px;
+    resize: none;
+    overflow-y: hidden;
 }
-.hero-ask input::placeholder { color: rgba(193, 203, 194, .62); }
-button.hero-ask-submit[type="submit"],
-.hero-ask-submit {
-    width: 40px;
-    min-width: 40px;
-    height: 40px;
+.hero-ask textarea::placeholder { color: rgba(193, 203, 194, .62); }
+/* From Uiverse.io by vinodjangid07 */
+.hero-ask .hero-ask-submit {
+    position: relative;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
     margin-right: 6px;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex: none;
+    padding: 0;
     border: 0;
     border-radius: 50%;
     background: var(--landing-accent);
     color: #182017;
     cursor: pointer;
-    transition: transform .2s ease, background .2s ease;
+    overflow: hidden;
+    box-shadow: 2px 2px 10px rgba(0, 0, 0, .199);
+    transition: width .3s, min-width .3s, border-radius .3s, background-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
-.hero-ask-submit:hover { transform: translateX(2px); background: #e5f4c1; }
-.hero-ask-submit:focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 3px; }
-.hero-ask-submit svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hero-ask-submit-sign {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    transition: width .3s, padding-left .3s;
+}
+.hero-ask-submit-sign svg { width: 14px; height: 14px; fill: currentColor; }
+.hero-ask-submit-label {
+    position: absolute;
+    right: 0;
+    width: 0;
+    padding-right: 0;
+    opacity: 0;
+    color: #182017;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: width .3s, padding-right .3s, opacity .3s;
+}
+.hero-ask:not(.is-processing) .hero-ask-submit:hover,
+.hero-ask:not(.is-processing) .hero-ask-submit:focus-visible {
+    width: 96px;
+    min-width: 96px;
+    border-radius: 18px;
+    justify-content: flex-start;
+    background: #e5f4c1;
+    transform: none;
+    box-shadow: 0 0 8px rgba(215, 237, 159, .28);
+}
+.hero-ask:not(.is-processing) .hero-ask-submit:hover .hero-ask-submit-sign,
+.hero-ask:not(.is-processing) .hero-ask-submit:focus-visible .hero-ask-submit-sign {
+    width: 38%;
+    padding-left: 8px;
+}
+.hero-ask:not(.is-processing) .hero-ask-submit:hover .hero-ask-submit-label,
+.hero-ask:not(.is-processing) .hero-ask-submit:focus-visible .hero-ask-submit-label {
+    width: 62%;
+    padding-right: 8px;
+    opacity: 1;
+}
+.hero-ask .hero-ask-submit:active { transform: translate(2px, 2px); }
+.hero-ask .hero-ask-submit:focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 3px; }
 
 .hero-ask-examples {
+    width: min(100%, 560px);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
     margin: 0 auto 26px;
 }
+.hero-ask-examples button { max-width: 100%; text-align: center; }
+/* From Uiverse.io by cssbuttons-io - https://uiverse.io/cssbuttons-io/funny-dog-69
+MIT License, Copyright (c) cssbuttons-io (cssbuttons.io) */
 .hero-ask-examples button {
+    --glow-color: var(--landing-accent);
+    --glow-spread-color: rgba(215, 237, 159, 0.45);
+    --btn-color: #182017;
+    position: relative;
     padding: 6px 12px;
     border: 1px solid var(--landing-line);
     border-radius: 999px;
@@ -76,10 +135,40 @@ button.hero-ask-submit[type="submit"],
     color: #c1ccc2;
     font: 400 11px "DM Sans", sans-serif;
     cursor: pointer;
-    transition: color .2s ease, border-color .2s ease;
+    transition: color .3s, border-color .3s, background-color .3s, box-shadow .3s, text-shadow .3s;
+}
+.hero-ask-examples button::after {
+    position: absolute;
+    top: 120%;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    content: "";
+    background-color: var(--glow-spread-color);
+    filter: blur(2em);
+    opacity: 0;
+    transform: perspective(1.5em) rotateX(35deg) scale(1, .6);
+    transition: opacity .3s;
 }
 .hero-ask-examples button:hover,
-.hero-ask-examples button:focus-visible { color: var(--landing-accent); border-color: rgba(215, 237, 159, .6); }
+.hero-ask-examples button:focus-visible {
+    z-index: 1;
+    border-color: var(--glow-color);
+    background-color: var(--glow-color);
+    color: var(--btn-color);
+    box-shadow: 0 0 1em .25em var(--glow-color),
+        0 0 2.5em 1em var(--glow-spread-color),
+        inset 0 0 .75em .25em var(--glow-color);
+    text-shadow: 0 0 .5em var(--glow-color);
+}
+.hero-ask-examples button:hover::after,
+.hero-ask-examples button:focus-visible::after { opacity: .35; }
+.hero-ask-examples button:active {
+    box-shadow: 0 0 .6em .25em var(--glow-color),
+        0 0 1.8em 1em var(--glow-spread-color),
+        inset 0 0 .5em .25em var(--glow-color);
+}
 
 /* ---------- Painel de resposta (perguntas só de legislação) ---------- */
 .law-answer {
@@ -175,12 +264,56 @@ button.hero-ask-submit[type="submit"],
 }
 
 /* ---------- Mergulho ---------- */
+/* Carregamento da landing: a tela fica escura até as texturas da Terra chegarem (globe.js põe
+   body.globe-ready); sem isso o globo aparecia todo azul (oceano escuro + halo) por alguns segundos. */
+.globe-loader {
+    position: fixed;
+    z-index: 60;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: #000;
+    color: rgba(237, 242, 235, .72);
+    font: 500 12px/1 "DM Sans", sans-serif;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    transition: opacity .9s ease, visibility 0s linear .9s;
+    /* Rede de segurança: se o script não rodar (sem WebGL, CDN fora), o véu sai sozinho. */
+    animation: globe-loader-timeout 0s linear 10s forwards;
+}
+.globe-loader-ring {
+    width: 34px;
+    height: 34px;
+    border: 2px solid rgba(237, 242, 235, .14);
+    border-top-color: var(--landing-accent, #d7ed9f);
+    border-radius: 50%;
+    animation: globe-loader-spin .9s linear infinite;
+}
+body.globe-ready .globe-loader {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+@keyframes globe-loader-spin { to { transform: rotate(360deg); } }
+@keyframes globe-loader-timeout { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .globe-loader { transition-duration: .2s, 0s; transition-delay: 0s, .2s; }
+    .globe-loader-ring { animation: none; }
+}
+
+/* Fim do mergulho: fotos de nuvens (js/cloud-burst.js) vêm das bordas e fecham a tela. */
+/* Branco de dentro da nuvem no fim do mergulho (globe.js controla a opacidade pela altitude). A
+   mesma cor abre a chegada no /globo/ (.arrival-fog), então a troca de página não aparece. */
 .dive-veil {
     position: fixed;
     z-index: 50;
     inset: 0;
-    opacity: 0;
     pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle farthest-corner at 50% 50%, rgb(246, 249, 252), rgb(206, 218, 232));
 }
 .dive-veil canvas { width: 100%; height: 100%; display: block; }
 
@@ -276,9 +409,10 @@ body.webgl-sky .star-field { display: none; }
     animation: hero-ask-scan 1.4s ease-in-out infinite;
     pointer-events: none;
 }
-.hero-ask.is-processing input { color: rgba(237, 242, 236, .7); cursor: progress; }
-.hero-ask.is-processing .hero-ask-submit { cursor: progress; pointer-events: none; }
-.hero-ask.is-processing .hero-ask-submit svg { display: none; }
+.hero-ask.is-processing textarea { color: rgba(237, 242, 236, .7); cursor: progress; }
+.hero-ask.is-processing .hero-ask-submit { width: 32px; min-width: 32px; justify-content: center; cursor: progress; pointer-events: none; }
+.hero-ask.is-processing .hero-ask-submit-sign,
+.hero-ask.is-processing .hero-ask-submit-label { display: none; }
 .hero-ask.is-processing .hero-ask-submit::before {
     content: "";
     width: 18px;

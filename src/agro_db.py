@@ -699,6 +699,18 @@ def get_deter_alerts(
     }
 
 
+@lru_cache(maxsize=1)
+def get_territory_names() -> dict[str, dict[str, Any]]:
+    """Índice compacto para identificar os polígonos da malha pelo código IBGE."""
+    with readonly_conn() as con, con.cursor() as cur:
+        cur.execute("SELECT codigo_municipio_ibge, municipio, uf, uf_nome FROM agro.dim_municipios")
+        rows = cur.fetchall()
+    return {
+        "municipalities": {str(row["codigo_municipio_ibge"]): [row["municipio"], row["uf"]] for row in rows},
+        "states": {row["uf"]: row["uf_nome"] for row in rows},
+    }
+
+
 def search_municipalities(
     q: str,
     limit: int = 12,
@@ -856,6 +868,7 @@ def get_facilities(
     limit: int = 3000,
     grain: str = "municipality",
     bioma: str | None = None,
+    code: str | None = None,
 ) -> dict[str, Any]:
     if chain not in ("bovinos", "soja", "all"):
         raise ValueError("Cadeia deve ser 'bovinos', 'soja' ou 'all'.")
@@ -873,6 +886,10 @@ def get_facilities(
             "WHERE unaccent(lower(bioma_predominante)) = unaccent(lower(%s)))"
         )
         params.append(bioma)
+
+    if code:
+        clauses.append("codigo_municipio_ibge = %s")
+        params.append(code)
 
     where_sql = " AND ".join(clauses)
     with readonly_conn() as con:
@@ -1092,4 +1109,240 @@ def get_mapbiomas_coverage(
         "values": values,
         "summary": summary,
         "series": series,
+    }
+
+
+_SUMMARY_METRICS = (
+    "mapbiomas_desmatamento_ha",
+    "mapbiomas_floresta_ha",
+    "mapbiomas_pastagem_ha",
+    "mapbiomas_soja_ha",
+    "mapbiomas_agropecuaria_ha",
+    "ibge_soja_producao_t",
+    "ibge_bovinos_rebanho_cab",
+    "inpe_deter_area_km2",
+    "seeg_emissao_agro_tco2e",
+    "seeg_emissao_mut_tco2e",
+    "trase_soja_volume_t",
+    "trase_bovinos_volume_t",
+    "trase_soja_exposicao_5a_ha",
+    "trase_bovinos_exposicao_5a_ha",
+    "comex_soja_t",
+    "comex_bovinos_t",
+    "inst_bovinos_total",
+    "inst_soja_total",
+)
+
+
+def _pick_latest_metrics(rows_desc: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, int]]:
+    """Pick the latest non-null observation per metric from rows ordered by ano DESC."""
+    values: dict[str, Any] = {}
+    years: dict[str, int] = {}
+    for metric in _SUMMARY_METRICS:
+        for row in rows_desc:
+            val = row.get(metric)
+            if val is not None:
+                values[metric] = _to_jsonable(val)
+                years[metric] = int(row["ano"])
+                break
+        if metric not in values:
+            values[metric] = None
+    return values, years
+
+
+def get_territories_summary(
+    codes: list[str] | None = None,
+    ufs: list[str] | None = None,
+    start_year: int = 2015,
+    end_year: int = 2025,
+) -> dict[str, Any]:
+    """Agrega indicadores multi-fonte e séries anuais para municípios e/ou estados selecionados."""
+    clean_codes = list(dict.fromkeys(
+        str(c).strip() for c in (codes or []) if str(c).strip()
+    ))
+    for code in clean_codes:
+        if len(code) != 7 or not code.isdecimal():
+            raise ValueError(f"Código IBGE inválido: {code}")
+    if len(clean_codes) > 30:
+        raise ValueError("Selecione no máximo 30 municípios por resumo.")
+
+    clean_ufs = list(dict.fromkeys(
+        str(u).strip().upper() for u in (ufs or []) if str(u).strip()
+    ))
+    for uf in clean_ufs:
+        if len(uf) != 2 or not uf.isalpha():
+            raise ValueError(f"Sigla de estado inválida: {uf}")
+    if len(clean_ufs) > 27:
+        raise ValueError("Selecione no máximo 27 estados por resumo.")
+
+    if not clean_codes and not clean_ufs:
+        raise ValueError("Informe ao menos um município ou estado para gerar o resumo.")
+
+    s_year = int(start_year)
+    e_year = int(end_year)
+    if not (1985 <= s_year <= e_year <= 2030):
+        raise ValueError("Informe um intervalo de anos válido entre 1985 e 2030.")
+
+    metric_cols_raw = ", ".join(_SUMMARY_METRICS)
+    metric_cols_sum = ", ".join(
+        f"SUM({m})::double precision AS {m}"
+        if not m.startswith("inst_")
+        else f"SUM(COALESCE({m}, 0))::double precision AS {m}"
+        for m in _SUMMARY_METRICS
+    )
+
+    items: list[dict[str, Any]] = []
+    with readonly_conn() as con:
+        with con.cursor() as cur:
+            if clean_codes:
+                cur.execute(
+                    """
+                    SELECT codigo_municipio_ibge AS code, municipio AS name, uf, uf_nome,
+                           regiao, bioma_predominante AS bioma, area_km2
+                    FROM agro.dim_municipios
+                    WHERE codigo_municipio_ibge = ANY(%s)
+                    ORDER BY uf, municipio
+                    """,
+                    (clean_codes,),
+                )
+                mun_meta = {str(r["code"]): _clean_rows([r])[0] for r in cur.fetchall()}
+
+                cur.execute(
+                    f"""
+                    SELECT codigo_municipio_ibge AS code, ano, {metric_cols_raw}
+                    FROM gold.mv_territorio_municipal_ano
+                    WHERE codigo_municipio_ibge = ANY(%s) AND ano BETWEEN %s AND %s
+                    ORDER BY codigo_municipio_ibge, ano DESC
+                    """,
+                    (clean_codes, s_year, e_year),
+                )
+                rows_by_code: dict[str, list[dict[str, Any]]] = {}
+                for row in cur.fetchall():
+                    rows_by_code.setdefault(str(row["code"]), []).append(row)
+
+                for code in clean_codes:
+                    meta = mun_meta.get(code)
+                    if not meta:
+                        continue
+                    metrics, metric_years = _pick_latest_metrics(rows_by_code.get(code, []))
+                    items.append({
+                        "kind": "municipality",
+                        "code": code,
+                        "name": meta["name"],
+                        "uf": meta["uf"],
+                        "uf_nome": meta.get("uf_nome"),
+                        "regiao": meta.get("regiao"),
+                        "bioma": meta.get("bioma"),
+                        "area_km2": meta.get("area_km2"),
+                        "metrics": metrics,
+                        "metric_years": metric_years,
+                    })
+
+            if clean_ufs:
+                cur.execute(
+                    """
+                    SELECT uf, MIN(uf_nome) AS uf_nome, MIN(regiao) AS regiao,
+                           COUNT(*) AS municipality_count,
+                           SUM(area_km2)::double precision AS area_km2,
+                           MODE() WITHIN GROUP (ORDER BY bioma_predominante) AS bioma
+                    FROM agro.dim_municipios
+                    WHERE uf = ANY(%s)
+                    GROUP BY uf
+                    ORDER BY uf
+                    """,
+                    (clean_ufs,),
+                )
+                uf_meta = {str(r["uf"]): _clean_rows([r])[0] for r in cur.fetchall()}
+
+                cur.execute(
+                    f"""
+                    SELECT uf, ano, {metric_cols_sum}
+                    FROM gold.mv_territorio_municipal_ano
+                    WHERE uf = ANY(%s) AND ano BETWEEN %s AND %s
+                    GROUP BY uf, ano
+                    ORDER BY uf, ano DESC
+                    """,
+                    (clean_ufs, s_year, e_year),
+                )
+                rows_by_uf: dict[str, list[dict[str, Any]]] = {}
+                for row in cur.fetchall():
+                    rows_by_uf.setdefault(str(row["uf"]), []).append(row)
+
+                for uf in clean_ufs:
+                    meta = uf_meta.get(uf)
+                    if not meta:
+                        continue
+                    metrics, metric_years = _pick_latest_metrics(rows_by_uf.get(uf, []))
+                    items.append({
+                        "kind": "state",
+                        "code": uf,
+                        "name": meta.get("uf_nome") or uf,
+                        "uf": uf,
+                        "uf_nome": meta.get("uf_nome") or uf,
+                        "regiao": meta.get("regiao"),
+                        "bioma": meta.get("bioma"),
+                        "area_km2": meta.get("area_km2"),
+                        "municipality_count": meta.get("municipality_count"),
+                        "metrics": metrics,
+                        "metric_years": metric_years,
+                    })
+
+            scope_clauses: list[str] = []
+            scope_params: list[Any] = []
+            if clean_codes:
+                scope_clauses.append("codigo_municipio_ibge = ANY(%s)")
+                scope_params.append(clean_codes)
+            if clean_ufs:
+                scope_clauses.append("uf = ANY(%s)")
+                scope_params.append(clean_ufs)
+            scope_where = " OR ".join(scope_clauses)
+
+            cur.execute(
+                f"""
+                SELECT ano, {metric_cols_sum}
+                FROM gold.mv_territorio_municipal_ano
+                WHERE ({scope_where}) AND ano BETWEEN %s AND %s
+                GROUP BY ano
+                ORDER BY ano
+                """,
+                [*scope_params, s_year, e_year],
+            )
+            series = _clean_rows(cur.fetchall())
+
+            cur.execute(
+                f"""
+                SELECT ano, COUNT(*) AS alertas, ROUND(COALESCE(SUM(area_mun_km2), 0)::numeric, 2) AS area_km2
+                FROM agro.fato_inpe_deter
+                WHERE ({scope_where}) AND ano >= 2022
+                GROUP BY ano
+                ORDER BY ano DESC
+                """,
+                scope_params,
+            )
+            deter_recent = _clean_rows(cur.fetchall())
+
+    labels = [
+        f"{it['name']} ({it['uf']})" if it["kind"] == "municipality" else f"{it['name']} ({it['uf']})"
+        for it in items
+    ]
+    scope_label = ", ".join(labels[:4]) + (f" (+{len(labels) - 4})" if len(labels) > 4 else "")
+    sources = {
+        k: {
+            "label": CHOROPLETH_METRICS[k]["label"],
+            "unit": CHOROPLETH_METRICS[k]["unit"],
+            "source": CHOROPLETH_METRICS[k]["source"],
+            "caveat": CHOROPLETH_METRICS[k]["caveat"],
+        }
+        for k in _SUMMARY_METRICS
+        if k in CHOROPLETH_METRICS
+    }
+
+    return {
+        "scope_label": scope_label or "Territórios selecionados",
+        "start_year": s_year,
+        "end_year": e_year,
+        "items": items,
+        "series": series,
+        "deter_recent": deter_recent,
+        "sources": sources,
     }

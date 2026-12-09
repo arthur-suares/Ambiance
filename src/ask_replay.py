@@ -39,6 +39,16 @@ def replay_mode() -> str:
     return "off"
 
 
+def replay_delay_seconds() -> float:
+    """Espera (s) antes de servir uma gravação (ASK_REPLAY_DELAY), para ver o carregamento da
+    interface como seria com o LLM de verdade. Vazio ou inválido = 0; no máximo 60."""
+    try:
+        value = float((os.getenv("ASK_REPLAY_DELAY") or "0").strip().replace(",", "."))
+    except ValueError:
+        return 0.0
+    return min(max(value, 0.0), 60.0)
+
+
 def normalize_question(text: str) -> str:
     folded = unicodedata.normalize("NFKD", text or "")
     folded = "".join(ch for ch in folded if not unicodedata.combining(ch)).lower()

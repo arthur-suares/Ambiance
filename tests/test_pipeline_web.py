@@ -34,30 +34,20 @@ class _FakeSocket:
 
 
 def _http_call(method: str, path: str, body: dict | bytes | None = None) -> tuple[int, dict[str, str], bytes]:
+    from fastapi.testclient import TestClient
+
+    headers: dict[str, str] = {"Host": "127.0.0.1"}
     if isinstance(body, dict):
         payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        headers = f"Host: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {len(payload)}\r\n"
+        headers["Content-Type"] = "application/json"
     elif isinstance(body, bytes):
         payload = body
-        headers = f"Host: 127.0.0.1\r\nContent-Length: {len(payload)}\r\n"
     else:
         payload = b""
-        headers = "Host: 127.0.0.1\r\n"
 
-    raw_req = f"{method} {path} HTTP/1.1\r\n{headers}\r\n".encode("utf-8") + payload
-    sock = _FakeSocket(raw_req)
-    web_mod.Handler(sock, ("127.0.0.1", 54321), SimpleNamespace())
-
-    raw_resp = sock._wfile.getvalue()
-    head_bytes, _, resp_body = raw_req_split = raw_resp.partition(b"\r\n\r\n")
-    lines = head_bytes.decode("iso-8859-1").split("\r\n")
-    status = int(lines[0].split()[1])
-    resp_headers: dict[str, str] = {}
-    for ln in lines[1:]:
-        if ":" in ln:
-            k, v = ln.split(":", 1)
-            resp_headers[k.strip().lower()] = v.strip()
-    return status, resp_headers, resp_body
+    client = TestClient(web_mod.app, raise_server_exceptions=False)
+    resp = client.request(method, path, content=payload, headers=headers)
+    return resp.status_code, {k.lower(): v for k, v in resp.headers.items()}, resp.content
 
 
 @pytest.mark.parametrize(
@@ -163,16 +153,15 @@ def test_r7_api_chat_validates_session_id_and_preserves_legacy_api_ask(monkeypat
     assert ask_data["answer"] == "Resposta legada /api/ask."
 
 
-def test_index_html_uses_api_chat_session_storage_and_dashboard_iframe():
-    # A página do pipeline de dashboards fica em /chat ("/" é o chat com mapa e gráficos).
-    st, headers, body = _http_call("GET", "/chat")
+def test_legacy_pages_are_gone_and_landing_stays():
+    # Só ficam a landing (/) e o front-v2 compilado (/globo/); as páginas antigas foram removidas.
+    for path in ("/chat", "/studio", "/explorar", "/monitor", "/metodologia", "/mapa"):
+        st, _headers, _body = _http_call("GET", path)
+        assert st == 404, path
+    st, headers, body = _http_call("GET", "/")
     assert st == 200
     assert "text/html" in headers.get("content-type", "")
-    html_txt = body.decode("utf-8")
-    assert '"/api/chat"' in html_txt
-    assert "sessionStorage" in html_txt
-    assert "Abrir painel" in html_txt
-    assert "<iframe" in html_txt
+    assert "/globo/" in body.decode("utf-8")
 
 
 def test_ask_serves_slaughter_ranking_without_provider_key(monkeypatch):

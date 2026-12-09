@@ -63,8 +63,6 @@ def test_follow_up_with_history_falls_back_to_standalone_recording(tmp_path, mon
 
 
 def test_dashboard_endpoint_blocks_llm_on_cache_miss_in_replay_only(monkeypatch):
-    import io
-    import json
     from src import web
 
     monkeypatch.setenv("ASK_REPLAY", "only")
@@ -76,23 +74,10 @@ def test_dashboard_endpoint_blocks_llm_on_cache_miss_in_replay_only(monkeypatch)
 
     monkeypatch.setattr(web, "_dashboard_job", fail_if_called)
 
-    payload = json.dumps({"question": "Pergunta sem painel em cache"}).encode("utf-8")
-    handler = object.__new__(web.Handler)
-    handler.command = "POST"
-    handler.path = "/api/dashboard"
-    handler.headers = {"Host": "127.0.0.1:8000", "Content-Type": "application/json", "Content-Length": str(len(payload))}
-    handler.client_address = ("127.0.0.1", 55555)
-    handler.rfile = io.BytesIO(payload)
-    handler.wfile = io.BytesIO()
+    from fastapi.testclient import TestClient
 
-    captured = {}
-    handler.send_response = lambda code, message=None: captured.__setitem__("status", code)
-    handler.send_header = lambda k, v: None
-    handler.end_headers = lambda: None
-    handler._send = lambda status, ctype, data, extra_headers=None: captured.update(
-        {"status": status, "body": json.loads(data.decode("utf-8"))}
-    )
-
-    handler._handle_dashboard()
+    client = TestClient(web.app, base_url="http://127.0.0.1:8000")
+    resp = client.post("/api/dashboard", json={"question": "Pergunta sem painel em cache"})
+    captured = {"status": resp.status_code, "body": resp.json()}
     assert captured["status"] == 404
     assert "ASK_REPLAY=only" in captured["body"]["error"]

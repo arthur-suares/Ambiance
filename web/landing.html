@@ -4,11 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#070b0d">
-    <meta name="description" content="Ambiance conecta dados territoriais, cadeias produtivas e legislação ambiental brasileira.">
-    <title>Ambiance | Inteligência territorial</title>
+    <meta name="description" content="Ambiance é um hub de monitoramento ambiental voltado à análise de desmatamento, produção e exportação de carne bovina, emissões estimadas de CO₂, focos de incêndio, uso da terra e pressão territorial.">
+    <title>Ambiance | Monitoramento ambiental e inteligência territorial</title>
     <link rel="stylesheet" href="css/experience.css">
     <link rel="stylesheet" href="css/landing.css">
     <link rel="stylesheet" href="css/landing-ask.css">
+    <link rel="stylesheet" href="css/maquete.css">
+    <link rel="stylesheet" href="css/sobrevoo.css">
+    <script type="module" src="js/sobrevoo.js"></script>
     <script type="importmap">
         {"imports":{
             "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
@@ -16,10 +19,15 @@
         }}
     </script>
     <script src="js/globe.js" type="module"></script>
+    <script src="js/maquete.js" type="module"></script>
     <script src="js/landing-ask.js" type="module"></script>
     <script src="js/landing-tests.js" type="module"></script>
 </head>
 <body class="landing-page">
+    <div class="globe-loader" id="globe-loader" role="status" aria-live="polite">
+        <span class="globe-loader-ring" aria-hidden="true"></span>
+        <span class="globe-loader-label">Carregando</span>
+    </div>
     <div id="globe-scene" aria-hidden="true"></div>
     <div class="star-field" aria-hidden="true"></div>
     <div class="dive-veil" id="dive-veil" aria-hidden="true"><canvas></canvas></div>
@@ -41,11 +49,13 @@
             <span>AMBIANCE</span>
         </a>
         <nav class="landing-nav" aria-label="Navegação principal">
-            <a class="nav-hover-button" href="#funcionalidades">Funcionalidades</a>
-            <a class="nav-hover-button" href="#como-funciona">Como funciona</a>
+            <a class="nav-hover-button" href="#maquete">Maquete 3D</a>
+            <a class="nav-hover-button" href="#cadeia">Cadeia</a>
+            <a class="nav-hover-button" href="#modulos">Módulos</a>
+            <a class="nav-hover-button" href="/metodologia">Metodologia</a>
         </nav>
         <div class="header-actions">
-            <a class="header-cta" href="/globo/">
+            <a class="header-cta js-dive-link" href="/globo/">
                 <span class="header-cta-label">Acessar plataforma</span>
                 <span class="header-cta-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" focusable="false">
@@ -62,89 +72,348 @@
     <main>
         <section class="landing-hero" aria-labelledby="hero-title">
             <div class="hero-copy">
-                <span class="eyebrow"><span class="eyebrow-dot"></span> INTELIGÊNCIA TERRITORIAL / BRASIL</span>
-                <h1 id="hero-title">O território<br>em perspectiva.</h1>
-                <p>Dados ambientais, cadeias produtivas e legislação em um só lugar.</p>
+                <span class="eyebrow"><span class="eyebrow-dot"></span> MONITORAMENTO AMBIENTAL · CADEIA BOVINA · BRASIL</span>
+                <h1 id="hero-title">Monitoramento ambiental<br>em escala territorial.</h1>
+                <p>Desmatamento, expansão da pastagem, rebanho e exportação de carne bovina, focos de incêndio e emissões estimadas de CO₂ em um único hub analítico.</p>
                 <form class="hero-ask" id="hero-ask" role="search" autocomplete="off">
                     <label class="visually-hidden" for="hero-ask-input">Faça uma pergunta</label>
-                    <input id="hero-ask-input" name="q" type="text" maxlength="600" required
-                        placeholder="Pergunte sobre um município, uma cadeia ou uma lei…">
-                    <button type="submit" class="hero-ask-submit" aria-label="Perguntar">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+                    <textarea id="hero-ask-input" name="q" rows="1" maxlength="600" required placeholder="Pergunte sobre um município, uma cadeia ou uma lei…"></textarea>
+                    <button type="submit" class="hero-ask-submit" aria-label="Enviar pergunta">
+                        <span class="hero-ask-submit-sign" aria-hidden="true">
+                            <svg viewBox="0 0 512 512" focusable="false"><path d="M377.9 105.9L500.7 228.7c7.2 7.2 11.3 17.1 11.3 27.3s-4.1 20.1-11.3 27.3L377.9 406.1c-6.4 6.4-15 9.9-24 9.9c-18.7 0-33.9-15.2-33.9-33.9l0-62.1-128 0c-17.7 0-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32l128 0 0-62.1c0-18.7 15.2-33.9 33.9-33.9c9 0 17.6 3.6 24 9.9zM160 96L96 96c-17.7 0-32 14.3-32 32l0 256c0 17.7 14.3 32 32 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c-53 0-96-43-96-96L0 128C0 75 43 32 96 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32z"/></svg>
+                        </span>
+                        <span class="hero-ask-submit-label" aria-hidden="true">Enviar</span>
                     </button>
                 </form>
                 <p class="hero-ask-status" id="hero-ask-status" role="status" aria-live="polite" hidden></p>
                 <div class="hero-ask-examples" aria-label="Exemplos de pergunta">
-                    <button type="button" data-example="Quanto a soja avançou em Sorriso desde 2000?">Soja em Sorriso desde 2000</button>
-                    <button type="button" data-example="O que é reserva legal segundo o Código Florestal?">O que é reserva legal?</button>
-                    <button type="button" data-example="Quais municípios do Pará tiveram mais desmatamento em 2023 segundo o MapBiomas? Mostre no mapa.">Desmatamento no Pará</button>
+                    <button type="button" data-example="Quais municípios do Pará tiveram mais alertas de desmatamento em 2024?">Desmatamento no Pará</button>
+                    <button type="button" data-example="Qual o ranking de abate bovino por UF?">Abate bovino por UF</button>
+                    <button type="button" data-example="Para quais países vai a carne bovina exportada do Pará? Mostre as rotas no mapa.">Exportação bovina</button>
+                    <button type="button" data-example="O que é reserva legal segundo o Código Florestal?">Reserva Legal</button>
                 </div>
-                <a class="primary-cta animated-button1" id="explore-platform" href="/globo/">
-                    <span class="button-edge" aria-hidden="true"></span>
-                    <span class="button-edge" aria-hidden="true"></span>
-                    <span class="button-edge" aria-hidden="true"></span>
-                    <span class="button-edge" aria-hidden="true"></span>
-                    <span class="cta-label">Explorar a plataforma</span>
-                    <span class="cta-arrow" aria-hidden="true">↗</span>
-                </a>
+                <div class="hero-actions">
+                    <a class="primary-cta animated-button1" id="explore-platform" href="/globo/">
+                        <span class="button-edge" aria-hidden="true"></span>
+                        <span class="button-edge" aria-hidden="true"></span>
+                        <span class="button-edge" aria-hidden="true"></span>
+                        <span class="button-edge" aria-hidden="true"></span>
+                        <span class="cta-label">Explorar a plataforma</span>
+                        <span class="cta-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a class="secondary-cta" href="#maquete">
+                        <span>Explorar maquete 3D</span>
+                        <span aria-hidden="true">↓</span>
+                    </a>
+                </div>
             </div>
             <div class="globe-caption" aria-hidden="true">
-                <span>BRASIL / AMÉRICA DO SUL</span>
+                <span>DESMATAMENTO · PECUÁRIA · EMISSÕES CO₂</span>
                 <span>INTELIGÊNCIA AMBIENTAL</span>
             </div>
-            <a class="scroll-cue" href="#funcionalidades"><span></span> CONHEÇA A AMBIANCE</a>
+            <a class="scroll-cue" href="#sobrevoo"><span></span> SOBREVOAR O TERRITÓRIO</a>
         </section>
 
-        <section class="feature-section" id="funcionalidades" aria-labelledby="feature-title">
-            <div class="section-intro">
-                <span class="eyebrow">UMA PLATAFORMA, DIFERENTES CAMADAS</span>
-                <h2 id="feature-title">Investigue com contexto.</h2>
-            </div>
-            <div class="feature-list">
-                <article class="feature-row">
-                    <span class="feature-index">01</span>
-                    <div><h3>Perguntas em linguagem natural</h3><p>Investigue informações ambientais e receba respostas com fontes consultadas.</p></div>
-                    <span class="feature-symbol" aria-hidden="true">↗</span>
-                </article>
-                <article class="feature-row">
-                    <span class="feature-index">02</span>
-                    <div><h3>Cadeias e território</h3><p>Explore dados de soja e carne bovina, indicadores regionais e relações entre municípios e mercados.</p></div>
-                    <span class="feature-symbol" aria-hidden="true">⌖</span>
-                </article>
-                <article class="feature-row">
-                    <span class="feature-index">03</span>
-                    <div><h3>Legislação ambiental</h3><p>Consulte normas federais e acompanhe os trechos usados para construir cada resposta.</p></div>
-                    <span class="feature-symbol" aria-hidden="true">§</span>
-                </article>
+        <section id="sobrevoo" class="flight" aria-label="Sobrevoo ilustrativo do território">
+            <div class="flight-stage">
+                <div class="flight-frames">
+                    <figure class="flight-shot">
+                        <img src="img/sobrevoo-orbita.webp" alt="Vista ilustrativa do horizonte terrestre e de um rio entre nuvens." loading="lazy">
+                        <figcaption><small>Escala orbital</small><h2>Da órbita.</h2></figcaption>
+                    </figure>
+                    <figure class="flight-shot">
+                        <img src="img/sobrevoo-bacia.webp" alt="Um rio sinuoso atravessa a floresta vista do alto." loading="lazy">
+                        <figcaption><small>Escala regional</small><h2>Pelo rio.</h2></figcaption>
+                    </figure>
+                    <figure class="flight-shot">
+                        <img src="img/sobrevoo-pastagem.webp" alt="Mata e pastagem se encontram na margem do rio." loading="lazy">
+                        <figcaption><small>Uso da terra</small><h2>Até o pasto.</h2></figcaption>
+                    </figure>
+                    <figure class="flight-shot flight-product" data-scene="gado">
+                        <img src="img/sobrevoo-campo.webp" alt="Pastagem aberta junto à borda da floresta." loading="lazy">
+                        <div class="flight-objects" aria-hidden="true">
+                            <span class="actor-vaca"></span>
+                        </div>
+                        <figcaption><small>Pecuária · IBGE</small><h2>No rebanho.</h2><p>Compare o rebanho entre municípios e acompanhe o abate por estado.</p></figcaption>
+                    </figure>
+                    <figure class="flight-shot flight-product" data-scene="cultivo">
+                        <img src="img/sobrevoo-lavoura.webp" alt="Fileiras de soja se estendem até a linha das árvores." loading="lazy">
+                        <div class="flight-objects" aria-hidden="true">
+                            <img class="actor-soja" src="img/sobrevoo-soja.webp" alt="" loading="lazy">
+                        </div>
+                        <figcaption><small>Uso da terra · MapBiomas</small><h2>Entre as folhas.</h2><p>Compare a área agrícola com a de floresta e pastagem ao longo dos anos.</p></figcaption>
+                    </figure>
+                    <figure class="flight-shot flight-product" data-scene="porto">
+                        <img src="img/sobrevoo-oceano.webp" alt="Águas costeiras diante de um porto brasileiro ilustrativo." loading="lazy">
+                        <div class="flight-objects" aria-hidden="true">
+                            <img class="actor-esteira" src="img/sobrevoo-esteira.webp" alt="" loading="lazy">
+                            <img class="actor-navio" src="img/sobrevoo-navio.webp" alt="" loading="lazy">
+                        </div>
+                        <figcaption><small>Exportação · Trase</small><h2>Rumo ao porto.</h2><p>Siga os fluxos de carne bovina e soja da origem municipal aos países compradores.</p></figcaption>
+                    </figure>
+                </div>
+                <img class="flight-mist" src="img/sobrevoo-nevoa.webp" alt="" loading="lazy">
+                <div class="flight-footer">
+                    <span>Sobrevoo ilustrativo</span>
+                    <div class="flight-track" aria-hidden="true"><i></i></div>
+                    <a href="#maquete">Explorar a ilha 3D <b aria-hidden="true">↘</b></a>
+                </div>
             </div>
         </section>
 
-        <section class="how-section" id="como-funciona" aria-labelledby="how-title">
-            <div class="section-intro">
-                <span class="eyebrow">COMO FUNCIONA</span>
-                <h2 id="how-title">Da pergunta à evidência.</h2>
+        <section class="maquete-section" id="maquete" aria-labelledby="maquete-title">
+            <div class="maquete-card" id="maquete-container" aria-label="Maquete 3D interativa do ecossistema ambiental e produtivo">
+                <canvas class="maquete-canvas" id="maquete-canvas"></canvas>
+                <div class="maquete-vignette" aria-hidden="true"></div>
+
+                <div class="mq-drag-badge" id="maquete-drag-hint" aria-hidden="true">
+                    <span class="mq-drag-dot"></span>
+                    <span>Arraste para girar a maquete 3D</span>
+                </div>
+
+                <span class="mq-corner-eyebrow">ECOSSISTEMA<br>TERRITORIAL</span>
+
+                <div class="mq-corner-copy">
+                    <h2 id="maquete-title">Cadeia bovina,<br>em relevo.</h2>
+                    <p>Clique nos pontos <strong>+</strong> para aproximar a câmera e ver como uso da terra, pecuária, desmatamento, incêndios, CO₂ e exportação se conectam ao Hub Ambiance.</p>
+                </div>
+
+                <div class="maquete-hotspots" id="maquete-hotspots"></div>
+
+                <aside class="mq-detail-card" id="maquete-detail-card" aria-live="polite" hidden></aside>
+
+                <div class="mq-toolbar" id="maquete-toolbar">
+                    <div class="mq-toolbar-group" role="group" aria-label="Atmosfera de iluminação">
+                        <button type="button" class="mq-tool-btn is-active" data-lighting="day" aria-pressed="true">Dia</button>
+                        <button type="button" class="mq-tool-btn" data-lighting="sunset" aria-pressed="false">Pôr do sol</button>
+                        <button type="button" class="mq-tool-btn" data-lighting="twilight" aria-pressed="false">Noturno</button>
+                    </div>
+
+                    <div class="mq-toolbar-group mq-jump-group" id="maquete-jump-pills" role="group" aria-label="Focar ponto da maquete"></div>
+
+                    <button type="button" class="mq-reset-btn" id="maquete-reset-btn" hidden>
+                        ↺ Visão geral
+                    </button>
+                </div>
             </div>
-            <div class="steps-grid">
-                <article class="step-item"><span>01 / DEFINA</span><h3>Escolha um tema</h3><p>Selecione uma área ou deixe a plataforma identificar o assunto.</p></article>
-                <article class="step-item"><span>02 / PERGUNTE</span><h3>Investigue em contexto</h3><p>Escreva sua pergunta sobre dados, território ou legislação.</p></article>
-                <article class="step-item"><span>03 / EXPLORE</span><h3>Confira as fontes</h3><p>Leia a resposta e abra as referências usadas na consulta.</p></article>
+        </section>
+
+        <section class="chain-section" id="cadeia" aria-labelledby="chain-title">
+            <div class="chain-inner">
+                <div class="section-intro">
+                    <span class="eyebrow">LÓGICA DO MONITORAMENTO</span>
+                    <h2 id="chain-title">Da ocupação do solo às emissões e ao mercado.</h2>
+                </div>
+
+                <div class="chain-flow">
+                    <article class="chain-step">
+                        <span class="chain-step-num">01 / SOLO</span>
+                        <h3>Uso da terra</h3>
+                        <p>Leitura anual de floresta nativa, áreas abertas e mosaicos de transição em resolução de 30 m.</p>
+                    </article>
+                    <article class="chain-step">
+                        <span class="chain-step-num">02 / CADEIA</span>
+                        <h3>Pecuária e pastagem</h3>
+                        <p>Cruzamento de pastagens, efetivo bovino municipal, abate inspecionado e plantas frigoríficas.</p>
+                    </article>
+                    <article class="chain-step">
+                        <span class="chain-step-num">03 / PRESSÃO</span>
+                        <h3>Desmatamento e incêndios</h3>
+                        <p>Alertas DETER e focos de calor recentes na fronteira ativa entre floresta e áreas produtivas.</p>
+                    </article>
+                    <article class="chain-step">
+                        <span class="chain-step-num">04 / CLIMA</span>
+                        <h3>Emissões de CO₂</h3>
+                        <p>Estimativa municipal de emissões de GEE ligadas à pecuária e à mudança do uso do solo.</p>
+                    </article>
+                    <article class="chain-step">
+                        <span class="chain-step-num">05 / HUB</span>
+                        <h3>Monitoramento integrado</h3>
+                        <p>Rotas de exportação, séries históricas, mapas 3D, relatórios e checagem nas 29 leis federais.</p>
+                    </article>
+                </div>
             </div>
-            <a class="primary-cta animated-button1" href="/globo/">
-                <span class="button-edge" aria-hidden="true"></span>
-                <span class="button-edge" aria-hidden="true"></span>
-                <span class="button-edge" aria-hidden="true"></span>
-                <span class="button-edge" aria-hidden="true"></span>
-                <span class="cta-label">Acessar a plataforma</span>
-                <span class="cta-arrow" aria-hidden="true">↗</span>
-            </a>
+        </section>
+
+        <section class="modules-section" id="modulos" aria-labelledby="modules-title">
+            <div class="modules-inner">
+                <div class="section-intro">
+                    <span class="eyebrow">MÓDULOS DA PLATAFORMA</span>
+                    <h2 id="modules-title">Explore cada camada em profundidade.</h2>
+                </div>
+
+                <div class="feature-list">
+                    <article class="feature-row" id="mod-desmatamento">
+                        <span class="feature-index">01</span>
+                        <div>
+                            <h3>Desmatamento e alertas de satélite</h3>
+                            <p>Polígonos DETER e perda anual de cobertura em visualização por pontos ou hexágonos 3D elevados.</p>
+                        </div>
+                        <span class="mod-source-tag">INPE DETER · MapBiomas</span>
+                        <a class="mod-dive-link js-dive-link" href="/globo/?q=Mostre%20os%20alertas%20de%20desmatamento%20no%20Par%C3%A1%20em%20hex%C3%A1gonos%203D%20em%202025">Abrir no globo ↗</a>
+                    </article>
+
+                    <article class="feature-row" id="mod-incendios">
+                        <span class="feature-index">02</span>
+                        <div>
+                            <h3>Focos de incêndio e detecção térmica</h3>
+                            <p>Monitoramento de focos de calor nas últimas 1h, 6h e 24h cruzado com municípios e biomas.</p>
+                        </div>
+                        <span class="mod-source-tag">Satélite · Focos recentes</span>
+                        <a class="mod-dive-link js-dive-link" href="/globo/?q=Mostre%20os%20focos%20de%20fogo%20recentes%20no%20Par%C3%A1%20e%20em%20Mato%20Grosso">Abrir no globo ↗</a>
+                    </article>
+
+                    <article class="feature-row" id="mod-uso-terra">
+                        <span class="feature-index">03</span>
+                        <div>
+                            <h3>Uso da terra e cobertura do solo</h3>
+                            <p>Comparação ano a ano entre floresta, pastagem e agricultura em municípios brasileiros desde 1985.</p>
+                        </div>
+                        <span class="mod-source-tag">MapBiomas Col. 11 (30 m)</span>
+                        <a class="mod-dive-link js-dive-link" href="/globo/?q=Mostre%20a%20cobertura%20do%20solo%20MapBiomas%20em%20Mato%20Grosso%20em%202025">Abrir no globo ↗</a>
+                    </article>
+
+                    <article class="feature-row" id="mod-pecuaria">
+                        <span class="feature-index">04</span>
+                        <div>
+                            <h3>Pecuária, rebanho e cadeia bovina</h3>
+                            <p>Rankings municipais de efetivo bovino, abate por UF e georreferenciamento de frigoríficos.</p>
+                        </div>
+                        <span class="mod-source-tag">IBGE PPM · Abate · SIF</span>
+                        <a class="mod-dive-link js-dive-link" href="/globo/?q=Quais%20os%2010%20munic%C3%ADpios%20com%20maior%20rebanho%20bovino%20no%20%C3%BAltimo%20ano%20dispon%C3%ADvel%3F">Abrir no globo ↗</a>
+                    </article>
+
+                    <article class="feature-row" id="mod-emissoes">
+                        <span class="feature-index">05</span>
+                        <div>
+                            <h3>CO₂ e emissões estimadas</h3>
+                            <p>Séries municipais de gases de efeito estufa associadas à agropecuária e à conversão territorial.</p>
+                        </div>
+                        <span class="mod-source-tag">SEEG · tCO₂e</span>
+                        <a class="mod-dive-link js-dive-link" href="/globo/?q=Qual%20a%20evolu%C3%A7%C3%A3o%20das%20emiss%C3%B5es%20de%20gases%20de%20efeito%20estufa%20da%20agropecu%C3%A1ria%20no%20Par%C3%A1%3F">Abrir no globo ↗</a>
+                    </article>
+
+                    <article class="feature-row" id="mod-exportacao">
+                        <span class="feature-index">06</span>
+                        <div>
+                            <h3>Produção e rotas de exportação</h3>
+                            <p>Fluxos da origem municipal aos países importadores de carne bovina e soja, com exposição ao desmatamento.</p>
+                        </div>
+                        <span class="mod-source-tag">Trase · Fluxos globais</span>
+                        <a class="mod-dive-link js-dive-link" href="/globo/?q=Para%20quais%20pa%C3%ADses%20vai%20a%20carne%20bovina%20exportada%20do%20Par%C3%A1%3F%20Mostre%20as%20rotas%20no%20mapa.">Abrir no globo ↗</a>
+                    </article>
+
+                    <article class="feature-row" id="mod-hub">
+                        <span class="feature-index">07</span>
+                        <div>
+                            <h3>Inteligência analítica e Hub de monitoramento</h3>
+                            <p>Investigue por texto ou voz, acione plugins (@mapa, @evolucao, @dashboard, @relatorio, @sql, @leis) e gere relatórios completos.</p>
+                        </div>
+                        <span class="mod-source-tag">Bob IA · 29 Leis Federais</span>
+                        <a class="mod-dive-link js-dive-link" href="/globo/">Abrir plataforma ↗</a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="final-cta-section" id="explorar" aria-labelledby="final-cta-title">
+            <div class="final-cta-inner">
+                <div class="final-cta-card">
+                    <div class="final-cta-copy">
+                        <span class="eyebrow"><span class="eyebrow-dot"></span> PRONTO PARA INVESTIGAR</span>
+                        <h2 id="final-cta-title">Acesse o globo analítico ou solicite uma demonstração.</h2>
+                        <p>Compare territórios, séries temporais, emissões estimadas e conformidade ambiental com rastreabilidade completa.</p>
+                    </div>
+                    <div class="final-cta-actions">
+                        <a class="primary-cta animated-button1 js-dive-link" href="/globo/">
+                            <span class="button-edge" aria-hidden="true"></span>
+                            <span class="button-edge" aria-hidden="true"></span>
+                            <span class="button-edge" aria-hidden="true"></span>
+                            <span class="button-edge" aria-hidden="true"></span>
+                            <span class="cta-label">Explorar a plataforma</span>
+                            <span class="cta-arrow" aria-hidden="true">↗</span>
+                        </a>
+                        <button type="button" class="secondary-cta" id="open-demo-modal">
+                            <span>Solicitar demonstração</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
         </section>
     </main>
 
+    <div class="demo-modal" id="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title" hidden>
+        <div class="demo-modal-card">
+            <div class="demo-modal-head">
+                <div>
+                    <span class="eyebrow"><span class="eyebrow-dot"></span> DEMONSTRAÇÃO AMBIANCE</span>
+                    <h3 id="demo-modal-title">Solicitar apresentação técnica</h3>
+                </div>
+                <button type="button" class="demo-modal-close" id="close-demo-modal" aria-label="Fechar janela">×</button>
+            </div>
+            <form class="demo-form" id="demo-request-form">
+                <label>
+                    Nome e organização
+                    <input type="text" name="org" required placeholder="Ex.: Ana Silva · Instituto Territorial">
+                </label>
+                <label>
+                    E-mail profissional
+                    <input type="email" name="email" required placeholder="nome@organizacao.org.br">
+                </label>
+                <label>
+                    Foco principal de monitoramento
+                    <select name="focus">
+                        <option value="cadeia-bovina">Cadeia bovina, desmatamento e rastreabilidade</option>
+                        <option value="emissoes">Emissões de CO₂ e uso da terra</option>
+                        <option value="incendios">Focos de incêndio e alertas DETER</option>
+                        <option value="conformidade">Conformidade jurídica e relatórios</option>
+                    </select>
+                </label>
+                <button type="submit" class="mq-dc-btn-pri">Registrar solicitação</button>
+                <p class="demo-form-status" id="demo-form-status" role="status" aria-live="polite" hidden></p>
+            </form>
+        </div>
+    </div>
+
     <footer class="landing-footer">
         <a class="brand" href="/">AMBIANCE</a>
-        <span>INTELIGÊNCIA AMBIENTAL · BRASIL</span>
+        <span>MONITORAMENTO AMBIENTAL · CADEIA BOVINA · BRASIL</span>
         <span class="texture-credit">TEXTURAS DA TERRA: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">SOLAR SYSTEM SCOPE</a> (CC BY 4.0)</span>
         <a href="#top">VOLTAR AO TOPO ↑</a>
     </footer>
+
+    <script>
+        (() => {
+            const modal = document.querySelector("#demo-modal");
+            const openBtn = document.querySelector("#open-demo-modal");
+            const closeBtn = document.querySelector("#close-demo-modal");
+            const form = document.querySelector("#demo-request-form");
+            const status = document.querySelector("#demo-form-status");
+            if (!modal || !openBtn) return;
+
+            const close = () => {
+                modal.hidden = true;
+            };
+            openBtn.addEventListener("click", () => {
+                modal.hidden = false;
+                modal.querySelector("input")?.focus();
+            });
+            closeBtn?.addEventListener("click", close);
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) close();
+            });
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && !modal.hidden) close();
+            });
+            form?.addEventListener("submit", (e) => {
+                e.preventDefault();
+                if (!status) return;
+                const org = form.querySelector('input[name="org"]')?.value.trim() || "sua equipe";
+                status.hidden = false;
+                status.textContent = `Solicitação registrada para ${org}. Você já pode explorar o ambiente ao vivo clicando em "Explorar a plataforma".`;
+                form.reset();
+            });
+        })();
+    </script>
 </body>
 </html>

@@ -57,7 +57,7 @@ export const NoteModule: React.FC<NoteModuleProps> = ({ win }) => {
                 <div className="finding-top">
                   <strong>{f.territory}</strong>
                   {f.year !== null && <span className="finding-year">Ano {f.year}</span>}
-                  {f.isDemo && <span className="demo-pill">Recorte de exemplo</span>}
+                  {f.isDemo && <span className="demo-pill">Dados de demonstração</span>}
                 </div>
                 <div className="finding-val">
                   {f.valueHa !== null ? formatHa(f.valueHa) : "Sem observação"}

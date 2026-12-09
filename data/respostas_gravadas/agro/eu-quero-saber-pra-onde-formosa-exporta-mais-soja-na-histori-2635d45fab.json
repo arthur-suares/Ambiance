@@ -1,0 +1,877 @@
+{
+ "mode": "agro",
+ "question": "Eu quero saber pra onde Formosa exporta mais soja na história",
+ "history": [
+  "tem",
+  "me fale sobre formosa",
+  "agora me fale um pouco sobre formosa",
+  "cara eu quero que voce monte um mapa pra mim uma visualizacao de toda a exportacao de carne que teve no goias consegue"
+ ],
+ "response": {
+  "answer": "Não há dados de destino por país para Formosa/GO — a base de exportações municipais (Comex Stat) não tem registros de soja para esse município, apenas volumes rastreados pela Trase, que não abre o país de destino na tabela municipal.\n\n**Sobre Formosa/GO:**\n- **Comex Stat:** nenhum registro de exportação de soja no município [D3][D5].\n- **Trase:** soja rastreada aparece de 2004 a 2022, com pico em **2022 (87.743 t e US$ 51,7 milhões)** [D6]. A Trase não detalha país de destino nesse recorte e há parcela `UNKNOWN` (sem município rastreado).\n\nPara \"para onde\" a soja de Formosa vai, o caminho seria consultar os fluxos da rede Trase (`gold.mv_rede_fluxos`, produto 'soja'), que liga município → porto → país. Quer que eu rode essa consulta e mostre os destinos no mapa?",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Eu quero saber pra onde Formosa exporta mais soja na história",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D6",
+     "kind": "line",
+     "title": "Verificar volumes de soja rastreados da Trase para Formosa/GO",
+     "subtitle": "",
+     "dataset_id": "D6",
+     "unit": "t",
+     "source": "PostgreSQL · base consultada no Ambiance [D6]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "trase_t"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Principais destinos de exportação de soja de Formosa/GO",
+     "columns": [
+      "ano",
+      "pais",
+      "volume_kg",
+      "valor_usd"
+     ],
+     "rows": [],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Destinos históricos consolidados de soja de Formosa/GO",
+     "columns": [
+      "pais",
+      "volume_kg",
+      "valor_usd",
+      "anos"
+     ],
+     "rows": [],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D3",
+     "purpose": "Verificar quais produtos Formosa/GO exporta",
+     "columns": [
+      "produto",
+      "sh4",
+      "sh4_desc",
+      "registros",
+      "volume_kg"
+     ],
+     "rows": [],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D4",
+     "purpose": "Série histórica de exportação de soja de Formosa/GO no consolidado",
+     "columns": [
+      "ano",
+      "soja_t",
+      "soja_usd"
+     ],
+     "rows": [
+      {
+       "ano": 1987,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1988,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1989,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1990,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1991,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1992,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1993,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1994,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1995,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1996,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1997,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1998,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 1999,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2000,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2001,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2002,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2003,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2004,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2005,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2006,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2007,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2008,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2009,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2010,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2011,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2012,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2013,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2014,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2015,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2016,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2017,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2018,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2019,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2020,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2021,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2022,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2023,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2024,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2025,
+       "soja_t": null,
+       "soja_usd": null
+      },
+      {
+       "ano": 2026,
+       "soja_t": null,
+       "soja_usd": null
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D5",
+     "purpose": "Anos com exportação de soja registrada para Formosa/GO",
+     "columns": [
+      "ano",
+      "comex_soja_t",
+      "comex_soja_fob_usd"
+     ],
+     "rows": [],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D6",
+     "purpose": "Verificar volumes de soja rastreados da Trase para Formosa/GO",
+     "columns": [
+      "ano",
+      "trase_t",
+      "trase_usd"
+     ],
+     "rows": [
+      {
+       "ano": 2004,
+       "trase_t": 13233.7613360852,
+       "trase_usd": 2902173.8459228002
+      },
+      {
+       "ano": 2005,
+       "trase_t": 20999.9999486,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2006,
+       "trase_t": 20249.999999989,
+       "trase_usd": 4514889.2966711
+      },
+      {
+       "ano": 2007,
+       "trase_t": 20999.9998532,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2008,
+       "trase_t": 22050.0,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2009,
+       "trase_t": 19305.0,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2010,
+       "trase_t": 20667.323837465,
+       "trase_usd": 7783090.281807801
+      },
+      {
+       "ano": 2011,
+       "trase_t": 29160.0,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2012,
+       "trase_t": 25200.0,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2013,
+       "trase_t": 31680.0,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2014,
+       "trase_t": 33770.8927230902,
+       "trase_usd": 16555367.1409658
+      },
+      {
+       "ano": 2015,
+       "trase_t": 36000.0,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2016,
+       "trase_t": 35100.0,
+       "trase_usd": 0.0
+      },
+      {
+       "ano": 2017,
+       "trase_t": 44255.813304144904,
+       "trase_usd": 2763027.4436751
+      },
+      {
+       "ano": 2018,
+       "trase_t": 29309.7619471678,
+       "trase_usd": 11306819.994795999
+      },
+      {
+       "ano": 2019,
+       "trase_t": 36855.892043252694,
+       "trase_usd": 12770227.470841251
+      },
+      {
+       "ano": 2020,
+       "trase_t": 42828.7974142125,
+       "trase_usd": 14978423.1573196
+      },
+      {
+       "ano": 2021,
+       "trase_t": 39017.6047308987,
+       "trase_usd": 17344833.487512287
+      },
+      {
+       "ano": 2022,
+       "trase_t": 87743.49686666514,
+       "trase_usd": 51657586.000707015
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 6833,
+  "output_tokens": 1207,
+  "cache_read_tokens": 16064,
+  "cache_creation_tokens": 0,
+  "total_tokens": 24104,
+  "llm_calls": 4,
+  "llm_trace_id": "bd1885f0d1bb",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Principais destinos de exportação de soja de Formosa/GO",
+    "ok": true,
+    "rows": 0,
+    "seconds": 0.06,
+    "output": "SELECT ano, pais, SUM(kg_liquido) AS volume_kg, SUM(valor_fob_usd) AS valor_usd FROM agro.fato_comex_exportacoes WHERE codigo_municipio_ibge = '5208004' AND (sh4 IN ('1201','12019000','2304','1507','12081000') OR lower(produto) LIKE '%soja%') GROUP BY ano, pais ORDER BY volume_kg DESC LIMIT 20"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Destinos históricos consolidados de soja de Formosa/GO",
+    "ok": true,
+    "rows": 0,
+    "seconds": 0.01,
+    "output": "SELECT pais, SUM(kg_liquido) AS volume_kg, SUM(valor_fob_usd) AS valor_usd, COUNT(DISTINCT ano) AS anos FROM agro.fato_comex_exportacoes WHERE codigo_municipio_ibge = '5208004' AND (sh4 IN ('1201','2304','1507','12081000') OR lower(produto) LIKE '%soja%') GROUP BY pais ORDER BY volume_kg DESC LIMIT 15"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Verificar quais produtos Formosa/GO exporta",
+    "ok": true,
+    "rows": 0,
+    "seconds": 0.04,
+    "output": "SELECT produto, sh4, sh4_desc, COUNT(*) AS registros, SUM(kg_liquido) AS volume_kg FROM agro.fato_comex_exportacoes WHERE codigo_municipio_ibge = '5208004' GROUP BY produto, sh4, sh4_desc ORDER BY volume_kg DESC LIMIT 20"
+   },
+   {
+    "label": "D4",
+    "name": "query_agro_sql",
+    "summary": "Série histórica de exportação de soja de Formosa/GO no consolidado",
+    "ok": true,
+    "rows": 40,
+    "seconds": 0.03,
+    "output": "SELECT ano, SUM(comex_soja_t) AS soja_t, SUM(comex_soja_fob_usd) AS soja_usd FROM gold.mv_territorio_municipal_ano WHERE codigo_municipio_ibge = '5208004' GROUP BY ano ORDER BY ano"
+   },
+   {
+    "label": "D5",
+    "name": "query_agro_sql",
+    "summary": "Anos com exportação de soja registrada para Formosa/GO",
+    "ok": true,
+    "rows": 0,
+    "seconds": 0.03,
+    "output": "SELECT ano, comex_soja_t, comex_soja_fob_usd FROM gold.mv_territorio_municipal_ano WHERE codigo_municipio_ibge = '5208004' AND (comex_soja_t IS NOT NULL OR comex_soja_fob_usd IS NOT NULL) ORDER BY ano"
+   },
+   {
+    "label": "D6",
+    "name": "query_agro_sql",
+    "summary": "Verificar volumes de soja rastreados da Trase para Formosa/GO",
+    "ok": true,
+    "rows": 19,
+    "seconds": 0.02,
+    "output": "SELECT ano, SUM(trase_soja_volume_t) AS trase_t, SUM(trase_soja_fob_usd) AS trase_usd FROM gold.mv_territorio_municipal_ano WHERE codigo_municipio_ibge = '5208004' GROUP BY ano HAVING SUM(trase_soja_volume_t) > 0 ORDER BY ano"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Principais destinos de exportação de soja de Formosa/GO",
+    "columns": [
+     "ano",
+     "pais",
+     "volume_kg",
+     "valor_usd"
+    ],
+    "rows": [],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Destinos históricos consolidados de soja de Formosa/GO",
+    "columns": [
+     "pais",
+     "volume_kg",
+     "valor_usd",
+     "anos"
+    ],
+    "rows": [],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D3",
+    "purpose": "Verificar quais produtos Formosa/GO exporta",
+    "columns": [
+     "produto",
+     "sh4",
+     "sh4_desc",
+     "registros",
+     "volume_kg"
+    ],
+    "rows": [],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D4",
+    "purpose": "Série histórica de exportação de soja de Formosa/GO no consolidado",
+    "columns": [
+     "ano",
+     "soja_t",
+     "soja_usd"
+    ],
+    "rows": [
+     {
+      "ano": 1987,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1988,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1989,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1990,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1991,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1992,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1993,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1994,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1995,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1996,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1997,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1998,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 1999,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2000,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2001,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2002,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2003,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2004,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2005,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2006,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2007,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2008,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2009,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2010,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2011,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2012,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2013,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2014,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2015,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2016,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2017,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2018,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2019,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2020,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2021,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2022,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2023,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2024,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2025,
+      "soja_t": null,
+      "soja_usd": null
+     },
+     {
+      "ano": 2026,
+      "soja_t": null,
+      "soja_usd": null
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D5",
+    "purpose": "Anos com exportação de soja registrada para Formosa/GO",
+    "columns": [
+     "ano",
+     "comex_soja_t",
+     "comex_soja_fob_usd"
+    ],
+    "rows": [],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D6",
+    "purpose": "Verificar volumes de soja rastreados da Trase para Formosa/GO",
+    "columns": [
+     "ano",
+     "trase_t",
+     "trase_usd"
+    ],
+    "rows": [
+     {
+      "ano": 2004,
+      "trase_t": 13233.7613360852,
+      "trase_usd": 2902173.8459228002
+     },
+     {
+      "ano": 2005,
+      "trase_t": 20999.9999486,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2006,
+      "trase_t": 20249.999999989,
+      "trase_usd": 4514889.2966711
+     },
+     {
+      "ano": 2007,
+      "trase_t": 20999.9998532,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2008,
+      "trase_t": 22050.0,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2009,
+      "trase_t": 19305.0,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2010,
+      "trase_t": 20667.323837465,
+      "trase_usd": 7783090.281807801
+     },
+     {
+      "ano": 2011,
+      "trase_t": 29160.0,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2012,
+      "trase_t": 25200.0,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2013,
+      "trase_t": 31680.0,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2014,
+      "trase_t": 33770.8927230902,
+      "trase_usd": 16555367.1409658
+     },
+     {
+      "ano": 2015,
+      "trase_t": 36000.0,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2016,
+      "trase_t": 35100.0,
+      "trase_usd": 0.0
+     },
+     {
+      "ano": 2017,
+      "trase_t": 44255.813304144904,
+      "trase_usd": 2763027.4436751
+     },
+     {
+      "ano": 2018,
+      "trase_t": 29309.7619471678,
+      "trase_usd": 11306819.994795999
+     },
+     {
+      "ano": 2019,
+      "trase_t": 36855.892043252694,
+      "trase_usd": 12770227.470841251
+     },
+     {
+      "ano": 2020,
+      "trase_t": 42828.7974142125,
+      "trase_usd": 14978423.1573196
+     },
+     {
+      "ano": 2021,
+      "trase_t": 39017.6047308987,
+      "trase_usd": 17344833.487512287
+     },
+     {
+      "ano": 2022,
+      "trase_t": 87743.49686666514,
+      "trase_usd": 51657586.000707015
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [
+   {
+    "key": "data",
+    "label": "Ver resultados (6)",
+    "summary": "Principais destinos de exportação de soja de Formosa/GO; Destinos históricos consolidados de soja de Formosa/GO",
+    "what_you_see": "6 tabela(s) com os números exatos usados na resposta: Principais destinos de exportação de soja de Formosa/GO; Destinos históricos consolidados de soja de Formosa/GO.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Eu quero saber pra onde Formosa exporta mais soja na história"
+   }
+  ],
+  "sources": [],
+  "seconds": 9.2
+ }
+}

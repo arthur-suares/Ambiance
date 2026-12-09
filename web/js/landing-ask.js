@@ -1,9 +1,8 @@
 // Pergunta feita na landing.
 // - Só legislação: a resposta abre aqui mesmo, num painel lateral.
-// - Dados, território ou cadeias (gera mapa/gráfico): a consulta roda aqui, com um aviso de
-//   "processando"; quando a resposta chega, ela fica no sessionStorage ("ambiance:prefetch") e
-//   o mergulho leva ao globo da plataforma, que recebe a pergunta por ?q= e usa essa resposta
-//   em vez de consultar de novo.
+// - Dados, território ou cadeias (gera mapa/gráfico): o mergulho começa na hora e leva ao globo
+//   da plataforma, que recebe a pergunta por ?q=, consulta o /api/ask e mostra o carregamento
+//   no próprio mapa.
 // A regra de decisão é a mesma do globo (front-v2/src/api/ambianceClient.ts → detectAskMode).
 
 const LAW_TERMS = /\b(lei|leis|artigo|artigos|c[oó]digo florestal|app|reserva legal|car|embargo|ibama|icmbio|multa|infra[cç][aã]o|crime ambiental|decreto|resolu[cç][aã]o|conama|constitui[cç][aã]o|legisla[cç][aã]o|prodes|jur[ií]dic|norma)\b/i;
@@ -14,6 +13,13 @@ const detectAskMode = (question) =>
 
 const form = document.querySelector("#hero-ask");
 const input = document.querySelector("#hero-ask-input");
+const resizeInput = () => {
+    if (!(input instanceof HTMLTextAreaElement)) return;
+    input.style.height = "auto";
+    const maxHeight = 136;
+    input.style.height = `${Math.min(input.scrollHeight, maxHeight)}px`;
+    input.style.overflowY = input.scrollHeight > maxHeight ? "auto" : "hidden";
+};
 const panel = document.querySelector("#law-answer");
 const panelQuestion = panel?.querySelector(".law-answer-question");
 const panelBody = panel?.querySelector(".law-answer-body");
@@ -21,8 +27,6 @@ const panelSources = panel?.querySelector(".law-answer-sources");
 const panelFoot = panel?.querySelector(".law-answer-foot");
 
 const status = document.querySelector("#hero-ask-status");
-const PREFETCH_KEY = "ambiance:prefetch";
-const PROCESSING_STEPS = ["Consultando os dados…", "Cruzando as fontes…", "Montando a visualização…"];
 
 let pending = null;
 let processing = false;
@@ -144,43 +148,12 @@ const setStatus = (text, isError = false) => {
     status.classList.toggle("is-error", isError);
 };
 
-// Pergunta de dados: processa aqui na landing e só mergulha quando a resposta chegou.
-const askDataThenDive = async (question) => {
+// Pergunta de dados: mergulha logo e a consulta roda no globo, que mostra o carregamento no
+// mapa (os estados do Brasil subindo e descendo) enquanto a resposta não chega.
+const askDataThenDive = (question) => {
     processing = true;
     closePanel();
-    form?.classList.add("is-processing");
-    if (input) input.readOnly = true;
-    let step = 0;
-    setStatus(PROCESSING_STEPS[0]);
-    const ticker = window.setInterval(() => {
-        step = Math.min(step + 1, PROCESSING_STEPS.length - 1);
-        setStatus(PROCESSING_STEPS[step]);
-    }, 2600);
-    try {
-        const response = await fetch("/api/ask", {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question, mode: "agro", k: 6, history: [] }),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
-        try {
-            window.sessionStorage.setItem(PREFETCH_KEY, JSON.stringify({ question, at: Date.now(), response: data }));
-        } catch {
-            /* sem espaço no sessionStorage: o globo refaz a consulta ao abrir */
-        }
-    } catch (error) {
-        window.clearInterval(ticker);
-        processing = false;
-        form?.classList.remove("is-processing");
-        if (input) input.readOnly = false;
-        setStatus(`Não foi possível consultar agora: ${error instanceof Error ? error.message : String(error)}`, true);
-        return;
-    }
-    window.clearInterval(ticker);
     setStatus("");
-    form?.classList.remove("is-processing");
     input?.blur();
     window.scrollTo({ top: 0, behavior: "instant" });
     form?.classList.add("is-diving");
@@ -203,6 +176,20 @@ form?.addEventListener("submit", (event) => {
     event.preventDefault();
     submitQuestion(input?.value || "");
 });
+
+input?.addEventListener("input", resizeInput);
+input?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    if (event.ctrlKey) {
+        if (!(input instanceof HTMLTextAreaElement)) return;
+        input.setRangeText("\n", input.selectionStart, input.selectionEnd, "end");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+    }
+    form?.requestSubmit();
+});
+resizeInput();
 
 document.querySelectorAll("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {

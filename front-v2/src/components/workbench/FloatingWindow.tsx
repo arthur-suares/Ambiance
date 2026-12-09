@@ -1,7 +1,12 @@
 import React, { useRef, useState } from "react";
 import {
+  Clock3,
   BarChart3,
+  GripVertical,
+  LayoutGrid,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   Minus,
   Move,
   Pencil,
@@ -13,8 +18,10 @@ import {
 import { clampRectToViewport, useWorkspace } from "../../state/useWorkspaceStore";
 import type { WindowRect, WorkspaceWindow } from "../../types";
 import { ChatModule } from "../modules/ChatModule";
+import { EvolutionModule } from "../modules/EvolutionModule";
 import { DashboardModule } from "../modules/DashboardModule";
 import { NoteModule } from "../modules/NoteModule";
+import { BobMiniIcon, deriveBobState } from "../ui/ai-agent-mascot";
 
 interface FloatingWindowProps {
   win: WorkspaceWindow;
@@ -26,6 +33,7 @@ const TYPE_ICON = {
   chat: MessageSquare,
   note: StickyNote,
   dashboard: BarChart3,
+  evolution: Clock3,
 };
 
 export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
@@ -34,6 +42,8 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
     closeWindow,
     togglePin,
     toggleMinimize,
+    toggleMaximize,
+    sendWindowToGrid,
     updateFreeRect,
     renameWindow,
   } = useWorkspace();
@@ -41,6 +51,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(win.title);
   const [kbdMenuOpen, setKbdMenuOpen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const dragStateRef = useRef<{
     mode: "drag" | ResizeDir;
     startX: number;
@@ -49,16 +60,19 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
   } | null>(null);
 
   const Icon = TYPE_ICON[win.type];
+  const bobState = win.type === "chat" ? deriveBobState(win) : null;
+  const bobBusy = bobState === "thinking" || bobState === "working" || bobState === "done";
 
   const startPointerAction = (
     e: React.PointerEvent,
     mode: "drag" | ResizeDir,
   ) => {
     focusWindow(win.id);
-    if (win.pinned) return;
+    if (win.pinned || win.maximized) return;
     if ((e.target as HTMLElement).closest("button, input")) return;
 
     e.preventDefault();
+    e.stopPropagation();
     const startRect = { ...win.freeRect };
     dragStateRef.current = {
       mode,
@@ -66,6 +80,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
       startY: e.clientY,
       startRect,
     };
+    if (mode === "drag") setIsDragging(true);
 
     const onMove = (ev: PointerEvent) => {
       const ds = dragStateRef.current;
@@ -75,7 +90,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
       const r = { ...ds.startRect };
 
       if (ds.mode === "drag") {
-        updateFreeRect(win.id, { ...r, x: r.x + dx, y: r.y + dy });
+        updateFreeRect(win.id, clampRectToViewport({ ...r, x: r.x + dx, y: r.y + dy }));
         return;
       }
 
@@ -98,16 +113,19 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
 
     const onUp = () => {
       dragStateRef.current = null;
+      setIsDragging(false);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
   const nudgeRect = (dx: number, dy: number, dw = 0, dh = 0) => {
-    if (win.pinned) return;
+    if (win.pinned || win.maximized) return;
     updateFreeRect(
       win.id,
       clampRectToViewport({
@@ -120,7 +138,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
   };
 
   const onHeaderKeyDown = (e: React.KeyboardEvent) => {
-    if (win.pinned) return;
+    if (win.pinned || win.maximized) return;
     const step = 28;
     if (e.altKey && e.shiftKey) {
       if (e.key === "ArrowRight") {
@@ -162,14 +180,18 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
 
   return (
     <section
-      className={`floating-card ${win.pinned ? "is-pinned" : ""}`}
-      style={{
-        left: `${win.freeRect.x}px`,
-        top: `${win.freeRect.y}px`,
-        width: `${win.freeRect.width}px`,
-        height: `${win.freeRect.height}px`,
-        zIndex: win.zIndex,
-      }}
+      className={`floating-card ${win.pinned ? "is-pinned" : ""} ${win.maximized ? "is-maximized" : ""} ${isDragging ? "is-dragging" : ""}`}
+      style={
+        win.maximized
+          ? undefined
+          : {
+              left: `${win.freeRect.x}px`,
+              top: `${win.freeRect.y}px`,
+              width: `${win.freeRect.width}px`,
+              height: `${win.freeRect.height}px`,
+              zIndex: win.zIndex,
+            }
+      }
       onPointerDown={() => focusWindow(win.id)}
       aria-label={win.title}
       data-window-id={win.id}
@@ -181,14 +203,28 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
         onPointerDown={(e) => startPointerAction(e, "drag")}
         onKeyDown={onHeaderKeyDown}
         title={
-          win.pinned
-            ? "Cartão fixado (posição travada; conteúdo editável)"
-            : "Arraste para mover ou use Alt+Setas pelo teclado"
+          win.maximized
+            ? "Modo tela cheia"
+            : win.pinned
+              ? "Cartão fixado (posição travada; conteúdo editável)"
+              : "Arraste para mover ou use Alt+Setas pelo teclado"
         }
       >
         <div className="card-title-group">
-          <span className="card-type-badge" aria-hidden="true">
-            <Icon size={15} />
+          {!win.pinned && !win.maximized && (
+            <GripVertical size={14} className="drag-grip-icon" aria-hidden="true" />
+          )}
+          <span
+            className={`card-type-badge ${win.type === "chat" ? "is-bob-badge" : ""} ${
+              bobBusy ? "is-bob-active" : ""
+            }`}
+            aria-hidden="true"
+          >
+            {win.type === "chat" && bobState ? (
+              <BobMiniIcon state={bobState} size={20} />
+            ) : (
+              <Icon size={15} />
+            )}
           </span>
           {editingTitle ? (
             <input
@@ -257,6 +293,27 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
           <button
             type="button"
             className="card-action-btn"
+            onClick={() => sendWindowToGrid(win.id)}
+            aria-label={`Adicionar ${win.title} à grade`}
+            title="Adicionar automaticamente à grade"
+          >
+            <LayoutGrid size={14} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className={`card-action-btn ${win.maximized ? "is-active-pin" : ""}`}
+            onClick={() => toggleMaximize(win.id)}
+            aria-pressed={Boolean(win.maximized)}
+            aria-label={win.maximized ? `Restaurar ${win.title}` : `Expandir ${win.title} para tela toda`}
+            title={win.maximized ? "Restaurar janela" : "Expandir para tela toda"}
+          >
+            {win.maximized ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
+          </button>
+
+          <button
+            type="button"
+            className="card-action-btn"
             onClick={() => toggleMinimize(win.id)}
             aria-label={`Minimizar ${win.title}`}
             title="Minimizar para bandeja"
@@ -303,10 +360,11 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
         {win.type === "chat" && <ChatModule win={win} />}
         {win.type === "note" && <NoteModule win={win} />}
         {win.type === "dashboard" && <DashboardModule win={win} />}
+        {win.type === "evolution" && <EvolutionModule win={win} />}
       </div>
 
-      {/* 8-directional resize handles (disabled when pinned) */}
-      {!win.pinned && (
+      {/* 8-directional resize handles (disabled when pinned or maximized) */}
+      {!win.pinned && !win.maximized && (
         <>
           {(["n", "s", "e", "w", "ne", "nw", "se", "sw"] as ResizeDir[]).map((dir) => (
             <div

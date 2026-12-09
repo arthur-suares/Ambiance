@@ -23,12 +23,17 @@ function makeRandom(seedValue: number) {
 }
 
 function paintStars(canvas: HTMLCanvasElement) {
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
+  const width = Math.max(window.innerWidth || 0, canvas.clientWidth || 0);
+  const height = Math.max(window.innerHeight || 0, canvas.clientHeight || 0);
   if (!width || !height) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
+  const nextW = Math.round(width * ratio);
+  const nextH = Math.round(height * ratio);
+  if (canvas.width === nextW && canvas.height === nextH) return;
+  canvas.width = nextW;
+  canvas.height = nextH;
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
   const context = canvas.getContext("2d");
   if (!context) return;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -83,10 +88,10 @@ export const StarfieldBackdrop: React.FC = () => {
       frame = requestAnimationFrame(() => paintStars(canvas));
     };
     repaint();
-    const observer = new ResizeObserver(repaint);
-    observer.observe(canvas);
+    // Redesenha apenas quando a janela inteira muda de tamanho, nunca ao arrastar o divisor da grade.
+    window.addEventListener("resize", repaint, { passive: true });
     return () => {
-      observer.disconnect();
+      window.removeEventListener("resize", repaint);
       cancelAnimationFrame(frame);
     };
   }, []);

@@ -1,0 +1,29 @@
+{
+ "mode": "agro",
+ "question": "Tem",
+ "history": [],
+ "response": {
+  "answer": "Sua mensagem parece ter vindo incompleta — \"Tem\" sozinho não dá para entender o que você quer saber.\n\nPode dizer o que você gostaria de ver? Por exemplo:\n- **Território:** municípios, estados ou biomas (ex.: \"desmatamento no Pará em 2025\")\n- **Cadeia:** soja ou pecuária bovina (rebanho, exportação, produção)\n- **Meio ambiente:** alertas de desmatamento, emissões de carbono ou focos de fogo\n- **Legislação:** Código Florestal, cadastro ambiental rural, licenciamento\n- **Relatório:** dossiê ou PDF de um estado/município\n\nMe diga o tema, o local e o ano que eu monto a visualização.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 7,
+  "output_tokens": 180,
+  "cache_read_tokens": 4864,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5051,
+  "llm_calls": 1,
+  "llm_trace_id": "a960830dfe33",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 2.2
+ }
+}

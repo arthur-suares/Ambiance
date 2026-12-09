@@ -1,0 +1,32 @@
+{
+ "mode": "agro",
+ "question": "Bob fale comigo",
+ "history": [
+  "oi bob",
+  "oi oi"
+ ],
+ "response": {
+  "answer": "Olá! 👋 Estou aqui. Posso te ajudar a explorar dados ambientais e agropecuários do Brasil — por exemplo:\n\n- **Mapas interativos** de desmatamento, alertas de satélite, rebanho bovino, soja ou fluxos de exportação.\n- **Números por município, estado ou bioma**, com fonte e ano.\n- **Legislação ambiental** federal (Código Florestal, Áreas de Preservação Permanente, Cadastro Ambiental Rural etc.).\n- **Relatórios** territoriais em Markdown/PDF.\n\nMe diga o que você quer investigar — pode ser um estado, um município, um bioma ou uma cadeia produtiva (soja ou bovinos). O que você gostaria de ver? 🌱",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4871,
+  "output_tokens": 178,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5049,
+  "llm_calls": 1,
+  "llm_trace_id": "31d60a59d9a5",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 2.2
+ }
+}

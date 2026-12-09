@@ -1,5 +1,5 @@
 """Mapa garantido quando a IA esquece de chamar set_map_view (sem LLM, sem custo)."""
-from src.agro_chat import _fallback_map_spec
+from src.agro_chat import _fallback_map_spec, direct_map_answer
 
 
 def test_pergunta_do_para_com_carne_e_rotas_gera_mapa():
@@ -29,3 +29,31 @@ def test_preposicao_para_nao_vira_estado_do_para():
     spec = _fallback_map_spec("Mostre no mapa a soja de Mato Grosso exportada para a China em 2022", [])
     assert spec["uf"] == "MT"
     assert _fallback_map_spec("mapa das exportações para a China", []) is None  # sem estado, indicador nem municípios
+
+
+def test_comando_de_mapa_de_desmatamento_mantem_estado_e_ano():
+    result = direct_map_answer("Quero ver o desmatamento no Pará em 2024")
+    assert result["llm_calls"] == 0
+    assert result["map_spec"]["metric"] == "mapbiomas_desmatamento_ha"
+    assert result["map_spec"]["uf"] == "PA"
+    assert result["map_spec"]["year"] == 2024
+    assert direct_map_answer("Qual município do Pará mais desmatou em 2024? Mostre no mapa.") is None
+
+
+def test_comando_deter_resolve_municipio_e_preserva_o_ano(monkeypatch):
+    monkeypatch.setattr("src.agro_chat.search_municipalities", lambda *args, **kwargs: [
+        {"municipio": "Altamira", "uf": "PA", "code": "1500602"},
+    ])
+    result = direct_map_answer("Mostre os alertas de desmatamento em Altamira PA em 2024")
+    assert result["map_spec"]["show_deter"] is True
+    assert result["map_spec"]["deter_year"] == 2024
+    assert result["map_spec"]["municipality_code"] == "1500602"
+
+
+def test_comando_sem_local_reusa_municipio_selecionado():
+    result = direct_map_answer("Mostre os focos de fogo nas últimas 24 horas", {
+        "selected_municipality": {"code": "1500602", "municipio": "Altamira", "uf": "PA"},
+    })
+    assert result["map_spec"]["show_recent_fires"] is True
+    assert result["map_spec"]["fire_hours"] == 24
+    assert result["map_spec"]["municipality_code"] == "1500602"

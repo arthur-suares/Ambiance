@@ -5,8 +5,11 @@ import { LeftRail } from "./components/LeftRail";
 import { MapCanvas } from "./components/MapCanvas";
 import { MapControls } from "./components/MapControls";
 import { SearchBar } from "./components/SearchBar";
+import { SelectionStudioModal } from "./components/SelectionStudioModal";
+import { SelectionToolbar } from "./components/SelectionToolbar";
 import { SideDrawer } from "./components/SideDrawer";
 import { ToolDock } from "./components/ToolDock";
+import { TutorialsModal } from "./components/TutorialsModal";
 import { FloatingWindow } from "./components/workbench/FloatingWindow";
 import { GridWorkspace } from "./components/workbench/GridWorkspace";
 import { MinimizedTray } from "./components/workbench/MinimizedTray";
@@ -28,30 +31,31 @@ function useIsMobile(breakpoint = 768): boolean {
 }
 
 const WorkspaceShell: React.FC = () => {
-  const { layoutMode, windows, toastMessage, activeDrawer, activeMobileModuleId } = useWorkspace();
+  const { layoutMode, windows, toastMessage, activeDrawer } = useWorkspace();
   const isMobile = useIsMobile(768);
   const visibleFloating = windows.filter((w) => !w.minimized);
-  const hasMobileSheet = isMobile && windows.some((w) => w.id === activeMobileModuleId);
+  const hasMaximizedFloating = visibleFloating.some((w) => w.maximized);
 
   return (
     <div
       className={`app-shell layout-${layoutMode} ${activeDrawer ? "has-drawer" : ""} ${
         windows.length > 0 ? "has-open-windows" : ""
-      } ${hasMobileSheet ? "has-mobile-sheet" : ""}`}
+      }`}
     >
       <LeftRail />
 
       <main className="main-workspace">
-        <div className="map-stage">
+        <div className={`map-stage ${hasMaximizedFloating ? "has-maximized" : ""}`}>
           <MapCanvas />
           <SearchBar />
+          <SelectionToolbar />
           <LayoutSwitcher />
           <MapControls />
           <ToolDock />
 
           {!isMobile && layoutMode === "free" && (
             <>
-              <div className="floating-layer">
+              <div className={`floating-layer ${hasMaximizedFloating ? "has-maximized" : ""}`}>
                 {visibleFloating.map((win) => (
                   <FloatingWindow key={win.id} win={win} />
                 ))}
@@ -69,6 +73,10 @@ const WorkspaceShell: React.FC = () => {
       <SideDrawer />
 
       <LandingHandoff />
+
+      <SelectionStudioModal />
+
+      <TutorialsModal />
 
       {toastMessage && (
         <div className="toast-banner" role="status" aria-live="polite">

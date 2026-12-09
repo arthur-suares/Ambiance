@@ -1,0 +1,31 @@
+{
+ "mode": "agro",
+ "question": "Cara que que você pode fazer por mim",
+ "history": [
+  "me responda vagabundo"
+ ],
+ "response": {
+  "answer": "Claro! Posso te ajudar com dados socioambientais e agropecuários do Brasil. Por exemplo:\n\n- **Consultar e comparar** produção de soja ou rebanho bovino, desmatamento, emissões de carbono e exportações por município, estado ou bioma.\n- **Mostrar tudo em mapa interativo** — com rankings, fluxos de exportação, frigoríficos e alertas de satélite.\n- **Montar linhas do tempo** (evolução de um indicador ao longo dos anos) e **dashboards**.\n- **Explicar a legislação ambiental** federal (Código Florestal, cadastro ambiental rural, áreas de preservação etc.).\n- **Gerar relatórios** em Markdown ou PDF sobre territórios específicos.\n\nMe diga o que você quer saber — por exemplo: *\"desmatamento no Pará em 2023\"*, *\"maiores exportadores de soja de Mato Grosso\"* ou *\"o que diz o Código Florestal sobre reserva legal?\"* — e eu construo a análise ao lado.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 11,
+  "output_tokens": 244,
+  "cache_read_tokens": 4864,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5119,
+  "llm_calls": 1,
+  "llm_trace_id": "2f9404ac30e8",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 2.7
+ }
+}

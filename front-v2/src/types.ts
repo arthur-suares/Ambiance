@@ -1,7 +1,46 @@
 export type DrawerTab = "map" | "investigations" | "history" | "recents" | null;
 export type LayoutMode = "free" | "grid";
-export type WindowType = "chat" | "note" | "dashboard";
+export type WindowType = "chat" | "note" | "dashboard" | "evolution";
 export type RasterMode = "soy" | "all";
+export type SelectionToolGranularity = "municipality" | "state";
+
+export interface SelectedTerritoryItem {
+  kind: SelectionToolGranularity;
+  code: string;
+  name: string;
+  uf: string;
+  bbox?: [number, number, number, number];
+  centroid?: [number, number];
+}
+
+export interface TerritorySummaryItem {
+  kind: SelectionToolGranularity;
+  code: string;
+  name: string;
+  uf: string;
+  uf_nome?: string;
+  regiao?: string;
+  bioma?: string;
+  area_km2?: number | null;
+  municipality_count?: number;
+  metrics: Record<string, number | null>;
+  metric_years: Record<string, number>;
+}
+
+export interface TerritorySummarySeriesPoint {
+  ano: number;
+  [metric: string]: number | null;
+}
+
+export interface TerritorySummaryResponse {
+  scope_label: string;
+  start_year: number;
+  end_year: number;
+  items: TerritorySummaryItem[];
+  series: TerritorySummarySeriesPoint[];
+  deter_recent: Array<{ ano: number; alertas: number; area_km2: number }>;
+  sources: Record<string, AgroMetricMeta>;
+}
 
 export interface SeriesPoint {
   year: number;
@@ -76,11 +115,14 @@ export interface LayerSettings {
   satellite: boolean;
   labels: boolean;
   ufBorders: boolean;
+  municipalityBorders?: boolean;
   municipalitySelection: boolean;
   measurementChoropleth: boolean;
   mapbiomasRaster: boolean;
   mapbiomasRasterMode: RasterMode;
   mapbiomasOpacity: number;
+  mapbiomasRasterYear?: number;
+  mapbiomasRasterClasses?: number[];
 }
 
 export interface WindowRect {
@@ -122,6 +164,7 @@ export interface AgroMetricMeta {
   unit: string;
   source?: string;
   palette?: string;
+  caveat?: string;
   years?: number[];
 }
 
@@ -294,6 +337,9 @@ export interface TemporalFrame {
   period: string;
   value: number | null;
   coverage_through?: string;
+  areas?: { code: string; name: string; value: number }[];
+  cells?: { position: [number, number]; value: number | null }[];
+  arcs?: FlowArc[];
 }
 
 export interface TemporalResponse {
@@ -309,12 +355,71 @@ export interface TemporalResponse {
   focus?: { name: string; bbox?: [number, number, number, number] | null } | null;
   frames: TemporalFrame[];
   facts: Array<{ id: string; period: string; title: string; value: number; change_pct?: number }>;
+  grain?: "state" | "municipality";
+  mode?: "areas" | "arcs" | "cells";
+  max?: number;
+  grid_degrees?: number | null;
+}
+
+export interface TemporalQuery {
+  metric: string;
+  start_year: number;
+  end_year: number;
+  frequency?: "annual" | "monthly";
+  start_month?: number;
+  end_month?: number;
+  uf?: string;
+  bioma?: string;
+  code?: string;
+  classes?: number[];
+  include_dashboard?: boolean;
+}
+
+export interface EvolutionConfig extends TemporalQuery {
+  territoryName?: string;
+  showTable: boolean;
+}
+
+export interface EvolutionResult {
+  windowId: string;
+  temporal: TemporalResponse;
+  dashboard: StudioDashboard | null;
+  index: number;
+  visible: boolean;
+}
+
+export interface GeneratedReportPayload {
+  title: string;
+  scope_label: string;
+  start_year: number;
+  end_year: number;
+  focus_metric: string;
+  summary: TerritorySummaryResponse;
+  markdown: string;
+}
+
+export interface ThinkingStepItem {
+  text: string;
+  code?: string;
+  language?: string;
+}
+
+export interface ThinkingStep {
+  id: string;
+  icon?: "search" | "database" | "lightbulb" | "book" | "map" | "file" | "target";
+  title: string;
+  items: ThinkingStepItem[];
 }
 
 export interface AskPipelineResponse {
   answer: string;
+  /** true quando a IA falhou e a resposta veio do texto de reserva (não entra no histórico). */
+  used_fallback_answer?: boolean;
+  thinking?: boolean;
+  thinking_steps?: ThinkingStep[];
   temporal?: TemporalResponse | null;
   dashboard?: StudioDashboard | null;
+  report?: GeneratedReportPayload | null;
   domain?: string;
   seconds?: number;
   llm_calls?: number;
@@ -336,6 +441,13 @@ export interface AskPipelineResponse {
     view_3d?: boolean;
     basemap?: string;
     show_facilities?: boolean;
+    facilities_chain?: "soja" | "bovinos";
+    show_recent_fires?: boolean;
+    fire_hours?: 1 | 6 | 24;
+    municipality_code?: string;
+    mapbiomas_mode?: boolean;
+    mapbiomas_year?: number;
+    mapbiomas_classes?: number[];
   } | null;
   sources?: LawSource[];
   error?: string;
@@ -400,6 +512,8 @@ export interface PipelineLayersState {
     year: number;
     uf: string;
     bioma: string;
+    code?: string;
+    strictYear?: boolean;
     data: ChoroplethResponse | null;
     loading: boolean;
     error: string | null;
@@ -410,6 +524,8 @@ export interface PipelineLayersState {
     year: number;
     uf: string;
     origin: string;
+    strictYear?: boolean;
+    bioma?: string;
     data: FlowsResponse | null;
     loading: boolean;
     error: string | null;
@@ -421,6 +537,8 @@ export interface PipelineLayersState {
     bioma: string;
     /** "hex": alertas agrupados em hexágonos (colunas elevadas no 3D). */
     mode: "points" | "hex";
+    code?: string;
+    strictYear?: boolean;
     data: DeterResponse | null;
     loading: boolean;
     error: string | null;
@@ -429,6 +547,7 @@ export interface PipelineLayersState {
     enabled: boolean;
     hours: 1 | 6 | 24;
     uf: string;
+    code?: string;
     data: RecentFiresResponse | null;
     loading: boolean;
     error: string | null;
@@ -437,10 +556,21 @@ export interface PipelineLayersState {
     enabled: boolean;
     chain: "soja" | "bovinos";
     uf: string;
+    code?: string;
+    bioma?: string;
     data: FacilitiesResponse | null;
     loading: boolean;
     error: string | null;
   };
+}
+
+export type PipelineLayerConfig<K extends keyof PipelineLayersState> =
+  Omit<PipelineLayersState[K], "data" | "loading" | "error">;
+
+export interface ChatAttachmentItem {
+  id: string;
+  name: string;
+  size: number;
 }
 
 export interface ChatMessage {
@@ -460,8 +590,14 @@ export interface ChatMessage {
   toolCalls?: ToolCallInfo[];
   dashboard?: StudioDashboard | null;
   temporal?: TemporalResponse | null;
+  report?: GeneratedReportPayload | null;
   mapSpec?: AskPipelineResponse["map_spec"];
   llmTraceId?: string | null;
+  attachedTerritoryLabels?: string[];
+  activePlugins?: string[];
+  attachments?: ChatAttachmentItem[];
+  thinkingUsed?: boolean;
+  thinkingSteps?: ThinkingStep[];
   savedFromHistoryAt?: string;
   savedFromHistoryId?: string;
 }
@@ -505,6 +641,17 @@ export interface ChatPayload {
   messages: ChatMessage[];
   draft: string;
   territoryCode?: string;
+  attachedTerritories?: SelectedTerritoryItem[];
+  hasUnreadReply?: boolean;
+  lastCompletedAt?: number;
+}
+
+export interface SavedChatThread {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: ChatMessage[];
+  territoryCode?: string;
 }
 
 export interface NotePayload {
@@ -525,9 +672,11 @@ export interface WorkspaceWindow {
   zIndex: number;
   pinned: boolean;
   minimized: boolean;
+  maximized?: boolean;
   chat?: ChatPayload;
   note?: NotePayload;
   dashboard?: DashboardPayload;
+  evolutionConfig?: EvolutionConfig;
 }
 
 export interface InvestigationSnapshot {
@@ -536,13 +685,7 @@ export interface InvestigationSnapshot {
   activeMeasurement: ActiveMeasurement | null;
   layers: LayerSettings;
   highlightCodes?: string[];
-  pipelineConfig?: {
-    choropleth?: { enabled: boolean; metric: string; year: number; uf: string; bioma: string };
-    flows?: { enabled: boolean; product: "soja" | "bovinos"; year: number; uf: string; origin: string };
-    deter?: { enabled: boolean; year: number; uf: string; bioma: string; mode?: "points" | "hex" };
-    recentFires?: { enabled: boolean; hours: 1 | 6 | 24; uf: string };
-    facilities?: { enabled: boolean; chain: "soja" | "bovinos"; uf: string };
-  };
+  pipelineConfig?: { [K in keyof PipelineLayersState]?: Partial<PipelineLayerConfig<K>> };
   windows: WorkspaceWindow[];
   layoutMode: LayoutMode;
   gridSplitWidth: number;

@@ -146,25 +146,19 @@ def servidor(tmp_path, monkeypatch):
                                revisions_used=0)
 
     monkeypatch.setattr("src.dashboard.orchestrator.generate_dashboard", fake_generate)
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), web.Handler)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    estado.base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    from fastapi.testclient import TestClient
+
+    client = TestClient(web.app, raise_server_exceptions=False)
+    estado.base = client
     estado.dir = tmp_path
     yield estado
-    httpd.shutdown()
-    httpd.server_close()
+    client.close()
     web._DASH_JOBS.clear()
 
 
 def _post(base, path, payload):
-    req = urllib.request.Request(base + path, data=json.dumps(payload).encode("utf-8"),
-                                 headers={"Content-Type": "application/json"}, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        return exc.code, json.loads(exc.read().decode("utf-8"))
+    resp = base.post(path, json=payload)
+    return resp.status_code, resp.json()
 
 
 def test_duas_chamadas_concorrentes_geram_o_painel_uma_vez(servidor):

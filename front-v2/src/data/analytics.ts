@@ -42,6 +42,16 @@ export function formatCompactHa(value: number): string {
   return fmtInt.format(value);
 }
 
+export function getMeasurementColor(value: number | null, unit: string): string {
+  if (value === null || value === undefined) return "#94a3b8";
+  if (unit !== "ha") return "#d97706";
+  if (value >= 500_000) return "#92400e";
+  if (value >= 350_000) return "#b45309";
+  if (value >= 180_000) return "#d97706";
+  if (value >= 50_000) return "#f59e0b";
+  return "#fcd34d";
+}
+
 export function formatPct(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "—";

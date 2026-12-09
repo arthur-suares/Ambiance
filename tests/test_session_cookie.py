@@ -9,6 +9,8 @@ import json
 import sqlite3
 import pytest
 
+from fastapi.testclient import TestClient
+
 from src import web
 from src.session_store import (
     ChatSessionStore,
@@ -20,6 +22,8 @@ from src.session_store import (
     hash_cookie_token,
     verify_same_origin,
 )
+
+_TEST_CLIENT = TestClient(web.app, raise_server_exceptions=False)
 
 
 def _call_handler(
@@ -33,42 +37,17 @@ def _call_handler(
     req_headers = {"Host": "127.0.0.1:8000"}
     if body is not None:
         req_headers["Content-Type"] = "application/json"
-        req_headers["Content-Length"] = str(len(raw_body))
     if headers:
         req_headers.update(headers)
 
-    handler = object.__new__(web.Handler)
-    handler.command = method
-    handler.path = path
-    handler.headers = req_headers
-    handler.rfile = io.BytesIO(raw_body)
-    handler.wfile = io.BytesIO()
-
-    captured: dict = {"status": None, "headers": {}, "body": b""}
-
-    def fake_send_response(code, message=None):
-        captured["status"] = code
-
-    def fake_send_header(key, value):
-        captured["headers"][key.lower()] = value
-
-    def fake_end_headers():
-        pass
-
-    handler.send_response = fake_send_response
-    handler.send_header = fake_send_header
-    handler.end_headers = fake_end_headers
-
-    if method == "GET":
-        handler.do_GET()
-    elif method == "POST":
-        handler._handle_post()
-    else:
-        raise ValueError(method)
-
-    captured["body"] = handler.wfile.getvalue()
+    resp = _TEST_CLIENT.request(method, path, content=raw_body, headers=req_headers)
+    captured = {
+        "status": resp.status_code,
+        "headers": {k.lower(): v for k, v in resp.headers.items()},
+        "body": resp.content,
+    }
     try:
-        captured["json"] = json.loads(captured["body"].decode("utf-8"))
+        captured["json"] = resp.json()
     except Exception:
         captured["json"] = None
     return captured

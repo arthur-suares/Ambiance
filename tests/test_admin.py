@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from http.cookies import SimpleCookie
-import io
 import json
 from pathlib import Path
 import re
@@ -14,7 +13,7 @@ import pytest
 
 from urllib import error as urllib_error
 
-from src import admin_auth, admin_stats, config, web
+from src import admin_auth, admin_routes, admin_stats, config, web
 from src.admin_stats import compute_admin_stats
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +28,9 @@ def _call_handler(
     headers: dict[str, str] | None = None,
     client_ip: str = "127.0.0.1",
 ):
+    """Chama o servidor FastAPI (web.app) e devolve status, cabeçalhos, cookies, corpo e JSON."""
+    from fastapi.testclient import TestClient
+
     if raw_body is not None:
         payload_bytes = raw_body
     elif body is not None:
@@ -39,45 +41,20 @@ def _call_handler(
     req_headers = {"Host": "127.0.0.1:8000"}
     if body is not None and raw_body is None:
         req_headers["Content-Type"] = "application/json"
-    if payload_bytes:
-        req_headers["Content-Length"] = str(len(payload_bytes))
     if headers:
         req_headers.update(headers)
 
-    handler = object.__new__(web.Handler)
-    handler.command = method
-    handler.path = path
-    handler.headers = req_headers
-    handler.client_address = (client_ip, 54321)
-    handler.rfile = io.BytesIO(payload_bytes)
-    handler.wfile = io.BytesIO()
+    # Cliente novo por chamada: os cookies só vão quando o teste manda (como antes).
+    client = TestClient(web.app, base_url="http://127.0.0.1:8000", client=(client_ip, 54321),
+                        follow_redirects=False)
+    resp = client.request(method, path, content=payload_bytes or None, headers=req_headers)
 
-    captured: dict = {"status": None, "headers": {}, "set_cookies": [], "body": b""}
-
-    def fake_send_response(code, message=None):
-        captured["status"] = code
-
-    def fake_send_header(key, value):
-        low = key.lower()
-        captured["headers"][low] = value
-        if low == "set-cookie":
-            captured["set_cookies"].append(value)
-
-    def fake_end_headers():
-        pass
-
-    handler.send_response = fake_send_response
-    handler.send_header = fake_send_header
-    handler.end_headers = fake_end_headers
-
-    if method == "GET":
-        handler.do_GET()
-    elif method == "POST":
-        handler.do_POST()
-    else:
-        raise ValueError(method)
-
-    captured["body"] = handler.wfile.getvalue()
+    captured: dict = {
+        "status": resp.status_code,
+        "headers": {k.lower(): v for k, v in resp.headers.items()},
+        "set_cookies": resp.headers.get_list("set-cookie"),
+        "body": resp.content,
+    }
     try:
         captured["json"] = json.loads(captured["body"].decode("utf-8"))
     except Exception:
@@ -480,15 +457,14 @@ def test_compute_admin_stats_matches_sample_events_and_traces():
 
 
 def test_public_ui_has_no_monitor_links_and_admin_ui_has_no_jargon():
-    product_js = (PROJECT_ROOT / "web" / "product.js").read_text(encoding="utf-8")
-    assert "Monitor IA" not in product_js
-    assert "/monitor" not in product_js
-
-    studio_html = (PROJECT_ROOT / "web" / "studio.html").read_text(encoding="utf-8")
-    studio_js = (PROJECT_ROOT / "web" / "studio.js").read_text(encoding="utf-8")
-    assert "product-monitor" not in studio_html
-    assert "product-monitor" not in studio_js
-    assert "/monitor" not in studio_js
+    # Páginas públicas (landing e globo) não podem apontar para o admin nem para o monitor.
+    public_files = [PROJECT_ROOT / "web" / "landing.html", *sorted((PROJECT_ROOT / "web" / "js").glob("*.js"))]
+    public_files += sorted((PROJECT_ROOT / "front-v2" / "src").rglob("*.tsx"))
+    for path in public_files:
+        text = path.read_text(encoding="utf-8")
+        assert "Monitor IA" not in text, path
+        assert "/monitor" not in text, path
+        assert "/admin" not in text, path
 
     map_panel = (PROJECT_ROOT / "front-v2" / "src" / "components" / "panels" / "MapPanel.tsx").read_text(encoding="utf-8")
     assert "Monitor IA" not in map_panel
@@ -576,7 +552,7 @@ def test_openrouter_credits_cache_alert_zero_spend_and_errors(admin_env, monkeyp
     admin_stats.reset_credits_cache()
     monkeypatch.setattr(config, "OPENROUTER_API_KEY", secret_key)
     monkeypatch.setattr(admin_stats, "_fetch_openrouter_credits_raw", lambda k, timeout=5.0: (10.0, 2.0))
-    monkeypatch.setattr(web, "get_openrouter_credits", lambda: admin_stats.get_openrouter_credits(cost_7d_usd=0.7))
+    monkeypatch.setattr(admin_routes, "get_openrouter_credits", lambda: admin_stats.get_openrouter_credits(cost_7d_usd=0.7))
 
     assert _call_handler("GET", "/api/admin/credits")["status"] == 404
     login_res = _call_handler(

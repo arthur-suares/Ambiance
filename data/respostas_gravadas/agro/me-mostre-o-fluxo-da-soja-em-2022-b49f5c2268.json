@@ -1,0 +1,1777 @@
+{
+ "mode": "agro",
+ "question": "Me mostre o fluxo da soja em 2022",
+ "history": [],
+ "response": {
+  "answer": "Em 2022, o Brasil exportou cerca de **72,2 milhões de toneladas** de soja segundo a base de rastreabilidade da Trase [D1]. Enviei ao mapa os arcos de fluxo soja→porto→destino (camada de fluxos, recorte 2022). Atenção: parte dos fluxos não tem município de origem rastreado (parcela \"sem origem identificada\"), então o total rastreado pode ser menor que o volume exportado oficial.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": {
+   "metric": "flows_soja",
+   "label": "Fluxos internacionais de soja rastreados",
+   "unit": "t",
+   "source": "Trase Soja v2.6.1",
+   "scope": "Brasil",
+   "uf": "",
+   "code": "",
+   "bioma": "",
+   "classes": [],
+   "focus": null,
+   "grain": "state",
+   "mode": "arcs",
+   "frames": [
+    {
+     "period": "2022",
+     "value": 72208113.58931679,
+     "arcs": [
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 10013886.74,
+       "exposicao_ha": 19944.94,
+       "registros": 4821
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 6097318.19,
+       "exposicao_ha": 11184.87,
+       "registros": 4014
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 4163963.52,
+       "exposicao_ha": 3606.15,
+       "registros": 6815
+      },
+      {
+       "origin_code": "MG",
+       "origin_uf": "MG",
+       "origin_name": "Minas Gerais (MG)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -44.102026756917034,
+        -19.58104150058617
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 4041469.98,
+       "exposicao_ha": 8386.4,
+       "registros": 5689
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 3553936.08,
+       "exposicao_ha": 88478.17,
+       "registros": 2505
+      },
+      {
+       "origin_code": "SP",
+       "origin_uf": "SP",
+       "origin_name": "São Paulo (SP)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -48.64638533398106,
+        -22.138651705426348
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 2911104.95,
+       "exposicao_ha": 143.96,
+       "registros": 3460
+      },
+      {
+       "origin_code": "MS",
+       "origin_uf": "MS",
+       "origin_name": "Mato Grosso do Sul (MS)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -54.47832024245115,
+        -21.19195
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 2336518.28,
+       "exposicao_ha": 3266.99,
+       "registros": 2301
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 2116787.95,
+       "exposicao_ha": 5261.5,
+       "registros": 1175
+      },
+      {
+       "origin_code": "MA",
+       "origin_uf": "MA",
+       "origin_name": "Maranhão (MA)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -44.93353004793637,
+        -4.266153917050693
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 1873094.47,
+       "exposicao_ha": 58156.86,
+       "registros": 590
+      },
+      {
+       "origin_code": "BA",
+       "origin_uf": "BA",
+       "origin_name": "Bahia (BA)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -40.432410925819156,
+        -12.91448669064747
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 1800223.58,
+       "exposicao_ha": 18879.2,
+       "registros": 323
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "NL",
+       "target_name": "Países Baixos",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        5.61144,
+        52.422211
+       ],
+       "volume_t": 1349544.97,
+       "exposicao_ha": 4648.98,
+       "registros": 314
+      },
+      {
+       "origin_code": "TO",
+       "origin_uf": "TO",
+       "origin_name": "Tocantins (TO)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -48.21767066727919,
+        -9.280465827338126
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 1234981.92,
+       "exposicao_ha": 19611.82,
+       "registros": 1634
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "ID",
+       "target_name": "Indonésia",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        101.892949,
+        -0.954404
+       ],
+       "volume_t": 1023346.14,
+       "exposicao_ha": 1699.47,
+       "registros": 1015
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "ES",
+       "target_name": "Espanha",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        -3.464718,
+        40.090953
+       ],
+       "volume_t": 997126.36,
+       "exposicao_ha": 2384.78,
+       "registros": 379
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "TR",
+       "target_name": "Turquia",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        34.508268,
+        39.345388
+       ],
+       "volume_t": 857193.53,
+       "exposicao_ha": 3515.54,
+       "registros": 639
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 806971.84,
+       "exposicao_ha": 1377.55,
+       "registros": 949
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "RU",
+       "target_name": "Rússia",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        44.686469,
+        58.249357
+       ],
+       "volume_t": 794167.85,
+       "exposicao_ha": 2225.65,
+       "registros": 267
+      },
+      {
+       "origin_code": "PI",
+       "origin_uf": "PI",
+       "origin_name": "Piauí (PI)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -42.407103089428745,
+        -6.717201339285715
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 748543.58,
+       "exposicao_ha": 17215.08,
+       "registros": 561
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "KR",
+       "target_name": "Coreia do Sul",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        128.129504,
+        36.384924
+       ],
+       "volume_t": 692383.07,
+       "exposicao_ha": 598.38,
+       "registros": 903
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "ID",
+       "target_name": "Indonésia",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        101.892949,
+        -0.954404
+       ],
+       "volume_t": 679893.82,
+       "exposicao_ha": 648.81,
+       "registros": 761
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "VN",
+       "target_name": "Vietname",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        105.387292,
+        21.715416
+       ],
+       "volume_t": 602459.63,
+       "exposicao_ha": 1235.93,
+       "registros": 640
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "VN",
+       "target_name": "Vietname",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        105.387292,
+        21.715416
+       ],
+       "volume_t": 529889.88,
+       "exposicao_ha": 318.38,
+       "registros": 1190
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "DZ",
+       "target_name": "Argélia",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        2.808241,
+        27.397406
+       ],
+       "volume_t": 524465.22,
+       "exposicao_ha": 1968.55,
+       "registros": 171
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "IR",
+       "target_name": "Irão",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        54.931495,
+        32.166225
+       ],
+       "volume_t": 499413.49,
+       "exposicao_ha": 1040.95,
+       "registros": 478
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "IR",
+       "target_name": "Irão",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        54.931495,
+        32.166225
+       ],
+       "volume_t": 481794.25,
+       "exposicao_ha": 13038.0,
+       "registros": 751
+      },
+      {
+       "origin_code": "SC",
+       "origin_uf": "SC",
+       "origin_name": "Santa Catarina (SC)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -50.71996831040637,
+        -27.268695084745737
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 440324.17,
+       "exposicao_ha": 1010.31,
+       "registros": 733
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "IN",
+       "target_name": "Índia",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        79.358105,
+        22.686852
+       ],
+       "volume_t": 429197.11,
+       "exposicao_ha": 240.94,
+       "registros": 399
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "BD",
+       "target_name": "Bangladesh",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        89.684963,
+        24.214956
+       ],
+       "volume_t": 406833.08,
+       "exposicao_ha": 1752.31,
+       "registros": 566
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "IT",
+       "target_name": "Itália",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        11.076907,
+        44.732482
+       ],
+       "volume_t": 401664.67,
+       "exposicao_ha": 1211.79,
+       "registros": 109
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "DE",
+       "target_name": "Alemanha",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        9.678348,
+        50.961733
+       ],
+       "volume_t": 388394.02,
+       "exposicao_ha": 158.26,
+       "registros": 95
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "IR",
+       "target_name": "Irão",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        54.931495,
+        32.166225
+       ],
+       "volume_t": 366739.24,
+       "exposicao_ha": 366.46,
+       "registros": 851
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "JP",
+       "target_name": "Japão",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        138.44217,
+        36.142538
+       ],
+       "volume_t": 365304.33,
+       "exposicao_ha": 736.13,
+       "registros": 429
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "MX",
+       "target_name": "México",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        -102.289448,
+        23.919988
+       ],
+       "volume_t": 361767.53,
+       "exposicao_ha": 1802.24,
+       "registros": 171
+      },
+      {
+       "origin_code": "BA",
+       "origin_uf": "BA",
+       "origin_name": "Bahia (BA)",
+       "target_id": "FR",
+       "target_name": "França",
+       "source": [
+        -40.432410925819156,
+        -12.91448669064747
+       ],
+       "target": [
+        2.552275,
+        46.696113
+       ],
+       "volume_t": 348989.59,
+       "exposicao_ha": 4503.95,
+       "registros": 6
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "GB",
+       "target_name": "Inglaterra",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        -1.402032,
+        52.60981
+       ],
+       "volume_t": 344047.49,
+       "exposicao_ha": 1100.48,
+       "registros": 39
+      },
+      {
+       "origin_code": "MG",
+       "origin_uf": "MG",
+       "origin_name": "Minas Gerais (MG)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -44.102026756917034,
+        -19.58104150058617
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 320027.87,
+       "exposicao_ha": 765.33,
+       "registros": 422
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "VN",
+       "target_name": "Vietname",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        105.387292,
+        21.715416
+       ],
+       "volume_t": 305390.75,
+       "exposicao_ha": 445.71,
+       "registros": 617
+      },
+      {
+       "origin_code": "BA",
+       "origin_uf": "BA",
+       "origin_name": "Bahia (BA)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -40.432410925819156,
+        -12.91448669064747
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 298458.95,
+       "exposicao_ha": 3100.9,
+       "registros": 91
+      },
+      {
+       "origin_code": "MS",
+       "origin_uf": "MS",
+       "origin_name": "Mato Grosso do Sul (MS)",
+       "target_id": "ID",
+       "target_name": "Indonésia",
+       "source": [
+        -54.47832024245115,
+        -21.19195
+       ],
+       "target": [
+        101.892949,
+        -0.954404
+       ],
+       "volume_t": 293728.93,
+       "exposicao_ha": 223.42,
+       "registros": 464
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "IN",
+       "target_name": "Índia",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        79.358105,
+        22.686852
+       ],
+       "volume_t": 288481.07,
+       "exposicao_ha": 13021.48,
+       "registros": 480
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 283150.03,
+       "exposicao_ha": 176.45,
+       "registros": 842
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "ES",
+       "target_name": "Espanha",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        -3.464718,
+        40.090953
+       ],
+       "volume_t": 281946.28,
+       "exposicao_ha": 12321.99,
+       "registros": 148
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "TW",
+       "target_name": "Taiwan",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        120.868204,
+        23.652408
+       ],
+       "volume_t": 266387.12,
+       "exposicao_ha": 341.27,
+       "registros": 444
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "BD",
+       "target_name": "Bangladesh",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        89.684963,
+        24.214956
+       ],
+       "volume_t": 251128.86,
+       "exposicao_ha": 130.69,
+       "registros": 336
+      },
+      {
+       "origin_code": "MS",
+       "origin_uf": "MS",
+       "origin_name": "Mato Grosso do Sul (MS)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -54.47832024245115,
+        -21.19195
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 249233.63,
+       "exposicao_ha": 202.46,
+       "registros": 402
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "VN",
+       "target_name": "Vietname",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        105.387292,
+        21.715416
+       ],
+       "volume_t": 244572.48,
+       "exposicao_ha": 10167.78,
+       "registros": 404
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "SA",
+       "target_name": "Arábia Saudita",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        44.6996,
+        23.806908
+       ],
+       "volume_t": 243926.14,
+       "exposicao_ha": 1102.64,
+       "registros": 290
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "BD",
+       "target_name": "Bangladesh",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        89.684963,
+        24.214956
+       ],
+       "volume_t": 241929.76,
+       "exposicao_ha": 372.79,
+       "registros": 323
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "KR",
+       "target_name": "Coreia do Sul",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        128.129504,
+        36.384924
+       ],
+       "volume_t": 241349.74,
+       "exposicao_ha": 675.66,
+       "registros": 352
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "PK",
+       "target_name": "Paquistão",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        68.545632,
+        29.328389
+       ],
+       "volume_t": 235958.98,
+       "exposicao_ha": 582.75,
+       "registros": 300
+      },
+      {
+       "origin_code": "TO",
+       "origin_uf": "TO",
+       "origin_name": "Tocantins (TO)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -48.21767066727919,
+        -9.280465827338126
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 234655.65,
+       "exposicao_ha": 4446.79,
+       "registros": 351
+      },
+      {
+       "origin_code": "MS",
+       "origin_uf": "MS",
+       "origin_name": "Mato Grosso do Sul (MS)",
+       "target_id": "KR",
+       "target_name": "Coreia do Sul",
+       "source": [
+        -54.47832024245115,
+        -21.19195
+       ],
+       "target": [
+        128.129504,
+        36.384924
+       ],
+       "volume_t": 224342.46,
+       "exposicao_ha": 244.55,
+       "registros": 475
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "IR",
+       "target_name": "Irão",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        54.931495,
+        32.166225
+       ],
+       "volume_t": 223150.7,
+       "exposicao_ha": 350.92,
+       "registros": 380
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "TW",
+       "target_name": "Taiwan",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        120.868204,
+        23.652408
+       ],
+       "volume_t": 222859.05,
+       "exposicao_ha": 345.22,
+       "registros": 552
+      },
+      {
+       "origin_code": "BA",
+       "origin_uf": "BA",
+       "origin_name": "Bahia (BA)",
+       "target_id": "RO",
+       "target_name": "Roménia",
+       "source": [
+        -40.432410925819156,
+        -12.91448669064747
+       ],
+       "target": [
+        24.972624,
+        45.733237
+       ],
+       "volume_t": 209839.25,
+       "exposicao_ha": 2708.12,
+       "registros": 18
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "EG",
+       "target_name": "Egito",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        29.445837,
+        26.186173
+       ],
+       "volume_t": 201562.44,
+       "exposicao_ha": 539.02,
+       "registros": 56
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "BE",
+       "target_name": "Região de Bruxelas-Capital",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        4.368181,
+        50.832616
+       ],
+       "volume_t": 193670.07,
+       "exposicao_ha": 608.71,
+       "registros": 55
+      },
+      {
+       "origin_code": "MG",
+       "origin_uf": "MG",
+       "origin_name": "Minas Gerais (MG)",
+       "target_id": "IR",
+       "target_name": "Irão",
+       "source": [
+        -44.102026756917034,
+        -19.58104150058617
+       ],
+       "target": [
+        54.931495,
+        32.166225
+       ],
+       "volume_t": 192847.88,
+       "exposicao_ha": 417.29,
+       "registros": 636
+      },
+      {
+       "origin_code": "TO",
+       "origin_uf": "TO",
+       "origin_name": "Tocantins (TO)",
+       "target_id": "TR",
+       "target_name": "Turquia",
+       "source": [
+        -48.21767066727919,
+        -9.280465827338126
+       ],
+       "target": [
+        34.508268,
+        39.345388
+       ],
+       "volume_t": 192689.64,
+       "exposicao_ha": 3447.65,
+       "registros": 394
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "FR",
+       "target_name": "França",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        2.552275,
+        46.696113
+       ],
+       "volume_t": 184343.93,
+       "exposicao_ha": 8202.9,
+       "registros": 94
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "IN",
+       "target_name": "Índia",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        79.358105,
+        22.686852
+       ],
+       "volume_t": 183759.98,
+       "exposicao_ha": 372.28,
+       "registros": 466
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "SI",
+       "target_name": "Eslovénia",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        14.915312,
+        46.06076
+       ],
+       "volume_t": 180990.28,
+       "exposicao_ha": 7734.59,
+       "registros": 93
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "DK",
+       "target_name": "Dinamarca",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        9.018163,
+        55.966965
+       ],
+       "volume_t": 180238.82,
+       "exposicao_ha": 280.99,
+       "registros": 92
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "PT",
+       "target_name": "Região Autónoma dos Açores",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        -25.510782,
+        37.778583
+       ],
+       "volume_t": 174660.1,
+       "exposicao_ha": 608.63,
+       "registros": 96
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "NO",
+       "target_name": "Jan Mayen",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        -8.707,
+        77.384
+       ],
+       "volume_t": 173206.41,
+       "exposicao_ha": 278.55,
+       "registros": 75
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "KR",
+       "target_name": "Coreia do Sul",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        128.129504,
+        36.384924
+       ],
+       "volume_t": 168344.85,
+       "exposicao_ha": 337.34,
+       "registros": 639
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "ID",
+       "target_name": "Indonésia",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        101.892949,
+        -0.954404
+       ],
+       "volume_t": 165915.97,
+       "exposicao_ha": 92.59,
+       "registros": 495
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "NL",
+       "target_name": "Países Baixos",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        5.61144,
+        52.422211
+       ],
+       "volume_t": 160619.76,
+       "exposicao_ha": 148.32,
+       "registros": 154
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "PK",
+       "target_name": "Paquistão",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        68.545632,
+        29.328389
+       ],
+       "volume_t": 158919.89,
+       "exposicao_ha": 128.97,
+       "registros": 671
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "NL",
+       "target_name": "Países Baixos",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        5.61144,
+        52.422211
+       ],
+       "volume_t": 158807.52,
+       "exposicao_ha": 79.89,
+       "registros": 202
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "ID",
+       "target_name": "Indonésia",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        101.892949,
+        -0.954404
+       ],
+       "volume_t": 157511.1,
+       "exposicao_ha": 12951.19,
+       "registros": 194
+      },
+      {
+       "origin_code": "MS",
+       "origin_uf": "MS",
+       "origin_name": "Mato Grosso do Sul (MS)",
+       "target_id": "VN",
+       "target_name": "Vietname",
+       "source": [
+        -54.47832024245115,
+        -21.19195
+       ],
+       "target": [
+        105.387292,
+        21.715416
+       ],
+       "volume_t": 155671.49,
+       "exposicao_ha": 169.73,
+       "registros": 232
+      },
+      {
+       "origin_code": "MA",
+       "origin_uf": "MA",
+       "origin_name": "Maranhão (MA)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -44.93353004793637,
+        -4.266153917050693
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 151876.19,
+       "exposicao_ha": 3806.23,
+       "registros": 183
+      },
+      {
+       "origin_code": "SP",
+       "origin_uf": "SP",
+       "origin_name": "São Paulo (SP)",
+       "target_id": "IR",
+       "target_name": "Irão",
+       "source": [
+        -48.64638533398106,
+        -22.138651705426348
+       ],
+       "target": [
+        54.931495,
+        32.166225
+       ],
+       "volume_t": 151612.46,
+       "exposicao_ha": 7.11,
+       "registros": 325
+      },
+      {
+       "origin_code": "MT",
+       "origin_uf": "MT",
+       "origin_name": "Mato Grosso (MT)",
+       "target_id": "DK",
+       "target_name": "Dinamarca",
+       "source": [
+        -55.59550172454722,
+        -13.541496453900708
+       ],
+       "target": [
+        9.018163,
+        55.966965
+       ],
+       "volume_t": 149093.36,
+       "exposicao_ha": 361.7,
+       "registros": 105
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "IN",
+       "target_name": "Índia",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        79.358105,
+        22.686852
+       ],
+       "volume_t": 148934.53,
+       "exposicao_ha": 40.12,
+       "registros": 137
+      },
+      {
+       "origin_code": "MS",
+       "origin_uf": "MS",
+       "origin_name": "Mato Grosso do Sul (MS)",
+       "target_id": "NL",
+       "target_name": "Países Baixos",
+       "source": [
+        -54.47832024245115,
+        -21.19195
+       ],
+       "target": [
+        5.61144,
+        52.422211
+       ],
+       "volume_t": 148506.97,
+       "exposicao_ha": 105.99,
+       "registros": 104
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "SI",
+       "target_name": "Eslovénia",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        14.915312,
+        46.06076
+       ],
+       "volume_t": 142969.61,
+       "exposicao_ha": 497.06,
+       "registros": 35
+      },
+      {
+       "origin_code": "MG",
+       "origin_uf": "MG",
+       "origin_name": "Minas Gerais (MG)",
+       "target_id": "ID",
+       "target_name": "Indonésia",
+       "source": [
+        -44.102026756917034,
+        -19.58104150058617
+       ],
+       "target": [
+        101.892949,
+        -0.954404
+       ],
+       "volume_t": 140052.0,
+       "exposicao_ha": 404.06,
+       "registros": 70
+      },
+      {
+       "origin_code": "SP",
+       "origin_uf": "SP",
+       "origin_name": "São Paulo (SP)",
+       "target_id": "TH",
+       "target_name": "Tailândia",
+       "source": [
+        -48.64638533398106,
+        -22.138651705426348
+       ],
+       "target": [
+        101.073198,
+        15.45974
+       ],
+       "volume_t": 139790.53,
+       "exposicao_ha": 7.03,
+       "registros": 385
+      },
+      {
+       "origin_code": "RS",
+       "origin_uf": "RS",
+       "origin_name": "Rio Grande do Sul (RS)",
+       "target_id": "KR",
+       "target_name": "Coreia do Sul",
+       "source": [
+        -52.61531171243674,
+        -28.956422837022153
+       ],
+       "target": [
+        128.129504,
+        36.384924
+       ],
+       "volume_t": 137572.01,
+       "exposicao_ha": 6014.85,
+       "registros": 220
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "FR",
+       "target_name": "França",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        2.552275,
+        46.696113
+       ],
+       "volume_t": 137090.59,
+       "exposicao_ha": 70.37,
+       "registros": 129
+      },
+      {
+       "origin_code": "SC",
+       "origin_uf": "SC",
+       "origin_name": "Santa Catarina (SC)",
+       "target_id": "ES",
+       "target_name": "Espanha",
+       "source": [
+        -50.71996831040637,
+        -27.268695084745737
+       ],
+       "target": [
+        -3.464718,
+        40.090953
+       ],
+       "volume_t": 135922.39,
+       "exposicao_ha": 783.76,
+       "registros": 89
+      },
+      {
+       "origin_code": "GO",
+       "origin_uf": "GO",
+       "origin_name": "Goiás (GO)",
+       "target_id": "JP",
+       "target_name": "Japão",
+       "source": [
+        -49.459813972048,
+        -16.18202012195122
+       ],
+       "target": [
+        138.44217,
+        36.142538
+       ],
+       "volume_t": 126187.09,
+       "exposicao_ha": 217.88,
+       "registros": 215
+      },
+      {
+       "origin_code": "MG",
+       "origin_uf": "MG",
+       "origin_name": "Minas Gerais (MG)",
+       "target_id": "TW",
+       "target_name": "Taiwan",
+       "source": [
+        -44.102026756917034,
+        -19.58104150058617
+       ],
+       "target": [
+        120.868204,
+        23.652408
+       ],
+       "volume_t": 126106.21,
+       "exposicao_ha": 276.71,
+       "registros": 611
+      },
+      {
+       "origin_code": "PA",
+       "origin_uf": "PA",
+       "origin_name": "Pará (PA)",
+       "target_id": "CN",
+       "target_name": "China",
+       "source": [
+        -49.911496980976146,
+        -3.048121875
+       ],
+       "target": [
+        106.337289,
+        32.498178
+       ],
+       "volume_t": 124185.68,
+       "exposicao_ha": 1083.01,
+       "registros": 153
+      },
+      {
+       "origin_code": "MA",
+       "origin_uf": "MA",
+       "origin_name": "Maranhão (MA)",
+       "target_id": "TR",
+       "target_name": "Turquia",
+       "source": [
+        -44.93353004793637,
+        -4.266153917050693
+       ],
+       "target": [
+        34.508268,
+        39.345388
+       ],
+       "volume_t": 123931.54,
+       "exposicao_ha": 3061.87,
+       "registros": 99
+      },
+      {
+       "origin_code": "PR",
+       "origin_uf": "PR",
+       "origin_name": "Paraná (PR)",
+       "target_id": "JP",
+       "target_name": "Japão",
+       "source": [
+        -51.8741382477895,
+        -24.38338208020051
+       ],
+       "target": [
+        138.44217,
+        36.142538
+       ],
+       "volume_t": 122969.33,
+       "exposicao_ha": 86.67,
+       "registros": 237
+      },
+      {
+       "origin_code": "MS",
+       "origin_uf": "MS",
+       "origin_name": "Mato Grosso do Sul (MS)",
+       "target_id": "IN",
+       "target_name": "Índia",
+       "source": [
+        -54.47832024245115,
+        -21.19195
+       ],
+       "target": [
+        79.358105,
+        22.686852
+       ],
+       "volume_t": 121898.51,
+       "exposicao_ha": 64.21,
+       "registros": 318
+      },
+      {
+       "origin_code": "MS",
+       "origin_uf": "MS",
+       "origin_name": "Mato Grosso do Sul (MS)",
+       "target_id": "PK",
+       "target_name": "Paquistão",
+       "source": [
+        -54.47832024245115,
+        -21.19195
+       ],
+       "target": [
+        68.545632,
+        29.328389
+       ],
+       "volume_t": 119092.02,
+       "exposicao_ha": 303.06,
+       "registros": 183
+      }
+     ]
+    }
+   ],
+   "facts": [
+    {
+     "id": "F1",
+     "period": "2022",
+     "title": "Início da série",
+     "value": 72208113.58931679
+    }
+   ],
+   "max": 10013886.74,
+   "freshness": null,
+   "grid_degrees": null,
+   "method_url": "/metodologia#flows_soja",
+   "milestones": [
+    "F1"
+   ]
+  },
+  "dashboard": {
+   "title": "Fluxos internacionais de soja rastreados",
+   "scope": "Brasil",
+   "widgets": [
+    {
+     "id": "series",
+     "kind": "line",
+     "title": "Valor observado · 2022",
+     "subtitle": "",
+     "dataset_id": "T1",
+     "unit": "t",
+     "source": "Trase Soja v2.6.1 [T1]",
+     "span": 2,
+     "x": "periodo",
+     "y": [
+      "valor"
+     ],
+     "color": null,
+     "sort_by": null,
+     "ascending": false,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "T1",
+     "purpose": "Série temporal do mapa",
+     "source": "Trase Soja v2.6.1",
+     "unit": "t",
+     "method_url": "/metodologia#flows_soja",
+     "columns": [
+      "periodo",
+      "valor"
+     ],
+     "rows": [
+      {
+       "periodo": "2022",
+       "valor": 72208113.58931679
+      }
+     ]
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#flows_soja"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 3012,
+  "output_tokens": 337,
+  "cache_read_tokens": 4864,
+  "cache_creation_tokens": 0,
+  "total_tokens": 8213,
+  "llm_calls": 2,
+  "llm_trace_id": "eaa2bbb27aec",
+  "tool_calls": [],
+  "tables": [
+   {
+    "label": "T1",
+    "purpose": "Série temporal do mapa",
+    "source": "Trase Soja v2.6.1",
+    "unit": "t",
+    "method_url": "/metodologia#flows_soja",
+    "columns": [
+     "periodo",
+     "valor"
+    ],
+    "rows": [
+     {
+      "periodo": "2022",
+      "valor": 72208113.58931679
+     }
+    ]
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Fluxo de exportação de soja em 2022",
+   "metric": "trase_soja_volume_t",
+   "year": 2022,
+   "show_flows": true,
+   "flow_product": "soja"
+  },
+  "available_views": [
+   {
+    "key": "timeline",
+    "label": "Reproduzir evolução",
+    "summary": "Fluxos internacionais de soja rastreados"
+   },
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Fluxo de exportação de soja em 2022",
+    "what_you_see": "Mapa interativo de Brasil (2022) com municípios coloridos pelo indicador escolhido, rotas de exportação de soja para outros países.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Fluxos internacionais de soja rastreados"
+   },
+   {
+    "key": "data",
+    "label": "Conferir dados",
+    "summary": "Série temporal e recorte"
+   }
+  ],
+  "sources": [],
+  "seconds": 4.7
+ }
+}

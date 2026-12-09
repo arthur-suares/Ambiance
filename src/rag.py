@@ -97,6 +97,7 @@ class RagAnswer:
     input_tokens: int
     output_tokens: int
     domain: str | None = None
+    thinking_steps: list[dict] | None = None
 
 
 @lru_cache(maxsize=1)
@@ -397,7 +398,13 @@ def build_context(chunks: list[dict]) -> str:
     return "<documentos>\n" + "\n".join(docs) + "\n</documentos>"
 
 
-def answer(question: str, k: int = 6, doc_type: str | None = None, domain: str | None = None) -> RagAnswer:
+def answer(
+    question: str,
+    k: int = 6,
+    doc_type: str | None = None,
+    domain: str | None = None,
+    thinking: bool = False,
+) -> RagAnswer:
     from src.llm_tracker import llm_span, llm_stage
 
     resolved_domain = resolve_domain(question, domain)
@@ -405,25 +412,69 @@ def answer(question: str, k: int = 6, doc_type: str | None = None, domain: str |
         chunks = retrieve(question, k, doc_type)
         sp.set_output({"chunks": len(chunks), "titles": list(dict.fromkeys(c["title"] for c in chunks))})
     if not chunks:
-        return RagAnswer(question, "Nenhum trecho encontrado na base para essa pergunta.", [], None, 0, 0, domain=resolved_domain)
+        return RagAnswer(question, "Nenhum trecho encontrado na base para essa pergunta.", [], None, 0, 0, domain=resolved_domain, thinking_steps=[])
+
+    base_sys = DOMAIN_SYSTEM_PROMPTS.get(resolved_domain, LAW_SYSTEM_PROMPT)
+    mode_hint = (
+        "\n\n[Modo Thinking ATIVO]: aprofunde a análise jurídica detalhando requisitos, exceções e articulação entre os artigos citados."
+        if thinking
+        else "\n\n[Modo resposta rápida]: responda de forma direta e concisa em 2 a 4 frases, citando os artigos centrais [n]."
+    )
+    thinking_params = {} if thinking else {"thinking": {"type": "disabled"}}
+    max_tok = 8000 if thinking else 1600
 
     with llm_stage("rag.answer"):
         response = get_client().messages.create(
             model=LLM_MODEL,
-            max_tokens=16000,
-            system=DOMAIN_SYSTEM_PROMPTS.get(resolved_domain, LAW_SYSTEM_PROMPT),
+            max_tokens=max_tok,
+            system=base_sys + mode_hint,
             messages=[{
                 "role": "user",
                 "content": f"{build_context(chunks)}\n\nPergunta: {question}",
             }],
-            **LLM_EXTRA_PARAMS,
+            **thinking_params,
         )
 
+    native_thoughts = [
+        (getattr(b, "thinking", None) or getattr(b, "text", None) or "").strip()
+        for b in response.content
+        if getattr(b, "type", None) == "thinking"
+    ]
     text = "".join(b.text for b in response.content if b.type == "text").strip()
     if response.stop_reason == "refusal":
         text = "O modelo recusou responder a esta pergunta."
     elif response.stop_reason == "max_tokens":
         text += "\n\n[Resposta cortada: limite de tokens atingido.]"
+
+    steps = None
+    if thinking:
+        titles = list(dict.fromkeys(c.get("title", "Norma federal") for c in chunks[:5]))
+        thought_items = [{"text": t[:400]} for t in native_thoughts if t][:4] or [
+            {"text": f"Cruzados {len(chunks)} trechos oficiais para responder sem extrapolação normativa."}
+        ]
+        steps = [
+            {
+                "id": "law-retrieve",
+                "icon": "search",
+                "title": "Busca híbrida na base jurídica (29 leis ambientais)",
+                "items": [{"text": f"Consulta: \"{question[:200]}\" · Domínio: {resolved_domain}"}],
+            },
+            {
+                "id": "law-articles",
+                "icon": "book",
+                "title": "Artigos recuperados do Planalto",
+                "items": [
+                    {"text": f"{len(chunks)} trecho(s) selecionados em: {', '.join(titles)}"},
+                    *thought_items,
+                ],
+            },
+            {
+                "id": "law-synthesis",
+                "icon": "target",
+                "title": "Síntese jurídica fundamentada",
+                "items": [{"text": f"Resposta final gerada com {len(chunks)} citação(ões) oficiais verificáveis."}],
+            },
+        ]
 
     return RagAnswer(
         question=question,
@@ -433,4 +484,5 @@ def answer(question: str, k: int = 6, doc_type: str | None = None, domain: str |
         input_tokens=response.usage.input_tokens,
         output_tokens=response.usage.output_tokens,
         domain=resolved_domain,
+        thinking_steps=steps or [],
     )

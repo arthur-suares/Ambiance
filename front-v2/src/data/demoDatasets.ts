@@ -73,7 +73,7 @@ export const ANALYTICAL_SUGGESTIONS: AnalyticalSuggestion[] = [
     territoryCode: "1500602",
     requestedStartYear: 2000,
     useGapDemo: true,
-    subtitle: "Série com lacuna em 2000 · Recorte de exemplo",
+    subtitle: "Série com lacuna em 2000 · Dados de demonstração",
     isDemo: true,
   },
   {
@@ -108,14 +108,14 @@ export function resolveAnalyticalQuestion(question: string): ParsedQuestion {
 
   const forceGapDemo =
     matched.code === "1500602" &&
-    (norm.includes("lacuna") || norm.includes("demo") || norm.includes("altamira"));
+    (norm.includes("lacuna") || norm.includes("demo"));
 
   if (forceGapDemo) {
     return {
       territory: matched,
       requestedStartYear,
       series: buildAltamiraGapSeries(matched.soySeries),
-      source: "MapBiomas Col. 11 · recorte com lacunas (Exemplo)",
+      source: "MapBiomas Col. 11 · recorte com lacunas (Dados de demonstração)",
       isDemo: true,
     };
   }
@@ -141,7 +141,7 @@ export function createSeededInvestigations(): SavedInvestigation[] {
 
   const altamira = getTerritoryByCode("1500602")!;
   const altamiraSeries = buildAltamiraGapSeries(altamira.soySeries);
-  const altamiraSource = "MapBiomas Col. 11 · recorte com lacunas (Exemplo)";
+  const altamiraSource = "MapBiomas Col. 11 · recorte com lacunas (Dados de demonstração)";
   const altamiraRes = buildInvestigationResponse(
     altamira,
     altamiraSeries,

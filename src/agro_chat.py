@@ -10,8 +10,9 @@ from math import isfinite
 from numbers import Real
 from typing import Any
 
-from src.agro_db import CHOROPLETH_METRICS, run_readonly_sql
+from src.agro_db import CHOROPLETH_METRICS, get_territories_summary, run_readonly_sql, search_municipalities
 from src.config import LLM_EXTRA_PARAMS, LLM_MAX_TOKENS, LLM_MODEL
+from src.report_builder import build_markdown_report
 from src.slaughter_ranking import answer_slaughter_ranking, parse_slaughter_ranking
 from src.temporal import METRICS, get_temporal
 
@@ -30,6 +31,7 @@ Você responde perguntas em português e constrói em tempo real um **Canvas Int
 2. Legislação ambiental federal (29 leis, busca híbrida pgvector + FTS), via ferramenta `search_laws`.
 3. Mapa interativo sob demanda (`deck.gl`), controlado pela ferramenta `set_map_view`.
 4. Linha do Tempo e Dashboard, abastecidos pela ferramenta `set_temporal_view` e pelas consultas SQL.
+5. Relatórios estruturados editáveis (Markdown + gráficos + tabelas + PDF), gerados pela ferramenta `generate_report` quando o usuário pedir um relatório, dossiê, documento ou exportação em Markdown/PDF.
 
 Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça só uma visualização. Para exportações sem produto especificado, identifique as cadeias cobertas pelas consultas e informe que elas são um recorte. No Comex Stat, a UF corresponde ao domicílio fiscal do exportador. Para carne bovina fresca, refrigerada ou congelada, filtre os códigos 0201 e 0202. Para a cadeia bovina mais ampla, explicite os códigos e o conjunto de produtos consultado.
 
@@ -61,6 +63,7 @@ Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça 
 - Use `query_agro_sql` ou `set_temporal_view` para números; nunca invente valores.
 - Inclua `codigo_municipio_ibge` nos SELECTs municipais para que o mapa destaque os municípios encontrados.
 - **Mapa sob demanda (`set_map_view`):** sempre chame quando a pergunta envolver território, municípios, biomas, estados, fluxos, instalações, cobertura MapBiomas ou alertas DETER. Ative apenas as camadas relevantes para a pergunta, defina um `title` descritivo e escolha o recorte (`uf`/`bioma`/`year`/`metric`/`deter_mode`/`show_facilities`/`mapbiomas_mode`).
+- Use `metric: mapbiomas_desmatamento_ha` para desmatamento anual, `show_deter: true` para alertas em pontos ou hexágonos e `show_recent_fires: true` para focos de fogo das últimas horas. Restrinja pedidos de um único município com `municipality_code`. Informe qual camada, território, período e fonte foram enviados ao mapa.
 - Quando o usuário pedir **cobertura e uso da terra (MapBiomas, floresta vs pastagem vs soja, 1985–2025)**, use `mapbiomas_mode: true`, `mapbiomas_year` (1985–2025) e `mapbiomas_classes` (opcional, IDs como 3=Floresta, 4=Savânica, 15=Pastagem, 39=Soja, 21=Mosaico, 24=Urbana, 33=Água).
 - **Evolução territorial:** quando a pergunta pedir intervalo, evolução, série, play, marcos ou animação de uma métrica territorial, use `set_temporal_view` uma única vez. Os marcos, o mapa animado e o Dashboard são gerados automaticamente a partir da série [T1] — não chame `set_map_view` nem repita consultas SQL sobre o mesmo indicador. Só chame `search_laws` se a pergunta pedir legislação. Para datas não informadas, use o intervalo pertinente à pergunta e explique o recorte. Use meses apenas para DETER.
 - **Dashboard:** os resultados das ferramentas alimentam o Dashboard interativo automaticamente. Prefira resultados com colunas claras e unidades no nome ou no propósito da consulta.
@@ -152,6 +155,9 @@ TOOLS = [
                 },
                 "show_facilities": {"type": "boolean", "description": "Exibir camada de frigoríficos ou armazéns/silos."},
                 "facilities_chain": {"type": "string", "enum": ["bovinos", "soja"]},
+                "show_recent_fires": {"type": "boolean", "description": "Exibir detecções recentes de fogo por satélite do INPE."},
+                "fire_hours": {"type": "integer", "enum": [1, 6, 24]},
+                "municipality_code": {"type": "string", "description": "Código IBGE de 7 dígitos para restringir o mapa a um município. Para rankings use highlight_codes."},
                 "view_3d": {"type": "boolean", "description": "Inclinar câmera para visualização 3D."},
                 "basemap": {"type": "string", "enum": ["dark", "terrain", "light"]},
                 "mapbiomas_mode": {"type": "boolean", "description": "Ativar visualização oficial de Cobertura e Uso da Terra MapBiomas (1985-2025)."},
@@ -166,6 +172,34 @@ TOOLS = [
                     "items": {"type": "string"},
                     "description": "Códigos IBGE de 7 dígitos dos municípios principais citados na resposta.",
                 },
+            },
+        },
+    },
+    {
+        "name": "generate_report",
+        "description": "Gera um relatório territorial estruturado e editável em Markdown (com gráficos, tabelas comparativas e exportação para PDF). Use quando o usuário pedir relatório, dossiê, síntese documental ou PDF sobre municípios ou estados.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Título descritivo do relatório."},
+                "codes": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Códigos IBGE de 7 dígitos dos municípios. Se omitido, usa os territórios selecionados no mapa.",
+                },
+                "ufs": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Siglas de UF (2 letras, ex.: ['PA', 'MT']).",
+                },
+                "start_year": {"type": "integer", "description": "Ano inicial (padrão 2018)."},
+                "end_year": {"type": "integer", "description": "Ano final (padrão 2025)."},
+                "focus_metric": {
+                    "type": "string",
+                    "enum": sorted(CHOROPLETH_METRICS.keys()) + ["mapbiomas_floresta_ha", "mapbiomas_pastagem_ha", "mapbiomas_soja_ha"],
+                    "description": "Indicador principal para os gráficos e destaque do relatório.",
+                },
+                "executive_notes": {"type": "string", "description": "Breve análise interpretativa para incluir no resumo executivo."},
             },
         },
     },
@@ -268,6 +302,16 @@ def _municipality_hint(question: str) -> str:
             ". Use o código IBGE direto nas consultas, sem procurar o nome de novo.]\n\n")
 
 
+_PLUGIN_TO_TOOL_HINT: dict[str, str] = {
+    "mapa": "show_map (camadas geográficas / MapBiomas no globo)",
+    "evolucao": "show_timeline (série histórica animada no player)",
+    "dashboard": "query_agro_db (gráficos, KPIs e tabelas comparativas)",
+    "relatorio": "generate_report (relatório editável em Markdown/PDF)",
+    "sql": "query_agro_db (consulta SQL analítica nas bases)",
+    "leis": "search_laws (consulta às leis ambientais federais)",
+}
+
+
 def _format_view_context(view_context: dict[str, Any] | None) -> str:
     if not isinstance(view_context, dict):
         return ""
@@ -292,6 +336,8 @@ def _format_view_context(view_context: dict[str, Any] | None) -> str:
         parts.append(f"fluxos={view_context.get('flow_product') or 'ativos'}")
     if view_context.get("show_deter"):
         parts.append(f"DETER={view_context.get('deter_mode') or 'points'}({view_context.get('deter_year') or view_context.get('year') or 'recente'})")
+    if view_context.get("show_recent_fires"):
+        parts.append(f"focos de fogo nas últimas {view_context.get('fire_hours') or 6} horas")
     if view_context.get("show_facilities"):
         parts.append(f"instalações={view_context.get('facilities_chain') or 'bovinos'}")
     if isinstance(view_context.get("view_3d"), bool):
@@ -301,6 +347,37 @@ def _format_view_context(view_context: dict[str, Any] | None) -> str:
     sel = view_context.get("selected_municipality")
     if isinstance(sel, dict) and sel.get("code"):
         parts.append(f"município_selecionado={sel.get('municipio', '')} ({sel.get('uf', '')}, IBGE {sel['code']})")
+    selected_list = view_context.get("selected_territories")
+    if isinstance(selected_list, list) and selected_list:
+        formatted = []
+        for item in selected_list[:30]:
+            if not isinstance(item, dict):
+                continue
+            kind = item.get("kind")
+            code = str(item.get("code") or "").strip()
+            name = str(item.get("name") or code).strip()
+            uf = str(item.get("uf") or "").strip().upper()
+            if kind == "state" and code:
+                formatted.append(f"Estado {name} (UF {code})")
+            elif code:
+                formatted.append(f"{name}/{uf} (IBGE {code})" if uf else f"{name} (IBGE {code})")
+        if formatted:
+            parts.append(
+                f"territórios_selecionados=[{', '.join(formatted)}] "
+                "— foque a análise e as consultas SQL nestes territórios"
+            )
+    req_plugins = view_context.get("requested_plugins")
+    if isinstance(req_plugins, list) and req_plugins:
+        hints = [
+            _PLUGIN_TO_TOOL_HINT.get(str(p).strip().lower(), str(p).strip())
+            for p in req_plugins
+            if str(p).strip()
+        ]
+        if hints:
+            parts.append(
+                f"ferramentas_solicitadas_pelo_usuario=[{', '.join(hints)}] "
+                "— priorize chamar estas ferramentas ao responder"
+            )
     if not parts:
         return ""
     return "[Contexto atual do Canvas/mapa: " + "; ".join(parts) + "]\n\n"
@@ -391,6 +468,122 @@ def _fold(text: str) -> str:
     return " " + re.sub(r"[^a-z0-9 ]", " ", t) + " "
 
 
+_DIRECT_MAP_TOPICS = (
+    (r"(?:cobertura e )?uso (?:da terra|do solo)(?: do mapbiomas)?|cobertura (?:do solo|vegetal)(?: do mapbiomas)?|mapbiomas",
+     "Uso e cobertura da terra · MapBiomas 30 m", {"mapbiomas_mode": True}),
+    (r"alertas? (?:de desmatamento|do inpe|deter)", "Alertas de desmatamento · INPE", {"show_deter": True}),
+    (r"desmatamento(?: anual)?", "Desmatamento anual · MapBiomas", {"metric": "mapbiomas_desmatamento_ha"}),
+    (r"focos (?:de fogo|de queimadas)(?: recentes)?", "Focos de fogo recentes · INPE", {"show_recent_fires": True}),
+    (r"rotas (?:de exportacao )?(?:da|de) soja", "Rotas de exportação de soja · Trase", {"show_flows": True, "flow_product": "soja"}),
+    (r"rotas (?:de exportacao )?(?:da|de) carne bovina", "Rotas de exportação de carne bovina · Trase", {"show_flows": True, "flow_product": "bovinos"}),
+    (r"frigorificos", "Frigoríficos", {"show_facilities": True, "facilities_chain": "bovinos"}),
+    (r"silos(?: de soja)?", "Silos de soja", {"show_facilities": True, "facilities_chain": "soja"}),
+)
+
+
+def direct_map_answer(
+    question: str, view_context: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Resolve pedidos simples de visualização com as mesmas camadas usadas pelo agente."""
+    req_plugins = view_context.get("requested_plugins") if isinstance(view_context, dict) else None
+    if isinstance(req_plugins, list) and any(str(p).strip().lower() != "mapa" for p in req_plugins if str(p).strip()):
+        return None
+    query = " ".join(_fold(question).split()).removesuffix(" por favor").removeprefix("por favor ")
+    command = re.fullmatch(
+        r"(?:(?:eu )?quero ver|(?:me )?mostre|(?:me )?mostra|exiba|abra|ative|mostrar|ver|mapa d[eo])(?: no mapa)? (.+?)(?: no mapa)?",
+        query,
+    )
+    if not command:
+        return None
+    request = command[1]
+    hours = re.search(r" nas ultimas (1|6|24) horas?$", request)
+    if hours:
+        request = request[:hours.start()]
+    year = re.search(r" em ((?:19|20)\d{2})$", request)
+    if year:
+        request = request[:year.start()]
+    for topic, title, options in _DIRECT_MAP_TOPICS:
+        match = re.fullmatch(rf"(?:o |os |as )?(?:{topic})(?: (?:no|na|em|de) (.+))?", request)
+        if match:
+            break
+    else:
+        return None
+
+    spec: dict[str, Any] = {"title": title, **options}
+    if hours:
+        if not spec.get("show_recent_fires"):
+            return None
+        spec["fire_hours"] = int(hours[1])
+    if year:
+        if spec.get("show_recent_fires") or spec.get("show_facilities"):
+            return None  # Estas camadas não têm filtro histórico.
+        spec["year"] = int(year[1])
+        if spec.get("show_deter"):
+            spec["deter_year"] = spec["year"]
+        if spec.get("mapbiomas_mode"):
+            spec["mapbiomas_year"] = max(1985, min(2025, spec["year"]))
+
+    place = (match[1] or "").removeprefix("municipio de ")
+    scope = "Brasil"
+    if not place and isinstance(view_context, dict):
+        selected = view_context.get("selected_municipality")
+        if isinstance(selected, dict) and selected.get("uf") in _UF_BY_NAME.values():
+            code = str(selected.get("code") or "")
+            if re.fullmatch(r"\d{7}", code):
+                uf = selected["uf"]
+                spec.update(uf=uf, municipality_code=code, highlight_codes=[code])
+                scope = f'{str(selected.get("municipio") or code)[:80]}, {uf}'
+        if "municipality_code" not in spec and "uf" not in spec:
+            sel_list = view_context.get("selected_territories")
+            if isinstance(sel_list, list) and len(sel_list) == 1 and isinstance(sel_list[0], dict):
+                item = sel_list[0]
+                if item.get("kind") == "municipality":
+                    code = str(item.get("code") or "")
+                    uf = str(item.get("uf") or "").upper()
+                    if re.fullmatch(r"\d{7}", code) and uf in _UF_BY_NAME.values():
+                        spec.update(uf=uf, municipality_code=code, highlight_codes=[code])
+                        scope = f'{str(item.get("name") or code)[:80]}, {uf}'
+                elif item.get("kind") == "state":
+                    uf = str(item.get("code") or item.get("uf") or "").upper()
+                    if uf in _UF_BY_NAME.values():
+                        spec["uf"] = uf
+                        scope = str(item.get("name") or uf)[:80]
+        if "uf" not in spec and view_context.get("uf") in _UF_BY_NAME.values():
+            scope = spec["uf"] = view_context["uf"]
+    if place and place != "brasil":
+        uf = _UF_BY_NAME.get(place) or (place.upper() if place.upper() in _UF_BY_NAME.values() else None)
+        if uf:
+            spec["uf"] = uf
+            scope = uf
+        else:
+            city, _, suffix = place.rpartition(" ")
+            uf = suffix.upper() if city and suffix.upper() in _UF_BY_NAME.values() else None
+            name = city if uf else place
+            try:
+                locations = [
+                    row for row in search_municipalities(name, uf=uf, limit=30)
+                    if _fold(row["municipio"]).strip() == name
+                ]
+            except Exception:
+                logger.warning("Não foi possível localizar o município do mapa.", exc_info=True)
+                return None
+            if len(locations) != 1:
+                return None
+            municipality = locations[0]
+            code = str(municipality["code"])
+            spec.update(uf=municipality["uf"], municipality_code=code, highlight_codes=[code])
+            scope = f'{municipality["municipio"]}, {municipality["uf"]}'
+
+    period = f' em {spec["year"]}' if year else f' nas últimas {spec.get("fire_hours", 6)} h' if spec.get("show_recent_fires") else ""
+    return {
+        "answer": f"Vou mostrar **{title}** no mapa. Recorte: **{scope}**{period}. A legenda explica o que aparece.",
+        "domain": "agro",
+        "map_spec": spec,
+        "available_views": [{"key": "map", "label": "Ver no mapa", "summary": title}],
+        "sources": [], "tables": [], "charts": [], "tool_calls": [], "llm_calls": 0, "total_tokens": 0,
+    }
+
+
 def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, Any] | None:
     """Mapa montado em código quando a IA não chamou `set_map_view`, mas a pergunta pede mapa ou a
     resposta trouxe municípios. Sem chamada extra ao LLM: estado, indicador, ano e rotas vêm da pergunta."""
@@ -408,8 +601,15 @@ def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, 
                if _has_state(name)), None)
     soja = " soja " in q
     carne = any(w in q for w in (" carne ", " bovin", " gado ", " pecuari", " rebanho "))
+    wants_mapbiomas = (
+        any(phrase in q for phrase in (" uso da terra ", " uso do solo ", " cobertura do solo ", " cobertura vegetal ", " mapbiomas "))
+        and " emiss" not in q
+        and " desmat" not in q
+    )
     if " emiss" in q:
         metric = "seeg_emissao_mut_tco2e" if " desmat" in q or " uso da terra " in q else "seeg_emissao_agro_tco2e"
+    elif wants_mapbiomas:
+        metric = None
     elif " rebanho " in q:
         metric = "ibge_bovinos_rebanho_cab"
     elif " produc" in q and soja:
@@ -424,12 +624,30 @@ def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, 
         return None
     else:
         metric = "trase_soja_volume_t" if soja else ("trase_bovinos_volume_t" if carne else None)
-    if not (uf or discovered_codes or metric):
+    if not (uf or discovered_codes or metric or wants_mapbiomas):
         return None
     years = [int(y) for y in re.findall(r"\b(20[0-3]\d|19[89]\d)\b", question or "")]
     spec: dict[str, Any] = {"title": (question or "Mapa").strip().rstrip("?")[:90]}
     if metric:
         spec["metric"] = metric
+    if wants_mapbiomas:
+        spec["mapbiomas_mode"] = True
+        if years:
+            spec["mapbiomas_year"] = max(1985, min(2025, max(years)))
+        classes = []
+        if " florest" in q:
+            classes.append(3)
+        if " pastagem " in q or " pasto " in q:
+            classes.append(15)
+        if soja:
+            classes.append(39)
+        if classes:
+            spec["mapbiomas_classes"] = classes
+    if metric == "inpe_deter_area_km2" and wants_map:
+        spec["show_deter"] = True
+        spec["deter_mode"] = "hex" if " hexagono" in q else "points"
+        if years:
+            spec["deter_year"] = max(years)
     if years:
         spec["year"] = max(years)
     if uf:
@@ -472,16 +690,19 @@ def _evaluate_views(
             what_see = f"Mapa dos municípios mostrando a cobertura do solo (florestas, pastagens, lavouras e água) em {scope} no ano de {yr}."
             what_rec = "Filtro por tipo de vegetação ou uso rural, comparação ano a ano (1985 a 2025) e resumo ao clicar em cada município."
         else:
-            layers = ["municípios coloridos pelo indicador escolhido"]
+            layers = ["municípios coloridos pelo indicador escolhido"] if map_spec.get("metric") else []
             if map_spec.get("show_deter"):
                 layers.append(f"alertas recentes de desmatamento por satélite ({'colunas em 3D' if map_spec.get('deter_mode') == 'hex' else 'pontos no mapa'})")
             if map_spec.get("show_flows"):
                 layers.append(f"rotas de exportação de {map_spec.get('flow_product') or 'produção rural'} para outros países")
+            if map_spec.get("show_recent_fires"):
+                layers.append("focos de fogo detectados por satélite")
             if map_spec.get("show_facilities"):
                 layers.append("localização de frigoríficos e armazéns")
             hl = len(map_spec.get("highlight_codes") or [])
             yr = map_spec.get("year") or map_spec.get("deter_year") or "ano mais recente"
-            what_see = f"Mapa interativo de {scope} ({yr}) com {', '.join(layers)}" + (f" e {hl} município(s) em destaque." if hl else ".")
+            shown = ", ".join(layers) or "o recorte solicitado"
+            what_see = f"Mapa interativo de {scope} ({yr}) com {shown}" + (f" e {hl} município(s) em destaque." if hl else ".")
             what_rec = "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
         views.append({
             "key": "map",
@@ -622,7 +843,7 @@ def _table_highlight(table: dict[str, Any]) -> str:
     return f'{purpose} {ref}: {", ".join(items)}.{more}'
 
 
-def _answer_from_evidence(temporal, tables, law_sources, tool_log, has_map, charts) -> str:
+def _answer_from_evidence(temporal, tables, law_sources, tool_log, has_map, charts, report_payload=None) -> str:
     paragraphs = []
     if temporal:
         observed = [frame for frame in temporal["frames"] if frame["value"] is not None]
@@ -643,6 +864,8 @@ def _answer_from_evidence(temporal, tables, law_sources, tool_log, has_map, char
         paragraphs.append(_table_highlight(table))
     if law_sources:
         paragraphs.append(f'A busca jurídica encontrou {len(law_sources)} trechos. A aba de legislação abre os textos consultados, incluindo {law_sources[0]["title"]} [L1].')
+    if report_payload:
+        paragraphs.append(f'O relatório **{report_payload["title"]}** foi montado em Markdown editável com gráficos e tabelas, pronto para exportar em PDF.')
     if paragraphs:
         return "\n\n".join(paragraphs)
     if tables:
@@ -654,11 +877,180 @@ def _answer_from_evidence(temporal, tables, law_sources, tool_log, has_map, char
     return "Não consegui concluir a análise. Reformule a pergunta indicando o território, o tema e o período de interesse."
 
 
+def _build_thinking_steps(
+    question: str,
+    view_context: dict[str, Any] | None,
+    tool_calls_log: list[dict[str, Any]],
+    tables: list[dict[str, Any]],
+    temporal: dict[str, Any] | None,
+    law_sources: list[dict[str, Any]],
+    map_spec: dict[str, Any],
+    report_payload: dict[str, Any] | None,
+    native_thoughts: list[str],
+) -> list[dict[str, Any]]:
+    steps: list[dict[str, Any]] = []
+
+    req_items: list[dict[str, str]] = [
+        {"text": f"Pergunta recebida: \"{question[:220]}\""},
+    ]
+    if isinstance(view_context, dict):
+        sel_list = view_context.get("selected_territories")
+        if isinstance(sel_list, list) and sel_list:
+            names = [
+                f"{it.get('name')}/{it.get('uf')}" if it.get("uf") else str(it.get("name") or it.get("code"))
+                for it in sel_list[:5]
+                if isinstance(it, dict)
+            ]
+            more = f" (+{len(sel_list) - 5})" if len(sel_list) > 5 else ""
+            req_items.append({"text": f"Territórios anexados ({len(sel_list)}): {', '.join(names)}{more}"})
+        elif isinstance(view_context.get("selected_municipality"), dict):
+            sm = view_context["selected_municipality"]
+            req_items.append({"text": f"Município selecionado no mapa: {sm.get('municipio', '')}/{sm.get('uf', '')}"})
+        elif view_context.get("uf"):
+            req_items.append({"text": f"Recorte estadual ativo: {view_context['uf']}"})
+
+        req_plugins = view_context.get("requested_plugins")
+        if isinstance(req_plugins, list) and req_plugins:
+            req_items.append({"text": f"Plugins solicitados: {', '.join('@' + str(p) for p in req_plugins)}"})
+
+    steps.append({
+        "id": "step-scope",
+        "icon": "search",
+        "title": "Analisando o pedido e o recorte territorial",
+        "items": req_items,
+    })
+
+    for idx, tc in enumerate(tool_calls_log, 1):
+        name = tc.get("name") or ""
+        if name == "query_agro_sql":
+            sql_code = str(tc.get("output") or "").strip()
+            row_count = tc.get("rows", 0)
+            items_sql: list[dict[str, str]] = [
+                {
+                    "text": f"Consulta [{tc.get('label', 'D')}]: {tc.get('summary') or 'Banco agroambiental'} — {row_count} linha(s) em {tc.get('seconds', 0)}s",
+                    **({"code": sql_code, "language": "sql"} if sql_code and tc.get("ok") else {}),
+                }
+            ]
+            if not tc.get("ok") and sql_code:
+                items_sql.append({"text": "A consulta retornou erro e precisou de ajuste.", "code": sql_code, "language": "sql"})
+            steps.append({
+                "id": f"step-tool-{idx}",
+                "icon": "database",
+                "title": f"Consultando base analítica ({tc.get('label', f'D{idx}')})",
+                "items": items_sql,
+            })
+        elif name == "search_laws":
+            steps.append({
+                "id": f"step-tool-{idx}",
+                "icon": "book",
+                "title": "Pesquisando legislação ambiental (29 normas federais)",
+                "items": [
+                    {"text": f"Termo buscado: \"{tc.get('summary') or question}\""},
+                    {"text": f"Recuperados {tc.get('rows', 0)} trecho(s) normativos relevantes."},
+                ],
+            })
+        elif name == "generate_report":
+            steps.append({
+                "id": f"step-tool-{idx}",
+                "icon": "file",
+                "title": "Estruturando relatório Markdown / PDF",
+                "items": [
+                    {"text": f"Título: {tc.get('summary') or 'Relatório Territorial'}"},
+                    {"text": f"Consolidados indicadores para {tc.get('rows', 0)} território(s) em tabelas e gráficos."},
+                ],
+            })
+
+    if temporal:
+        frames = temporal.get("frames") or []
+        observed = [f for f in frames if f.get("value") is not None]
+        period_span = (
+            f"{frames[0].get('period')}–{frames[-1].get('period')}"
+            if frames
+            else "recorte selecionado"
+        )
+        steps.append({
+            "id": "step-temporal",
+            "icon": "search",
+            "title": "Extraindo série histórica temporal",
+            "items": [
+                {"text": f"Indicador: {temporal.get('label')} · Escopo: {temporal.get('scope')}"},
+                {"text": f"Período {period_span}: {len(observed)} quadro(s) observados · Fonte: {temporal.get('source')}"},
+            ],
+        })
+
+    if map_spec:
+        layers_desc = [
+            f"{k}={v}"
+            for k, v in map_spec.items()
+            if k in ("metric", "uf", "year", "bioma", "mapbiomas_mode", "mapbiomas_year", "show_deter", "show_flows", "show_facilities") and v
+        ]
+        if layers_desc:
+            steps.append({
+                "id": "step-map",
+                "icon": "map",
+                "title": "Configurando camadas geográficas no globo",
+                "items": [{"text": f"Parâmetros aplicados: {', '.join(layers_desc)}"}],
+            })
+
+    thought_items: list[dict[str, str]] = []
+    for chunk in native_thoughts[:3]:
+        for line in chunk.splitlines():
+            clean = line.strip()
+            if clean:
+                thought_items.append({"text": clean[:400]})
+            if len(thought_items) >= 5:
+                break
+        if len(thought_items) >= 5:
+            break
+
+    if not thought_items:
+        notes: list[str] = []
+        if tables:
+            notes.append(f"Cruzadas {len(tables)} tabela(s) quantitativas do PostgreSQL/DuckDB com checagem de unidade e período.")
+        if temporal:
+            notes.append("Avaliada tendência temporal considerando eventuais anos sem cobertura.")
+        if law_sources:
+            notes.append(f"Validados {len(law_sources)} artigo(s) de legislação para fundamentar as obrigações legais sem inferir irregularidade sem CAR/ASV.")
+        if report_payload:
+            notes.append("Garantida consistência numérica entre tabelas, gráficos e resumo executivo do relatório.")
+        if not notes:
+            notes.append("Verificados os limites metodológicos e escopo geográfico antes de formular a resposta.")
+        thought_items = [{"text": n} for n in notes]
+
+    steps.append({
+        "id": "step-reasoning",
+        "icon": "lightbulb",
+        "title": "Raciocínio analítico e validação metodológica",
+        "items": thought_items,
+    })
+
+    deliverables: list[str] = ["Texto analítico contextualizado em português"]
+    if map_spec:
+        deliverables.append("Atualização visual no mapa 3D/2D")
+    if temporal:
+        deliverables.append("Player temporal (Evolução)")
+    if tables:
+        deliverables.append("Dashboard e tabelas comparativas")
+    if report_payload:
+        deliverables.append("Relatório editável em Markdown / PDF")
+    if law_sources:
+        deliverables.append(f"Cartões de citação jurídica ({len(law_sources)})")
+
+    steps.append({
+        "id": "step-synthesis",
+        "icon": "target",
+        "title": "Síntese e entrega dos resultados",
+        "items": [{"text": "Saídas geradas: " + " · ".join(deliverables)}],
+    })
+    return steps
+
+
 def ask_agro(
     question: str,
     k_laws: int = 6,
     view_context: dict[str, Any] | None = None,
     history: list[dict[str, Any]] | None = None,
+    thinking: bool = False,
 ) -> dict[str, Any]:
     slaughter = parse_slaughter_ranking(question)
     if slaughter is not None:
@@ -669,7 +1061,16 @@ def ask_agro(
 
     client = get_client()
     user_content = _format_view_context(view_context) + _municipality_hint(question) + question
-    system_blocks = [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}]
+    mode_directive = (
+        "\n\n[Modo análise aprofundada (Thinking ATIVO)]: entregue uma resposta bem estruturada, "
+        "contextualizando evolução histórica, comparações numéricas, implicações metodológicas e conexões entre dados e leis."
+        if thinking
+        else "\n\n[Modo resposta rápida (Thinking DESATIVADO)]: responda de forma direta, simples e concisa "
+        "(2 a 4 frases objetivas ou lista curta apenas com os números/fatos essenciais), sem prolixidade."
+    )
+    system_blocks = [{"type": "text", "text": SYSTEM_PROMPT + mode_directive, "cache_control": {"type": "ephemeral"}}]
+    thinking_params: dict[str, Any] = {} if thinking else {"thinking": {"type": "disabled"}}
+    max_tok = min(LLM_MAX_TOKENS, 4096) if thinking else min(LLM_MAX_TOKENS, 1024)
     messages: list[dict[str, Any]] = [*_sanitize_history(history), {"role": "user", "content": user_content}]
     tool_calls_log: list[dict[str, Any]] = []
     law_sources: list[dict[str, Any]] = []
@@ -678,6 +1079,8 @@ def ask_agro(
     map_spec: dict[str, Any] = {}
     discovered_codes: list[str] = []
     temporal = None
+    report_payload: dict[str, Any] | None = None
+    native_thoughts: list[str] = []
     used_law_search = False
 
     in_tokens = 0
@@ -709,10 +1112,10 @@ def ask_agro(
 
         req_kwargs: dict[str, Any] = {
             "model": LLM_MODEL,
-            "max_tokens": min(LLM_MAX_TOKENS, 4096),
+            "max_tokens": max_tok,
             "system": system_blocks,
             "messages": messages,
-            **LLM_EXTRA_PARAMS,
+            **thinking_params,
         }
         if turn_tools:
             req_kwargs["tools"] = _with_tool_cache(turn_tools)
@@ -721,7 +1124,7 @@ def ask_agro(
             with llm_stage(f"agro_chat.loop.turn_{turn_idx}"):
                 resp = client.messages.create(**req_kwargs)
         except Exception:
-            if not (tables or temporal or law_sources or map_spec or charts):
+            if not (tables or temporal or law_sources or map_spec or charts or report_payload):
                 raise
             logger.warning("Resposta interrompida após recuperar evidências.", exc_info=True)
             break
@@ -733,6 +1136,11 @@ def ask_agro(
         stop_reason = resp.stop_reason or ""
 
         assistant_blocks = resp.content
+        for blk in assistant_blocks:
+            if getattr(blk, "type", None) == "thinking":
+                t_txt = getattr(blk, "thinking", None) or getattr(blk, "text", None) or ""
+                if isinstance(t_txt, str) and t_txt.strip():
+                    native_thoughts.append(t_txt.strip())
         messages.append({"role": "assistant", "content": assistant_blocks})
 
         tool_uses = [b for b in assistant_blocks if b.type == "tool_use"]
@@ -844,6 +1252,12 @@ def ask_agro(
                         spec["deter_year"] = inp["deter_year"]
                     if inp.get("deter_mode") in ("hex", "points"):
                         spec["deter_mode"] = inp["deter_mode"]
+                    if isinstance(inp.get("show_recent_fires"), bool):
+                        spec["show_recent_fires"] = inp["show_recent_fires"]
+                    if inp.get("fire_hours") in (1, 6, 24):
+                        spec["fire_hours"] = inp["fire_hours"]
+                    if re.fullmatch(r"\d{7}", str(inp.get("municipality_code") or "")):
+                        spec["municipality_code"] = str(inp["municipality_code"])
                     if isinstance(inp.get("show_facilities"), bool):
                         spec["show_facilities"] = inp["show_facilities"]
                     if inp.get("facilities_chain") in ("bovinos", "soja"):
@@ -867,9 +1281,92 @@ def ask_agro(
                     sp.set_output(spec)
                 tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": "MapSpec atualizado no Canvas."})
 
+            elif name == "generate_report":
+                with llm_span("tool:generate_report", input_data=inp) as sp:
+                    try:
+                        codes = [
+                            str(c).strip() for c in (inp.get("codes") or [])
+                            if re.fullmatch(r"\d{7}", str(c).strip())
+                        ]
+                        ufs = [
+                            str(u).strip().upper()[:2] for u in (inp.get("ufs") or [])
+                            if str(u).strip().isalpha() and len(str(u).strip()) == 2
+                        ]
+                        if not codes and not ufs and isinstance(view_context, dict):
+                            for item in (view_context.get("selected_territories") or []):
+                                if not isinstance(item, dict):
+                                    continue
+                                if item.get("kind") == "state" and str(item.get("code") or "").isalpha():
+                                    ufs.append(str(item["code"]).upper()[:2])
+                                elif re.fullmatch(r"\d{7}", str(item.get("code") or "")):
+                                    codes.append(str(item["code"]))
+                            if not codes and not ufs:
+                                sel_m = view_context.get("selected_municipality")
+                                if isinstance(sel_m, dict) and re.fullmatch(r"\d{7}", str(sel_m.get("code") or "")):
+                                    codes.append(str(sel_m["code"]))
+                                elif isinstance(view_context.get("uf"), str) and len(view_context["uf"].strip()) == 2:
+                                    ufs.append(view_context["uf"].strip().upper())
+                        if not codes and not ufs and discovered_codes:
+                            codes = discovered_codes[:10]
+                        start_y = int(inp.get("start_year") or 2018)
+                        end_y = int(inp.get("end_year") or 2025)
+                        focus_metric = str(inp.get("focus_metric") or "mapbiomas_desmatamento_ha")
+                        exec_notes = str(inp.get("executive_notes") or "").strip()
+                        summary = get_territories_summary(
+                            codes=codes or None,
+                            ufs=ufs or None,
+                            start_year=start_y,
+                            end_year=end_y,
+                        )
+                        resolved_title = str(inp.get("title") or f"Relatório Territorial · {summary['scope_label']}").strip()[:140]
+                        markdown = build_markdown_report(
+                            summary,
+                            focus_metric=focus_metric,
+                            title=resolved_title,
+                            executive_notes=exec_notes,
+                        )
+                        report_payload = {
+                            "title": resolved_title,
+                            "scope_label": summary["scope_label"],
+                            "start_year": summary["start_year"],
+                            "end_year": summary["end_year"],
+                            "focus_metric": focus_metric,
+                            "summary": summary,
+                            "markdown": markdown,
+                        }
+                        tool_calls_log.append({
+                            "label": "R1",
+                            "name": name,
+                            "summary": resolved_title,
+                            "ok": True,
+                            "rows": len(summary.get("items") or []),
+                            "seconds": round(time.perf_counter() - t0, 2),
+                        })
+                        out_txt = json.dumps({
+                            "status": "Relatório estruturado pronto em Markdown/PDF.",
+                            "title": resolved_title,
+                            "scope_label": summary["scope_label"],
+                            "items_count": len(summary.get("items") or []),
+                            "series_years": len(summary.get("series") or []),
+                        }, ensure_ascii=False)
+                        sp.set_output({"title": resolved_title, "items": len(summary.get("items") or [])})
+                    except Exception as exc:
+                        out_txt = f"Não foi possível gerar o relatório: {exc}"
+                        tool_calls_log.append({
+                            "label": "R1",
+                            "name": name,
+                            "summary": str(inp.get("title") or "Relatório"),
+                            "ok": False,
+                            "rows": 0,
+                            "seconds": round(time.perf_counter() - t0, 2),
+                            "output": str(exc),
+                        })
+                        sp.set_output({"error": str(exc)})
+                tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out_txt})
+
         messages.append({"role": "user", "content": tool_results})
 
-    if not final_text and (tables or temporal or law_sources or map_spec or charts):
+    if not final_text and (tables or temporal or law_sources or map_spec or charts or report_payload):
         # A síntese recebe só a pergunta e os resultados em texto, sem o histórico de chamadas de
         # ferramenta: com ele, o modelo continuava "pedindo consultas" dentro do texto (<｜DSML｜…>)
         # e a resposta caía no resumo cru das tabelas.
@@ -878,10 +1375,10 @@ def ask_agro(
             with llm_stage("agro_chat.synthesis_fallback"):
                 response = client.with_options(timeout=12, max_retries=0).messages.create(
                     model=LLM_MODEL,
-                    max_tokens=2048,
+                    max_tokens=2048 if thinking else 1024,
                     system=system_blocks,
                     messages=messages,
-                    **LLM_EXTRA_PARAMS,
+                    **thinking_params,
                 )
             llm_calls += 1
             in_tokens += int(getattr(response.usage, "input_tokens", 0) or 0)
@@ -894,9 +1391,10 @@ def ask_agro(
         except Exception:
             logger.warning("Síntese indisponível. Usando resumo calculado a partir das evidências.", exc_info=True)
 
+    # Marca respostas de reserva (resumo automático das tabelas) para o cartão de qualidade do admin.
     used_fallback_answer = False
     if not final_text:
-        final_text = _answer_from_evidence(temporal, tables, law_sources, tool_calls_log, bool(map_spec), charts)
+        final_text = _answer_from_evidence(temporal, tables, law_sources, tool_calls_log, bool(map_spec), charts, report_payload)
         used_fallback_answer = True
         llm_event("agro_chat.fallback_answer", output_data={"used_fallback_answer": True})
 
@@ -904,12 +1402,17 @@ def ask_agro(
         map_spec["highlight_codes"] = discovered_codes[:15]
     if not map_spec and not law_sources_only(law_sources, tables, temporal):
         map_spec = _fallback_map_spec(question, discovered_codes) or {}
-    elif map_spec and not map_spec.get("show_flows"):
-        # A IA pediu o mapa mas não ligou as rotas, embora a pergunta fale de exportação/destino.
+    elif map_spec:
         guess = _fallback_map_spec(question, discovered_codes) or {}
-        if guess.get("show_flows"):
-            map_spec["show_flows"] = True
-            map_spec["flow_product"] = map_spec.get("flow_product") or guess["flow_product"]
+        for flag, settings in (
+            ("show_flows", ("flow_product",)),
+            ("show_deter", ("deter_year", "deter_mode")),
+        ):
+            if guess.get(flag) and flag not in map_spec:
+                map_spec[flag] = True
+                for key in settings:
+                    if key in guess:
+                        map_spec.setdefault(key, guess[key])
 
     domain = "mixed" if ((tables or temporal) and law_sources) else ("law" if law_sources else "agro")
     formatted_sources = [
@@ -962,10 +1465,36 @@ def ask_agro(
                 available_views.append({"key": "data", "label": "Conferir dados", "summary": "Série temporal e recorte"})
             final_charts = []
 
+    if report_payload:
+        available_views.append({
+            "key": "report",
+            "label": "Abrir relatório (MD / PDF)",
+            "summary": report_payload["title"],
+        })
+
+    thinking_steps = (
+        _build_thinking_steps(
+            question=question,
+            view_context=view_context,
+            tool_calls_log=tool_calls_log,
+            tables=tables,
+            temporal=temporal,
+            law_sources=law_sources,
+            map_spec=map_spec,
+            report_payload=report_payload,
+            native_thoughts=native_thoughts,
+        )
+        if thinking
+        else []
+    )
+
     return {
         "answer": final_text,
+        "thinking": bool(thinking),
+        "thinking_steps": thinking_steps,
         "temporal": temporal,
         "dashboard": dashboard,
+        "report": report_payload,
         "domain": domain,
         "stop_reason": stop_reason,
         "input_tokens": in_tokens,

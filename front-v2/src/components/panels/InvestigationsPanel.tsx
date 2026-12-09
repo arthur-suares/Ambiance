@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { BookmarkCheck, Copy, FolderOpen, Pencil, Plus, Search } from "lucide-react";
+import { BookmarkCheck, Check, Copy, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { normalizeText } from "../../data/analytics";
 import { useWorkspace } from "../../state/useWorkspaceStore";
 
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
+const shortDateFmt = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
+  month: "short",
   hour: "2-digit",
   minute: "2-digit",
 });
@@ -21,6 +20,7 @@ export const InvestigationsPanel: React.FC = () => {
     saveCurrentInvestigation,
     renameInvestigation,
     duplicateInvestigation,
+    deleteInvestigation,
     windows,
     activeMeasurement,
     territorySelection,
@@ -29,6 +29,7 @@ export const InvestigationsPanel: React.FC = () => {
   const [filter, setFilter] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = normalizeText(filter);
@@ -36,7 +37,8 @@ export const InvestigationsPanel: React.FC = () => {
     return investigations.filter(
       (inv) =>
         normalizeText(inv.title).includes(q) ||
-        normalizeText(inv.territoryLabel).includes(q),
+        normalizeText(inv.territoryLabel).includes(q) ||
+        normalizeText(inv.periodLabel).includes(q),
     );
   }, [investigations, filter]);
 
@@ -52,126 +54,185 @@ export const InvestigationsPanel: React.FC = () => {
   };
 
   return (
-    <div className="panel-stack">
-      <div className="inv-actions-top">
+    <div className="panel-stack inv-panel">
+      <div className="inv-toolbar">
+        <div className="inv-search-box">
+          <Search size={14} className="inv-search-icon" aria-hidden="true" />
+          <input
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filtrar investigações…"
+            aria-label="Filtrar investigações por nome ou território"
+          />
+        </div>
+
         <button
           type="button"
-          className="btn-primary"
+          className="inv-new-btn"
           onClick={createNewInvestigation}
+          title="Iniciar nova investigação em branco"
         >
-          <Plus size={16} aria-hidden="true" />
-          <span>Nova investigação</span>
+          <Plus size={14} aria-hidden="true" />
+          <span>Nova</span>
         </button>
-
-        {canSaveWorkspace && (
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => saveCurrentInvestigation()}
-          >
-            <BookmarkCheck size={16} aria-hidden="true" />
-            <span>{isDirty ? "Salvar atual" : "Atualizar salva"}</span>
-          </button>
-        )}
       </div>
 
-      <div className="panel-search">
-        <Search size={15} className="panel-search-icon" aria-hidden="true" />
-        <input
-          type="search"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          placeholder="Buscar investigação por nome"
-          aria-label="Buscar investigação por nome"
-        />
+      {canSaveWorkspace && (
+        <div className={`inv-save-banner ${isDirty ? "is-dirty" : ""}`}>
+          <span className="inv-save-status">
+            {isDirty ? "Alterações não salvas na sessão atual" : "Sessão atual sincronizada"}
+          </span>
+          <button
+            type="button"
+            className="inv-save-btn"
+            onClick={() => saveCurrentInvestigation()}
+          >
+            <BookmarkCheck size={13} aria-hidden="true" />
+            <span>{isDirty ? "Salvar" : "Atualizar"}</span>
+          </button>
+        </div>
+      )}
+
+      <div className="inv-list-header">
+        <span>Salvas ({filtered.length})</span>
       </div>
 
       <div className="inv-list" role="list">
         {filtered.length === 0 ? (
-          <p className="panel-hint">
-            {filter
-              ? `Nenhuma investigação encontrada para “${filter}”.`
-              : "Nenhuma investigação salva. Faça uma pergunta e use “Salvar” para guardar o que está na tela."}
-          </p>
+          <div className="inv-empty">
+            <p>
+              {filter
+                ? `Nenhum resultado para “${filter}”.`
+                : "Nenhuma investigação salva ainda."}
+            </p>
+            <small>
+              Explore o mapa ou abra janelas de análise e salve para retomar depois.
+            </small>
+          </div>
         ) : (
           filtered.map((inv) => {
             const isActive = inv.id === activeInvestigationId;
             const isEditing = editingId === inv.id;
+            const isConfirmingDelete = confirmDeleteId === inv.id;
+
             return (
               <article
                 key={inv.id}
                 role="listitem"
-                className={`inv-card ${isActive ? "is-active" : ""}`}
+                className={`inv-row ${isActive ? "is-active" : ""} ${
+                  isConfirmingDelete ? "is-confirming-delete" : ""
+                }`}
               >
-                <div className="inv-card-top">
-                  {isEditing ? (
-                    <form
-                      className="inv-rename-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        commitRename(inv.id);
-                      }}
-                    >
-                      <input
-                        type="text"
-                        value={draftTitle}
-                        onChange={(e) => setDraftTitle(e.target.value)}
-                        onBlur={() => commitRename(inv.id)}
-                        autoFocus
-                        aria-label="Novo nome da investigação"
-                      />
-                    </form>
-                  ) : (
-                    <h3 className="inv-title">{inv.title}</h3>
-                  )}
-
-                  {inv.isDemo && <span className="demo-pill">Recorte de exemplo</span>}
-                </div>
-
-                <dl className="inv-meta">
-                  <div>
-                    <dt>Território</dt>
-                    <dd>{inv.territoryLabel}</dd>
-                  </div>
-                  <div>
-                    <dt>Período</dt>
-                    <dd>{inv.periodLabel}</dd>
-                  </div>
-                  <div>
-                    <dt>Última edição</dt>
-                    <dd>{dateFormatter.format(new Date(inv.updatedAt))}</dd>
-                  </div>
-                </dl>
-
-                <div className="inv-card-actions">
-                  <button
-                    type="button"
-                    className="btn-primary btn-sm"
-                    onClick={() => openInvestigation(inv.id)}
-                  >
-                    <FolderOpen size={14} aria-hidden="true" />
-                    <span>Abrir</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-ghost btn-sm"
-                    onClick={() => {
-                      setEditingId(inv.id);
-                      setDraftTitle(inv.title);
+                {isEditing ? (
+                  <form
+                    className="inv-rename-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      commitRename(inv.id);
                     }}
                   >
-                    <Pencil size={14} aria-hidden="true" />
-                    <span>Renomear</span>
-                  </button>
+                    <input
+                      type="text"
+                      value={draftTitle}
+                      onChange={(e) => setDraftTitle(e.target.value)}
+                      onBlur={() => commitRename(inv.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setEditingId(null);
+                      }}
+                      autoFocus
+                      aria-label="Novo nome da investigação"
+                    />
+                  </form>
+                ) : (
                   <button
                     type="button"
-                    className="btn-ghost btn-sm"
-                    onClick={() => duplicateInvestigation(inv.id)}
+                    className="inv-row-main"
+                    onClick={() => openInvestigation(inv.id)}
+                    title={`Abrir ${inv.title}`}
                   >
-                    <Copy size={14} aria-hidden="true" />
-                    <span>Duplicar</span>
+                    <span className="inv-row-head">
+                      <span
+                        className={`inv-status-dot ${isActive ? "is-active" : ""}`}
+                        aria-hidden="true"
+                      />
+                      <span className="inv-row-title">{inv.title}</span>
+                      {inv.isDemo && <span className="inv-demo-badge">Demo</span>}
+                    </span>
+                    <span className="inv-row-meta">
+                      {inv.territoryLabel} · {inv.periodLabel} ·{" "}
+                      {shortDateFmt.format(new Date(inv.updatedAt))}
+                    </span>
                   </button>
-                </div>
+                )}
+
+                {!isEditing && (
+                  <div className="inv-row-actions">
+                    {isConfirmingDelete ? (
+                      <div className="inv-delete-confirm" role="group" aria-label="Confirmar exclusão">
+                        <span>Excluir?</span>
+                        <button
+                          type="button"
+                          className="inv-confirm-yes"
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            deleteInvestigation(inv.id);
+                          }}
+                          aria-label={`Confirmar exclusão de ${inv.title}`}
+                          title="Confirmar exclusão"
+                        >
+                          <Check size={13} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="inv-confirm-no"
+                          onClick={() => setConfirmDeleteId(null)}
+                          aria-label="Cancelar exclusão"
+                          title="Cancelar"
+                        >
+                          <X size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="inv-icon-btn"
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            setEditingId(inv.id);
+                            setDraftTitle(inv.title);
+                          }}
+                          aria-label={`Renomear ${inv.title}`}
+                          title="Renomear"
+                        >
+                          <Pencil size={13} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="inv-icon-btn"
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            duplicateInvestigation(inv.id);
+                          }}
+                          aria-label={`Duplicar ${inv.title}`}
+                          title="Duplicar"
+                        >
+                          <Copy size={13} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="inv-icon-btn is-danger"
+                          onClick={() => setConfirmDeleteId(inv.id)}
+                          aria-label={`Excluir ${inv.title}`}
+                          title="Excluir investigação"
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </article>
             );
           })
