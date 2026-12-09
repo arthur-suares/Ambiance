@@ -121,6 +121,8 @@ export interface LayerSettings {
   mapbiomasRaster: boolean;
   mapbiomasRasterMode: RasterMode;
   mapbiomasOpacity: number;
+  /** Grossura dos cilindros do DETER (multiplica o tamanho da célula; 1 = automático). */
+  deterColumnScale?: number;
   mapbiomasRasterYear?: number;
   mapbiomasRasterClasses?: number[];
 }

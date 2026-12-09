@@ -125,6 +125,18 @@ export interface WorkspaceState {
   selectionStudioInitialTab: "dashboard" | "report";
   activeReport: GeneratedReportPayload | null;
   tutorialsOpen: boolean;
+  /** Modo foco: com o botão pressionado, clicar no mapa foca num estado e depois num município. */
+  focusMode: boolean;
+  /** Lugar em foco no modo foco (para o resumo na legenda). */
+  focusPlace: FocusPlace | null;
+}
+
+export interface FocusPlace {
+  kind: "state" | "municipality";
+  code: string;
+  name: string;
+  uf: string;
+  ufCode: string;
 }
 
 const DEFAULT_LAYERS: LayerSettings = {
@@ -531,6 +543,8 @@ interface WorkspaceActions {
   flyToGlobeHome: () => void;
   focusSelection: () => void;
   toggle3D: () => void;
+  toggleFocusMode: (force?: boolean) => void;
+  setFocusPlace: (place: FocusPlace | null) => void;
   toggleMapProjection: () => void;
   stepZoom: (delta: number) => void;
   resetNorth: () => void;
@@ -757,6 +771,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     selectionStudioInitialTab: "dashboard",
     activeReport: null,
     tutorialsOpen: false,
+    focusMode: false,
+    focusPlace: null,
   }));
 
   const stateRef = useRef(state);
@@ -1087,6 +1103,19 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
     });
   }, [nextCommand]);
+
+  const toggleFocusMode = useCallback((force?: boolean) => {
+    setState((prev) => {
+      const next = typeof force === "boolean" ? force : !prev.focusMode;
+      return next === prev.focusMode ? prev : { ...prev, focusMode: next };
+    });
+  }, []);
+
+  const setFocusPlace = useCallback((place: FocusPlace | null) => {
+    setState((prev) =>
+      prev.focusPlace?.code === place?.code && prev.focusPlace?.kind === place?.kind ? prev : { ...prev, focusPlace: place },
+    );
+  }, []);
 
   // "Voltar ao foco": volta ao município da pergunta (ou ao planeta, se não houver seleção).
   const focusSelection = useCallback(() => {
@@ -4183,6 +4212,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       flyToGlobeHome,
       focusSelection,
       toggle3D,
+      toggleFocusMode,
+      setFocusPlace,
       toggleMapProjection,
       stepZoom,
       resetNorth,
@@ -4270,6 +4301,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       flyToGlobeHome,
       focusSelection,
       toggle3D,
+      toggleFocusMode,
+      setFocusPlace,
       toggleMapProjection,
       stepZoom,
       resetNorth,

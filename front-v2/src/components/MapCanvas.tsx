@@ -19,6 +19,7 @@ import {
   type LoadingWave,
 } from "./brazilLoadingWave";
 import type { DeterPoint, FacilityPoint, FlowArc, RecentFirePoint } from "../types";
+import { binDeterHexagons, binsInside, deterSingleUf, pointInGeometry, hexColor, hexColorRatio, type DeterHexBin } from "./deterHex";
 
 // Alturas (m) das extrusões no modo 3D.
 const CHOROPLETH_MIN_HEIGHT = 1500;
@@ -52,6 +53,19 @@ function staggeredLift(p: number): maplibregl.ExpressionSpecification {
 const DETER_HEX_LAYER_ID = "inpe-deter-hex";
 // Entrada dos hexágonos: quando chegam dados novos, as colunas nascem do chão, escalonadas.
 const HEX_INTRO_MS = 1400;
+// Troca de grossura: os cilindros antigos encolhem até sumir e, em seguida, os novos crescem.
+// Em sequência e sem transparência: sobrepostos e translúcidos, os dois disputavam a frente e o
+// topo iluminado (quase branco no 3D) piscava.
+const HEX_RESIZE_MS = 900;
+// Fração da transição em que os antigos encolhem / a partir da qual os novos crescem.
+const HEX_RESIZE_OUT_END = 0.5;
+const HEX_RESIZE_IN_START = 0.45;
+const HEX_COVERAGE = 0.9;
+const DETER_HEX_PREV_LAYER_ID = "inpe-deter-hex-prev";
+// Troca de foco: cilindros que saem do foco (somem por transparência, parados na altura deles).
+const DETER_HEX_OUT_LAYER_ID = "inpe-deter-hex-focus-out";
+// Tempo para os cilindros que saem do foco sumirem (metade da subida dos que entram).
+const HEX_FOCUS_OUT_MS = 1000;
 
 type DeterHexScale = { maxCount: number; maxElevation: number };
 
@@ -82,16 +96,21 @@ function hexMaterial(p: number) {
   };
 }
 
-function deterHexLiftProps(p: number, scale: DeterHexScale) {
+function deterHexLiftProps(p: number, scale: DeterHexScale, rising?: { bins: Set<DeterHexBin>; t: number }) {
+  const riseT = rising ? rising.t : 1;
   return {
     // No plano ficam chapados, na cor exata da escala; inclinando viram colunas iluminadas.
     extruded: p > 0.001,
     // A luz entra aos poucos: com ambiente 1 e sem luz direcional a cor é a mesma do plano, então
     // a troca de chapado para coluna não dá um salto de cor no primeiro quadro.
     material: hexMaterial(p),
+    // Troca de foco: os cilindros que entram no foco sobem do chão (riseT de 0 a 1).
     getElevation: (d: DeterHexBin) =>
-      (d.count / (scale.maxCount || 1)) * scale.maxElevation * staggeredEase(p, hexDelay(d.position)),
-    updateTriggers: { getElevation: [scale.maxCount, scale.maxElevation, p] },
+      (d.count / (scale.maxCount || 1)) *
+      scale.maxElevation *
+      staggeredEase(p, hexDelay(d.position)) *
+      (rising && rising.bins.has(d) ? riseT : 1),
+    updateTriggers: { getElevation: [scale.maxCount, scale.maxElevation, p, riseT] },
   };
 }
 
@@ -117,8 +136,63 @@ function applyExtrusionLift(
   p: number,
   selectionBase: number,
   measurementOpacity: number,
+  focusT = 1,
+  focusTransition = false,
+  focusGen = 0,
 ): void {
   const visible = p > 0.001;
+  // Modo foco: só o lugar em foco vira coluna (inFocus). Sem foco as propriedades não existem e
+  // tudo vira coluna. Na troca de foco, as colunas do foco anterior (wasFocus) ficam numa camada
+  // à parte, paradas na altura delas, e vão ficando transparentes até sumir (FOCUS_OUT_LAYER).
+  const inFocus = ["==", ["coalesce", ["get", "inFocus"], 1], 1];
+  const wasFocus = ["==", ["coalesce", ["get", "wasFocus"], 1], 1];
+  // Só os dados da troca atual animam: enquanto eles não chegam ao mapa, os de antes ficam como
+  // estavam (sem isso, o município novo aparecia inteiro por um instante antes de subir).
+  const isNew = ["==", ["coalesce", ["get", "focusGen"], -1], focusGen];
+  const extruded = inFocus;
+  const outVisible = visible && focusTransition && focusT < 1;
+  if (map.getLayer(FOCUS_OUT_LAYER)) {
+    if ((map.getLayoutProperty(FOCUS_OUT_LAYER, "visibility") === "visible") !== outVisible) {
+      map.setLayoutProperty(FOCUS_OUT_LAYER, "visibility", outVisible ? "visible" : "none");
+    }
+    if (outVisible) {
+      map.setFilter(FOCUS_OUT_LAYER, ["all", isNew, wasFocus, ["!", inFocus]] as unknown as maplibregl.FilterSpecification);
+      map.setPaintProperty(
+        FOCUS_OUT_LAYER,
+        "fill-extrusion-opacity",
+        EXTRUSION_OPACITY["choropleth-extrusion"] * Math.min(1, p / LIFT_CROSSFADE) * (1 - focusT),
+      );
+      map.setPaintProperty(FOCUS_OUT_LAYER, "fill-extrusion-height", [
+        "max",
+        LIFT_FLOOR_M,
+        ["*", ["coalesce", ["get", "height"], CHOROPLETH_MIN_HEIGHT], staggeredLift(p)],
+      ] as unknown as maplibregl.ExpressionSpecification);
+    }
+  }
+  if (map.getLayer("choropleth-extrusion")) {
+    map.setFilter("choropleth-extrusion", extruded as maplibregl.FilterSpecification);
+    // Troca de foco: a cor vai junto com a altura (a que desce clareia até o tom do plano).
+    map.setPaintProperty(
+      "choropleth-extrusion",
+      "fill-extrusion-color",
+      (focusTransition
+        ? [
+            "case",
+            isNew,
+            [
+              "interpolate",
+              ["linear"],
+              focusT,
+              0,
+              ["to-color", ["coalesce", ["get", "colorFrom"], ["get", "fillColor"], "#dcf2e4"]],
+              1,
+              ["to-color", ["coalesce", ["get", "colorTo"], ["get", "fillColor"], "#dcf2e4"]],
+            ],
+            ["to-color", ["coalesce", ["get", "fillColor"], "#dcf2e4"]],
+          ]
+        : ["coalesce", ["get", "fillColor"], "#dcf2e4"]) as maplibregl.DataDrivenPropertyValueSpecification<string>,
+    );
+  }
   // Troca suave: as colunas ganham opacidade enquanto o plano embaixo delas some.
   const fade = Math.min(1, p / LIFT_CROSSFADE);
   for (const id of EXTRUSION_LAYERS) {
@@ -129,7 +203,11 @@ function applyExtrusionLift(
     if (visible) map.setPaintProperty(id, "fill-extrusion-opacity", EXTRUSION_OPACITY[id] * fade);
   }
   for (const [id, opacity] of Object.entries(FLAT_FILL_OPACITY)) {
-    if (map.getLayer(id)) map.setPaintProperty(id, "fill-opacity", opacity * (1 - fade));
+    if (!map.getLayer(id)) continue;
+    // Modo foco: o que não vira coluna continua plano, em cinza.
+    const value =
+      id === "choropleth-fill" ? ["case", extruded, opacity * (1 - fade), opacity] : opacity * (1 - fade);
+    map.setPaintProperty(id, "fill-opacity", value as maplibregl.DataDrivenPropertyValueSpecification<number>);
   }
   if (map.getLayer("measurement-fill")) {
     map.setPaintProperty("measurement-fill", "fill-opacity", measurementOpacity * (1 - fade));
@@ -142,7 +220,23 @@ function applyExtrusionLift(
     map.setPaintProperty(
       "choropleth-extrusion",
       "fill-extrusion-height",
-      floored(["coalesce", ["get", "height"], CHOROPLETH_MIN_HEIGHT]),
+      // Troca de foco: cada coluna vai da altura de antes (wasFocus) à de agora (inFocus).
+      focusTransition
+        ? floored([
+            "*",
+            ["coalesce", ["get", "height"], CHOROPLETH_MIN_HEIGHT],
+            [
+              "case",
+              isNew,
+              [
+                "+",
+                ["coalesce", ["get", "wasFocus"], 1],
+                ["*", ["-", ["coalesce", ["get", "inFocus"], 1], ["coalesce", ["get", "wasFocus"], 1]], focusT],
+              ],
+              1,
+            ],
+          ])
+        : floored(["coalesce", ["get", "height"], CHOROPLETH_MIN_HEIGHT]),
     );
   }
   if (map.getLayer("highlight-extrusion")) {
@@ -262,73 +356,6 @@ function recolorBasemapLayer(layer: maplibregl.LayerSpecification): maplibregl.L
   const colors = BASEMAP_COLORS[layer.id];
   if (!colors || !("paint" in layer)) return layer;
   return { ...layer, paint: { ...(layer.paint as Record<string, unknown>), ...colors } } as maplibregl.LayerSpecification;
-}
-
-// Alertas DETER agrupados em hexágonos: cada célula vira uma coluna de 6 lados, com altura e cor
-// pela quantidade de alertas. O tamanho da célula acompanha a área coberta pelos alertas.
-interface DeterHexBin {
-  position: [number, number];
-  count: number;
-  areaKm2: number;
-  municipios: string[];
-}
-
-function binDeterHexagons(points: DeterPoint[]): { bins: DeterHexBin[]; radiusKm: number; extentKm: number; maxCount: number } {
-  const valid = points.filter((p) => Number.isFinite(p.lon) && Number.isFinite(p.lat));
-  if (valid.length === 0) return { bins: [], radiusKm: 10, extentKm: 0, maxCount: 0 };
-  const lat0 = valid.reduce((sum, p) => sum + p.lat, 0) / valid.length;
-  const kmPerLon = 111.32 * Math.cos((lat0 * Math.PI) / 180);
-  const kmPerLat = 110.57;
-  const xs = valid.map((p) => p.lon * kmPerLon);
-  const ys = valid.map((p) => p.lat * kmPerLat);
-  const extentKm = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-  const radiusKm = Math.min(60, Math.max(4, extentKm / 40));
-  const cells = new Map<string, DeterHexBin & { names: Set<string> }>();
-  valid.forEach((point, index) => {
-    // Grade hexagonal "pontuda" em coordenadas axiais, com arredondamento cúbico.
-    const fq = ((Math.sqrt(3) / 3) * xs[index] - ys[index] / 3) / radiusKm;
-    const fr = ((2 / 3) * ys[index]) / radiusKm;
-    let q = Math.round(fq);
-    let r = Math.round(fr);
-    const s = Math.round(-fq - fr);
-    const dq = Math.abs(q - fq);
-    const dr = Math.abs(r - fr);
-    const ds = Math.abs(s + fq + fr);
-    if (dq > dr && dq > ds) q = -r - s;
-    else if (dr > ds) r = -q - s;
-    const key = `${q}:${r}`;
-    let cell = cells.get(key);
-    if (!cell) {
-      const cx = radiusKm * Math.sqrt(3) * (q + r / 2);
-      const cy = radiusKm * 1.5 * r;
-      cell = { position: [cx / kmPerLon, cy / kmPerLat], count: 0, areaKm2: 0, municipios: [], names: new Set() };
-      cells.set(key, cell);
-    }
-    cell.count += 1;
-    cell.areaKm2 += point.area_km2 || 0;
-    if (point.municipio) cell.names.add(point.municipio);
-  });
-  const bins = [...cells.values()].map(({ names, ...cell }) => ({ ...cell, municipios: [...names].slice(0, 3) }));
-  const maxCount = bins.reduce((max, bin) => Math.max(max, bin.count), 0);
-  return { bins, radiusKm, extentKm, maxCount };
-}
-
-// Amarelo -> laranja -> vermelho escuro (mesma família dos pontos de alerta).
-const HEX_RAMP: [number, number, number][] = [
-  [254, 224, 139],
-  [253, 174, 97],
-  [244, 109, 67],
-  [215, 48, 39],
-  [165, 0, 38],
-];
-
-function hexColor(ratio: number): [number, number, number, number] {
-  const t = Math.min(1, Math.max(0, ratio)) * (HEX_RAMP.length - 1);
-  const i = Math.min(HEX_RAMP.length - 2, Math.floor(t));
-  const f = t - i;
-  const a = HEX_RAMP[i];
-  const b = HEX_RAMP[i + 1];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, 225];
 }
 
 const EMPTY_FC: GeoJSON.FeatureCollection = {
@@ -632,6 +659,143 @@ function geometryBounds(geom: GeoJSON.Geometry): {
 
 type Padding = { top: number; right: number; bottom: number; left: number };
 
+/** Alvo do modo foco: um estado ou um município, com o código IBGE da UF a que pertence. */
+type FocusTarget = {
+  kind: "state" | "municipality";
+  code: string;
+  name: string;
+  uf: string;
+  ufCode: string;
+  geometry: GeoJSON.Geometry;
+};
+
+const FOCUS_SOURCE = "focus-mode-source";
+const FOCUS_MASK_LAYER = "focus-mode-mask";
+const FOCUS_LINE_LAYER = "focus-mode-line";
+// Troca de foco no 3D: as colunas do foco anterior somem aos poucos (transparência) e as do novo
+// sobem nesse tempo.
+const FOCUS_LIFT_MS = 2000;
+// Camada das colunas que estão saindo do foco (mesma fonte do mapa coroplético).
+const FOCUS_OUT_LAYER = "choropleth-extrusion-out";
+
+/** Diz se um ponto [lon, lat] está no alvo do foco (com pré-teste pelo retângulo). Sem alvo: sim. */
+function makeFocusTest(target: FocusTarget | null): (pos: [number, number]) => boolean {
+  if (!target) return () => true;
+  const { bbox } = geometryBounds(target.geometry);
+  if (!bbox) return () => true;
+  const geometry = target.geometry;
+  return ([x, y]) =>
+    x >= bbox[0] && x <= bbox[2] && y >= bbox[1] && y <= bbox[3] && pointInGeometry([x, y], geometry);
+}
+
+/**
+ * Só as feições do lugar em foco: municípios pelo código IBGE (o do estado é o começo do código
+ * do município) e estados pela sigla. Sem alvo, tudo.
+ */
+function featureInFocus(f: GeoJSON.Feature, target: FocusTarget): boolean {
+  const code = String(f.properties?.codarea ?? f.properties?.code ?? "");
+  if (code.length >= 7) return target.kind === "state" ? code.startsWith(target.ufCode) : code === target.code;
+  const sigla = String(f.properties?.sigla ?? f.properties?.uf ?? "").toUpperCase();
+  if (sigla) return target.kind === "state" && sigla === target.uf;
+  return true;
+}
+
+function filterToFocus(fc: GeoJSON.FeatureCollection, target: FocusTarget | null): GeoJSON.FeatureCollection {
+  if (!target || fc.features.length === 0) return fc;
+  return { ...fc, features: fc.features.filter((f) => featureInFocus(f, target)) };
+}
+
+/** Cor em tons de cinza (mesma luminosidade, clareada), para o que fica fora do foco. */
+function parseRgb(color: unknown): [number, number, number] {
+  const m = String(color ?? "").match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/);
+  const hex = String(color ?? "").match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i);
+  return m
+    ? [Number(m[1]), Number(m[2]), Number(m[3])]
+    : hex
+      ? [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16)]
+      : [220, 220, 220];
+}
+
+function focusGrayLevel(color: unknown): number {
+  const [r, g, b] = parseRgb(color);
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum + (255 - lum) * 0.25;
+}
+
+function toFocusGray(color: unknown): string {
+  const v = Math.round(focusGrayLevel(color));
+  return `rgb(${v}, ${v}, ${v})`;
+}
+
+// Como um município fora do foco aparece de fato no plano: o cinza dele (fill-opacity 0.64) sobre o
+// mapa de fundo claro, com o véu do foco (#f3f5f4 a 0.62) por cima. A coluna que desce vai
+// clareando até esse tom, para a troca final (coluna → plano) não piscar.
+const FOCUS_GROUND_RGB: [number, number, number] = [242, 242, 239];
+const FOCUS_VEIL_RGB: [number, number, number] = [243, 245, 244];
+function focusFlatLook(color: unknown): string {
+  const v = focusGrayLevel(color);
+  const out = FOCUS_GROUND_RGB.map((g, i) => {
+    const fill = g + (v - g) * FLAT_FILL_OPACITY["choropleth-fill"];
+    return Math.round(fill + (FOCUS_VEIL_RGB[i] - fill) * 0.62);
+  });
+  return `rgb(${out[0]}, ${out[1]}, ${out[2]})`;
+}
+
+/**
+ * Indicador por município no modo foco: dentro do foco, as cores de sempre (e, no 3D, as colunas);
+ * fora, os mesmos tons em cinza e planos (inFocus = 0), para ainda dar para ver onde estão os
+ * outros lugares sem competir com o foco.
+ */
+function grayOutsideFocus(
+  fc: GeoJSON.FeatureCollection,
+  target: FocusTarget | null,
+  prevTarget: FocusTarget | null,
+  gen: number,
+): GeoJSON.FeatureCollection {
+  if ((!target && !prevTarget) || fc.features.length === 0) return fc;
+  return {
+    ...fc,
+    features: fc.features.map((f) => {
+      const inFocus = !target || featureInFocus(f, target) ? 1 : 0;
+      const wasFocus = !prevTarget || featureInFocus(f, prevTarget) ? 1 : 0;
+      const original = f.properties?.fillColor;
+      const fillColor = inFocus ? original : toFocusGray(original);
+      // Cores da coluna na troca de foco: de onde parte e aonde chega (a cor normal ou o tom do
+      // plano fora do foco), misturadas aos poucos pela animação.
+      const outLook = target ? focusFlatLook(original) : original;
+      const colorFrom = wasFocus ? original : prevTarget ? focusFlatLook(original) : original;
+      const colorTo = inFocus ? original : outLook;
+      return { ...f, properties: { ...f.properties, fillColor, inFocus, wasFocus, colorFrom, colorTo, focusGen: gen } };
+    }),
+  };
+}
+
+/** Mundo com um furo no formato do alvo: escurece tudo, menos o lugar em foco. */
+function focusMaskGeoJson(target: FocusTarget | null): GeoJSON.FeatureCollection {
+  if (!target) return { type: "FeatureCollection", features: [] };
+  const world = [
+    [-180, -85],
+    [180, -85],
+    [180, 85],
+    [-180, 85],
+    [-180, -85],
+  ];
+  const g = target.geometry;
+  const outerRings =
+    g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((poly) => poly[0]) : [];
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: { role: "mask" },
+        geometry: { type: "Polygon", coordinates: [world, ...outerRings] },
+      },
+      { type: "Feature", properties: { role: "outline" }, geometry: g },
+    ],
+  };
+}
+
 // Reduz a margem para caber no mapa, deixando pelo menos 40% de cada lado livre para o enquadramento.
 function fitPadding(p: Padding, el: HTMLElement): Padding {
   const w = Math.max(1, el.clientWidth);
@@ -650,14 +814,14 @@ export const MapCanvas: React.FC = () => {
   const {
     camera,
     cameraCommand,
-    territorySelection,
-    activeMeasurement,
-    layers,
-    pipelineLayers,
-    highlightCodes,
+    territorySelection: liveTerritorySelection,
+    activeMeasurement: liveActiveMeasurement,
+    layers: liveLayers,
+    pipelineLayers: livePipelineLayers,
+    highlightCodes: liveHighlightCodes,
     pipelineHealth,
-    agroMeta,
-    evolution,
+    agroMeta: liveAgroMeta,
+    evolution: liveEvolution,
     selectionTool,
     selectedTerritories,
     toggleTerritoryInSelection,
@@ -668,6 +832,9 @@ export const MapCanvas: React.FC = () => {
     windows,
     layoutMode,
     mapProjection,
+    focusMode,
+    toggleFocusMode,
+    setFocusPlace,
   } = useWorkspace();
 
   // Espaço ocupado pelas janelas abertas (modo Livre): o foco do mapa vai para o meio do espaço
@@ -737,9 +904,6 @@ export const MapCanvas: React.FC = () => {
   }, []);
   const lastHandledSeqRef = useRef<number>(0);
 
-  const temporal = evolution?.visible ? evolution.temporal : null;
-  const temporalFrame = temporal && evolution ? temporal.frames[evolution.index] : null;
-
   // Carregamento: enquanto alguma pergunta espera a resposta, o mapa mostra o Brasil com os
   // estados subindo e descendo (brazilLoadingWave). Os comandos de câmera que chegam nesse meio
   // tempo esperam a onda terminar; o último deles enquadra a resposta.
@@ -748,8 +912,41 @@ export const MapCanvas: React.FC = () => {
     [windows],
   );
   const [loaderActive, setLoaderActive] = useState(false);
-  const loaderActiveRef = useRef(false);
-  loaderActiveRef.current = loaderActive;
+  // Depois que a resposta chega, a onda ainda leva um tempo para os estados descerem. Só quando
+  // ela some por completo os dados novos e a câmera entram: antes, tudo trocava junto e piscava.
+  const [loaderSettling, setLoaderSettling] = useState(false);
+  const loaderBusy = answerPending || loaderActive || loaderSettling;
+  const loaderBusyRef = useRef(false);
+  loaderBusyRef.current = loaderActive || loaderSettling;
+  const cameraCommandRef = useRef(cameraCommand);
+  cameraCommandRef.current = cameraCommand;
+
+  // Dados mostrados no mapa: congelados enquanto o carregamento corre (inclusive a descida da
+  // onda) e liberados de uma vez quando ele termina.
+  const liveData = {
+    territorySelection: liveTerritorySelection,
+    activeMeasurement: liveActiveMeasurement,
+    layers: liveLayers,
+    pipelineLayers: livePipelineLayers,
+    highlightCodes: liveHighlightCodes,
+    agroMeta: liveAgroMeta,
+    evolution: liveEvolution,
+  };
+  const shownDataRef = useRef(liveData);
+  if (!loaderBusy) shownDataRef.current = liveData;
+  const {
+    territorySelection,
+    activeMeasurement,
+    layers,
+    pipelineLayers,
+    highlightCodes,
+    agroMeta,
+    evolution,
+  } = shownDataRef.current;
+
+  const temporal = evolution?.visible ? evolution.temporal : null;
+  const temporalFrame = temporal && evolution ? temporal.frames[evolution.index] : null;
+
   const loaderStartedAtRef = useRef(0);
   const waveRef = useRef<LoadingWave | null>(null);
   // Inclinação e giro de antes do carregamento, devolvidos quando ele termina.
@@ -767,7 +964,7 @@ export const MapCanvas: React.FC = () => {
     satActiveRef.current ? [...layers, ...buildSatelliteLayers(performance.now(), showSatTrailRef.current)] : layers;
   const deterHexScaleRef = useRef<DeterHexScale>({ maxCount: 1, maxElevation: 0 });
   const currentLift = (map: maplibregl.Map) =>
-    loaderActiveRef.current ? 0 : Math.round(liftFromPitch(map.getPitch()) * 100) / 100;
+    loaderBusyRef.current ? 0 : Math.round(liftFromPitch(map.getPitch()) * 100) / 100;
   // Entrada dos hexágonos: início da animação (null = parada) e o quadro agendado.
   const hexIntroStartRef = useRef<number | null>(null);
   const hexIntroRafRef = useRef(0);
@@ -779,16 +976,124 @@ export const MapCanvas: React.FC = () => {
     if (start === null) return p;
     return Math.min(p, Math.min(1, (performance.now() - start) / HEX_INTRO_MS));
   };
+  // Troca de grossura: início da transição (null = parada), quadro agendado e a camada antiga
+  // (com a escala dela, para a altura não pular enquanto some).
+  const hexResizeStartRef = useRef<number | null>(null);
+  const hexResizeRafRef = useRef(0);
+  const hexPrevRef = useRef<{ layer: ColumnLayer<DeterHexBin>; scale: DeterHexScale } | null>(null);
+  const lastHexBinsRef = useRef<unknown>(null);
+  const hexResizeProgress = () => {
+    const start = hexResizeStartRef.current;
+    if (start === null) return 1;
+    return Math.min(1, (performance.now() - start) / HEX_RESIZE_MS);
+  };
+  const smooth = (x: number) => {
+    const c = Math.min(1, Math.max(0, x));
+    return c * c * (3 - 2 * c);
+  };
+  const hexResizeProps = (prev: boolean) => {
+    const x = hexResizeProgress();
+    const size = prev
+      ? 1 - smooth(x / HEX_RESIZE_OUT_END)
+      : smooth((x - HEX_RESIZE_IN_START) / (1 - HEX_RESIZE_IN_START));
+    return { coverage: HEX_COVERAGE * size, visible: size > 0.001 };
+  };
+  // Troca de foco dos cilindros: início (null = parada), os que saem e os que entram.
+  const hexFocusRef = useRef<{ start: number | null; out: DeterHexBin[]; incoming: Set<DeterHexBin> }>({
+    start: null,
+    out: [],
+    incoming: new Set(),
+  });
+  const hexFocusRafRef = useRef(0);
+  const lastVisibleHexBinsRef = useRef<DeterHexBin[] | null>(null);
+  const hexFocusT = () => {
+    const start = hexFocusRef.current.start;
+    if (start === null) return 1;
+    return smooth((performance.now() - start) / FOCUS_LIFT_MS);
+  };
+  // Os que saem somem na metade do tempo da subida dos que entram.
+  const hexFocusOutT = () => {
+    const start = hexFocusRef.current.start;
+    if (start === null) return 1;
+    return smooth((performance.now() - start) / HEX_FOCUS_OUT_MS);
+  };
+  const hexRising = () =>
+    hexFocusRef.current.start !== null ? { bins: hexFocusRef.current.incoming, t: hexFocusT() } : undefined;
+  const startHexFocus = (map: maplibregl.Map) => {
+    cancelAnimationFrame(hexFocusRafRef.current);
+    const finish = () => {
+      hexFocusRef.current = { start: null, out: [], incoming: new Set() };
+      deckLayersRef.current = deckLayersRef.current.filter((layer) => layer.id !== DETER_HEX_OUT_LAYER_ID);
+      updateDeterHex(map);
+      overlayRef.current?.setProps({ layers: withSatellite(deckLayersRef.current) as never });
+    };
+    if (prefersReducedMotion()) {
+      finish();
+      return;
+    }
+    const tick = () => {
+      if (mapRef.current !== map || hexFocusRef.current.start === null) return;
+      if (performance.now() - hexFocusRef.current.start >= FOCUS_LIFT_MS) {
+        finish();
+        return;
+      }
+      updateDeterHex(map);
+      hexFocusRafRef.current = requestAnimationFrame(tick);
+    };
+    hexFocusRafRef.current = requestAnimationFrame(tick);
+  };
   const updateDeterHex = (map: maplibregl.Map) => {
     const overlay = overlayRef.current;
     if (!overlay || !deckLayersRef.current.some((layer) => layer.id === DETER_HEX_LAYER_ID)) return;
     const p = hexLift(map);
-    deckLayersRef.current = deckLayersRef.current.map((layer) =>
-      layer.id === DETER_HEX_LAYER_ID
-        ? (layer as ColumnLayer<DeterHexBin>).clone(deterHexLiftProps(p, deterHexScaleRef.current))
-        : layer,
-    );
+    const prev = hexPrevRef.current;
+    deckLayersRef.current = deckLayersRef.current.map((layer) => {
+      if (layer.id === DETER_HEX_LAYER_ID) {
+        return (layer as ColumnLayer<DeterHexBin>).clone({
+          ...deterHexLiftProps(p, deterHexScaleRef.current, hexRising()),
+          ...hexResizeProps(false),
+        });
+      }
+      if (layer.id === DETER_HEX_OUT_LAYER_ID) {
+        return (layer as ColumnLayer<DeterHexBin>).clone({
+          ...deterHexLiftProps(p, deterHexScaleRef.current),
+          opacity: 1 - hexFocusOutT(),
+        });
+      }
+      if (layer.id === DETER_HEX_PREV_LAYER_ID && prev) {
+        return (layer as ColumnLayer<DeterHexBin>).clone({
+          ...deterHexLiftProps(p, prev.scale),
+          ...hexResizeProps(true),
+        });
+      }
+      return layer;
+    });
     overlay.setProps({ layers: withSatellite(deckLayersRef.current) as never });
+  };
+  const startHexResize = (map: maplibregl.Map) => {
+    cancelAnimationFrame(hexResizeRafRef.current);
+    const finish = () => {
+      hexResizeStartRef.current = null;
+      hexPrevRef.current = null;
+      deckLayersRef.current = deckLayersRef.current.filter((layer) => layer.id !== DETER_HEX_PREV_LAYER_ID);
+      updateDeterHex(map);
+      overlayRef.current?.setProps({ layers: withSatellite(deckLayersRef.current) as never });
+    };
+    if (prefersReducedMotion()) {
+      finish();
+      return;
+    }
+    hexResizeStartRef.current = performance.now();
+    const tick = () => {
+      if (mapRef.current !== map || hexResizeStartRef.current === null) return;
+      if (performance.now() - hexResizeStartRef.current >= HEX_RESIZE_MS) {
+        finish();
+        return;
+      }
+      updateDeterHex(map);
+      hexResizeRafRef.current = requestAnimationFrame(tick);
+    };
+    hexResizeRafRef.current = requestAnimationFrame(tick);
   };
   const startHexIntro = (map: maplibregl.Map) => {
     cancelAnimationFrame(hexIntroRafRef.current);
@@ -809,15 +1114,86 @@ export const MapCanvas: React.FC = () => {
     };
     hexIntroRafRef.current = requestAnimationFrame(tick);
   };
+  // Troca de foco no 3D: as colunas do foco anterior descem e as do novo sobem.
+  const focusLiftTRef = useRef(1);
+  const focusTransitionRef = useRef(false);
+  const focusLiftRafRef = useRef(0);
+  const focusLiftTokenRef = useRef(0);
+  const focusShownRef = useRef<FocusTarget | null>(null);
+  // Foco de antes da última troca: as colunas dele descem durante a animação (wasFocus).
+  const focusPrevRef = useRef<FocusTarget | null>(null);
+  // No 3D o contorno do foco some (as colunas já mostram o lugar em foco); no plano ele aparece.
+  const updateFocusLine = (map: maplibregl.Map) => {
+    if (!map.getLayer(FOCUS_LINE_LAYER)) return;
+    const visible = currentLift(map) < 0.001;
+    if ((map.getLayoutProperty(FOCUS_LINE_LAYER, "visibility") !== "none") !== visible) {
+      map.setLayoutProperty(FOCUS_LINE_LAYER, "visibility", visible ? "visible" : "none");
+    }
+  };
+
+  const startFocusLift = (map: maplibregl.Map) => {
+    cancelAnimationFrame(focusLiftRafRef.current);
+    const finish = () => {
+      focusLiftTRef.current = 1;
+      focusTransitionRef.current = false;
+      syncLift(map, true);
+    };
+    // No plano não há colunas para animar.
+    if (prefersReducedMotion() || currentLift(map) === 0) {
+      finish();
+      return;
+    }
+    const start = performance.now();
+    focusTransitionRef.current = true;
+    focusLiftTRef.current = 0;
+    const tick = () => {
+      if (mapRef.current !== map) return;
+      const x = Math.min(1, (performance.now() - start) / FOCUS_LIFT_MS);
+      if (x >= 1) {
+        finish();
+        return;
+      }
+      focusLiftTRef.current = x * x * (3 - 2 * x);
+      syncLift(map, true);
+      focusLiftRafRef.current = requestAnimationFrame(tick);
+    };
+    focusLiftRafRef.current = requestAnimationFrame(tick);
+  };
+
   const syncLift = (map: maplibregl.Map, force = false) => {
     const p = currentLift(map);
     if (!force && p === liftRef.current) return;
     liftRef.current = p;
-    applyExtrusionLift(map, p, selectionBaseRef.current, measurementOpacityRef.current);
+    applyExtrusionLift(
+      map,
+      p,
+      selectionBaseRef.current,
+      measurementOpacityRef.current,
+      focusLiftTRef.current,
+      focusTransitionRef.current,
+      focusLiftTokenRef.current,
+    );
     updateDeterHex(map);
+    updateFocusLine(map);
   };
 
   // Lazily fetch 5,570-municipality GeoJSON when needed by live layers or non-snapshot selection
+  // Modo foco: alvo atual (estado ou município) e o estado dele, para mostrar as divisas.
+  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
+  const focusUfCode = focusMode && focusTarget ? focusTarget.ufCode : null;
+
+  // Mapa de cilindros do DETER num estado só: mostra as divisas dos municípios desse estado.
+  const deterHexUfCode = useMemo(() => {
+    const deter = pipelineLayers.deter;
+    if (temporal || !deter.enabled || deter.mode !== "hex" || !deter.data?.points?.length) return null;
+    const uf = deterSingleUf(deter.uf, deter.data.points);
+    if (!uf) return null;
+    const feature = (ufsData as GeoJSON.FeatureCollection).features.find(
+      (f) => String(f.properties?.sigla ?? "") === uf,
+    );
+    return feature ? String(feature.properties?.codarea ?? "") || null : null;
+  }, [temporal, pipelineLayers.deter]);
+
   const needsFullGeo =
     (temporal?.mode === "areas" && temporal.grain === "municipality") ||
     pipelineLayers.choropleth.enabled ||
@@ -825,6 +1201,8 @@ export const MapCanvas: React.FC = () => {
     (territorySelection != null && !getTerritoryByCode(territorySelection.code)) ||
     (selectionTool.active && selectionTool.granularity === "municipality") ||
     Boolean(layers.municipalityBorders) ||
+    deterHexUfCode != null ||
+    focusMode ||
     selectedTerritories.some((t) => t.kind === "municipality");
 
   useEffect(() => {
@@ -900,6 +1278,17 @@ export const MapCanvas: React.FC = () => {
   // Interactive pick layer for municipality selection tool and manual borders toggle
   const pickMunicipalitiesGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
     if ((!selectionTool.active || selectionTool.granularity !== "municipality") && !layers.municipalityBorders) {
+      // Só as divisas do estado em foco ou do mapa de cilindros (o código IBGE do município
+      // começa pelo da UF).
+      const ufCode = focusUfCode ?? deterHexUfCode;
+      if (ufCode && brazilGeo) {
+        return {
+          type: "FeatureCollection",
+          features: brazilGeo.features.filter((f) =>
+            String(f.properties?.codarea ?? "").startsWith(ufCode),
+          ),
+        };
+      }
       return EMPTY_FC;
     }
     if (brazilGeo) return brazilGeo;
@@ -911,7 +1300,7 @@ export const MapCanvas: React.FC = () => {
         geometry: t.geometry,
       })),
     };
-  }, [selectionTool.active, selectionTool.granularity, layers.municipalityBorders, brazilGeo]);
+  }, [selectionTool.active, selectionTool.granularity, layers.municipalityBorders, brazilGeo, deterHexUfCode, focusUfCode]);
 
   // Multi-territory selection GeoJSON (municipalities and/or states)
   const multiSelectionGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
@@ -1291,11 +1680,27 @@ export const MapCanvas: React.FC = () => {
           paint: {
             "fill-extrusion-color": ["coalesce", ["get", "fillColor"], "#dcf2e4"],
             "fill-extrusion-height": ["coalesce", ["get", "height"], CHOROPLETH_MIN_HEIGHT],
+            "fill-extrusion-color-transition": { duration: 0 },
             "fill-extrusion-base": 0,
             "fill-extrusion-opacity": 0.9,
             // A altura muda a cada quadro da inclinação; a transição padrão a deixaria atrasada.
             "fill-extrusion-height-transition": { duration: 0 },
             "fill-extrusion-base-transition": { duration: 0 },
+            "fill-extrusion-opacity-transition": { duration: 0 },
+          },
+        },
+        // Colunas que saem do foco: paradas, com a cor delas, somem por transparência.
+        {
+          id: FOCUS_OUT_LAYER,
+          type: "fill-extrusion",
+          source: "choropleth-source",
+          layout: { visibility: "none" },
+          paint: {
+            "fill-extrusion-color": ["coalesce", ["get", "colorFrom"], ["get", "fillColor"], "#dcf2e4"],
+            "fill-extrusion-height": ["coalesce", ["get", "height"], CHOROPLETH_MIN_HEIGHT],
+            "fill-extrusion-base": 0,
+            "fill-extrusion-opacity": 0,
+            "fill-extrusion-height-transition": { duration: 0 },
             "fill-extrusion-opacity-transition": { duration: 0 },
           },
         },
@@ -1608,6 +2013,8 @@ export const MapCanvas: React.FC = () => {
     map.boxZoom.disable();
 
     const handleSelectionClick = (event: maplibregl.MapMouseEvent) => {
+      // Com o modo foco ligado, o clique é dele.
+      if (focusModeRef.current) return;
       const orig = event.originalEvent;
       const additive = orig.shiftKey || orig.ctrlKey || orig.metaKey || selectionTool.multiMode;
 
@@ -1622,6 +2029,8 @@ export const MapCanvas: React.FC = () => {
           (f) => String(f.properties?.sigla ?? "") === sigla,
         );
         const bounds = stateShape ? geometryBounds(stateShape.geometry) : {};
+        // A seleção que esse clique produzir é enquadrada no efeito logo abaixo.
+        focusSelectionRef.current = true;
         toggleTerritoryInSelection(
           { kind: "state", code: sigla, name, uf: sigla, ...bounds },
           additive,
@@ -1644,6 +2053,7 @@ export const MapCanvas: React.FC = () => {
         : local
           ? { bbox: local.bbox, centroid: local.centroid }
           : {};
+      focusSelectionRef.current = true;
       toggleTerritoryInSelection(
         { kind: "municipality", code, name, uf, ...bounds },
         additive,
@@ -1658,12 +2068,417 @@ export const MapCanvas: React.FC = () => {
     };
   }, [mapReady, selectionTool.active, selectionTool.granularity, selectionTool.multiMode, territoryNames, brazilGeo, toggleTerritoryInSelection]);
 
+  // Ao selecionar no mapa, a câmera enquadra o que ficou selecionado (todos juntos, se forem vários).
+  const focusSelectionRef = useRef(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !focusSelectionRef.current) return;
+    focusSelectionRef.current = false;
+    // Durante o carregamento a câmera pertence à onda; a resposta enquadra o lugar depois.
+    if (loaderBusyRef.current) return;
+    let minLon = Infinity;
+    let minLat = Infinity;
+    let maxLon = -Infinity;
+    let maxLat = -Infinity;
+    for (const t of selectedTerritories) {
+      if (!t.bbox) continue;
+      minLon = Math.min(minLon, t.bbox[0]);
+      minLat = Math.min(minLat, t.bbox[1]);
+      maxLon = Math.max(maxLon, t.bbox[2]);
+      maxLat = Math.max(maxLat, t.bbox[3]);
+    }
+    if (!Number.isFinite(minLon)) return;
+    const onlyStates = selectedTerritories.every((t) => t.kind === "state");
+    const isMobile = window.innerWidth <= 768;
+    const wanted = isMobile
+      ? { top: 88, right: 32, bottom: 260, left: 32 }
+      : freeAreaPadding({ top: 72, right: 56, bottom: 96, left: 56 });
+    try {
+      map.fitBounds(
+        [
+          [minLon, minLat],
+          [maxLon, maxLat],
+        ],
+        {
+          padding: fitPadding(wanted, map.getContainer()),
+          maxZoom: onlyStates ? 7 : 10,
+          duration: prefersReducedMotion() ? 0 : 1100,
+          essential: false,
+        },
+      );
+    } catch {
+      map.jumpTo({ center: [(minLon + maxLon) / 2, (minLat + maxLat) / 2] });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTerritories, mapReady]);
+
+  // ── Modo foco ───────────────────────────────────────────────────────────────────────────────
+  // Com o botão pressionado: no país inteiro, o clique foca num estado; dentro do estado em foco,
+  // num município (e assim por diante; clicar em outro estado troca o foco). Soltar o botão volta
+  // à câmera de quando ele foi ligado, isto é, à visão da resposta.
+  const focusModeRef = useRef(focusMode);
+  focusModeRef.current = focusMode;
+  const focusTargetRef = useRef<FocusTarget | null>(null);
+  focusTargetRef.current = focusTarget;
+  // Lugar em foco para o resumo na legenda.
+  useEffect(() => {
+    const t = focusMode ? focusTarget : null;
+    setFocusPlace(t ? { kind: t.kind, code: t.code, name: t.name, uf: t.uf, ufCode: t.ufCode } : null);
+  }, [focusMode, focusTarget, setFocusPlace]);
+  const focusSavedViewRef = useRef<{ center: maplibregl.LngLat; zoom: number; pitch: number; bearing: number } | null>(null);
+
+  const flyToFocus = (map: maplibregl.Map, target: FocusTarget) => {
+    const { bbox } = geometryBounds(target.geometry);
+    if (!bbox) return;
+    // Bem no meio da tela: margens iguais dos dois lados (sem desviar das janelas) e sem a margem
+    // que outros movimentos de câmera deixam guardada no mapa (ela empurrava o lugar para o lado).
+    const isMobile = window.innerWidth <= 768;
+    const wanted = isMobile
+      ? { top: 120, right: 32, bottom: 120, left: 32 }
+      : target.kind === "state"
+        ? { top: 110, right: 110, bottom: 110, left: 110 }
+        : // Município: mais folga, para a coluna dele (no 3D) caber inteira na tela.
+          { top: 190, right: 220, bottom: 190, left: 220 };
+    try {
+      const cam = map.cameraForBounds(
+        [
+          [bbox[0], bbox[1]],
+          [bbox[2], bbox[3]],
+        ],
+        {
+          padding: fitPadding(wanted, map.getContainer()),
+          maxZoom: target.kind === "state" ? 7 : 11,
+          bearing: map.getBearing(),
+        },
+      );
+      if (!cam) throw new Error("sem enquadramento");
+      map.easeTo({
+        center: cam.center,
+        zoom: cam.zoom,
+        bearing: map.getBearing(),
+        pitch: map.getPitch(),
+        padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        duration: prefersReducedMotion() ? 0 : 1100,
+        essential: false,
+      });
+    } catch {
+      map.jumpTo({ center: [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2] });
+    }
+  };
+
+  // Volta para a visão da resposta: reenquadra a área da resposta (a mesma do comando de câmera
+  // dela, ou o estado/município da resposta, ou o Brasil) com a margem do painel de agora e a
+  // inclinação atual. Antes voltava para a câmera guardada ao ligar o foco, que podia ter sido
+  // pega no meio de um movimento ou com outro painel aberto, e o mapa ia parar de lado.
+  const frameAnswer = (map: maplibregl.Map) => {
+    const command = cameraCommandRef.current;
+    let bbox: [number, number, number, number] | null = null;
+    if (command?.kind === "fitBounds" && command.bbox) {
+      bbox = command.bbox as [number, number, number, number];
+    } else {
+      const munCode = answerMunicipalityRef.current;
+      const target =
+        (munCode ? municipalityFocusTarget(munCode) : null) ??
+        (answerUfRef.current ? stateFocusTarget(answerUfRef.current) : null);
+      const b = target ? geometryBounds(target.geometry).bbox : null;
+      bbox = (b as [number, number, number, number] | null) ?? (BRAZIL_BBOX as [number, number, number, number]);
+    }
+    const [minLon, minLat, maxLon, maxLat] = bbox;
+    const isMobile = window.innerWidth <= 768;
+    const wanted = isMobile
+      ? { top: 88, right: 32, bottom: temporal ? 480 : 260, left: 32 }
+      : freeAreaPadding({ top: 72, right: 56, bottom: 96, left: 56 });
+    try {
+      map.fitBounds(
+        [
+          [minLon, minLat],
+          [maxLon, maxLat],
+        ],
+        {
+          padding: fitPadding(wanted, map.getContainer()),
+          maxZoom: 10,
+          pitch: map.getPitch(),
+          bearing: map.getBearing(),
+          duration: prefersReducedMotion() ? 0 : 1100,
+          essential: false,
+        },
+      );
+    } catch {
+      map.jumpTo({ center: [(minLon + maxLon) / 2, (minLat + maxLat) / 2] });
+    }
+  };
+
+  const stateFocusTarget = (sigla: string): FocusTarget | null => {
+    const shape = (ufsData as GeoJSON.FeatureCollection).features.find(
+      (f) => String(f.properties?.sigla ?? "") === sigla,
+    );
+    if (!shape) return null;
+    return {
+      kind: "state",
+      code: sigla,
+      name: territoryNames?.states[sigla] ?? sigla,
+      uf: sigla,
+      ufCode: String(shape.properties?.codarea ?? ""),
+      geometry: shape.geometry,
+    };
+  };
+
+  // Estado da resposta: quando todas as camadas ligadas apontam para a mesma UF (filtro do
+  // indicador, dos alertas, das rotas, do fogo, das instalações ou a única UF dos alertas), o
+  // modo foco já começa nele e o primeiro clique vai direto para o município.
+  const answerUf = useMemo(() => {
+    const { choropleth, deter, flows, recentFires, facilities } = pipelineLayers;
+    const ufs = new Set<string>();
+    const add = (uf: string | null | undefined) => {
+      const v = (uf ?? "").trim().toUpperCase();
+      if (v) ufs.add(v);
+    };
+    if (choropleth.enabled) add(choropleth.uf);
+    if (deter.enabled) add(deterSingleUf(deter.uf, deter.data?.points ?? []));
+    if (flows.enabled) add(flows.uf);
+    if (recentFires.enabled) add(recentFires.uf);
+    if (facilities.enabled) add(facilities.uf);
+    return ufs.size === 1 ? [...ufs][0] : null;
+  }, [pipelineLayers]);
+  const answerUfRef = useRef(answerUf);
+  answerUfRef.current = answerUf;
+
+  // Município da resposta: o único código de município entre os filtros das camadas ligadas e a
+  // medição; sem nenhum, o município da pergunta (territorySelection). Com ele, o modo foco
+  // começa direto no município.
+  const answerMunicipality = useMemo(() => {
+    const { choropleth, deter, flows, recentFires, facilities } = pipelineLayers;
+    const codes = new Set<string>();
+    const add = (code: string | null | undefined) => {
+      const v = String(code ?? "").trim();
+      if (/^\d{7}$/.test(v)) codes.add(v);
+    };
+    if (choropleth.enabled) add(choropleth.code);
+    if (deter.enabled) add(deter.code);
+    if (flows.enabled) add(flows.origin);
+    if (recentFires.enabled) add(recentFires.code);
+    if (facilities.enabled) add(facilities.code);
+    if (activeMeasurement && layers.measurementChoropleth) add(activeMeasurement.territoryCode);
+    // O município da pergunta só vale quando a resposta não é de um estado inteiro (ele pode ter
+    // sobrado de uma pergunta anterior).
+    if (codes.size === 0 && territorySelection && !answerUf) add(territorySelection.code);
+    return codes.size === 1 ? [...codes][0] : null;
+  }, [pipelineLayers, activeMeasurement, layers.measurementChoropleth, territorySelection, answerUf]);
+  const answerMunicipalityRef = useRef(answerMunicipality);
+  answerMunicipalityRef.current = answerMunicipality;
+  // Município da resposta que espera as divisas (brazilGeo) chegarem para virar o foco.
+  const pendingFocusMunicipalityRef = useRef<string | null>(null);
+
+  /** Alvo de município pelo código IBGE (contorno completo ou, sem ele, o do recorte local). */
+  const municipalityFocusTarget = (code: string): FocusTarget | null => {
+    const ufCode = code.slice(0, 2);
+    const ufShape = (ufsData as GeoJSON.FeatureCollection).features.find(
+      (f) => String(f.properties?.codarea ?? "") === ufCode,
+    );
+    const uf = String(ufShape?.properties?.sigla ?? "");
+    const full = brazilGeo?.features.find((f) => String(f.properties?.codarea ?? "") === code);
+    const local = getTerritoryByCode(code);
+    const geometry = full?.geometry ?? local?.geometry;
+    if (!geometry || !uf) return null;
+    const indexed = territoryNames?.municipalities[code];
+    return {
+      kind: "municipality",
+      code,
+      name: indexed?.[0] ?? String(full?.properties?.name ?? local?.name ?? `Município ${code}`),
+      uf,
+      ufCode,
+      geometry,
+    };
+  };
+
+  // Liga: guarda a câmera da resposta (e, se a resposta é de um estado só, já foca nele).
+  // Desliga: tira o foco e volta para a câmera da resposta.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (focusMode) {
+      if (!focusSavedViewRef.current) {
+        focusSavedViewRef.current = {
+          center: map.getCenter(),
+          zoom: map.getZoom(),
+          pitch: map.getPitch(),
+          bearing: map.getBearing(),
+        };
+        // Resposta de um município: começa nele. Sem o contorno ainda, começa no estado dele e
+        // passa ao município quando as divisas chegam (efeito abaixo).
+        const munCode = answerMunicipalityRef.current;
+        const munTarget = munCode ? municipalityFocusTarget(munCode) : null;
+        pendingFocusMunicipalityRef.current = munCode && !munTarget ? munCode : null;
+        const ufCode = munCode?.slice(0, 2);
+        const munUf = ufCode
+          ? String(
+              (ufsData as GeoJSON.FeatureCollection).features.find(
+                (f) => String(f.properties?.codarea ?? "") === ufCode,
+              )?.properties?.sigla ?? "",
+            )
+          : "";
+        const uf = munUf || answerUfRef.current;
+        const target = munTarget ?? (uf ? stateFocusTarget(uf) : null);
+        if (target) {
+          setFocusTarget(target);
+          flyToFocus(map, target);
+        } else {
+          // Resposta sem estado/município único (o Brasil, por exemplo): centraliza a resposta.
+          frameAnswer(map);
+        }
+      }
+      return;
+    }
+    setFocusTarget(null);
+    pendingFocusMunicipalityRef.current = null;
+    const saved = focusSavedViewRef.current;
+    focusSavedViewRef.current = null;
+    if (saved && !loaderBusyRef.current) frameAnswer(map);
+  }, [focusMode, mapReady]);
+
+  // As divisas chegaram depois de ligar o modo foco: passa do estado ao município da resposta.
+  useEffect(() => {
+    const map = mapRef.current;
+    const code = pendingFocusMunicipalityRef.current;
+    if (!map || !focusMode || !code || !brazilGeo) return;
+    pendingFocusMunicipalityRef.current = null;
+    const current = focusTargetRef.current;
+    if (current && current.kind === "state" && current.ufCode !== code.slice(0, 2)) return;
+    const target = municipalityFocusTarget(code);
+    if (!target) return;
+    setFocusTarget(target);
+    flyToFocus(map, target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brazilGeo, focusMode]);
+
+  // Uma pergunta nova desliga o modo foco: a resposta assume a câmera.
+  useEffect(() => {
+    if (answerPending && focusModeRef.current) {
+      focusSavedViewRef.current = null;
+      toggleFocusMode(false);
+    }
+  }, [answerPending, toggleFocusMode]);
+
+  // Cliques no mapa enquanto o modo foco está ligado.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !focusMode) return;
+    const canvas = map.getCanvas();
+    const prevCursor = canvas.style.cursor;
+    canvas.style.cursor = "zoom-in";
+
+    const handleFocusClick = (event: maplibregl.MapMouseEvent) => {
+      if (loaderBusyRef.current) return;
+      const stateHit = map.queryRenderedFeatures(event.point, { layers: ["ufs-hover"] })[0];
+      const sigla = String(stateHit?.properties?.sigla ?? "").trim().toUpperCase();
+      if (!sigla) return;
+      const current = focusTargetRef.current;
+
+      // Fora do estado em foco (ou sem foco ainda): foca no estado clicado.
+      if (!current || current.uf !== sigla) {
+        const target = stateFocusTarget(sigla);
+        if (!target) return;
+        setFocusTarget(target);
+        flyToFocus(map, target);
+        return;
+      }
+
+      // Dentro do estado em foco: foca no município clicado.
+      const munHit = map.queryRenderedFeatures(event.point, { layers: ["pick-municipalities-fill"] })[0];
+      const code = String(munHit?.properties?.codarea ?? "").trim();
+      if (!code || (current.kind === "municipality" && current.code === code)) return;
+      const full = brazilGeo?.features.find((f) => String(f.properties?.codarea ?? "") === code);
+      if (!full) return;
+      const indexed = territoryNames?.municipalities[code];
+      const target: FocusTarget = {
+        kind: "municipality",
+        code,
+        name: indexed?.[0] ?? String(full.properties?.name ?? `Município ${code}`),
+        uf: sigla,
+        ufCode: current.ufCode,
+        geometry: full.geometry,
+      };
+      setFocusTarget(target);
+      flyToFocus(map, target);
+    };
+
+    // Esc sobe um nível: do município para o estado; do estado para a visão da resposta.
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const current = focusTargetRef.current;
+      if (!current) return;
+      focusStepBack(map, current);
+    };
+
+    map.on("click", handleFocusClick);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      canvas.style.cursor = prevCursor === "zoom-in" ? "" : prevCursor;
+      map.off("click", handleFocusClick);
+      window.removeEventListener("keydown", handleKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapReady, focusMode, brazilGeo, territoryNames]);
+
+  const focusStepBack = (map: maplibregl.Map, current: FocusTarget) => {
+    if (current.kind === "municipality") {
+      const target = stateFocusTarget(current.uf);
+      if (!target) return;
+      setFocusTarget(target);
+      flyToFocus(map, target);
+      return;
+    }
+    setFocusTarget(null);
+    if (focusSavedViewRef.current) frameAnswer(map);
+  };
+
+  // Escurece o que está fora do foco e contorna o lugar em foco.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const data = focusMaskGeoJson(focusMode ? focusTarget : null);
+    const source = map.getSource(FOCUS_SOURCE) as maplibregl.GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    if (!focusMode || !focusTarget) return;
+    map.addSource(FOCUS_SOURCE, { type: "geojson", data });
+    // Véu claro sobre o que está fora do foco: tira a força das cores sem esconder o mapa, para
+    // ainda dar para achar e clicar em outro estado ou município. Fica abaixo das divisas, nomes,
+    // destaques e colunas (as de fora já vêm em cinza), e acima do mapa de fundo e do MapBiomas.
+    const before = map.getLayer("pick-municipalities-line") ? "pick-municipalities-line" : undefined;
+    map.addLayer(
+      {
+        id: FOCUS_MASK_LAYER,
+        type: "fill",
+        source: FOCUS_SOURCE,
+        filter: ["==", ["get", "role"], "mask"],
+        paint: { "fill-color": "#f3f5f4", "fill-opacity": 0.62 },
+      },
+      before,
+    );
+    // Contorno do foco no chão, abaixo das colunas: no 3D elas o cobrem em vez de serem cortadas.
+    map.addLayer(
+      {
+        id: FOCUS_LINE_LAYER,
+        type: "line",
+        source: FOCUS_SOURCE,
+        filter: ["==", ["get", "role"], "outline"],
+        paint: { "line-color": "#0f766e", "line-width": 2.4 },
+      },
+      map.getLayer("choropleth-extrusion") ? "choropleth-extrusion" : undefined,
+    );
+    updateFocusLine(map);
+  }, [focusMode, focusTarget, mapReady]);
+
   // Liga o carregamento quando uma pergunta fica pendente e desliga quando a resposta chega,
   // respeitando o tempo mínimo. (As nuvens ficam só na entrada vinda da landing: LandingHandoff.)
   useEffect(() => {
     if (answerPending) {
       if (!loaderActive) {
         loaderStartedAtRef.current = performance.now();
+        setLoaderSettling(false);
         setLoaderActive(true);
       }
       return;
@@ -1671,7 +2486,10 @@ export const MapCanvas: React.FC = () => {
     if (!loaderActive) return;
     const elapsed = performance.now() - loaderStartedAtRef.current;
     const timer = window.setTimeout(
-      () => setLoaderActive(false),
+      () => {
+        setLoaderSettling(true);
+        setLoaderActive(false);
+      },
       Math.max(0, LOADER_MIN_MS - elapsed),
     );
     return () => window.clearTimeout(timer);
@@ -1683,6 +2501,7 @@ export const MapCanvas: React.FC = () => {
     const map = mapRef.current;
     if (!map || !mapReady) {
       waveRef.current = null;
+      setLoaderSettling(false);
       return;
     }
     const instant = prefersReducedMotion();
@@ -1719,21 +2538,36 @@ export const MapCanvas: React.FC = () => {
       return;
     }
 
-    if (!restoreViewRef.current) return;
-    waveRef.current?.stop();
-    syncLift(map, true);
-    // Sem comando de câmera novo (pergunta sem lugar no mapa): só desfaz a inclinação.
-    const hasNewCommand = cameraCommand != null && cameraCommand.seq !== lastHandledSeqRef.current;
-    if (!hasNewCommand) {
-      const restore = restoreViewRef.current;
-      restoreViewRef.current = null;
-      map.easeTo({
-        pitch: restore.pitch,
-        bearing: restore.bearing,
-        duration: instant ? 0 : 1000,
-        essential: false,
-      });
+    if (!restoreViewRef.current) {
+      setLoaderSettling(false);
+      return;
     }
+    let cancelled = false;
+    const finish = () => {
+      if (cancelled) return;
+      // A onda terminou de descer: libera os dados (loaderSettling) e, logo depois, a câmera.
+      loaderBusyRef.current = false;
+      syncLift(map, true);
+      setLoaderSettling(false);
+      // Sem comando de câmera novo (pergunta sem lugar no mapa): só desfaz a inclinação.
+      const command = cameraCommandRef.current;
+      const hasNewCommand = command != null && command.seq !== lastHandledSeqRef.current;
+      const restore = restoreViewRef.current;
+      if (!hasNewCommand && restore) {
+        restoreViewRef.current = null;
+        map.easeTo({
+          pitch: restore.pitch,
+          bearing: restore.bearing,
+          duration: instant ? 0 : 1000,
+          essential: false,
+        });
+      }
+    };
+    if (waveRef.current) waveRef.current.stop(finish);
+    else finish();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaderActive, mapReady]);
 
@@ -1749,8 +2583,8 @@ export const MapCanvas: React.FC = () => {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !cameraCommand || cameraCommand.seq === lastHandledSeqRef.current) return;
-    // Durante o carregamento a câmera fica no Brasil; o comando roda quando a onda termina.
-    if (loaderActive) return;
+    // Durante o carregamento a câmera fica no Brasil; o comando roda quando a onda some de vez.
+    if (loaderActive || loaderSettling) return;
     lastHandledSeqRef.current = cameraCommand.seq;
     // Depois do carregamento, volta à inclinação de antes (a não ser que o comando peça outra).
     const restore = restoreViewRef.current;
@@ -1807,37 +2641,63 @@ export const MapCanvas: React.FC = () => {
       pitch: cameraCommand.pitch ?? restore?.pitch ?? map.getPitch(),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cameraCommand, camera, loaderActive]);
+  }, [cameraCommand, camera, loaderActive, loaderSettling]);
 
   // Sync GeoJSON sources, paint, and visibility
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
+    // Modo foco: só o que está no estado ou município em foco.
+    const shownFocus = focusMode ? focusTarget : null;
     (map.getSource("selection-source") as maplibregl.GeoJSONSource | undefined)?.setData(
-      temporal ? EMPTY_FC : selectionGeoJson,
+      filterToFocus(temporal ? EMPTY_FC : selectionGeoJson, shownFocus),
     );
     (map.getSource("multi-selection-source") as maplibregl.GeoJSONSource | undefined)?.setData(
-      temporal ? EMPTY_FC : multiSelectionGeoJson,
+      filterToFocus(temporal ? EMPTY_FC : multiSelectionGeoJson, shownFocus),
     );
     (map.getSource("pick-municipalities-source") as maplibregl.GeoJSONSource | undefined)?.setData(
       temporal ? EMPTY_FC : pickMunicipalitiesGeoJson,
     );
     (map.getSource("highlight-source") as maplibregl.GeoJSONSource | undefined)?.setData(
-      temporal ? EMPTY_FC : highlightGeoJson,
+      filterToFocus(temporal ? EMPTY_FC : highlightGeoJson, shownFocus),
     );
-    (map.getSource("choropleth-source") as maplibregl.GeoJSONSource | undefined)?.setData(
-      choroplethGeoJson,
-    );
+    // Troca de foco: o anterior desce e o novo sobe (no 3D). Com milhares de municípios os
+    // dados levam um tempo para chegar ao mapa; a animação só começa quando eles chegam.
+    const prevFocus = focusShownRef.current;
+    const focusChanged = shownFocus !== prevFocus;
+    focusShownRef.current = shownFocus;
+    if (focusChanged) focusPrevRef.current = prevFocus;
+    if (focusChanged) focusLiftTokenRef.current += 1;
+    const token = focusLiftTokenRef.current;
+    const choroData = grayOutsideFocus(choroplethGeoJson, shownFocus, focusPrevRef.current, token);
+    const choroSource = map.getSource("choropleth-source") as maplibregl.GeoJSONSource | undefined;
+    if (choroSource && focusChanged) {
+      // Já entra no modo de transição, no ponto de partida (t = 0): quando os dados novos chegarem,
+      // o município novo aparece rente ao chão e o antigo, inteiro, em vez da versão final.
+      cancelAnimationFrame(focusLiftRafRef.current);
+      focusTransitionRef.current = true;
+      focusLiftTRef.current = 0;
+      syncLift(map, true);
+      void choroSource.setData(choroData, true).then(() => {
+        if (token === focusLiftTokenRef.current && mapRef.current === map) startFocusLift(map);
+      });
+    } else {
+      choroSource?.setData(choroData);
+    }
     (map.getSource("measurement-source") as maplibregl.GeoJSONSource | undefined)?.setData(
-      temporal ? EMPTY_FC : measurementInfo.geojson,
+      filterToFocus(temporal ? EMPTY_FC : measurementInfo.geojson, shownFocus),
     );
 
     if (map.getLayer("pick-municipalities-line")) {
       map.setLayoutProperty(
         "pick-municipalities-line",
         "visibility",
-        !temporal && ((selectionTool.active && selectionTool.granularity === "municipality") || Boolean(layers.municipalityBorders))
+        !temporal &&
+          ((selectionTool.active && selectionTool.granularity === "municipality") ||
+            Boolean(layers.municipalityBorders) ||
+            deterHexUfCode != null ||
+            focusUfCode != null)
           ? "visible"
           : "none",
       );
@@ -1916,6 +2776,10 @@ export const MapCanvas: React.FC = () => {
     layers.labels,
     layers.ufBorders,
     layers.municipalityBorders,
+    deterHexUfCode,
+    focusUfCode,
+    focusMode,
+    focusTarget,
     basemapReady,
   ]);
 
@@ -2069,9 +2933,14 @@ export const MapCanvas: React.FC = () => {
   }, [mapReady, mapProjection]);
 
   const deterHex = useMemo(
-    () => binDeterHexagons(pipelineLayers.deter.data?.points ?? []),
-    [pipelineLayers.deter.data],
+    () => binDeterHexagons(pipelineLayers.deter.data?.points ?? [], layers.deterColumnScale ?? 1),
+    [pipelineLayers.deter.data, layers.deterColumnScale],
   );
+  // Modo foco: só os cilindros dentro do estado ou município em foco.
+  const focusGeometry = focusMode && focusTarget ? focusTarget.geometry : null;
+  const visibleHexBins = useMemo(() => binsInside(deterHex.bins, focusGeometry), [deterHex, focusGeometry]);
+  // Pontos, rotas e instalações: só os que estão no lugar em foco.
+  const inFocus = useMemo(() => makeFocusTest(focusMode ? focusTarget : null), [focusMode, focusTarget]);
 
   // Sync deck.gl MapboxOverlay layers (flows, DETER, recent fires, facilities, anchor)
   useEffect(() => {
@@ -2096,6 +2965,7 @@ export const MapCanvas: React.FC = () => {
             Number.isFinite(arc.source[1]) &&
             Number.isFinite(arc.target[0]) &&
             Number.isFinite(arc.target[1]) &&
+            inFocus(arc.source) &&
             (Math.abs(arc.source[0] - arc.target[0]) > 0.05 ||
               Math.abs(arc.source[1] - arc.target[1]) > 0.05),
         )
@@ -2209,12 +3079,72 @@ export const MapCanvas: React.FC = () => {
     }
 
     if (!temporal && pipelineLayers.deter.enabled && pipelineLayers.deter.mode === "hex" && deterHex.bins.length) {
-      const { bins, radiusKm, extentKm, maxCount } = deterHex;
+      const { radiusKm, extentKm, maxCount } = deterHex;
+      const bins = visibleHexBins;
       // Coluna mais alta ~ 1/3 da largura da região: dá para comparar sem tapar o mapa.
       const maxElevation = Math.max(20000, extentKm * 1000 * 0.33);
+      // Mesma leva de alertas com outro agrupamento (mudou a grossura): a camada atual vira a
+      // "antiga" da transição, que encolhe e some enquanto a nova cresce.
+      const regrouped =
+        lastHexBinsRef.current !== null &&
+        lastHexBinsRef.current !== deterHex &&
+        lastDeterHexRef.current === pipelineLayers.deter.data?.points;
+      if (regrouped) {
+        const current = deckLayersRef.current.find((layer) => layer.id === DETER_HEX_LAYER_ID) as
+          | ColumnLayer<DeterHexBin>
+          | undefined;
+        hexPrevRef.current = current
+          ? {
+              layer: current.clone({ id: DETER_HEX_PREV_LAYER_ID, pickable: false, onHover: undefined }),
+              scale: deterHexScaleRef.current,
+            }
+          : null;
+        hexResizeStartRef.current = hexPrevRef.current ? performance.now() : null;
+      }
       deterHexScaleRef.current = { maxCount, maxElevation };
+      // Troca de foco (mesmos cilindros, outro recorte): os que saem somem aos poucos e os que
+      // entram sobem do chão, como as colunas do mapa colorido.
+      const lastVisible = lastVisibleHexBinsRef.current;
+      if (lastVisible && lastVisible !== bins && lastHexBinsRef.current === deterHex && !regrouped) {
+        const now = new Set(bins);
+        const before = new Set(lastVisible);
+        hexFocusRef.current = {
+          start: performance.now(),
+          out: lastVisible.filter((b) => !now.has(b)),
+          incoming: new Set(bins.filter((b) => !before.has(b))),
+        };
+      }
+      lastVisibleHexBinsRef.current = bins;
+      const hexFocus = hexFocusRef.current;
+      const hexFocusActive = hexFocus.start !== null;
+      if (hexFocusActive && hexFocus.out.length) {
+        deckLayers.push(
+          new ColumnLayer<DeterHexBin>({
+            id: DETER_HEX_OUT_LAYER_ID,
+            data: hexFocus.out,
+            pickable: false,
+            diskResolution: 40,
+            radius: radiusKm * 1000,
+            getPosition: (d) => d.position,
+            getFillColor: (d) => hexColor(hexColorRatio(d.count, maxCount)),
+            ...deterHexLiftProps(mapRef.current ? hexLift(mapRef.current) : 0, deterHexScaleRef.current),
+            coverage: HEX_COVERAGE,
+            opacity: 1 - hexFocusOutT(),
+          }),
+        );
+      }
+      const prevHex = hexResizeStartRef.current !== null ? hexPrevRef.current : null;
+      if (prevHex) {
+        deckLayers.push(
+          prevHex.layer.clone({
+            ...deterHexLiftProps(mapRef.current ? hexLift(mapRef.current) : 0, prevHex.scale),
+            ...hexResizeProps(true),
+          }),
+        );
+      }
       // Dados novos: as colunas começam no chão e sobem (startHexIntro, logo abaixo).
-      const isNewData = lastDeterHexRef.current !== deterHex;
+      // Só dados novos fazem os cilindros nascerem do chão; mudar a grossura não reinicia a entrada.
+      const isNewData = lastDeterHexRef.current !== pipelineLayers.deter.data?.points;
       if (isNewData && mapRef.current) {
         hexIntroStartRef.current = performance.now();
       }
@@ -2223,15 +3153,15 @@ export const MapCanvas: React.FC = () => {
           id: DETER_HEX_LAYER_ID,
           data: bins,
           pickable: true,
-          diskResolution: 6,
-          angle: 30,
+          // Cilindros (disco de muitos lados) sobre a grade hexagonal de agrupamento.
+          diskResolution: 40,
           radius: radiusKm * 1000,
-          coverage: 0.9,
           getPosition: (d) => d.position,
-          getFillColor: (d) => hexColor(Math.sqrt(d.count / (maxCount || 1))),
+          getFillColor: (d) => hexColor(hexColorRatio(d.count, maxCount)),
           // Altura (proporcional aos alertas) e relevo seguem a inclinação da câmera, com atraso
           // por célula (deterHexLiftProps / syncLift).
-          ...deterHexLiftProps(mapRef.current ? hexLift(mapRef.current) : 0, deterHexScaleRef.current),
+          ...deterHexLiftProps(mapRef.current ? hexLift(mapRef.current) : 0, deterHexScaleRef.current, hexRising()),
+          ...hexResizeProps(false),
           onHover: (info) => {
             if (!info.object) {
               setTooltip(null);
@@ -2254,7 +3184,7 @@ export const MapCanvas: React.FC = () => {
       deckLayers.push(
         new ScatterplotLayer<DeterPoint>({
           id: "inpe-deter-alerts",
-          data: pipelineLayers.deter.data.points,
+          data: pipelineLayers.deter.data.points.filter((d) => inFocus([d.lon, d.lat])),
           pickable: true,
           radiusUnits: "pixels",
           getPosition: (d) => [d.lon, d.lat],
@@ -2292,7 +3222,7 @@ export const MapCanvas: React.FC = () => {
       deckLayers.push(
         new ScatterplotLayer<RecentFirePoint>({
           id: "inpe-recent-fires",
-          data: pipelineLayers.recentFires.data.points,
+          data: pipelineLayers.recentFires.data.points.filter((d) => inFocus([d.lon, d.lat])),
           pickable: true,
           radiusUnits: "pixels",
           getPosition: (d) => [d.lon, d.lat],
@@ -2323,7 +3253,7 @@ export const MapCanvas: React.FC = () => {
       deckLayers.push(
         new ScatterplotLayer<FacilityPoint>({
           id: "agro-facilities",
-          data: pipelineLayers.facilities.data.points,
+          data: pipelineLayers.facilities.data.points.filter((d) => inFocus([d.lon, d.lat])),
           pickable: true,
           radiusUnits: "pixels",
           getPosition: (d) => [d.lon, d.lat],
@@ -2384,8 +3314,14 @@ export const MapCanvas: React.FC = () => {
     deckLayersRef.current = deckLayers as Layer[];
     overlay.setProps({ layers: withSatellite(deckLayersRef.current) as never });
     const hasHex = deckLayersRef.current.some((layer) => layer.id === DETER_HEX_LAYER_ID);
-    if (hasHex && lastDeterHexRef.current !== deterHex && mapRef.current) startHexIntro(mapRef.current);
-    lastDeterHexRef.current = hasHex ? deterHex : null;
+    const hexPoints = pipelineLayers.deter.data?.points;
+    if (hasHex && lastDeterHexRef.current !== hexPoints && mapRef.current) startHexIntro(mapRef.current);
+    const regroupedNow = hasHex && hexPrevRef.current !== null && lastHexBinsRef.current !== deterHex;
+    if (regroupedNow && mapRef.current) startHexResize(mapRef.current);
+    if (hasHex && hexFocusRef.current.start !== null && mapRef.current) startHexFocus(mapRef.current);
+    if (!hasHex) lastVisibleHexBinsRef.current = null;
+    lastDeterHexRef.current = hasHex ? hexPoints : null;
+    lastHexBinsRef.current = hasHex ? deterHex : null;
   }, [
     mapReady,
     zoomedIn,
@@ -2397,6 +3333,8 @@ export const MapCanvas: React.FC = () => {
     temporalFrame,
     pipelineLayers.deter,
     deterHex,
+    visibleHexBins,
+    inFocus,
     pipelineLayers.recentFires,
     pipelineLayers.facilities,
     setSelectedAlert,
@@ -2499,7 +3437,9 @@ export const MapCanvas: React.FC = () => {
           bounds: [-74, -34, -34, 6],
         });
 
-        const beforeLayer = map.getLayer("pick-municipalities-line")
+        const beforeLayer = map.getLayer(FOCUS_MASK_LAYER)
+          ? FOCUS_MASK_LAYER
+          : map.getLayer("pick-municipalities-line")
           ? "pick-municipalities-line"
           : map.getLayer("ufs-line")
             ? "ufs-line"
