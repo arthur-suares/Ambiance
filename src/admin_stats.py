@@ -188,10 +188,32 @@ def _classify_question_quality(
     return "unknown"
 
 
+def _pos_float(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    return num if num > 0 else None
+
+
+def _pos_int(value: Any) -> int | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        num = int(value)
+    except (TypeError, ValueError):
+        return None
+    return num if num > 0 else None
+
+
 def _build_question_records(
     events: list[dict[str, Any]],
     traces: list[dict[str, Any]] | None,
     tz: Any,
+    *,
+    replay_dir: Path | None = None,
 ) -> list[dict[str, Any]]:
     trace_map: dict[str, dict[str, Any]] = {}
     for tr in traces or []:
@@ -216,6 +238,7 @@ def _build_question_records(
 
     all_keys = list(dict.fromkeys([*trace_map.keys(), *events_by_trace.keys()]))
     records: list[dict[str, Any]] = []
+    replay_meta_cache: dict[tuple[str, str], dict[str, Any]] = {}
 
     for key in all_keys:
         trace_doc = trace_map.get(key)
@@ -233,6 +256,9 @@ def _build_question_records(
         gen_events: list[dict[str, Any]] = []
         cached = False
         replayed = False
+        orig_cost: float | None = None
+        orig_seconds: float | None = None
+        orig_calls: int | None = None
         had_synthesis_fallback = False
         used_fallback_answer: bool | None = None
         has_map_spec: bool | None = None
@@ -250,10 +276,22 @@ def _build_question_records(
                 used_fallback_answer = False
             if "has_map_spec" in ev:
                 has_map_spec = bool(ev.get("has_map_spec"))
-            if ev.get("cached_response") or st in ("ask_cache_hit", "dashboard_cache_hit"):
+            if orig_cost is None:
+                c = _pos_float(ev.get("original_cost_usd"))
+                if c is not None:
+                    orig_cost = round(c, 6)
+            if orig_seconds is None:
+                s = _pos_float(ev.get("original_seconds"))
+                if s is not None:
+                    orig_seconds = round(s, 3)
+            if orig_calls is None:
+                n = _pos_int(ev.get("original_calls"))
+                if n is not None:
+                    orig_calls = n
+            if ev.get("cached_response") or ev.get("cached") or st in ("ask_cache_hit", "dashboard_cache_hit"):
                 cached = True
                 continue
-            if ev.get("replayed") or st == "ask_replay_hit":
+            if ev.get("replayed") or ev.get("replay") or st == "ask_replay_hit":
                 replayed = True
                 continue
             gen_events.append(ev)
@@ -284,8 +322,20 @@ def _build_question_records(
             if isinstance(out, dict):
                 if out.get("cached_response"):
                     cached = True
-                if out.get("replayed"):
+                if out.get("replayed") or out.get("replay"):
                     replayed = True
+                if orig_cost is None:
+                    c = _pos_float(out.get("original_cost_usd"))
+                    if c is not None:
+                        orig_cost = round(c, 6)
+                if orig_seconds is None:
+                    s = _pos_float(out.get("original_seconds"))
+                    if s is not None:
+                        orig_seconds = round(s, 3)
+                if orig_calls is None:
+                    n = _pos_int(out.get("original_calls"))
+                    if n is not None:
+                        orig_calls = n
                 if "used_fallback_answer" in out:
                     if out.get("used_fallback_answer") is True:
                         used_fallback_answer = True
@@ -379,7 +429,21 @@ def _build_question_records(
             q_part = _classify_part("", trace_route, trace_name, trace_mode)
 
         question_text = _extract_question_from_trace(trace_doc, raw_events)
-        no_ai = bool(cached or replayed)
+        no_ai = bool((cached or replayed) and not gen_events)
+        if replayed and not cached and replay_dir is None and question_text and (
+            orig_cost is None or orig_seconds is None or orig_calls is None
+        ):
+            cache_k = (trace_mode or q_part, ask_replay.normalize_question(question_text))
+            if cache_k not in replay_meta_cache:
+                found = ask_replay.find_recorded_answer_and_meta(question_text, trace_mode)
+                replay_meta_cache[cache_k] = found[1] if found else {}
+            rm = replay_meta_cache[cache_k]
+            if orig_cost is None and rm.get("original_cost_usd") is not None:
+                orig_cost = rm["original_cost_usd"]
+            if orig_seconds is None and rm.get("original_seconds") is not None:
+                orig_seconds = rm["original_seconds"]
+            if orig_calls is None and rm.get("original_calls") is not None:
+                orig_calls = rm["original_calls"]
         asks_map = _question_asks_for_map(question_text)
         quality = _classify_question_quality(
             q_part=q_part,
@@ -403,7 +467,11 @@ def _build_question_records(
             "calls": len(gen_events),
             "cached": cached,
             "replayed": replayed,
+            "replay": replayed,
             "no_ai": no_ai,
+            "original_cost_usd": orig_cost,
+            "original_seconds": orig_seconds,
+            "original_calls": orig_calls,
             "part": q_part,
             "part_label": PART_LABELS[q_part],
             "event_parts": event_parts,
@@ -431,12 +499,13 @@ def compute_admin_stats(
     cutoff_7d = today_date - timedelta(days=6)
     cutoff_30d = today_date - timedelta(days=29)
 
-    records = _build_question_records(events, traces, tz)
+    records = _build_question_records(events, traces, tz, replay_dir=replay_dir)
 
     q_today = 0
     q_7d = 0
     q_30d = 0
     q_total = len(records)
+    ai_30d = 0
 
     cost_today = 0.0
     cost_7d = 0.0
@@ -508,6 +577,8 @@ def compute_admin_stats(
             if cutoff_30d <= d <= today_date:
                 q_30d += 1
                 cost_30d += cost
+                if not rec["no_ai"]:
+                    ai_30d += 1
             d_key = d.isoformat()
             if d_key in daily_map:
                 bucket = daily_map[d_key]
@@ -530,9 +601,11 @@ def compute_admin_stats(
             else 0.0
         )
 
-    total_seconds = sum(float(r["seconds"]) for r in records)
-    avg_seconds = round(total_seconds / q_total, 2) if q_total > 0 else 0.0
-    slowest_rec = max(records, key=lambda r: (r["seconds"], r["cost_usd"]), default=None)
+    ai_records = [r for r in records if not r["no_ai"]]
+    ai_count = len(ai_records)
+    total_seconds = sum(float(r["seconds"]) for r in ai_records)
+    avg_seconds = round(total_seconds / ai_count, 2) if ai_count > 0 else 0.0
+    slowest_rec = max(ai_records or records, key=lambda r: (r["seconds"], r["cost_usd"]), default=None)
     max_seconds = round(float(slowest_rec["seconds"]), 2) if slowest_rec else 0.0
 
     def _public_row(r: dict[str, Any]) -> dict[str, Any]:
@@ -547,6 +620,12 @@ def compute_admin_stats(
             "part": r["part"],
             "part_label": r["part_label"],
             "no_ai": r["no_ai"],
+            "cached": bool(r.get("cached")),
+            "replayed": bool(r.get("replayed")),
+            "replay": bool(r.get("replayed")),
+            "original_cost_usd": r.get("original_cost_usd"),
+            "original_seconds": r.get("original_seconds"),
+            "original_calls": r.get("original_calls"),
         }
 
     top_expensive = [
@@ -661,8 +740,8 @@ def compute_admin_stats(
             "last_7d_usd": round(cost_7d, 6),
             "last_30d_usd": round(cost_30d, 6),
             "total_usd": round(cost_total, 6),
-            "avg_per_question_usd": round(cost_total / q_total, 6) if q_total > 0 else 0.0,
-            "avg_per_question_30d_usd": round(cost_30d / q_30d, 6) if q_30d > 0 else 0.0,
+            "avg_per_question_usd": round(cost_total / ai_count, 6) if ai_count > 0 else 0.0,
+            "avg_per_question_30d_usd": round(cost_30d / ai_30d, 6) if ai_30d > 0 else 0.0,
         },
         "latency": {
             "avg_seconds": avg_seconds,

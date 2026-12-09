@@ -244,6 +244,33 @@
     return chip;
   }
 
+  function isReplayedRecord(obj) {
+    if (!obj || typeof obj !== "object") return false;
+    if (obj.replayed || obj.replay) return true;
+    if (obj.stage === "ask_replay_hit") return true;
+    return Array.isArray(obj.stages) && obj.stages.includes("ask_replay_hit");
+  }
+
+  function isCachedRecord(obj) {
+    if (!obj || typeof obj !== "object") return false;
+    if (obj.cached_response || obj.cached) return true;
+    if (obj.stage === "ask_cache_hit" || obj.stage === "dashboard_cache_hit") return true;
+    return Array.isArray(obj.stages) && obj.stages.some(
+      s => s === "ask_cache_hit" || s === "dashboard_cache_hit"
+    );
+  }
+
+  function noAiBadgeLabel(replayed, cached) {
+    if (replayed && !cached) return "Gravada (sem IA)";
+    if (cached && !replayed) return "Cache (sem IA)";
+    return replayed ? "Gravada (sem IA)" : "Cache (sem IA)";
+  }
+
+  function originalCostNote(obj) {
+    const oc = Number(obj?.original_cost_usd || 0);
+    return oc > 0 ? `custo original ${formatUsdDetail(oc)}` : "";
+  }
+
   function copyButton(getText, label = "Copiar") {
     const btn = el("button", "monitor-btn monitor-btn-sm", label);
     btn.type = "button";
@@ -1694,7 +1721,9 @@
       qWrap.append(qText);
       if (item.no_ai) {
         const subMeta = el("div", "ow-q-submeta");
-        const c = owChip("#24724a", ["Sem IA"]);
+        const replayed = isReplayedRecord(item);
+        const cached = isCachedRecord(item);
+        const c = owChip("#546c5c", [noAiBadgeLabel(replayed, cached)]);
         c.classList.add("ow-area-chip");
         subMeta.append(c);
         qWrap.append(subMeta);
@@ -1717,12 +1746,16 @@
         primary === "cost" ? `${fmtSec.format(secVal)} s` : formatUsdDetail(costVal)
       );
       secondaryCell.setAttribute("data-label", primary === "cost" ? "Tempo" : "Custo");
+      if (item.no_ai && Number(item.original_seconds || 0) > 0 && primary === "cost") {
+        secondaryCell.title = `Tempo original: ${fmtSec.format(item.original_seconds)} s`;
+      }
 
       const metricCell = owMetricCell({
         valueText: primary === "cost" ? formatUsdDetail(costVal) : `${fmtSec.format(secVal)} s`,
         ratio: maxVal > 0 ? primaryVal / maxVal : 0,
         hue: accent,
         label: primary === "cost" ? "Custo" : "Tempo",
+        noteText: item.no_ai && primary === "cost" ? originalCostNote(item) : "",
       });
 
       tr.append(owRankCell(idx), qCell, areaCell, dateCell, secondaryCell, metricCell);
@@ -1754,7 +1787,7 @@
     return td;
   }
 
-  function owMetricCell({valueText, ratio, hue, subText = "", label = ""}) {
+  function owMetricCell({valueText, ratio, hue, subText = "", label = "", noteText = ""}) {
     const td = el("td", "num ow-cell-metric");
     if (label) td.setAttribute("data-label", label);
     const wrap = el("div", "ow-metric-cell");
@@ -1764,6 +1797,7 @@
     if (subText) top.append(el("span", "ow-metric-pct", subText));
     const fillRatio = ratio > 0 ? Math.max(0.04, Math.min(1, ratio)) : 0;
     wrap.append(top, owTrack(hue, fillRatio, null, 5));
+    if (noteText) wrap.append(el("div", "ow-metric-note", noteText));
     td.append(wrap);
     return td;
   }
@@ -1935,15 +1969,24 @@
       .sort((a, b) => String(a[1].last_timestamp || a[1].first_timestamp || "").localeCompare(String(b[1].last_timestamp || b[1].first_timestamp || "")))
       .slice(-24);
 
-    const items = entries.map(([tid, b]) => ({
-      tid,
-      bucket: b,
-      cost: Number(b.estimated_cost_usd || 0),
-      seconds: Number(b.seconds || 0),
-      hasErr: b.ok === false || Number(b.error_calls || 0) > 0,
-      label: b.question || MISSING_QUESTION_LABEL,
-      time: b.last_timestamp || b.first_timestamp || "",
-    }));
+    const items = entries.map(([tid, b]) => {
+      const replayed = isReplayedRecord(b);
+      const cached = isCachedRecord(b);
+      const genCount = Number(b.generation_count || b.calls || 0);
+      return {
+        tid,
+        bucket: b,
+        cost: Number(b.estimated_cost_usd || 0),
+        seconds: Number(b.seconds || 0),
+        hasErr: b.ok === false || Number(b.error_calls || 0) > 0,
+        noAi: Boolean(b.no_ai || ((replayed || cached) && genCount === 0)),
+        replayed,
+        cached,
+        origCost: Number(b.original_cost_usd || 0),
+        label: b.question || MISSING_QUESTION_LABEL,
+        time: b.last_timestamp || b.first_timestamp || "",
+      };
+    });
 
     const {plate, glowDiv} = owPlate(accent, 0.2, "ow-plate-full");
     const seg = owSegmented(["Custo", "Tempo"], metric, next => {
@@ -1990,12 +2033,18 @@
     const defaultSubText = `em ${items.length} ${items.length === 1 ? "pergunta" : "perguntas"} · ${
       metric === "Custo" ? `${fmtSec.format(totalSec)} s no total` : formatUsdTotal(totalCost)
     }`;
+    const histDetailSub = it => {
+      const base = metric === "Custo" ? `${fmtSec.format(it.seconds)} s` : formatUsdDetail(it.cost);
+      const parts = [base];
+      if (it.hasErr) parts.push("Com erro");
+      else if (it.noAi) parts.push(noAiBadgeLabel(it.replayed, it.cached));
+      if (it.noAi && it.origCost > 0) parts.push(`custo original ${formatUsdDetail(it.origCost)}`);
+      return `· ${parts.join(" · ")}`;
+    };
     const subSpan = el(
       "span",
       "",
-      activeItem
-        ? `· ${metric === "Custo" ? `${fmtSec.format(activeItem.seconds)} s` : formatUsdDetail(activeItem.cost)}${activeItem.hasErr ? " · Com erro" : ""}`
-        : defaultSubText
+      activeItem ? histDetailSub(activeItem) : defaultSubText
     );
     subSpan.style.cssText = `font-size:14px;font-weight:500;color:${OW_LIGHT.fg2};font-variant-numeric:tabular-nums;`;
     statusRow.append(numSpan, subSpan);
@@ -2033,9 +2082,7 @@
       labelEl.textContent = it
         ? `${formatDateShort(it.time)} · ${humanizeRouteName(it.bucket.name, it.bucket.route)}`
         : defaultEyebrow;
-      subSpan.textContent = it
-        ? `· ${metric === "Custo" ? `${fmtSec.format(it.seconds)} s` : formatUsdDetail(it.cost)}${it.hasErr ? " · Com erro" : ""}`
-        : defaultSubText;
+      subSpan.textContent = it ? histDetailSub(it) : defaultSubText;
       previewEl.textContent = it ? it.label : defaultPreviewText;
       previewEl.classList.toggle("is-muted", !it);
       if (it) previewEl.title = it.label;
@@ -2293,6 +2340,9 @@
       const area = resolveArea(bucket.name, bucket.route);
       const ts = bucket.last_timestamp || bucket.first_timestamp;
       const genCount = Number(bucket.generation_count || bucket.calls || 0);
+      const replayed = isReplayedRecord(bucket);
+      const cached = isCachedRecord(bucket);
+      const noAi = Boolean(bucket.no_ai || ((replayed || cached) && genCount === 0));
       const cost = Number(bucket.estimated_cost_usd || 0);
       const sec = Number(bucket.seconds || 0);
       const ok = bucket.ok !== false && Number(bucket.error_calls || 0) === 0;
@@ -2320,23 +2370,42 @@
 
       const stepsCell = el("td", "ow-cell-extra");
       stepsCell.setAttribute("data-label", "Etapas");
-      const stepsChip = owChip("#546c5c", [`${fmtInt.format(genCount)} ${genCount === 1 ? "etapa" : "etapas"}`]);
+      const stepsLabel = noAi
+        ? "Reaproveitada"
+        : `${fmtInt.format(genCount)} ${genCount === 1 ? "etapa" : "etapas"}`;
+      const stepsChip = owChip("#546c5c", [stepsLabel]);
       stepsChip.classList.add("ow-area-chip");
+      if (noAi && Number(bucket.original_calls || 0) > 0) {
+        stepsChip.title = `Originalmente ${fmtInt.format(bucket.original_calls)} ${bucket.original_calls === 1 ? "etapa" : "etapas"}`;
+      }
       stepsCell.append(stepsChip);
 
       const timeCell = el("td", "num ow-cell-sub ow-sub-val", `${fmtSec.format(sec)} s`);
       timeCell.setAttribute("data-label", "Tempo");
+      if (noAi && Number(bucket.original_seconds || 0) > 0) {
+        timeCell.title = `Tempo original: ${fmtSec.format(bucket.original_seconds)} s`;
+      }
 
       const metricCell = owMetricCell({
         valueText: formatUsdDetail(cost),
         ratio: cost / maxCost,
         hue: area.hue,
         label: "Custo",
+        noteText: noAi ? originalCostNote(bucket) : "",
       });
 
       const statusCell = el("td", "ow-cell-status");
       statusCell.setAttribute("data-label", "Resultado");
-      const stChip = owChip(ok ? "#165b3a" : OW_LIGHT.down, [ok ? "Concluída" : `${bucket.error_calls} erro(s)`]);
+      let stHue = "#165b3a";
+      let stText = "Concluída";
+      if (!ok) {
+        stHue = OW_LIGHT.down;
+        stText = `${bucket.error_calls} erro(s)`;
+      } else if (noAi) {
+        stHue = "#546c5c";
+        stText = noAiBadgeLabel(replayed, cached);
+      }
+      const stChip = owChip(stHue, [stText]);
       stChip.classList.add("ow-area-chip");
       statusCell.append(stChip);
 
@@ -2522,11 +2591,18 @@
         ratio: cost / maxCost,
         hue: area.hue,
         label: "Custo",
+        noteText: ev.type === "event" ? originalCostNote(ev) : "",
       });
 
       const statusCell = el("td", "ow-cell-status");
       statusCell.setAttribute("data-label", "Resultado");
-      const stChip = owChip(ev.ok ? accent : OW_LIGHT.down, [ev.ok ? "Sucesso" : "Erro"]);
+      const evReplayed = isReplayedRecord(ev);
+      const evCached = isCachedRecord(ev);
+      const evNoAi = ev.type === "event" && (evReplayed || evCached);
+      const stChip = owChip(
+        !ev.ok ? OW_LIGHT.down : (evNoAi ? "#546c5c" : accent),
+        [!ev.ok ? "Erro" : (evNoAi ? noAiBadgeLabel(evReplayed, evCached) : "Sucesso")]
+      );
       stChip.classList.add("ow-area-chip");
       if (!ev.ok && ev.error) stChip.title = ev.error;
       statusCell.append(stChip);
@@ -2738,25 +2814,66 @@
     if (!detail) return;
     const totals = detail.totals || {};
     const obsList = detail.observations || [];
+    const out = detail.output && typeof detail.output === "object" ? detail.output : {};
+    const hasReplayObs = obsList.some(
+      o => o.stage === "ask_replay_hit" || o.name === "ask_replay_hit" || o.replayed
+    );
+    const hasCacheObs = obsList.some(
+      o =>
+        o.stage === "ask_cache_hit" ||
+        o.stage === "dashboard_cache_hit" ||
+        o.name === "ask_cache_hit" ||
+        o.name === "dashboard_cache_hit" ||
+        o.cached_response
+    );
+    const replayed = Boolean(detail.replayed || detail.replay || out.replayed || out.replay || hasReplayObs);
+    const cached = Boolean(detail.cached_response || out.cached_response || hasCacheObs);
+    const genCount = Number(totals.generations || 0);
+    const noAi = Boolean((detail.no_ai || replayed || cached) && genCount === 0);
 
     $("drawer-title").textContent = `Etapas da resposta · ${humanizeRouteName(detail.name, detail.route)}`;
     const ok = detail.ok !== false && Number(totals.error_calls || 0) === 0;
     const statusPill = $("drawer-status-pill");
-    statusPill.textContent = ok ? "Concluída" : `${totals.error_calls || 1} erro(s)`;
-    statusPill.className = ok ? "monitor-status-ok" : "monitor-status-err";
+    if (!ok) {
+      statusPill.textContent = `${totals.error_calls || 1} erro(s)`;
+      statusPill.className = "monitor-status-err";
+    } else if (noAi) {
+      statusPill.textContent = noAiBadgeLabel(replayed, cached);
+      statusPill.className = "monitor-status-reused";
+    } else {
+      statusPill.textContent = "Concluída";
+      statusPill.className = "monitor-status-ok";
+    }
 
     const badges = $("drawer-badges");
     badges.replaceChildren();
     const promptBase = (totals.input_tokens || 0) + (totals.cache_read_tokens || 0);
     const cachePct = promptBase > 0 ? ((totals.cache_read_tokens || 0) / promptBase) * 100 : 0;
-    for (const txt of [
+    const badgeList = [
       `Código ${detail.trace_id}`,
       detail.session_id ? `Conversa ${detail.session_id}` : "Pergunta avulsa",
-      `${obsList.length} etapa(s)`,
+      noAi ? "Reaproveitada" : `${obsList.length} etapa(s)`,
       `${formatDurationMs(detail.ms, detail.seconds)}`,
-      `Reuso ${fmtPct.format(cachePct)}%`,
-      formatUsdDetail(totals.estimated_cost_usd || 0),
-    ]) {
+    ];
+    if (!noAi) {
+      badgeList.push(`Reuso ${fmtPct.format(cachePct)}%`);
+    }
+    badgeList.push(formatUsdDetail(totals.estimated_cost_usd || 0));
+
+    const origCalls = Number(out.original_calls || detail.original_calls || 0);
+    const origSec = Number(out.original_seconds || detail.original_seconds || 0);
+    const origCost = Number(out.original_cost_usd || detail.original_cost_usd || 0);
+    if (noAi && origCalls > 0) {
+      badgeList.push(`Original: ${fmtInt.format(origCalls)} ${origCalls === 1 ? "etapa" : "etapas"}`);
+    }
+    if (noAi && origSec > 0) {
+      badgeList.push(`Tempo original ${fmtSec.format(origSec)} s`);
+    }
+    if (noAi && origCost > 0) {
+      badgeList.push(`Custo original ${formatUsdDetail(origCost)}`);
+    }
+
+    for (const txt of badgeList) {
       badges.append(el("span", "monitor-chip", txt));
     }
 
@@ -2817,10 +2934,17 @@
     const outText = typeof out === "object" && out && (out.answer || out.title)
       ? (out.answer || out.title)
       : out;
+    const outObj = typeof out === "object" && out ? out : {};
+    const origCostTxt = originalCostNote(outObj) || originalCostNote(detail);
+    const origSecVal = Number(outObj.original_seconds || detail.original_seconds || 0);
+    const origCallsVal = Number(outObj.original_calls || detail.original_calls || 0);
     const outMeta = typeof out === "object" && out
       ? [
           out.cached_response ? "vinda do cache (sem gastar IA)" : "",
-          out.replayed ? "resposta gravada (sem gastar IA)" : "",
+          (out.replayed || out.replay) ? "resposta gravada (sem gastar IA)" : "",
+          origCallsVal > 0 ? `${fmtInt.format(origCallsVal)} etapa(s) originais` : "",
+          origSecVal > 0 ? `tempo original ${fmtSec.format(origSecVal)} s` : "",
+          origCostTxt,
           out.views?.length ? `visões: ${out.views.join(", ")}` : "",
           out.sources_count ? `${out.sources_count} fonte(s)` : "",
         ].filter(Boolean).join(" · ")
@@ -2836,8 +2960,15 @@
     const container = $("drawer-waterfall");
     const obsList = detail.observations || [];
     const totals = detail.totals || {};
-    $("drawer-wf-summary").textContent =
-      `${totals.generations || 0} etapa(s) com IA · ${totals.spans || 0} tarefa(s) · ${totals.events || 0} evento(s) · total ${formatDurationMs(detail.ms, detail.seconds)}`;
+    const out = detail.output && typeof detail.output === "object" ? detail.output : {};
+    const isNoAi = Boolean(
+      (detail.no_ai || isReplayedRecord(detail) || isCachedRecord(detail) || out.replayed || out.replay || out.cached_response) &&
+      Number(totals.generations || 0) === 0
+    );
+    const origSec = Number(out.original_seconds || detail.original_seconds || 0);
+    $("drawer-wf-summary").textContent = isNoAi
+      ? `Reaproveitada sem chamada de IA · ${obsList.length} evento(s) · total ${formatDurationMs(detail.ms, detail.seconds)}${origSec > 0 ? ` (original ${fmtSec.format(origSec)} s)` : ""}`
+      : `${totals.generations || 0} etapa(s) com IA · ${totals.spans || 0} tarefa(s) · ${totals.events || 0} evento(s) · total ${formatDurationMs(detail.ms, detail.seconds)}`;
 
     if (!obsList.length) {
       container.replaceChildren(el("p", "monitor-empty", "Nenhuma etapa interna registrada para esta pergunta."));

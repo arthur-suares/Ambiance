@@ -671,7 +671,7 @@ def _detect_no_ai_hit(trace_doc: dict[str, Any]) -> tuple[str, bool, bool]:
             hit_stage = hit_stage or (
                 "dashboard_cache_hit" if "/api/dashboard" in str(trace_doc.get("route") or "") else "ask_cache_hit"
             )
-        if out.get("replayed"):
+        if out.get("replayed") or out.get("replay"):
             is_replayed = True
             hit_stage = hit_stage or "ask_replay_hit"
     return hit_stage, is_cached, is_replayed
@@ -742,6 +742,7 @@ def llm_trace(
         else:
             hit_stage, is_cached, is_replayed = _detect_no_ai_hit(trace_doc)
             if is_cached or is_replayed:
+                inp = trace_doc.get("input")
                 hit_event: dict[str, Any] = {
                     "obs_id": uuid.uuid4().hex,
                     "type": "event",
@@ -752,12 +753,13 @@ def llm_trace(
                     "route": trace_doc["route"],
                     "name": trace_doc["name"],
                     "stage": hit_stage,
-                    "question": _extract_question_from_input(trace_doc.get("input")),
+                    "question": _extract_question_from_input(inp),
                     "ok": bool(trace_doc.get("ok", True)),
                     "error": trace_doc.get("error", ""),
                     "seconds": trace_doc["seconds"],
                     "ms": trace_doc["ms"],
                     "cached_response": bool(is_cached),
+                    "replay": bool(is_replayed),
                     "replayed": bool(is_replayed),
                     "input_tokens": 0,
                     "output_tokens": 0,
@@ -766,12 +768,31 @@ def llm_trace(
                     "total_tokens": 0,
                     "estimated_cost_usd": 0.0,
                 }
+                if isinstance(inp, dict) and inp.get("mode"):
+                    hit_event["mode"] = str(inp.get("mode") or "").strip()
                 out = trace_doc.get("output")
                 if isinstance(out, dict):
+                    ans = str(out.get("answer") or out.get("title") or "").strip()
+                    if ans:
+                        hit_event["answer"] = _clip_text(ans, 4000)
+                    title = str(out.get("title") or "").strip()
+                    if title:
+                        hit_event["title"] = _clip_text(title, 400)
+                    for meta_key in ("original_cost_usd", "original_seconds", "original_calls"):
+                        val = out.get(meta_key)
+                        if isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0:
+                            hit_event[meta_key] = val
                     if "used_fallback_answer" in out:
                         hit_event["used_fallback_answer"] = bool(out.get("used_fallback_answer"))
                     if "has_map_spec" in out:
                         hit_event["has_map_spec"] = bool(out.get("has_map_spec"))
+                for obs in reversed(trace_doc.get("observations") or []):
+                    if obs.get("type") == "event" and str(obs.get("stage") or obs.get("name") or "").strip() == hit_stage:
+                        if obs.get("input") is not None:
+                            hit_event["event_input"] = _clip_preview(obs.get("input"), 4000)
+                        if obs.get("output") is not None:
+                            hit_event["event_output"] = _clip_preview(obs.get("output"), 4000)
+                        break
                 _append_event_to_store(hit_event, _log_path())
         _CURRENT_TRACE.reset(tok_trace)
         TRACE_ROUTE.reset(tok_route)
@@ -1073,6 +1094,16 @@ def _read_trace_events_from_disk(trace_id: str) -> list[dict[str, Any]]:
     return out
 
 
+def _positive_num(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    return num if num > 0 else None
+
+
 def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
     tid = (trace_id or "").strip()
     if not tid:
@@ -1084,18 +1115,79 @@ def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
             events = _read_trace_events_from_disk(tid)
         if not events:
             return None
+
+        q_text = _extract_question_from_events(events)
+        mode_val = ""
+        ans_text = ""
+        title_text = ""
+        is_replayed = False
+        is_cached = False
+        orig_cost: float | None = None
+        orig_seconds: float | None = None
+        orig_calls: int | None = None
+
+        for ev in events:
+            if not mode_val and ev.get("mode"):
+                mode_val = str(ev["mode"]).strip()
+            if not ans_text and ev.get("answer"):
+                ans_text = str(ev["answer"]).strip()
+            if not title_text and ev.get("title"):
+                title_text = str(ev["title"]).strip()
+            st = str(ev.get("stage") or "").strip()
+            if ev.get("replay") or ev.get("replayed") or st == "ask_replay_hit":
+                is_replayed = True
+            if ev.get("cached_response") or ev.get("cached") or st in ("ask_cache_hit", "dashboard_cache_hit"):
+                is_cached = True
+            if orig_cost is None:
+                c = _positive_num(ev.get("original_cost_usd"))
+                if c is not None:
+                    orig_cost = round(c, 6)
+            if orig_seconds is None:
+                s = _positive_num(ev.get("original_seconds"))
+                if s is not None:
+                    orig_seconds = round(s, 3)
+            if orig_calls is None:
+                n = _positive_num(ev.get("original_calls"))
+                if n is not None:
+                    orig_calls = int(n)
+
+        if not mode_val:
+            first_name = str(events[0].get("name") or "").strip()
+            if first_name == "pergunta-legislacao":
+                mode_val = "laws"
+            elif first_name == "mapa-soja":
+                mode_val = "map"
+            elif first_name == "chatbot-request":
+                mode_val = "agro"
+
+        if is_replayed and (not ans_text or orig_cost is None or orig_seconds is None or orig_calls is None) and q_text:
+            from src import ask_replay
+
+            rec_hit = ask_replay.find_recorded_answer_and_meta(q_text, mode_val)
+            if rec_hit is not None:
+                rec_ans, rec_meta = rec_hit
+                if not ans_text and rec_ans:
+                    ans_text = _clip_text(rec_ans, 4000)
+                if orig_cost is None and rec_meta.get("original_cost_usd") is not None:
+                    orig_cost = rec_meta["original_cost_usd"]
+                if orig_seconds is None and rec_meta.get("original_seconds") is not None:
+                    orig_seconds = rec_meta["original_seconds"]
+                if orig_calls is None and rec_meta.get("original_calls") is not None:
+                    orig_calls = rec_meta["original_calls"]
+
         observations: list[dict[str, Any]] = []
         for idx, ev in enumerate(events, 1):
             ev_type = ev.get("type") or "generation"
             obs_type = "event" if ev_type == "event" else "generation"
-            observations.append({
+            obs_stage = ev.get("stage") or "untagged"
+            obs_item: dict[str, Any] = {
                 "id": ev.get("obs_id") or f"{tid}-gen-{idx}",
                 "parent_observation_id": ev.get("parent_observation_id"),
                 "trace_id": tid,
                 "session_id": ev.get("session_id", ""),
                 "type": obs_type,
-                "name": ev.get("stage") or "untagged",
-                "stage": ev.get("stage") or "untagged",
+                "name": obs_stage,
+                "stage": obs_stage,
                 "start_timestamp": ev.get("start_timestamp") or ev.get("timestamp"),
                 "timestamp": ev.get("timestamp") or ev.get("start_timestamp"),
                 "seconds": float(ev.get("seconds", 0.0) or 0.0),
@@ -1136,7 +1228,37 @@ def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
                 "completion_blocks": [],
                 "tools_names": [],
                 "legacy": True,
-            })
+            }
+            if obs_type == "event":
+                ev_in = ev.get("event_input")
+                if ev_in is None and q_text:
+                    ev_in = {"pergunta": q_text}
+                    if mode_val:
+                        ev_in["modo"] = mode_val
+                ev_out = ev.get("event_output")
+                if ev_out is None:
+                    origem = (
+                        "Resposta gravada (sem IA)"
+                        if (is_replayed or obs_stage == "ask_replay_hit")
+                        else ("Painel do cache (sem IA)" if obs_stage == "dashboard_cache_hit" else "Resposta do cache (sem IA)")
+                    )
+                    ev_out = {"origem": origem}
+                    if ans_text or title_text:
+                        ev_out["resposta"] = _clip_text(ans_text or title_text, 2000)
+                if isinstance(ev_out, dict):
+                    ev_out = dict(ev_out)
+                    if orig_cost is not None and "custo_original_usd" not in ev_out and "original_cost_usd" not in ev_out:
+                        ev_out["custo_original_usd"] = orig_cost
+                    if orig_seconds is not None and "tempo_original_s" not in ev_out and "original_seconds" not in ev_out:
+                        ev_out["tempo_original_s"] = orig_seconds
+                    if orig_calls is not None and "etapas_originais" not in ev_out and "original_calls" not in ev_out:
+                        ev_out["etapas_originais"] = orig_calls
+                obs_item["input"] = ev_in
+                obs_item["output"] = ev_out
+                obs_item["replayed"] = bool(is_replayed or obs_stage == "ask_replay_hit")
+                obs_item["cached_response"] = bool(is_cached or obs_stage in ("ask_cache_hit", "dashboard_cache_hit"))
+            observations.append(obs_item)
+
         start_ts = events[0].get("start_timestamp") or events[0].get("timestamp")
         end_ts = events[-1].get("timestamp") or start_ts
         s_ms = _iso_to_epoch_ms(start_ts)
@@ -1144,7 +1266,30 @@ def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
         span_ms = max(0, round(e_ms - s_ms)) if (s_ms is not None and e_ms is not None) else sum(
             o["ms"] for o in observations
         )
-        q_text = _extract_question_from_events(events)
+
+        inp_doc: dict[str, Any] | None = {"question": q_text} if q_text else None
+
+        out_doc: dict[str, Any] | None = None
+        if is_replayed or is_cached or ans_text or title_text or orig_cost is not None or orig_seconds is not None or orig_calls is not None:
+            out_doc = {}
+            if ans_text:
+                out_doc["answer"] = ans_text
+            elif title_text:
+                out_doc["answer"] = f"Painel reaproveitado do cache: {title_text}"
+            if title_text:
+                out_doc["title"] = title_text
+            if is_replayed:
+                out_doc["replay"] = True
+                out_doc["replayed"] = True
+            if is_cached:
+                out_doc["cached_response"] = True
+            if orig_cost is not None:
+                out_doc["original_cost_usd"] = orig_cost
+            if orig_seconds is not None:
+                out_doc["original_seconds"] = orig_seconds
+            if orig_calls is not None:
+                out_doc["original_calls"] = orig_calls
+
         doc = _finalize_trace_doc({
             "trace_id": tid,
             "session_id": events[0].get("session_id", ""),
@@ -1154,12 +1299,19 @@ def get_trace_detail(trace_id: str) -> dict[str, Any] | None:
             "end_timestamp": end_ts,
             "seconds": round(span_ms / 1000.0, 3),
             "ms": span_ms,
-            "input": {"question": q_text} if q_text else None,
-            "output": None,
+            "input": inp_doc,
+            "output": out_doc,
             "metadata": {"legacy_summary_only": True},
             "ok": all(o["ok"] for o in observations),
             "error": next((o["error"] for o in observations if o.get("error")), ""),
             "observations": observations,
+            "replay": is_replayed,
+            "replayed": is_replayed,
+            "cached_response": is_cached,
+            "no_ai": bool((is_replayed or is_cached) and not any(o["type"] == "generation" for o in observations)),
+            "original_cost_usd": orig_cost,
+            "original_seconds": orig_seconds,
+            "original_calls": orig_calls,
         })
     else:
         doc = _finalize_trace_doc(dict(doc))
@@ -1249,6 +1401,13 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                 "span_count": 0,
                 "event_count": 0,
                 "generation_count": 0,
+                "replay": False,
+                "replayed": False,
+                "cached_response": False,
+                "no_ai": False,
+                "original_cost_usd": None,
+                "original_seconds": None,
+                "original_calls": None,
             },
         )
         if not trace_bucket["question"] and ev.get("question"):
@@ -1270,6 +1429,23 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         if is_non_gen:
             trace_bucket["event_count"] += 1
             trace_bucket["stages"].append(stage)
+            if ev.get("replay") or ev.get("replayed") or stage == "ask_replay_hit":
+                trace_bucket["replay"] = True
+                trace_bucket["replayed"] = True
+            if ev.get("cached_response") or ev.get("cached") or stage in ("ask_cache_hit", "dashboard_cache_hit"):
+                trace_bucket["cached_response"] = True
+            if trace_bucket["original_cost_usd"] is None:
+                c = _positive_num(ev.get("original_cost_usd"))
+                if c is not None:
+                    trace_bucket["original_cost_usd"] = round(c, 6)
+            if trace_bucket["original_seconds"] is None:
+                s = _positive_num(ev.get("original_seconds"))
+                if s is not None:
+                    trace_bucket["original_seconds"] = round(s, 3)
+            if trace_bucket["original_calls"] is None:
+                n = _positive_num(ev.get("original_calls"))
+                if n is not None:
+                    trace_bucket["original_calls"] = int(n)
             if trace_bucket["calls"] == 0:
                 trace_bucket["seconds"] = round(
                     trace_bucket["seconds"] + float(ev.get("seconds", 0.0) or 0.0), 3
@@ -1297,6 +1473,7 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         if model and model not in trace_bucket["models"]:
             trace_bucket["models"].append(model)
 
+    replay_meta_cache: dict[tuple[str, str], dict[str, Any]] = {}
     for tid, trace_bucket in by_trace.items():
         detail = _peek_trace_detail(tid)
         if detail:
@@ -1313,8 +1490,57 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                 sum(1 for o in obs if o.get("type") == "event"),
             )
             trace_bucket["generation_count"] = sum(1 for o in obs if o.get("type") == "generation")
+            out_detail = detail.get("output")
+            if isinstance(out_detail, dict):
+                if out_detail.get("replay") or out_detail.get("replayed"):
+                    trace_bucket["replay"] = True
+                    trace_bucket["replayed"] = True
+                if out_detail.get("cached_response"):
+                    trace_bucket["cached_response"] = True
+                if trace_bucket["original_cost_usd"] is None:
+                    c = _positive_num(out_detail.get("original_cost_usd"))
+                    if c is not None:
+                        trace_bucket["original_cost_usd"] = round(c, 6)
+                if trace_bucket["original_seconds"] is None:
+                    s = _positive_num(out_detail.get("original_seconds"))
+                    if s is not None:
+                        trace_bucket["original_seconds"] = round(s, 3)
+                if trace_bucket["original_calls"] is None:
+                    n = _positive_num(out_detail.get("original_calls"))
+                    if n is not None:
+                        trace_bucket["original_calls"] = int(n)
         else:
             trace_bucket["generation_count"] = trace_bucket["calls"]
+        trace_bucket["no_ai"] = bool(
+            (trace_bucket["replayed"] or trace_bucket["cached_response"])
+            and trace_bucket["generation_count"] == 0
+        )
+        if (
+            trace_bucket["no_ai"]
+            and trace_bucket["replayed"]
+            and not trace_bucket["cached_response"]
+            and trace_bucket["question"]
+            and (
+                trace_bucket["original_cost_usd"] is None
+                or trace_bucket["original_seconds"] is None
+                or trace_bucket["original_calls"] is None
+            )
+        ):
+            from src import ask_replay
+
+            t_name = str(trace_bucket.get("name") or "")
+            inferred_mode = "laws" if t_name == "pergunta-legislacao" else ("map" if t_name == "mapa-soja" else "agro")
+            ck = (inferred_mode, ask_replay.normalize_question(trace_bucket["question"]))
+            if ck not in replay_meta_cache:
+                found = ask_replay.find_recorded_answer_and_meta(trace_bucket["question"], inferred_mode)
+                replay_meta_cache[ck] = found[1] if found else {}
+            rm = replay_meta_cache[ck]
+            if trace_bucket["original_cost_usd"] is None and rm.get("original_cost_usd") is not None:
+                trace_bucket["original_cost_usd"] = rm["original_cost_usd"]
+            if trace_bucket["original_seconds"] is None and rm.get("original_seconds") is not None:
+                trace_bucket["original_seconds"] = rm["original_seconds"]
+            if trace_bucket["original_calls"] is None and rm.get("original_calls") is not None:
+                trace_bucket["original_calls"] = rm["original_calls"]
 
         sid = trace_bucket["session_id"] or "(sem-sessão)"
         sb = by_session.setdefault(
