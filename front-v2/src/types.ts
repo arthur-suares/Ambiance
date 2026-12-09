@@ -671,6 +671,8 @@ export interface NotePayload {
 
 export interface DashboardPayload {
   activeTab: "chart" | "table" | "pipeline";
+  evidence?: { dashboard?: StudioDashboard | null; tables?: PipelineTable[] };
+  sourceChatId?: string;
 }
 
 export interface WorkspaceWindow {
@@ -683,6 +685,7 @@ export interface WorkspaceWindow {
   pinned: boolean;
   minimized: boolean;
   maximized?: boolean;
+  historyOnly?: boolean;
   chat?: ChatPayload;
   note?: NotePayload;
   dashboard?: DashboardPayload;

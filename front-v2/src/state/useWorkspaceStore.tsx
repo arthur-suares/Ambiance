@@ -22,6 +22,7 @@ import {
   fetchTemporal,
 } from "../api/ambianceClient";
 import { buildInvestigationResponse, computeSeriesStats, normalizeText } from "../data/analytics";
+import { cleanAnalyticalTitle, getDashboardCharts } from "../components/modules/DashboardCharts";
 import {
   DEFAULT_GLOBE_CAMERA,
   getTerritoryByCode,
@@ -50,6 +51,7 @@ import type {
   CameraCommand,
   CameraState,
   ChatMessage,
+  DashboardPayload,
   DeterPoint,
   DeterResponse,
   EvolutionConfig,
@@ -281,8 +283,9 @@ function getDefaultWindowRect(type: WindowType, countOfSameOrAll: number, extraT
     };
   }
   if (type === "dashboard" || type === "evolution") {
-    const w = Math.min(type === "evolution" ? 380 : 420, Math.max(300, stageW - 32));
-    const h = Math.min(type === "evolution" ? 540 : 440, Math.max(320, vh - 160));
+    const dashMaxW = stageW > 960 ? Math.min(540, stageW - 416) : Math.min(460, stageW - 32);
+    const w = Math.min(type === "evolution" ? 380 : dashMaxW, Math.max(300, stageW - 32));
+    const h = Math.min(type === "evolution" ? 540 : 560, Math.max(320, vh - 144));
     return {
       x: clamp(16 + offset, 12, Math.max(12, stageW - w - 16)),
       y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
@@ -324,6 +327,22 @@ export function clampRectToViewport(rect: WindowRect): WindowRect {
 
 function nextZIndex(windows: WorkspaceWindow[]): number {
   return windows.reduce((max, w) => Math.max(max, w.zIndex), 10) + 1;
+}
+
+function clearMaximizedWindows(windows: WorkspaceWindow[], exceptId?: string): WorkspaceWindow[] {
+  return windows.map((w) => (w.maximized && w.id !== exceptId ? { ...w, maximized: false } : w));
+}
+
+function showOnlyChat(windows: WorkspaceWindow[], activeId: string): WorkspaceWindow[] {
+  return windows.map((window) => {
+    if (window.type !== "chat") return window;
+    if (window.id === activeId) {
+      return window.historyOnly ? { ...window, historyOnly: false } : window;
+    }
+    return window.historyOnly
+      ? window
+      : { ...window, historyOnly: true, minimized: true, maximized: false };
+  });
 }
 
 function computeFeatureBbox(geom: GeoJSON.Geometry): [number, number, number, number] | undefined {
@@ -586,10 +605,11 @@ interface WorkspaceActions {
   applyEvolution: (windowId: string, config: EvolutionConfig, temporal: TemporalResponse, dashboard: StudioDashboard | null) => void;
   setEvolutionFrame: (index: number) => void;
   setEvolutionVisible: (visible: boolean) => void;
-  openDashboard: (
-    preferredTab?: "chart" | "table" | "pipeline",
-    evidence?: WorkspaceState["latestPipelineEvidence"],
-  ) => string;
+  openDashboard: (preferredTab?: DashboardPayload["activeTab"], options?: {
+    maximize?: boolean;
+    evidence?: DashboardPayload["evidence"];
+    sourceChatId?: string;
+  }) => string;
   focusWindow: (id: string) => void;
   closeWindow: (id: string) => void;
   togglePin: (id: string) => void;
@@ -980,6 +1000,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               thinkingSteps: m.thinkingSteps,
               sources: m.sources,
               toolCalls: m.toolCalls,
+              dashboard: m.dashboard,
+              tables: m.dashboard?.tables?.length ? undefined : m.tables,
             })),
             territoryCode: w.chat.territoryCode,
           });
@@ -2396,7 +2418,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 facilities: { ...prev.pipelineLayers.facilities, enabled: false, data: null, loading: false, error: null },
               }
             : prev.pipelineLayers,
-          windows: updatedWindows,
+          windows: showOnlyChat(updatedWindows, resolvedChatId),
           activeMobileModuleId: resolvedChatId,
           isDirty: true,
           recents: {
@@ -2605,7 +2627,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           if (wasMinimized) {
             showToast(
               isSoyEvolutionQuery
-                ? "Bob terminou a resposta! Clique no Bob para ver."
+                ? "Bob terminou a resposta."
                 : "Bob encontrou um erro na consulta.",
             );
           }
@@ -2722,7 +2744,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         });
 
         if (wasMinimizedOnSuccess) {
-          showToast("Bob terminou a resposta! Clique no Bob para ver.");
+          showToast("Bob terminou a resposta.");
         }
 
         // Só respostas completas da IA entram no histórico (respostas de erro/reserva não).
@@ -2948,7 +2970,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setState((prev) => ({ ...prev, municipalityGeoLoading }));
   }, []);
 
-  const openChat = useCallback(() => {
+  const createNewChat = useCallback((maximize = false) => {
     const newId = makeId("win-chat");
     setState((prev) => {
       const chatCount = prev.windows.filter((w) => w.type === "chat").length;
@@ -2957,11 +2979,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         id: newId,
         type: "chat",
         title: `Chat ${chatCount + 1}`,
-        freeRect: getDefaultWindowRect("chat", prev.windows.filter((w) => w.type === "chat").length, toolbarOffset),
+        freeRect: getDefaultWindowRect("chat", 0, toolbarOffset),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
         minimized: false,
+        maximized: maximize,
         chat: {
           territoryCode: prev.territorySelection?.code,
           draft: "",
@@ -2970,13 +2993,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
       return {
         ...prev,
-        windows: [...prev.windows, win],
+        windows: [...clearMaximizedWindows(showOnlyChat(prev.windows, newId)), win],
         activeMobileModuleId: newId,
         isDirty: true,
       };
     });
     return newId;
   }, []);
+  const openChat = useCallback(() => createNewChat(), [createNewChat]);
 
   const openNote = useCallback((initialFinding?: NoteFinding) => {
     const newId = makeId("win-note");
@@ -2998,7 +3022,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
       return {
         ...prev,
-        windows: [...prev.windows, win],
+        windows: [...clearMaximizedWindows(prev.windows), win],
         activeMobileModuleId: newId,
         isDirty: true,
       };
@@ -3010,12 +3034,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setState((prev) => {
       const existing = prev.windows.find((item) => item.type === "evolution");
       const zIndex = nextZIndex(prev.windows);
+      const unmaximized = clearMaximizedWindows(prev.windows, existing?.id);
       if (existing) {
         return {
           ...prev,
           activeDrawer: null,
           activeMobileModuleId: existing.id,
-          windows: prev.windows.map((item) => item.id === existing.id
+          windows: unmaximized.map((item) => item.id === existing.id
             ? { ...item, minimized: false, zIndex }
             : item),
         };
@@ -3034,7 +3059,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ...prev,
         activeDrawer: null,
         activeMobileModuleId: win.id,
-        windows: [...prev.windows, win],
+        windows: [...unmaximized, win],
         isDirty: true,
       };
     });
@@ -3129,13 +3154,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               minimized: false,
               evolutionConfig: config,
             };
+        const baseWindows = clearMaximizedWindows(prev.windows);
         return {
           ...prev,
           activeDrawer: null,
           activeMobileModuleId: targetId,
           windows: existing
-            ? prev.windows.map((item) => (item.id === targetId ? nextWin : item))
-            : [...prev.windows, nextWin],
+            ? baseWindows.map((item) => (item.id === targetId ? { ...nextWin, maximized: false } : item))
+            : [...baseWindows, nextWin],
           evolution: { windowId: targetId, temporal, dashboard, index: 0, visible: true },
           cameraCommand: routeView
             ? nextCommand({ kind: "flyTo", ...routeView })
@@ -3218,73 +3244,76 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, []);
 
-  const openDashboard = useCallback(
-    (
-      preferredTab?: "chart" | "table" | "pipeline",
-      evidence?: WorkspaceState["latestPipelineEvidence"],
-    ) => {
-      let targetId = makeId("win-dash");
-      setState((prev) => {
-        const nextEvidence = evidence !== undefined ? evidence : prev.latestPipelineEvidence;
-        const dashTitle =
-          nextEvidence?.dashboard?.title ||
-          nextEvidence?.question ||
-          "";
-        const resolvedTitle = dashTitle
-          ? `Dashboard · ${dashTitle.length > 48 ? `${dashTitle.slice(0, 48).trim()}…` : dashTitle}`
-          : prev.activeMeasurement
+  const openDashboard = useCallback((preferredTab?: DashboardPayload["activeTab"], options?: {
+    maximize?: boolean;
+    evidence?: DashboardPayload["evidence"];
+    sourceChatId?: string;
+  }) => {
+    const targetId = stateRef.current.windows.find((w) => w.type === "dashboard")?.id ?? makeId("win-dash");
+    setState((prev) => {
+      const existing = prev.windows.find((w) => w.type === "dashboard");
+      const rawEv = options?.evidence;
+      const hasValidProvidedEvidence = Boolean(
+        rawEv &&
+          ((rawEv.tables && rawEv.tables.length > 0) ||
+            (rawEv.dashboard &&
+              ((rawEv.dashboard.widgets && rawEv.dashboard.widgets.length > 0) ||
+                (rawEv.dashboard.tables && rawEv.dashboard.tables.length > 0)))),
+      );
+      const evidence = hasValidProvidedEvidence
+        ? rawEv
+        : preferredTab === undefined
+          ? existing?.dashboard?.evidence
+          : undefined;
+
+      const liveDashboard = evidence ? evidence.dashboard : prev.latestPipelineEvidence?.dashboard;
+      const liveTables = evidence
+        ? (liveDashboard?.tables?.length ? liveDashboard.tables : evidence.tables ?? [])
+        : (liveDashboard?.tables?.length ? liveDashboard.tables : prev.latestPipelineEvidence?.tables ?? []);
+      const inferredCharts = getDashboardCharts(liveDashboard, liveTables);
+
+      const maximize = options?.maximize ?? existing?.maximized ?? false;
+      // Always clear maximized flag on other windows so Dashboard is never hidden behind a maximized Chat
+      const windows = clearMaximizedWindows(prev.windows, targetId);
+
+      const cleanTitle = (evidence || prev.latestPipelineEvidence) && (liveDashboard || liveTables.length > 0)
+        ? `Dashboard · ${cleanAnalyticalTitle(liveDashboard?.title ?? prev.latestPipelineEvidence?.question, inferredCharts, liveTables)}`
+        : existing?.title ??
+          (prev.activeMeasurement
             ? `Dashboard · ${prev.activeMeasurement.territoryName}`
-            : "Dashboard · Evolução anual";
-        const existing = prev.windows.find((w) => w.type === "dashboard");
-        if (existing) {
-          targetId = existing.id;
-          return {
-            ...prev,
-            latestPipelineEvidence: nextEvidence,
-            windows: prev.windows.map((w) =>
-              w.id === existing.id
-                ? {
-                    ...w,
-                    title: evidence !== undefined ? resolvedTitle : w.title,
-                    minimized: false,
-                    zIndex: nextZIndex(prev.windows),
-                    dashboard: {
-                      activeTab: preferredTab ?? w.dashboard?.activeTab ?? "chart",
-                    },
-                  }
-                : w,
-            ),
-            activeMobileModuleId: existing.id,
-            isDirty: true,
-          };
-        }
-        const win: WorkspaceWindow = {
+            : "Dashboard · Painel analítico");
+
+      const resolvedTab: DashboardPayload["activeTab"] =
+        preferredTab ??
+        (inferredCharts.length > 0 || prev.activeMeasurement ? "chart" : existing?.dashboard?.activeTab ?? "chart");
+
+      const win: WorkspaceWindow = {
+        ...(existing ?? {
           id: targetId,
           type: "dashboard",
-          title: resolvedTitle,
-          freeRect: getDefaultWindowRect("dashboard", prev.windows.filter((w) => w.type === "dashboard").length),
+          freeRect: getDefaultWindowRect("dashboard", 0),
           gridOrder: prev.windows.length,
-          zIndex: nextZIndex(prev.windows),
           pinned: false,
-          minimized: false,
-          dashboard: {
-            activeTab:
-              preferredTab ??
-              (!prev.activeMeasurement && nextEvidence ? "pipeline" : "chart"),
-          },
-        };
-        return {
-          ...prev,
-          latestPipelineEvidence: nextEvidence,
-          windows: [...prev.windows, win],
-          activeMobileModuleId: targetId,
-          isDirty: true,
-        };
-      });
-      return targetId;
-    },
-    [],
-  );
+        }),
+        title: cleanTitle,
+        zIndex: nextZIndex(prev.windows),
+        minimized: false,
+        maximized: maximize,
+        dashboard: {
+          activeTab: resolvedTab,
+          evidence,
+          sourceChatId: options?.sourceChatId ?? existing?.dashboard?.sourceChatId,
+        },
+      };
+      return {
+        ...prev,
+        windows: existing ? windows.map((w) => (w.id === win.id ? win : w)) : [...windows, win],
+        activeMobileModuleId: win.id,
+        isDirty: true,
+      };
+    });
+    return targetId;
+  }, []);
 
   const focusWindow = useCallback((id: string) => {
     setState((prev) => {
@@ -3311,7 +3340,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const remaining = prev.windows.filter((w) => w.id !== id);
       const nextMobile =
         prev.activeMobileModuleId === id
-          ? remaining[remaining.length - 1]?.id ?? null
+          ? remaining.filter((w) => !w.historyOnly).at(-1)?.id ?? null
           : prev.activeMobileModuleId;
       return {
         ...prev,
@@ -3333,10 +3362,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const toggleMinimize = useCallback((id: string) => {
     setState((prev) => {
+      const target = prev.windows.find((w) => w.id === id);
       const z = nextZIndex(prev.windows);
+      const windows = target?.type === "chat" && target.minimized
+        ? showOnlyChat(prev.windows, id)
+        : prev.windows;
       return {
         ...prev,
-        windows: prev.windows.map((w) =>
+        windows: windows.map((w) =>
           w.id === id
             ? {
                 ...w,
@@ -3347,6 +3380,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               }
             : w,
         ),
+        activeMobileModuleId: target?.minimized ? id : prev.activeMobileModuleId,
         isDirty: true,
       };
     });
@@ -3503,7 +3537,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (target) {
           return {
             ...prev,
-            windows: prev.windows.map((w) =>
+            windows: clearMaximizedWindows(prev.windows, target.id).map((w) =>
               w.id === target.id && w.note
                 ? {
                     ...w,
@@ -3538,7 +3572,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         };
         return {
           ...prev,
-          windows: [...prev.windows, newNote],
+          windows: [...clearMaximizedWindows(prev.windows), newNote],
           activeMobileModuleId: newId,
           isDirty: true,
         };
@@ -3619,7 +3653,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const inv = stateRef.current.investigations.find((item) => item.id === id);
       if (!inv) return;
       const snap = JSON.parse(JSON.stringify(inv.snapshot)) as InvestigationSnapshot;
-      const clampedWindows = snap.windows.map((w) => ({
+      const visibleChat = snap.windows
+        .filter((w) => w.type === "chat" && !w.minimized)
+        .sort((a, b) => Number(Boolean(b.maximized)) - Number(Boolean(a.maximized)) || b.zIndex - a.zIndex)[0];
+      const windows = visibleChat ? showOnlyChat(snap.windows, visibleChat.id) : snap.windows;
+      const clampedWindows = windows.map((w) => ({
         ...w,
         freeRect: clampRectToViewport(w.freeRect),
       }));
@@ -3644,7 +3682,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         highlightCodes: snap.highlightCodes ?? [],
         windows: clampedWindows,
         evolution: null,
-        activeMobileModuleId: clampedWindows[0]?.id ?? null,
+        activeMobileModuleId: clampedWindows.find((w) => !w.historyOnly)?.id ?? null,
         activeInvestigationId: inv.id,
         isDirty: false,
       }));
@@ -3829,7 +3867,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return {
           ...prev,
           activeMobileModuleId: existingChat.id,
-          windows: prev.windows.map((w) =>
+          windows: showOnlyChat(prev.windows, existingChat.id).map((w) =>
             w.id === existingChat.id && w.chat
               ? {
                   ...w,
@@ -3964,48 +4002,15 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [showToast],
   );
 
-  const createNewChat = useCallback((maximize = false) => {
-    const newId = makeId("win-chat");
-    setState((prev) => {
-      const chatCount = prev.windows.filter((w) => w.type === "chat").length;
-      const toolbarOffset = prev.selectionTool.active || prev.selectedTerritories.length > 0 ? 132 : 0;
-      const clearedWindows = maximize
-        ? prev.windows.map((w) => (w.type === "chat" && w.maximized ? { ...w, maximized: false } : w))
-        : prev.windows;
-      const win: WorkspaceWindow = {
-        id: newId,
-        type: "chat",
-        title: `Chat ${chatCount + 1}`,
-        freeRect: getDefaultWindowRect("chat", prev.windows.filter((w) => w.type === "chat").length, toolbarOffset),
-        gridOrder: prev.windows.length,
-        zIndex: nextZIndex(prev.windows),
-        pinned: false,
-        minimized: false,
-        maximized: maximize,
-        chat: {
-          territoryCode: prev.territorySelection?.code,
-          draft: "",
-          messages: [],
-        },
-      };
-      return {
-        ...prev,
-        windows: [...clearedWindows, win],
-        activeMobileModuleId: newId,
-        isDirty: true,
-      };
-    });
-    return newId;
-  }, []);
-
   const openChatFromHistory = useCallback((threadId: string, maximize = true) => {
     setState((prev) => {
       const z = nextZIndex(prev.windows);
-      const existingWin = prev.windows.find((w) => w.id === threadId);
+      const existingWin = prev.windows.find((w) => w.id === threadId && w.type === "chat");
       if (existingWin) {
+        const baseWindows = maximize ? clearMaximizedWindows(prev.windows, threadId) : prev.windows;
         return {
           ...prev,
-          windows: prev.windows.map((w) => {
+          windows: showOnlyChat(baseWindows, threadId).map((w) => {
             if (w.id === threadId) {
               return {
                 ...w,
@@ -4015,7 +4020,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 chat: w.chat ? { ...w.chat, hasUnreadReply: false } : w.chat,
               };
             }
-            return maximize && w.type === "chat" && w.maximized ? { ...w, maximized: false } : w;
+            return w;
           }),
           activeMobileModuleId: threadId,
         };
@@ -4024,14 +4029,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const saved = prev.savedChats.find((t) => t.id === threadId);
       if (!saved) return prev;
       const toolbarOffset = prev.selectionTool.active || prev.selectedTerritories.length > 0 ? 132 : 0;
-      const clearedWindows = maximize
-        ? prev.windows.map((w) => (w.type === "chat" && w.maximized ? { ...w, maximized: false } : w))
-        : prev.windows;
       const restoredWin: WorkspaceWindow = {
         id: saved.id,
         type: "chat",
         title: saved.title,
-        freeRect: getDefaultWindowRect("chat", prev.windows.filter((w) => w.type === "chat").length, toolbarOffset),
+        freeRect: getDefaultWindowRect("chat", 0, toolbarOffset),
         gridOrder: prev.windows.length,
         zIndex: z,
         pinned: false,
@@ -4043,9 +4045,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           messages: saved.messages,
         },
       };
+      const baseWindows = maximize ? clearMaximizedWindows(prev.windows, threadId) : prev.windows;
       return {
         ...prev,
-        windows: [...clearedWindows, restoredWin],
+        windows: [...showOnlyChat(baseWindows, threadId), restoredWin],
         activeMobileModuleId: saved.id,
       };
     });

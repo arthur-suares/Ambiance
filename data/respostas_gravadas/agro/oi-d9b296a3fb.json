@@ -1,0 +1,29 @@
+{
+ "mode": "agro",
+ "question": "oi",
+ "history": [],
+ "response": {
+  "answer": "Olá! Sou o assistente analítico e socioambiental da plataforma Agro/Ambiance.\n\nPosso ajudar você a explorar dados territorials sobre **soja e bovinos** no Brasil — desmatamento, emissões, rebanho, produção, exportações, alertas de satélite e legislação ambiental. É só perguntar, por exemplo:\n\n- \"Rebanho bovino por município no Pará em 2024\"\n- \"Desmatamento na Amazônia entre 2020 e 2025\"\n- \"Quais as regras do Código Florestal sobre reserva legal?\"\n\nO que você gostaria de ver?",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4870,
+  "output_tokens": 144,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5014,
+  "llm_calls": 1,
+  "llm_trace_id": "0eb85713d73e",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 1.7
+ }
+}

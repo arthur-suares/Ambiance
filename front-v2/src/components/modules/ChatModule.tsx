@@ -66,6 +66,7 @@ import {
   SourceTrigger,
   resolveMessageSources,
 } from "../prompt-kit/Source";
+import { getDashboardCharts } from "./DashboardCharts";
 import { Bob3DIcon, FrogMascot, deriveBobState } from "../ui/ai-agent-mascot";
 import { VoiceConversationMode } from "../ui/voice-conversation-mode";
 
@@ -416,6 +417,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
     savedChats,
     createNewChat,
     openChatFromHistory,
+    toggleMaximize,
     deleteSavedChat,
     runAnalyticalQuestion,
     stopAnalyticalQuestion,
@@ -1403,6 +1405,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                 (msg.dashboard.tables?.length ?? 0) > 0)) ||
               (msg.tables && msg.tables.length > 0),
           );
+          const hasChart = getDashboardCharts(msg.dashboard, msg.tables ?? []).length > 0;
           const sourceBadges =
             !msg.pending && msg.role === "assistant" ? resolveMessageSources(msg) : [];
 
@@ -1563,7 +1566,12 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                     <button
                       type="button"
                       className="btn-primary btn-sm"
-                      onClick={() => openDashboard("chart")}
+                      onClick={() =>
+                        openDashboard("chart", {
+                          maximize: Boolean(win.maximized),
+                          sourceChatId: win.id,
+                        })
+                      }
                     >
                       <BarChart3 size={14} aria-hidden="true" />
                       <span>Ver evolução</span>
@@ -1591,7 +1599,10 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                       <button
                         type="button"
                         className={`btn-ghost btn-sm ${layers.mapbiomasRaster ? "is-toggled" : ""}`}
-                        onClick={() => toggleMapbiomasRaster("soy")}
+                        onClick={() => {
+                          toggleMapbiomasRaster("soy");
+                          if (win.maximized) toggleMaximize(win.id);
+                        }}
                         aria-pressed={layers.mapbiomasRaster}
                       >
                         <Layers size={14} aria-hidden="true" />
@@ -1608,31 +1619,16 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
 
               {msg.role === "assistant" && !msg.pending && (
                 <div className="chat-live-extras">
-                  {(msg.mapSpec || msg.temporal || msg.report || hasPanelData) && (
+                  {(msg.mapSpec || msg.temporal || msg.report || (!msg.summary && hasPanelData)) && (
                     <div className="summary-actions">
-                      {hasPanelData && (
-                        <button
-                          type="button"
-                          className="btn-primary btn-sm"
-                          onClick={() =>
-                            openDashboard("pipeline", {
-                              question: prevUserMsg || msg.text,
-                              answer: msg.text,
-                              tables: msg.tables ?? [],
-                              dashboard: msg.dashboard ?? null,
-                              isLive: Boolean(msg.isLive),
-                            })
-                          }
-                        >
-                          <BarChart3 size={14} aria-hidden="true" />
-                          <span>Abrir painel</span>
-                        </button>
-                      )}
                       {msg.mapSpec && (
                         <button
                           type="button"
                           className="btn-ghost btn-sm"
-                          onClick={() => showMapResult(msg.mapSpec)}
+                          onClick={() => {
+                            showMapResult(msg.mapSpec);
+                            if (win.maximized) toggleMaximize(win.id);
+                          }}
                         >
                           <Layers size={14} aria-hidden="true" />
                           <span>Ver no mapa</span>
@@ -1658,6 +1654,22 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                         >
                           <FileText size={14} aria-hidden="true" />
                           <span>Abrir relatório</span>
+                        </button>
+                      )}
+                      {!msg.summary && hasPanelData && (
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm"
+                          onClick={() =>
+                            openDashboard(hasChart ? "chart" : "pipeline", {
+                              maximize: Boolean(win.maximized),
+                              sourceChatId: win.id,
+                              evidence: { dashboard: msg.dashboard, tables: msg.tables },
+                            })
+                          }
+                        >
+                          <BarChart3 size={14} aria-hidden="true" />
+                          <span>{hasChart ? "Abrir gráficos" : "Abrir evidências"}</span>
                         </button>
                       )}
                     </div>
@@ -1900,6 +1912,18 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   // Minimal, clutter-free Floating / Grid Window mode (no inner Bob box; compact ChatGPT look)
   return (
     <div className="module-chat cgpt-windowed">
+      <button
+        type="button"
+        className="cgpt-sidebar-toggle"
+        onClick={() => {
+          setSidebarOpen(true);
+          toggleMaximize(win.id);
+        }}
+        aria-label="Abrir histórico de conversas"
+        title="Abrir histórico"
+      >
+        <PanelLeft size={16} aria-hidden="true" />
+      </button>
       {chat.messages.length === 0 ? (
         <div className="cgpt-empty-windowed">
           <h3 className="cgpt-empty-window-title">Como posso ajudar?</h3>
