@@ -128,4 +128,4 @@ def test_dashboard_endpoint_blocks_llm_on_cache_miss_in_replay_only(monkeypatch)
     resp = client.post("/api/dashboard", json={"question": "Pergunta sem painel em cache"})
     captured = {"status": resp.status_code, "body": resp.json()}
     assert captured["status"] == 404
-    assert "ASK_REPLAY=only" in captured["body"]["error"]
+    assert "modo de demonstração" in captured["body"]["error"]

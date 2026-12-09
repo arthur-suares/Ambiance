@@ -1007,8 +1007,8 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
                 return _json_response(
                     404,
                     {
-                        "error": "Sem resposta gravada para esta pergunta (ASK_REPLAY=only). "
-                                 "Rode com ASK_REPLAY=1 para gravar."
+                        "error": "O site está em modo de demonstração e esta pergunta ainda não tem resposta salva. "
+                                 "Tente uma das perguntas sugeridas."
                     },
                     extra_headers=cookie_headers,
                 )
@@ -1016,8 +1016,8 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
             return _json_response(
                 404,
                 {
-                    "error": "Sem resposta gravada para esta pergunta (ASK_REPLAY=only). "
-                             "Rode com ASK_REPLAY=1 para gravar."
+                    "error": "O site está em modo de demonstração e esta pergunta ainda não tem resposta salva. "
+                             "Tente uma das perguntas sugeridas."
                 },
                 extra_headers=cookie_headers,
             )
@@ -1293,7 +1293,7 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
             })
         if ask_replay.replay_mode() == "only":
             # Modo só respostas gravadas (testes/demonstração): nunca gerar painel novo, que chama a IA.
-            return _json_response(404, {"error": "Sem painel em cache para esta pergunta (ASK_REPLAY=only)."})
+            return _json_response(404, {"error": "O site está em modo de demonstração e este painel ainda não foi gerado."})
         result = _dashboard_job(question, chat_context).result(timeout=600)
         if not result.output_path:
             return _json_response(500, {"error": "O agente não gerou o arquivo do painel."})
