@@ -81,7 +81,7 @@ export const NoteModule: React.FC<NoteModuleProps> = ({ win }) => {
       )}
 
       <label className="note-editor-label" htmlFor={`note-text-${win.id}`}>
-        Anotações da investigação
+        Anotações do mapa
       </label>
       <textarea
         id={`note-text-${win.id}`}

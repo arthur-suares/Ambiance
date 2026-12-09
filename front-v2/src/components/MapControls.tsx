@@ -264,7 +264,7 @@ export const MapControls: React.FC = () => {
             <div className="legend-block">
               <div className="legend-header">
                 <span className="legend-badge legend-badge--measure">
-                  Resultado da investigação
+                  Resultado
                 </span>
                 {activeMeasurement.isDemo && (
                   <span className="demo-pill">Dados de demonstração</span>
@@ -297,7 +297,7 @@ export const MapControls: React.FC = () => {
                   style={{ backgroundColor: getMeasurementColor(currentValue, activeMeasurement.unit) }}
                   aria-hidden="true"
                 />
-                {currentValue === null ? "Território sem valor neste ano" : "Território da investigação"}
+                {currentValue === null ? "Território sem valor neste ano" : "Território consultado"}
               </div>
               <div className="legend-meta">Fonte: {activeMeasurement.source}</div>
 

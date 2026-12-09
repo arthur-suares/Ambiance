@@ -353,7 +353,7 @@ export const ToolDock: React.FC = () => {
         aria-label="Adicionar ferramenta"
         aria-expanded={open}
         aria-haspopup="menu"
-        help="Abra uma investigação temporal, um chat, uma nota ou as camadas do mapa."
+        help="Abra a evolução no tempo, um chat, uma nota ou as camadas do mapa."
       >
         <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
         <span className="tool-fab-label">Ferramentas</span>

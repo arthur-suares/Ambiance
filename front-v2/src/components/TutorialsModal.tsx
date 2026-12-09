@@ -58,7 +58,7 @@ const LESSONS: LessonDef[] = [
     chapters: [
       { at: 0, title: "Globo interativo", caption: "Gire o planeta, dê zoom e navegue livremente por todo o Brasil." },
       { at: 3.6, title: "Paleta ⌘K do app", caption: "Pressione ⌘K (ou clique na barra do topo) para buscar municípios, camadas e módulos." },
-      { at: 7.8, title: "Camadas e emissões", caption: "Ative Emissões SEEG, MapBiomas 30 m ou Investigações salvas em um clique." },
+      { at: 7.8, title: "Camadas e emissões", caption: "Ative Emissões SEEG, MapBiomas 30 m ou Meus mapas em um clique." },
     ],
   },
   {
@@ -103,14 +103,14 @@ const LESSONS: LessonDef[] = [
   {
     id: "windows-grid",
     title: "Janelas, Grade, Tela Cheia & Salvar",
-    subtitle: "Organize cards livres ou em grade lateral, expanda em tela cheia e gerencie investigações.",
+    subtitle: "Organize cards livres ou em grade lateral, expanda em tela cheia e salve seus mapas.",
     category: "Workspace",
     duration: 12,
-    ctaLabel: "Abrir Investigações",
+    ctaLabel: "Abrir Meus mapas",
     chapters: [
       { at: 0, title: "Cards móveis e orbes", caption: "Arraste janelas livremente ou minimize qualquer módulo para uma bolinha discreta." },
       { at: 4.0, title: "Grade e Tela Cheia", caption: "Clique no ícone de Grade no topo da janela para encaixar ou expanda para tela cheia." },
-      { at: 8.0, title: "Painel de Investigações", caption: "Salve, renomeie, duplique ou exclua investigações completas no painel esquerdo." },
+      { at: 8.0, title: "Meus mapas", caption: "Salve, renomeie, duplique ou exclua seus mapas no painel esquerdo." },
     ],
   },
 ];
@@ -495,7 +495,7 @@ const SceneWindowsGrid: React.FC<{ t: number }> = ({ t }) => {
       {/* Investigations Drawer */}
       {invOpen > 0.05 && (
         <div className="tut-mock-inv" style={{ opacity: invOpen, transform: `translateX(${(1 - invOpen) * -14}px)` }}>
-          <strong>Investigações</strong>
+          <strong>Meus mapas</strong>
           <div className="tut-inv-item is-active">
             <span className="tut-dot" /> Soja em Sorriso · Salvo
           </div>

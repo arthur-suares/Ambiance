@@ -3536,7 +3536,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ? `Avanço da soja em ${prev.activeMeasurement.territoryName} desde ${prev.activeMeasurement.requestedStartYear}`
           : prev.territorySelection
             ? `Exploração em ${prev.territorySelection.name}`
-            : `Investigação ${prev.investigations.length + 1}`;
+            : `Mapa ${prev.investigations.length + 1}`;
 
         const title = customTitle?.trim() || existing?.title || defaultTitle;
         const territoryLabel = prev.activeMeasurement
@@ -3578,7 +3578,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           isDirty: false,
         };
       });
-      showToast("Investigação salva localmente");
+      showToast("Mapa salvo");
       return savedOut;
     },
     [showToast],
@@ -3638,7 +3638,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         void loadFacilitiesLayer({ enabled: false, code: "", bioma: "", ...config?.facilities });
       }
 
-      showToast("Investigação restaurada");
+      showToast("Mapa aberto");
     },
     [
       loadChoroplethLayer,
@@ -3684,7 +3684,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       activeInvestigationId: null,
       isDirty: false,
     }));
-    showToast("Nova investigação iniciada");
+    showToast("Novo mapa começado");
   }, [nextCommand, showToast]);
 
   const renameInvestigation = useCallback((id: string, newTitle: string) => {
@@ -3912,7 +3912,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           investigations: [copy, ...prev.investigations],
         };
       });
-      showToast("Investigação duplicada");
+      showToast("Mapa duplicado");
     },
     [showToast],
   );
@@ -3930,7 +3930,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           isDirty: deletingActive ? false : prev.isDirty,
         };
       });
-      showToast("Investigação excluída");
+      showToast("Mapa excluído");
     },
     [showToast],
   );

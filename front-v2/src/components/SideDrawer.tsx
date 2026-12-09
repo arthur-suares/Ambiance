@@ -8,7 +8,7 @@ import { RecentsPanel } from "./panels/RecentsPanel";
 
 const TITLES = {
   map: "Camadas do mapa",
-  investigations: "Investigações",
+  investigations: "Meus mapas",
   history: "Histórico",
   recents: "Recentes",
 } as const;
