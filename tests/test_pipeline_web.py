@@ -34,30 +34,20 @@ class _FakeSocket:
 
 
 def _http_call(method: str, path: str, body: dict | bytes | None = None) -> tuple[int, dict[str, str], bytes]:
+    from fastapi.testclient import TestClient
+
+    headers: dict[str, str] = {"Host": "127.0.0.1"}
     if isinstance(body, dict):
         payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        headers = f"Host: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {len(payload)}\r\n"
+        headers["Content-Type"] = "application/json"
     elif isinstance(body, bytes):
         payload = body
-        headers = f"Host: 127.0.0.1\r\nContent-Length: {len(payload)}\r\n"
     else:
         payload = b""
-        headers = "Host: 127.0.0.1\r\n"
 
-    raw_req = f"{method} {path} HTTP/1.1\r\n{headers}\r\n".encode("utf-8") + payload
-    sock = _FakeSocket(raw_req)
-    web_mod.Handler(sock, ("127.0.0.1", 54321), SimpleNamespace())
-
-    raw_resp = sock._wfile.getvalue()
-    head_bytes, _, resp_body = raw_req_split = raw_resp.partition(b"\r\n\r\n")
-    lines = head_bytes.decode("iso-8859-1").split("\r\n")
-    status = int(lines[0].split()[1])
-    resp_headers: dict[str, str] = {}
-    for ln in lines[1:]:
-        if ":" in ln:
-            k, v = ln.split(":", 1)
-            resp_headers[k.strip().lower()] = v.strip()
-    return status, resp_headers, resp_body
+    client = TestClient(web_mod.app, raise_server_exceptions=False)
+    resp = client.request(method, path, content=payload, headers=headers)
+    return resp.status_code, {k.lower(): v for k, v in resp.headers.items()}, resp.content
 
 
 @pytest.mark.parametrize(

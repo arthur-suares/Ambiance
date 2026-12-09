@@ -46,26 +46,16 @@ def _http_call(
     content_type: str | None = None,
     content_length_override: int | None = None,
 ) -> tuple[int, dict[str, str], bytes]:
-    header_lines = ["Host: 127.0.0.1"]
-    if content_type is not None:
-        header_lines.append(f"Content-Type: {content_type}")
-    clen = content_length_override if content_length_override is not None else len(body)
-    if method == "POST":
-        header_lines.append(f"Content-Length: {clen}")
-    raw_req = f"{method} {path} HTTP/1.1\r\n" + "\r\n".join(header_lines) + "\r\n\r\n"
-    sock = _FakeSocket(raw_req.encode("utf-8") + body)
-    web_mod.Handler(sock, ("127.0.0.1", 54321), SimpleNamespace())
+    from fastapi.testclient import TestClient
 
-    raw_resp = sock._wfile.getvalue()
-    head_bytes, _, resp_body = raw_resp.partition(b"\r\n\r\n")
-    lines = head_bytes.decode("iso-8859-1").split("\r\n")
-    status = int(lines[0].split()[1])
-    resp_headers: dict[str, str] = {}
-    for ln in lines[1:]:
-        if ":" in ln:
-            k, v = ln.split(":", 1)
-            resp_headers[k.strip().lower()] = v.strip()
-    return status, resp_headers, resp_body
+    headers: dict[str, str] = {"Host": "127.0.0.1"}
+    if content_type is not None:
+        headers["Content-Type"] = content_type
+    if content_length_override is not None:
+        headers["Content-Length"] = str(content_length_override)
+    client = TestClient(web_mod.app, raise_server_exceptions=False)
+    resp = client.request(method, path, content=body, headers=headers)
+    return resp.status_code, {k.lower(): v for k, v in resp.headers.items()}, resp.content
 
 
 class _FakeProvider:

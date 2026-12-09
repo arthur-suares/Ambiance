@@ -1,0 +1,39 @@
+{
+ "mode": "laws",
+ "question": "O que o Código Florestal exige?",
+ "history": [],
+ "response": {
+  "answer": "Resposta jurídica [1].",
+  "thinking": false,
+  "thinking_steps": [],
+  "stop_reason": "end_turn",
+  "input_tokens": 10,
+  "output_tokens": 5,
+  "seconds": 0.0,
+  "domain": "law",
+  "context": "<documentos>\n<documento indice=\"1\" lei=\"Código Florestal\" artigo=\"12\" fonte=\"https://planalto.gov.br/x\">\nArt. 12 ...\n</documento>\n</documentos>",
+  "available_views": [
+   {
+    "key": "laws",
+    "label": "Trechos da Lei (1)",
+    "summary": "Código Florestal",
+    "what_you_see": "1 trecho(s) da legislação ambiental federal citados na resposta (Código Florestal).",
+    "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Código Florestal",
+    "artigo": "12",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Art. 12 ...",
+    "url": "https://planalto.gov.br/x",
+    "score": 0.9,
+    "semantic_rank": null,
+    "keyword_rank": null,
+    "label": "L1"
+   }
+  ]
+ }
+}
