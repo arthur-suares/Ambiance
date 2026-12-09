@@ -31,7 +31,9 @@ export const NoteModule: React.FC<NoteModuleProps> = ({ win }) => {
             className="btn-secondary btn-sm"
             onClick={() =>
               addFindingToNotes({
-                territory: `${activeMeasurement.territoryName} (${activeMeasurement.uf})`,
+                territory: activeMeasurement.uf
+                  ? `${activeMeasurement.territoryName} (${activeMeasurement.uf})`
+                  : activeMeasurement.territoryName,
                 year: activeMeasurement.selectedYear,
                 valueHa: selectedPoint?.value ?? null,
                 periodLabel: `${activeMeasurement.requestedStartYear}–2025`,
@@ -81,7 +83,7 @@ export const NoteModule: React.FC<NoteModuleProps> = ({ win }) => {
       )}
 
       <label className="note-editor-label" htmlFor={`note-text-${win.id}`}>
-        Anotações da investigação
+        Anotações do mapa
       </label>
       <textarea
         id={`note-text-${win.id}`}

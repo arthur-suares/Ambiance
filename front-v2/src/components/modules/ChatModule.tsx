@@ -957,6 +957,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   startVoiceChatRef.current = startVoiceChat;
 
   const openVoiceConversation = () => {
+    setDepthMenuOpen(false);
     speechCtrlRef.current.unlockAudio();
     setVoiceModeOpen(true);
     if (voiceState === "idle" && !isLoading && speakingMsgId === null) {

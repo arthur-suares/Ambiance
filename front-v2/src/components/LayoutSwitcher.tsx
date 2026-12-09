@@ -13,10 +13,15 @@ export const LayoutSwitcher: React.FC = () => {
     windows,
     activeMeasurement,
     territorySelection,
+    selectedTerritories,
   } = useWorkspace();
 
   const canSave = Boolean(
-    activeInvestigationId || windows.length > 0 || activeMeasurement || territorySelection,
+    activeInvestigationId ||
+      windows.length > 0 ||
+      activeMeasurement ||
+      territorySelection ||
+      selectedTerritories.length > 0,
   );
 
   return (
@@ -26,7 +31,7 @@ export const LayoutSwitcher: React.FC = () => {
           type="button"
           className={`save-pill ${!isDirty && activeInvestigationId ? "is-saved" : ""}`}
           onClick={() => saveCurrentInvestigation()}
-          help="Guarda o mapa, as camadas e os painéis desta investigação no navegador."
+          help="Guarda o mapa, as camadas e os painéis atuais no navegador."
         >
           {!isDirty && activeInvestigationId ? (
             <>

@@ -58,9 +58,24 @@ export const MapControls: React.FC = () => {
   } = useWorkspace();
 
   const [legendCollapsed, setLegendCollapsed] = useState(false);
-  const hasLeftWindow =
+  const isDesktop = typeof window === "undefined" || window.innerWidth > 768;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+  const stageW = typeof window !== "undefined" ? window.innerWidth - 84 : 1356;
+  const hasLeftBottomWindow =
+    isDesktop &&
     layoutMode === "free" &&
-    windows.some((w) => !w.minimized && w.freeRect.x < 340);
+    windows.some((w) => !w.minimized && !w.maximized && w.freeRect.x < 340 && w.freeRect.y + w.freeRect.height > vh - 240);
+  const hasRightBottomWindow =
+    isDesktop &&
+    layoutMode === "free" &&
+    windows.some(
+      (w) =>
+        !w.minimized &&
+        !w.maximized &&
+        w.freeRect.x + w.freeRect.width > stageW - 380 &&
+        w.freeRect.y + w.freeRect.height > vh - 240,
+    );
+  const hasLeftWindow = hasLeftBottomWindow && !hasRightBottomWindow;
   const legendDrag = useDraggable<HTMLElement>(hasLeftWindow ? "right" : "left");
   const satDrag = useDraggable<HTMLDivElement>(selectedAlert?.view_date);
 
@@ -394,7 +409,7 @@ export const MapControls: React.FC = () => {
             <div className="legend-block">
               <div className="legend-header">
                 <span className="legend-badge legend-badge--measure">
-                  Resultado da investigação
+                  Resultado
                 </span>
                 {activeMeasurement.isDemo && (
                   <span className="demo-pill">Dados de demonstração</span>
@@ -427,7 +442,7 @@ export const MapControls: React.FC = () => {
                   style={{ backgroundColor: getMeasurementColor(currentValue, activeMeasurement.unit) }}
                   aria-hidden="true"
                 />
-                {currentValue === null ? "Território sem valor neste ano" : "Território da investigação"}
+                {currentValue === null ? "Território sem valor neste ano" : "Território consultado"}
               </div>
               <div className="legend-meta">Fonte: {activeMeasurement.source}</div>
 

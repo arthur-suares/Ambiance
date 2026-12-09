@@ -581,8 +581,10 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               textAnchor="middle"
               className="chart-axis-title"
             >
-              {(activeMeasurement.metricLabel || "Valor").replace(/\s*\(.*\)\s*$/, "")} (
-              {activeMeasurement.unit})
+              {(() => {
+                const rawLabel = `${(activeMeasurement.metricLabel || "Valor").replace(/\s*\(.*\)\s*$/, "")} (${activeMeasurement.unit})`;
+                return rawLabel.length > 28 ? `${rawLabel.slice(0, 27)}…` : rawLabel;
+              })()}
             </text>
 
             {yTicks.map((tick) => {

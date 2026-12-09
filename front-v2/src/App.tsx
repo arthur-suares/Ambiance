@@ -31,16 +31,34 @@ function useIsMobile(breakpoint = 768): boolean {
 }
 
 const WorkspaceShell: React.FC = () => {
-  const { layoutMode, windows, toastMessage, activeDrawer } = useWorkspace();
+  const {
+    layoutMode,
+    windows,
+    toastMessage,
+    activeDrawer,
+    selectionTool,
+    selectedTerritories,
+    activeInvestigationId,
+    activeMeasurement,
+    territorySelection,
+  } = useWorkspace();
   const isMobile = useIsMobile(768);
   const visibleFloating = windows.filter((w) => !w.minimized);
   const hasMaximizedFloating = visibleFloating.some((w) => w.maximized);
+  const hasSelectionToolbar = selectionTool.active || selectedTerritories.length > 0;
+  const hasSavePill = Boolean(
+    activeInvestigationId ||
+      windows.length > 0 ||
+      activeMeasurement ||
+      territorySelection ||
+      selectedTerritories.length > 0,
+  );
 
   return (
     <div
       className={`app-shell layout-${layoutMode} ${activeDrawer ? "has-drawer" : ""} ${
         windows.some((w) => !w.historyOnly) ? "has-open-windows" : ""
-      }`}
+      } ${hasSelectionToolbar ? "has-selection-toolbar" : ""} ${hasSavePill ? "has-save-pill" : ""}`}
     >
       <LeftRail />
 
@@ -54,15 +72,14 @@ const WorkspaceShell: React.FC = () => {
           <ToolDock />
 
           {!isMobile && layoutMode === "free" && (
-            <>
-              <div className={`floating-layer ${hasMaximizedFloating ? "has-maximized" : ""}`}>
-                {visibleFloating.map((win) => (
-                  <FloatingWindow key={win.id} win={win} />
-                ))}
-              </div>
-              <MinimizedTray />
-            </>
+            <div className={`floating-layer ${hasMaximizedFloating ? "has-maximized" : ""}`}>
+              {visibleFloating.map((win) => (
+                <FloatingWindow key={win.id} win={win} />
+              ))}
+            </div>
           )}
+
+          {!isMobile && <MinimizedTray />}
 
           {isMobile && <MobileModuleBar />}
         </div>

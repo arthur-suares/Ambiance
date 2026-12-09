@@ -5,7 +5,7 @@ import type { DrawerTab } from "../types";
 
 const ITEMS: Array<{ id: Exclude<DrawerTab, null>; label: string; Icon: React.FC<{ size?: number }> }> = [
   { id: "map", label: "Mapa", Icon: MapIcon },
-  { id: "investigations", label: "Investigações", Icon: FolderKanban },
+  { id: "investigations", label: "Meus mapas", Icon: FolderKanban },
   { id: "history", label: "Histórico", Icon: History },
   { id: "recents", label: "Recentes", Icon: Clock3 },
 ];

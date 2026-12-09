@@ -12,11 +12,11 @@ import { HelpButton } from "./HelpButton";
 import { useWorkspace } from "../state/useWorkspaceStore";
 import { BobMiniIcon } from "./ui/ai-agent-mascot";
 
-const START_DEG = 176;
-const END_DEG = 4;
+const START_DEG = 168;
+const END_DEG = 12;
 const MAX_MAG_DIST = 132;
-const PEAK_SCALE_BOOST = 0.44;
-const PEAK_PUSH_PX = 14;
+const PEAK_SCALE_BOOST = 0.22;
+const PEAK_PUSH_PX = 10;
 const SPRING_LERP = 0.22;
 
 export const ToolDock: React.FC = () => {
@@ -140,7 +140,7 @@ export const ToolDock: React.FC = () => {
     animStateRef.current = actions.map((_, idx) => animStateRef.current[idx] ?? { scale: 1, push: 0 });
   }
 
-  const radius = isCompact ? 96 : 116;
+  const radius = isCompact ? 104 : 136;
 
   const geometry = useMemo(
     () =>
@@ -152,12 +152,23 @@ export const ToolDock: React.FC = () => {
         const rad = (deg * Math.PI) / 180;
         const ux = Math.cos(rad);
         const uy = -Math.sin(rad);
+        const tipSide =
+          deg > 125
+            ? "left"
+            : deg < 55
+              ? "right"
+              : deg > 100
+                ? "top-left"
+                : deg < 80
+                  ? "top-right"
+                  : "top";
         return {
           id: action.id,
           ux,
           uy,
           restX: ux * radius,
           restY: uy * radius,
+          tipSide,
         };
       }),
     [actions, radius],
@@ -308,6 +319,7 @@ export const ToolDock: React.FC = () => {
               ref={(el) => {
                 slotRefs.current[index] = el;
               }}
+              data-tip-side={pos.tipSide}
               className={`tool-radial-slot ${isHot ? "is-hovered" : ""}`}
               style={
                 {
@@ -353,7 +365,7 @@ export const ToolDock: React.FC = () => {
         aria-label="Adicionar ferramenta"
         aria-expanded={open}
         aria-haspopup="menu"
-        help="Abra uma investigação temporal, um chat, uma nota ou as camadas do mapa."
+        help="Abra a evolução no tempo, um chat, uma nota ou as camadas do mapa."
       >
         <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
         <span className="tool-fab-label">Ferramentas</span>

@@ -22,6 +22,7 @@ function LayerHelp({ name, help }: { name: string; help: string }) {
     <HelpButton
       type="button"
       className="layer-help-button"
+      placement="left"
       aria-label={`Sobre a camada ${name}`}
       help={help}
       showOnPress
@@ -167,7 +168,7 @@ export const MapPanel: React.FC = () => {
         <div className="layer-toggle-with-help">
           <label className="toggle-row">
             <span>
-              <Eye size={14} className="inline-icon" aria-hidden="true" /> Resultado da investigação
+              <Eye size={14} className="inline-icon" aria-hidden="true" /> Resultado
             </span>
             <input
               type="checkbox"
@@ -177,11 +178,11 @@ export const MapPanel: React.FC = () => {
               onChange={(e) => setLayerSetting("measurementChoropleth", e.target.checked)}
             />
           </label>
-          <LayerHelp name="Resultado da investigação" help="Exibe o resultado da pergunta para o território e o ano selecionados." />
+          <LayerHelp name="Resultado" help="Exibe o resultado da pergunta para o território e o ano selecionados." />
         </div>
         <p id="investigation-result-help" className="layer-description">
-          {activeMeasurement ? "Mostra o valor obtido na investigação para o território e o ano selecionados."
-            : "Faça uma pergunta na busca para mostrar o resultado da investigação no mapa."}
+          {activeMeasurement ? "Mostra o valor obtido na consulta para o território e o ano selecionados."
+            : "Faça uma pergunta para mostrar o resultado no mapa."}
         </p>
       </section>
 

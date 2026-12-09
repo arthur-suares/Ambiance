@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  FoldVertical,
   LayoutGrid,
   Maximize2,
   MessageSquare,
@@ -12,6 +13,7 @@ import {
   Pin,
   PinOff,
   StickyNote,
+  UnfoldVertical,
   X,
 } from "lucide-react";
 import { useWorkspace } from "../../state/useWorkspaceStore";
@@ -188,7 +190,7 @@ export const GridWorkspace: React.FC = () => {
               const customHeight = cardHeights[win.id];
               const isSingleAuto = visible.length === 1 && customHeight == null;
               const cardStyle: React.CSSProperties | undefined =
-                customHeight != null
+                !win.maximized && customHeight != null
                   ? { height: `${customHeight}px`, minHeight: `${MIN_CARD_HEIGHT}px`, maxHeight: "none" }
                   : undefined;
               return (
@@ -248,9 +250,9 @@ export const GridWorkspace: React.FC = () => {
                         title={isExpanded ? "Restaurar altura" : "Ampliar altura"}
                       >
                         {isExpanded ? (
-                          <Minimize2 size={14} aria-hidden="true" />
+                          <FoldVertical size={14} aria-hidden="true" />
                         ) : (
-                          <Maximize2 size={14} aria-hidden="true" />
+                          <UnfoldVertical size={14} aria-hidden="true" />
                         )}
                       </button>
 
@@ -327,35 +329,37 @@ export const GridWorkspace: React.FC = () => {
                     {win.type === "evolution" && <EvolutionModule win={win} />}
                   </div>
 
-                  <div
-                    role="separator"
-                    aria-orientation="horizontal"
-                    aria-label={`Ajustar altura de ${win.title}`}
-                    aria-valuenow={customHeight ?? DEFAULT_MULTI_CARD_HEIGHT}
-                    tabIndex={0}
-                    className="grid-card-resizer"
-                    title="Arraste para redimensionar a altura (duplo clique para restaurar)"
-                    onPointerDown={(e) => onCardResizePointerDown(win.id, e)}
-                    onDoubleClick={() => {
-                      setCardHeights((prev) => {
-                        const next = { ...prev };
-                        delete next[win.id];
-                        return next;
-                      });
-                    }}
-                    onKeyDown={(e) => {
-                      const base = customHeight ?? DEFAULT_MULTI_CARD_HEIGHT;
-                      if (e.key === "ArrowDown") {
-                        e.preventDefault();
-                        setCardHeight(win.id, base + 32);
-                      } else if (e.key === "ArrowUp") {
-                        e.preventDefault();
-                        setCardHeight(win.id, base - 32);
-                      }
-                    }}
-                  >
-                    <span className="grid-card-resizer-grip" aria-hidden="true" />
-                  </div>
+                  {!win.maximized && (
+                    <div
+                      role="separator"
+                      aria-orientation="horizontal"
+                      aria-label={`Ajustar altura de ${win.title}`}
+                      aria-valuenow={customHeight ?? DEFAULT_MULTI_CARD_HEIGHT}
+                      tabIndex={0}
+                      className="grid-card-resizer"
+                      title="Arraste para redimensionar a altura (duplo clique para restaurar)"
+                      onPointerDown={(e) => onCardResizePointerDown(win.id, e)}
+                      onDoubleClick={() => {
+                        setCardHeights((prev) => {
+                          const next = { ...prev };
+                          delete next[win.id];
+                          return next;
+                        });
+                      }}
+                      onKeyDown={(e) => {
+                        const base = customHeight ?? DEFAULT_MULTI_CARD_HEIGHT;
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setCardHeight(win.id, base + 32);
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setCardHeight(win.id, base - 32);
+                        }
+                      }}
+                    >
+                      <span className="grid-card-resizer-grip" aria-hidden="true" />
+                    </div>
+                  )}
                 </section>
               );
             })}
