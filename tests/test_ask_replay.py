@@ -62,6 +62,54 @@ def test_follow_up_with_history_falls_back_to_standalone_recording(tmp_path, mon
     assert loaded_ctx["answer"] == "contextual"
 
 
+def test_load_with_meta_preserves_original_metrics_and_estimates_cost(tmp_path, monkeypatch):
+    monkeypatch.setattr(ask_replay, "REPLAY_DIR", tmp_path)
+    ask_replay.save(
+        "agro",
+        "Ranking de bovinos",
+        [],
+        {
+            "answer": "Top 10 municípios",
+            "seconds": 12.4,
+            "llm_calls": 3,
+            "estimated_cost_usd": 0.0123,
+        },
+    )
+    loaded = ask_replay.load_with_meta("agro", "Ranking de bovinos")
+    assert loaded is not None
+    payload, meta = loaded
+    assert payload["seconds"] == 0.0
+    assert payload["replayed"] is True
+    assert meta == {
+        "original_seconds": 12.4,
+        "original_calls": 3,
+        "original_cost_usd": 0.0123,
+    }
+
+    # Estima custo a partir do modelo + tokens quando estimated_cost_usd não foi salvo na gravação.
+    ask_replay.save(
+        "agro",
+        "Soja sem custo salvo",
+        [],
+        {
+            "answer": "Tabela de soja",
+            "seconds": 4.2,
+            "llm_calls": 2,
+            "model": "deepseek/deepseek-v4.1-flash",
+            "input_tokens": 1000,
+            "output_tokens": 500,
+            "cache_read_tokens": 2000,
+        },
+    )
+    loaded_est = ask_replay.find_recorded_answer_and_meta("Soja sem custo salvo", "agro")
+    assert loaded_est is not None
+    ans, est_meta = loaded_est
+    assert ans == "Tabela de soja"
+    assert est_meta["original_seconds"] == 4.2
+    assert est_meta["original_calls"] == 2
+    assert est_meta["original_cost_usd"] > 0
+
+
 def test_dashboard_endpoint_blocks_llm_on_cache_miss_in_replay_only(monkeypatch):
     from src import web
 

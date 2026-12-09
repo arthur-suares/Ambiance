@@ -425,10 +425,10 @@ def test_compute_admin_stats_matches_sample_events_and_traces():
     assert stats["cost"]["last_7d_usd"] == pytest.approx(0.015)
     assert stats["cost"]["last_30d_usd"] == pytest.approx(0.019)
     assert stats["cost"]["total_usd"] == pytest.approx(0.039)
-    assert stats["cost"]["avg_per_question_usd"] == pytest.approx(0.0065)
-    assert stats["cost"]["avg_per_question_30d_usd"] == pytest.approx(0.0038)
+    assert stats["cost"]["avg_per_question_usd"] == pytest.approx(0.00975)
+    assert stats["cost"]["avg_per_question_30d_usd"] == pytest.approx(0.019 / 3, abs=1e-6)
 
-    assert stats["latency"]["avg_seconds"] == pytest.approx(5.84)
+    assert stats["latency"]["avg_seconds"] == pytest.approx(8.75)
     assert stats["latency"]["max_seconds"] == pytest.approx(18.0)
     assert stats["latency"]["slowest_trace_id"] == "t-3d-dash"
 
@@ -881,3 +881,83 @@ def test_missing_question_label_never_shows_area_name():
         assert row["question"] not in forbidden
     assert stats["latency"]["slowest_question"] == MISSING_QUESTION_LABEL
     assert stats["frequent_questions"] == []
+
+
+def test_replay_and_dashboard_cache_excluded_from_averages_and_keep_original_meta():
+    tz = timezone(timedelta(hours=-3))
+    now = datetime(2026, 12, 9, 10, 0, tzinfo=tz)
+    events = [
+        {
+            "obs_id": "ai-1",
+            "trace_id": "t-ai-real",
+            "route": "POST /api/ask",
+            "name": "chatbot-request",
+            "stage": "agro_chat.loop.turn_1",
+            "question": "Pergunta com IA",
+            "timestamp": "2026-12-09T09:00:00-03:00",
+            "estimated_cost_usd": 0.01,
+            "seconds": 10.0,
+            "ok": True,
+        },
+        {
+            "obs_id": "rep-1",
+            "type": "event",
+            "trace_id": "t-replay-1",
+            "route": "POST /api/ask",
+            "name": "chatbot-request",
+            "stage": "ask_replay_hit",
+            "question": "Pergunta gravada",
+            "answer": "Resposta da pergunta gravada",
+            "replay": True,
+            "replayed": True,
+            "cached_response": False,
+            "original_cost_usd": 0.05,
+            "original_seconds": 12.0,
+            "original_calls": 4,
+            "timestamp": "2026-12-09T09:10:00-03:00",
+            "estimated_cost_usd": 0.0,
+            "seconds": 0.01,
+            "ok": True,
+        },
+        {
+            "obs_id": "cache-dash-1",
+            "type": "event",
+            "trace_id": "t-dash-cache",
+            "route": "POST /api/dashboard",
+            "name": "painel-dashboard",
+            "stage": "dashboard_cache_hit",
+            "question": "Painel do cache",
+            "cached_response": True,
+            "replayed": False,
+            "timestamp": "2026-12-09T09:15:00-03:00",
+            "estimated_cost_usd": 0.0,
+            "seconds": 0.01,
+            "ok": True,
+        },
+    ]
+
+    stats = compute_admin_stats(events, traces=[], now=now)
+    assert stats["questions"] == {"today": 3, "last_7d": 3, "last_30d": 3, "total": 3}
+    assert stats["cache_replay"] == {
+        "cached_count": 1,
+        "replayed_count": 1,
+        "saved_count": 2,
+        "total_questions": 3,
+        "pct": 66.7,
+    }
+    # Custo real e médias NÃO somam `original_cost_usd` nem dividem por respostas sem IA.
+    assert stats["cost"]["today_usd"] == pytest.approx(0.01)
+    assert stats["cost"]["total_usd"] == pytest.approx(0.01)
+    assert stats["cost"]["avg_per_question_usd"] == pytest.approx(0.01)
+    assert stats["cost"]["avg_per_question_30d_usd"] == pytest.approx(0.01)
+    assert stats["latency"]["avg_seconds"] == pytest.approx(10.0)
+
+    by_id = {r["trace_id"]: r for r in stats["top_expensive"]}
+    assert by_id["t-replay-1"]["no_ai"] is True
+    assert by_id["t-replay-1"]["replayed"] is True
+    assert by_id["t-replay-1"]["replay"] is True
+    assert by_id["t-replay-1"]["original_cost_usd"] == pytest.approx(0.05)
+    assert by_id["t-replay-1"]["original_seconds"] == pytest.approx(12.0)
+    assert by_id["t-replay-1"]["original_calls"] == 4
+    assert by_id["t-dash-cache"]["no_ai"] is True
+    assert by_id["t-dash-cache"]["cached"] is True

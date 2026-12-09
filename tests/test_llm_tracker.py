@@ -502,3 +502,130 @@ def test_recover_questions_and_clean_empty_traces(tmp_path):
     assert clean_res == {"checked": 2, "deleted": 1, "kept": 1}
     assert not (tdir / "empty-1.json").exists()
     assert (tdir / "real-1.json").exists()
+
+
+def test_replay_and_dashboard_cache_hits_save_answer_and_observation_io(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from src import ask_replay, web
+    from src.dashboard.cache import save_cached_dashboard
+
+    monkeypatch.delenv("LLM_TRACKER_LOG", raising=False)
+    monkeypatch.delenv("DASHBOARD_OUTPUT_DIR", raising=False)
+    monkeypatch.setenv("AMBIANCE_OUTPUT_DIR", str(tmp_path / "out"))
+    monkeypatch.setenv("LANGFUSE_ENABLED", "0")
+    monkeypatch.setenv("ASK_REPLAY", "only")
+    monkeypatch.setattr(ask_replay, "REPLAY_DIR", tmp_path / "replay")
+    monkeypatch.setattr(web, "_analytics_available", lambda: True)
+    llm_tracker.reset_tracker_state()
+
+    ask_replay.save(
+        "agro",
+        "Quais os 10 municípios com maior rebanho bovino em 2023?",
+        [],
+        {
+            "answer": "São Félix do Xingu lidera em 2023.",
+            "seconds": 5.3,
+            "llm_calls": 2,
+            "estimated_cost_usd": 0.0042,
+        },
+    )
+
+    dash_html = tmp_path / "out" / "dashboards" / "20261209_exposicao.html"
+    dash_html.parent.mkdir(parents=True, exist_ok=True)
+    dash_html.write_text("<html><body>Painel</body></html>", encoding="utf-8")
+    assert save_cached_dashboard(
+        "Quais os 10 municípios com maior exposição?",
+        None,
+        output_path=dash_html,
+        title="Exposição ao desmatamento",
+        domain="soy",
+    )
+
+    try:
+        client = TestClient(web.app, base_url="http://127.0.0.1:8000")
+        r_ask = client.post(
+            "/api/ask",
+            json={"question": "Quais os 10 municípios com maior rebanho bovino em 2023?", "mode": "agro"},
+        )
+        assert r_ask.status_code == 200
+        assert r_ask.json()["replayed"] is True
+
+        r_dash = client.post(
+            "/api/dashboard",
+            json={"question": "Quais os 10 municípios com maior exposição?"},
+        )
+        assert r_dash.status_code == 200
+        assert r_dash.json()["cached"] is True
+
+        # Não cria arquivo em llm_traces/ para replay nem para cache de painel.
+        tdir = tmp_path / "out" / "llm_traces"
+        assert not tdir.exists() or list(tdir.glob("*.json")) == []
+
+        events = llm_tracker.get_events()
+        replay_ev = next(e for e in events if e["stage"] == "ask_replay_hit")
+        replay_tid = replay_ev["trace_id"]
+        assert replay_ev["replay"] is True
+        assert replay_ev["replayed"] is True
+        assert replay_ev["answer"] == "São Félix do Xingu lidera em 2023."
+        assert replay_ev["original_seconds"] == 5.3
+        assert replay_ev["original_calls"] == 2
+        assert replay_ev["original_cost_usd"] == 0.0042
+        assert replay_ev["estimated_cost_usd"] == 0.0
+
+        summary = llm_tracker.summarize_events(events)
+        replay_bucket = summary["by_trace"][replay_tid]
+        assert replay_bucket["replay"] is True
+        assert replay_bucket["replayed"] is True
+        assert replay_bucket["no_ai"] is True
+        assert replay_bucket["original_cost_usd"] == 0.0042
+
+        dash_ev = next(e for e in events if e["stage"] == "dashboard_cache_hit")
+        dash_tid = dash_ev["trace_id"]
+        assert summary["by_trace"][dash_tid]["cached_response"] is True
+        assert summary["by_trace"][dash_tid]["no_ai"] is True
+
+        detail = llm_tracker.get_trace_detail(replay_tid)
+        assert detail is not None
+        assert detail["no_ai"] is True
+        assert detail["replay"] is True
+        assert detail["output"]["answer"] == "São Félix do Xingu lidera em 2023."
+        assert detail["output"]["original_cost_usd"] == 0.0042
+        assert detail["observations"][0]["input"]["pergunta"] == "Quais os 10 municípios com maior rebanho bovino em 2023?"
+        assert detail["observations"][0]["output"]["resposta"] == "São Félix do Xingu lidera em 2023."
+        assert detail["observations"][0]["output"]["custo_original_usd"] == 0.0042
+
+        dash_detail = llm_tracker.get_trace_detail(dash_tid)
+        assert dash_detail is not None
+        assert dash_detail["cached_response"] is True
+        assert "Exposição ao desmatamento" in dash_detail["output"]["answer"]
+        assert dash_detail["observations"][0]["input"]["pergunta"] == "Quais os 10 municípios com maior exposição?"
+        assert dash_detail["observations"][0]["output"]["titulo"] == "Exposição ao desmatamento"
+
+        # Registro antigo de replay sem `answer` salvo recupera o texto da gravação em disco.
+        log_path = tmp_path / "out" / "llm_tracker.jsonl"
+        old_line = json.dumps({
+            "obs_id": "old-obs",
+            "type": "event",
+            "start_timestamp": "2026-12-09T09:18:00+00:00",
+            "timestamp": "2026-12-09T09:18:00.011000+00:00",
+            "trace_id": "old-replay-tid",
+            "route": "POST /api/ask",
+            "name": "chatbot-request",
+            "stage": "ask_replay_hit",
+            "question": "Quais os 10 municípios com maior rebanho bovino em 2023?",
+            "ok": True,
+            "seconds": 0.011,
+            "ms": 11,
+            "cached_response": False,
+            "replayed": True,
+            "estimated_cost_usd": 0.0,
+        }, ensure_ascii=False)
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.write(old_line + "\n")
+        llm_tracker.reset_tracker_state()
+        old_detail = llm_tracker.get_trace_detail("old-replay-tid")
+        assert old_detail is not None
+        assert old_detail["output"]["answer"] == "São Félix do Xingu lidera em 2023."
+        assert old_detail["observations"][0]["output"]["resposta"] == "São Félix do Xingu lidera em 2023."
+    finally:
+        llm_tracker.reset_tracker_state()

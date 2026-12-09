@@ -967,17 +967,40 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
         replay = ask_replay.replay_mode()
         replay_on = replay != "off" and mode in ask_replay.REPLAY_MODES and not slaughter_ranking
         if replay_on:
-            recorded = ask_replay.load(mode, question, body.get("history"))
-            if recorded is not None:
+            loaded_replay = ask_replay.load_with_meta(mode, question, body.get("history"))
+            if loaded_replay is not None:
+                recorded, replay_meta = loaded_replay
                 if mode != "laws":
                     recorded = _ensure_response_tables_and_dashboard(question, recorded)
                 delay = ask_replay.replay_delay_seconds()
                 if delay:
                     time.sleep(delay)
-                llm_event("ask_replay_hit", input_data={"question": question}, output_data={"replayed": True})
-                set_trace_io(output_data={"answer": (recorded.get("answer") or "")[:1200], "replayed": True,
-                                          "used_fallback_answer": bool(recorded.get("used_fallback_answer", False)),
-                                          "has_map_spec": bool(recorded.get("map_spec"))})
+                answer_preview = (recorded.get("answer") or "").strip()
+                event_out: dict[str, Any] = {
+                    "origem": "Resposta gravada (sem IA)",
+                    "resposta": answer_preview[:2000],
+                }
+                if replay_meta.get("original_cost_usd") is not None:
+                    event_out["custo_original_usd"] = replay_meta["original_cost_usd"]
+                if replay_meta.get("original_seconds") is not None:
+                    event_out["tempo_original_s"] = replay_meta["original_seconds"]
+                if replay_meta.get("original_calls") is not None:
+                    event_out["etapas_originais"] = replay_meta["original_calls"]
+                llm_event(
+                    "ask_replay_hit",
+                    input_data={"pergunta": question, "modo": mode},
+                    output_data=event_out,
+                )
+                set_trace_io(
+                    output_data={
+                        "answer": answer_preview[:4000],
+                        "replay": True,
+                        "replayed": True,
+                        "used_fallback_answer": bool(recorded.get("used_fallback_answer", False)),
+                        "has_map_spec": bool(recorded.get("map_spec")),
+                        **replay_meta,
+                    }
+                )
                 _persist_turn(token_hash, "studio", question, recorded)
                 return _json_response(200, recorded, extra_headers=cookie_headers)
             if replay == "only":
@@ -1017,14 +1040,18 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
                 if cached is not None:
                     cached["seconds"] = 0.0
                     cached["cached_response"] = True
+                    cached_answer = (cached.get("answer") or "").strip()
                     llm_event(
                         "ask_cache_hit",
-                        input_data={"question": question},
-                        output_data={"cached_response": True},
+                        input_data={"pergunta": question, "modo": mode},
+                        output_data={
+                            "origem": "Resposta do cache (sem IA)",
+                            "resposta": cached_answer[:2000],
+                        },
                     )
                     set_trace_io(
                         output_data={
-                            "answer": (cached.get("answer") or "")[:1200],
+                            "answer": cached_answer[:4000],
                             "cached_response": True,
                             "used_fallback_answer": bool(cached.get("used_fallback_answer", False)),
                             "has_map_spec": bool(cached.get("map_spec")),
@@ -1237,11 +1264,28 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
         chat_context = body.get("context") if isinstance(body.get("context"), dict) else None
         cached = get_cached_dashboard(question, chat_context)
         if cached is not None:
-            llm_event("dashboard_cache_hit", input_data={"question": question}, output_data={"cached_response": True})
-            set_trace_io(output_data={"title": cached["title"] or question, "cached_response": True})
+            cached_title = cached["title"] or question
+            cached_url = f"/dashboards/{cached['filename']}"
+            llm_event(
+                "dashboard_cache_hit",
+                input_data={"pergunta": question},
+                output_data={
+                    "origem": "Painel do cache (sem IA)",
+                    "titulo": cached_title,
+                    "url": cached_url,
+                },
+            )
+            set_trace_io(
+                output_data={
+                    "title": cached_title,
+                    "answer": f"Painel reaproveitado do cache: {cached_title}",
+                    "url": cached_url,
+                    "cached_response": True,
+                }
+            )
             return _json_response(200, {
-                "url": f"/dashboards/{cached['filename']}",
-                "title": cached["title"] or question,
+                "url": cached_url,
+                "title": cached_title,
                 "domain": cached["domain"],
                 "seconds": 0.0,
                 "revisions": 0,

@@ -437,11 +437,11 @@ body[data-product-view="explore"] .studio-header { display: none; }
   border: 1px solid var(--border);
   color: var(--text);
 }
-.monitor-status-ok, .monitor-status-err {
+.monitor-status-ok, .monitor-status-err, .monitor-status-reused {
   display: inline-block;
   font-size: 11px;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
 }
 .monitor-status-ok {
@@ -451,6 +451,10 @@ body[data-product-view="explore"] .studio-header { display: none; }
 .monitor-status-err {
   background: #fbe7e6;
   color: #9e2a25;
+}
+.monitor-status-reused {
+  background: rgba(84, 108, 92, 0.14);
+  color: #3d5245;
 }
 .monitor-ext-link {
   color: var(--accent);
@@ -1856,6 +1860,14 @@ body[data-product-page="monitor"] .admin-detail-block .product-card.monitor-sect
   font-weight: 600;
   color: var(--ow-fg3);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ow-metric-note {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ow-fg3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   white-space: nowrap;
 }
 .ow-more-wrap {
