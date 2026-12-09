@@ -572,7 +572,10 @@ interface WorkspaceActions {
   applyEvolution: (windowId: string, config: EvolutionConfig, temporal: TemporalResponse, dashboard: StudioDashboard | null) => void;
   setEvolutionFrame: (index: number) => void;
   setEvolutionVisible: (visible: boolean) => void;
-  openDashboard: (preferredTab?: "chart" | "table" | "pipeline") => string;
+  openDashboard: (
+    preferredTab?: "chart" | "table" | "pipeline",
+    evidence?: WorkspaceState["latestPipelineEvidence"],
+  ) => string;
   focusWindow: (id: string) => void;
   closeWindow: (id: string) => void;
   togglePin: (id: string) => void;
@@ -3184,58 +3187,73 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, []);
 
-  const openDashboard = useCallback((preferredTab?: "chart" | "table" | "pipeline") => {
-    let targetId = makeId("win-dash");
-    setState((prev) => {
-      const existing = prev.windows.find((w) => w.type === "dashboard");
-      if (existing) {
-        targetId = existing.id;
+  const openDashboard = useCallback(
+    (
+      preferredTab?: "chart" | "table" | "pipeline",
+      evidence?: WorkspaceState["latestPipelineEvidence"],
+    ) => {
+      let targetId = makeId("win-dash");
+      setState((prev) => {
+        const nextEvidence = evidence !== undefined ? evidence : prev.latestPipelineEvidence;
+        const dashTitle =
+          nextEvidence?.dashboard?.title ||
+          nextEvidence?.question ||
+          "";
+        const resolvedTitle = dashTitle
+          ? `Dashboard · ${dashTitle.length > 48 ? `${dashTitle.slice(0, 48).trim()}…` : dashTitle}`
+          : prev.activeMeasurement
+            ? `Dashboard · ${prev.activeMeasurement.territoryName}`
+            : "Dashboard · Evolução anual";
+        const existing = prev.windows.find((w) => w.type === "dashboard");
+        if (existing) {
+          targetId = existing.id;
+          return {
+            ...prev,
+            latestPipelineEvidence: nextEvidence,
+            windows: prev.windows.map((w) =>
+              w.id === existing.id
+                ? {
+                    ...w,
+                    title: evidence !== undefined ? resolvedTitle : w.title,
+                    minimized: false,
+                    zIndex: nextZIndex(prev.windows),
+                    dashboard: {
+                      activeTab: preferredTab ?? w.dashboard?.activeTab ?? "chart",
+                    },
+                  }
+                : w,
+            ),
+            activeMobileModuleId: existing.id,
+            isDirty: true,
+          };
+        }
+        const win: WorkspaceWindow = {
+          id: targetId,
+          type: "dashboard",
+          title: resolvedTitle,
+          freeRect: getDefaultWindowRect("dashboard", prev.windows.filter((w) => w.type === "dashboard").length),
+          gridOrder: prev.windows.length,
+          zIndex: nextZIndex(prev.windows),
+          pinned: false,
+          minimized: false,
+          dashboard: {
+            activeTab:
+              preferredTab ??
+              (!prev.activeMeasurement && nextEvidence ? "pipeline" : "chart"),
+          },
+        };
         return {
           ...prev,
-          windows: prev.windows.map((w) =>
-            w.id === existing.id
-              ? {
-                  ...w,
-                  minimized: false,
-                  zIndex: nextZIndex(prev.windows),
-                  dashboard: {
-                    activeTab: preferredTab ?? w.dashboard?.activeTab ?? "chart",
-                  },
-                }
-              : w,
-          ),
-          activeMobileModuleId: existing.id,
+          latestPipelineEvidence: nextEvidence,
+          windows: [...prev.windows, win],
+          activeMobileModuleId: targetId,
           isDirty: true,
         };
-      }
-      const win: WorkspaceWindow = {
-        id: targetId,
-        type: "dashboard",
-        title: prev.activeMeasurement
-          ? `Dashboard · ${prev.activeMeasurement.territoryName}`
-          : prev.latestPipelineEvidence?.dashboard?.title
-            ? `Dashboard · ${prev.latestPipelineEvidence.dashboard.title}`
-            : "Dashboard · Evolução anual",
-        freeRect: getDefaultWindowRect("dashboard", prev.windows.filter((w) => w.type === "dashboard").length),
-        gridOrder: prev.windows.length,
-        zIndex: nextZIndex(prev.windows),
-        pinned: false,
-        minimized: false,
-        dashboard: {
-          activeTab:
-            preferredTab ??
-            (!prev.activeMeasurement && prev.latestPipelineEvidence ? "pipeline" : "chart"),
-        },
-      };
-      return {
-        ...prev,
-        windows: [...prev.windows, win],
-        activeMobileModuleId: targetId,
-        isDirty: true,
-      };
-    });
-    return targetId;
-  }, []);
+      });
+      return targetId;
+    },
+    [],
+  );
 
   const focusWindow = useCallback((id: string) => {
     setState((prev) => {

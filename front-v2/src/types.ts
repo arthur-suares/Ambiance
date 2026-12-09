@@ -314,14 +314,22 @@ export interface ToolCallInfo {
 
 export interface DashboardWidget {
   id: string;
-  type: "kpi" | "line" | "bar" | "table";
+  kind?: "kpi" | "line" | "bar" | "area" | "progress" | "table" | "pie" | "donut" | "gauge" | "waterfall";
+  type?: "kpi" | "line" | "bar" | "area" | "table";
   title: string;
   unit?: string;
   source?: string;
   dataset_id?: string;
   x?: string;
   y?: string[];
-  value?: number | string;
+  color?: string | null;
+  orientation?: "v" | "h";
+  sort_by?: string | null;
+  ascending?: boolean;
+  top_n?: number | null;
+  column?: string | null;
+  agg?: string;
+  value?: number | string | null;
   formatted?: string;
   subtitle?: string;
 }

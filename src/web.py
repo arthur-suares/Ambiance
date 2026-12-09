@@ -178,7 +178,7 @@ def resolve_dashboard_path(raw_request_path: str, base_dir: Path | None = None) 
     if "/" in filename or ".." in filename or not DASHBOARD_FILENAME_RE.fullmatch(filename):
         return None
 
-    root_raw = base_dir if base_dir is not None else config_mod.DASHBOARD_OUTPUT_DIR
+    root_raw = base_dir if base_dir is not None else config_mod.get_dashboard_output_dir()
     try:
         root = Path(root_raw).resolve()
         candidate = (root / filename).resolve(strict=True)
@@ -847,6 +847,37 @@ def api_map_get(endpoint: str, request: Request) -> Response:
 # ---------------------------------------------------------------------------
 
 
+def _ensure_response_tables_and_dashboard(
+    question: str,
+    payload: dict[str, Any],
+    *,
+    allow_extract: bool = True,
+) -> dict[str, Any]:
+    """Garante `tables` e `dashboard` determinísticos quando a resposta traz tabela ou série."""
+    if not isinstance(payload, dict):
+        return payload
+    out = dict(payload)
+    if allow_extract and not out.get("tables") and out.get("answer"):
+        from src.agro_chat import extract_markdown_tables
+
+        extracted = extract_markdown_tables(str(out["answer"]))
+        if extracted:
+            out["tables"] = extracted
+
+    tables = out.get("tables") or []
+    temporal = out.get("temporal")
+    if tables or temporal:
+        cur_dash = out.get("dashboard")
+        cur_widgets = (cur_dash.get("widgets") or []) if isinstance(cur_dash, dict) else []
+        if not isinstance(cur_dash, dict) or not cur_widgets:
+            from src.dashboard.studio import build_studio_dashboard
+
+            built = build_studio_dashboard(question, tables, temporal, plan_with_llm=False)
+            if built and (not isinstance(cur_dash, dict) or built.get("widgets")):
+                out["dashboard"] = built
+    return out
+
+
 def _run_agent_response(
     question: str,
     k: int,
@@ -938,6 +969,8 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
         if replay_on:
             recorded = ask_replay.load(mode, question, body.get("history"))
             if recorded is not None:
+                if mode != "laws":
+                    recorded = _ensure_response_tables_and_dashboard(question, recorded)
                 delay = ask_replay.replay_delay_seconds()
                 if delay:
                     time.sleep(delay)
@@ -956,6 +989,15 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
                     },
                     extra_headers=cookie_headers,
                 )
+        elif replay == "only" and not slaughter_ranking:
+            return _json_response(
+                404,
+                {
+                    "error": "Sem resposta gravada para esta pergunta (ASK_REPLAY=only). "
+                             "Rode com ASK_REPLAY=1 para gravar."
+                },
+                extra_headers=cookie_headers,
+            )
 
         thinking = bool(body.get("thinking", False))
         no_cache = (request.headers.get("x-no-cache") or "").strip() == "1"
@@ -1042,6 +1084,7 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
             result = ask_map(question, k)
             result["sources"] = [_law_source(source) for source in result["sources"]]
             result["seconds"] = round(time.perf_counter() - start, 1)
+            result = _ensure_response_tables_and_dashboard(question, result)
             set_trace_io(
                 output_data={
                     "answer": (result.get("answer") or "")[:2000],
@@ -1181,6 +1224,8 @@ def api_chat(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Res
 @app.post("/api/dashboard", tags=["Chat & Dashboards"])
 def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
     """Gera um painel completo com o agente de dashboard (Orquestrador → Dados → Dashboard → Revisor)."""
+    from src.llm_tracker import llm_event, set_trace_io
+
     try:
         body = _parse_json_object(raw_body) or {}
         question = (body.get("question") or "").strip()
@@ -1188,9 +1233,12 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
             return _json_response(400, {"error": "Pergunta vazia."})
         if not _analytics_available():
             return _json_response(503, {"error": "O painel completo precisa da base DuckDB (Trase) em data/processed/."})
+        set_trace_io(name="painel-dashboard", input_data={"question": question})
         chat_context = body.get("context") if isinstance(body.get("context"), dict) else None
         cached = get_cached_dashboard(question, chat_context)
         if cached is not None:
+            llm_event("dashboard_cache_hit", input_data={"question": question}, output_data={"cached_response": True})
+            set_trace_io(output_data={"title": cached["title"] or question, "cached_response": True})
             return _json_response(200, {
                 "url": f"/dashboards/{cached['filename']}",
                 "title": cached["title"] or question,
@@ -1205,9 +1253,11 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
         result = _dashboard_job(question, chat_context).result(timeout=600)
         if not result.output_path:
             return _json_response(500, {"error": "O agente não gerou o arquivo do painel."})
+        title = result.spec.title if getattr(result.spec, "title", None) else result.plan.dashboard_goal
+        set_trace_io(output_data={"title": title, "domain": result.domain, "revisions": result.revisions_used})
         return _json_response(200, {
             "url": f"/dashboards/{Path(result.output_path).name}",
-            "title": result.spec.title if getattr(result.spec, "title", None) else result.plan.dashboard_goal,
+            "title": title,
             "domain": result.domain,
             "seconds": round(result.seconds, 1),
             "revisions": result.revisions_used,
@@ -1215,6 +1265,7 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
         })
     except Exception as exc:
         logger.exception("Erro em POST /api/dashboard")
+        set_trace_io(ok=False, error=f"{type(exc).__name__}: {exc}")
         return _json_response(500, {"error": f"{type(exc).__name__}: {exc}"})
 
 
