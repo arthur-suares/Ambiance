@@ -2220,11 +2220,12 @@ export const MapCanvas: React.FC = () => {
     if (recentFires.enabled) add(recentFires.code);
     if (facilities.enabled) add(facilities.code);
     if (activeMeasurement && layers.measurementChoropleth) add(activeMeasurement.territoryCode);
+    if (codes.size === 0 && highlightCodes.length === 1) add(highlightCodes[0]);
     // O município da pergunta só vale quando a resposta não é de um estado inteiro (ele pode ter
     // sobrado de uma pergunta anterior).
     if (codes.size === 0 && territorySelection && !answerUf) add(territorySelection.code);
     return codes.size === 1 ? [...codes][0] : null;
-  }, [pipelineLayers, activeMeasurement, layers.measurementChoropleth, territorySelection, answerUf]);
+  }, [pipelineLayers, activeMeasurement, layers.measurementChoropleth, highlightCodes, territorySelection, answerUf]);
   const answerMunicipalityRef = useRef(answerMunicipality);
   answerMunicipalityRef.current = answerMunicipality;
   // Município da resposta que espera as divisas (brazilGeo) chegarem para virar o foco.
@@ -2294,7 +2295,9 @@ export const MapCanvas: React.FC = () => {
     pendingFocusMunicipalityRef.current = null;
     const saved = focusSavedViewRef.current;
     focusSavedViewRef.current = null;
-    if (saved && !loaderBusyRef.current) frameAnswer(map);
+    const hasNewCommand =
+      cameraCommandRef.current != null && cameraCommandRef.current.seq !== lastHandledSeqRef.current;
+    if (saved && !loaderBusyRef.current && !hasNewCommand) frameAnswer(map);
   }, [focusMode, mapReady]);
 
   // As divisas chegaram depois de ligar o modo foco: passa do estado ao município da resposta.
@@ -3280,7 +3283,16 @@ export const MapCanvas: React.FC = () => {
     const regroupedNow = hasHex && hexPrevRef.current !== null && lastHexBinsRef.current !== deterHex;
     if (regroupedNow && mapRef.current) startHexResize(mapRef.current);
     if (hasHex && hexFocusRef.current.start !== null && mapRef.current) startHexFocus(mapRef.current);
-    if (!hasHex) lastVisibleHexBinsRef.current = null;
+    if (!hasHex) {
+      cancelAnimationFrame(hexIntroRafRef.current);
+      cancelAnimationFrame(hexResizeRafRef.current);
+      cancelAnimationFrame(hexFocusRafRef.current);
+      hexIntroStartRef.current = null;
+      hexResizeStartRef.current = null;
+      hexPrevRef.current = null;
+      hexFocusRef.current = { start: null, out: [], incoming: new Set() };
+      lastVisibleHexBinsRef.current = null;
+    }
     lastDeterHexRef.current = hasHex ? hexPoints : null;
     lastHexBinsRef.current = hasHex ? deterHex : null;
   }, [

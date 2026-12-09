@@ -1368,7 +1368,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           ...prev,
           pipelineLayers: {
             ...prev.pipelineLayers,
-            deter: { ...prev.pipelineLayers.deter, ...nextCfg, loading: false, error: null },
+            deter: { ...prev.pipelineLayers.deter, ...nextCfg, data: null, loading: false, error: null },
           },
           isDirty: true,
         }));
@@ -1590,6 +1590,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (local) {
         setState((prev) => ({
           ...prev,
+          focusMode: false,
+          focusPlace: null,
           territorySelection: {
             code: local.code,
             name: local.name,
@@ -1623,6 +1625,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const initUf = hit?.uf || "";
       setState((prev) => ({
         ...prev,
+        focusMode: false,
+        focusPlace: null,
         territorySelection: {
           code,
           name: initName,
@@ -1757,8 +1761,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         spec.metric || spec.show_flows || spec.show_deter || spec.show_facilities ||
         spec.show_recent_fires || spec.mapbiomas_mode,
       );
+      if (affectsLayers) restoredPipelineConfigRef.current = null;
       const highlights = (spec.highlight_codes ?? []).map(String).filter((code) => /^\d{7}$/.test(code));
-      const code = spec.municipality_code || (!spec.uf && spec.show_deter && highlights.length === 1 ? highlights[0] : "");
+      const code = spec.municipality_code || (highlights.length === 1 ? highlights[0] : "");
       const singleMunFlowFocus = Boolean(spec.show_flows && code && /^\d{7}$/.test(code));
       const uf = spec.uf ?? (code === current.territorySelection?.code ? current.territorySelection?.uf : "") ?? "";
       const bioma = spec.bioma ?? "";
@@ -1771,6 +1776,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setState((prev) => ({
         ...prev,
         activeDrawer: affectsLayers ? null : prev.activeDrawer,
+        focusMode: affectsLayers ? false : prev.focusMode,
+        focusPlace: affectsLayers ? null : prev.focusPlace,
         activeMobileModuleId: null,
         selectedAlert: affectsLayers ? null : prev.selectedAlert,
         activeMeasurement:
@@ -1880,7 +1887,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             }) });
         });
       } else {
-        void loadDeterLayer({ enabled: false, code: "", strictYear: false });
+        void loadDeterLayer({ enabled: false, code: "", uf: "", bioma: "", strictYear: false });
       }
 
       void loadRecentFiresLayer(spec.show_recent_fires
@@ -1899,6 +1906,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const openSavedItemInWorkspace = useCallback(
     (item: HistoryItem, opts?: { targetChatId?: string; closeDrawer?: boolean; addRecent?: boolean }) => {
       const now = new Date().toISOString();
+      restoredPipelineConfigRef.current = null;
       const userMsg: ChatMessage = { id: makeId("msg-u"), role: "user", text: item.question, createdAt: now };
       const assistantMsg: ChatMessage = {
         id: makeId("msg-a"),
@@ -1999,6 +2007,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         return {
           ...prev,
+          focusMode: false,
+          focusPlace: null,
           activeDrawer: opts?.closeDrawer ? null : prev.activeDrawer,
           activeMeasurement: measurement ?? prev.activeMeasurement,
           layers: measurement ? { ...prev.layers, measurementChoropleth: true } : prev.layers,
@@ -2137,6 +2147,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     ) => {
       const trimmed = question.trim();
       if (!trimmed) return;
+      restoredPipelineConfigRef.current = null;
 
       // Pergunta repetida nos últimos dias: abre a resposta salva no navegador, sem gastar IA.
       // Vale só para pergunta nova (não para continuação de conversa, anexos, plugins ou raciocínio).
@@ -2366,6 +2377,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         return {
           ...prev,
+          focusMode: false,
+          focusPlace: null,
           territorySelection: shouldSetMeasurement
             ? {
                 code: territory.code,
@@ -2842,6 +2855,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (chatId: string, messageId: string, question: string) => {
       const trimmed = question.trim();
       if (!trimmed) return;
+      restoredPipelineConfigRef.current = null;
       const win = stateRef.current.windows.find((w) => w.id === chatId);
       const msgs = win?.chat?.messages ?? [];
       const idx = msgs.findIndex((m) => m.id === messageId);
