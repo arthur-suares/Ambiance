@@ -17,7 +17,7 @@ const GROUPS = [
         ],
     },
     {
-        title: "Mapa coroplético (municípios coloridos)",
+        title: "Mapa de municípios coloridos",
         items: [
             {
                 q: "Quais municípios do Pará tiveram mais desmatamento em 2023 segundo o MapBiomas? Mostre no mapa.",
@@ -25,7 +25,7 @@ const GROUPS = [
             },
             {
                 q: "Mostre no mapa a exposição da soja ao desmatamento nos municípios de Mato Grosso em 2022.",
-                expect: "Coroplético laranja em MT (Trase, janela de 5 anos), com o aviso de que exposição não prova ilegalidade.",
+                expect: "Municípios em laranja em MT (Trase, janela de 5 anos), com o aviso de que exposição não prova ilegalidade.",
             },
         ],
     },

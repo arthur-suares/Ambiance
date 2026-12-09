@@ -159,7 +159,7 @@ def handle_message(
     t0 = time.perf_counter()
     trace_id = uuid.uuid4().hex[:16]
     k_clamped = max(1, min(int(k or 6), 20))
-    out_dir = dashboard_output_dir or config_mod.DASHBOARD_OUTPUT_DIR
+    out_dir = dashboard_output_dir or config_mod.get_dashboard_output_dir()
 
     in_mon, out_mon, tracer = _resolve_monitors_and_tracer(input_monitor, output_monitor, trace_writer)
 

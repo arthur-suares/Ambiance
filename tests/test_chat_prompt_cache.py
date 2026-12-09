@@ -28,4 +28,6 @@ def test_system_prompt_vai_com_cache_control_efemero(monkeypatch):
     agro_chat.ask_agro("Quais municípios do Pará têm mais desmatamento?")
     system = client.calls[0]["system"]
     assert system[0]["cache_control"] == {"type": "ephemeral"}
-    assert system[0]["text"] == agro_chat.SYSTEM_PROMPT
+    # O prompt fixo vem primeiro; depois vem a instrução do modo (rápido/aprofundado), que também é fixa
+    # por modo, então o cache continua valendo.
+    assert system[0]["text"].startswith(agro_chat.SYSTEM_PROMPT)

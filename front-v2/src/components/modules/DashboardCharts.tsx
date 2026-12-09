@@ -299,7 +299,8 @@ export function getDashboardCharts(
   const allTables = dashboard?.tables?.length ? dashboard.tables : tables;
 
   for (const widget of dashboard?.widgets ?? []) {
-    const kind = widget.kind ?? widget.type;
+    const rawKind = widget.kind ?? widget.type;
+    const kind = rawKind === "area" ? "line" : rawKind;
     const { x, y, color, dataset_id: datasetId, sort_by: sortBy } = widget;
     if ((kind !== "line" && kind !== "bar") || !x || !y?.length || !datasetId) continue;
 

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Administração · Ambiance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin-base.css" />
+  <link rel="stylesheet" href="/product.css" />
+  <script src="/monitor.js" defer></script>
+</head>
+<body data-product-page="admin">
+  <div class="admin-shell">
+    <nav class="admin-topbar" aria-label="Navegação administrativa">
+      <div class="admin-topbar-left">
+        <a href="/admin" class="admin-topbar-brand">
+          <i aria-hidden="true"></i>
+          <span>Ambiance</span>
+        </a>
+        <span class="admin-topbar-tag">Administração</span>
+      </div>
+      <div class="admin-topbar-actions">
+        <a href="/" class="admin-topbar-link">Abrir site</a>
+        <button type="button" id="admin-logout" class="admin-logout-btn">Sair</button>
+      </div>
+    </nav>
+
+    <main class="monitor-page admin-main">
+      <header class="monitor-header">
+        <div class="monitor-heading">
+          <h1>Uso da IA</h1>
+          <p>Perguntas respondidas, custo estimado em dólares, tempo de resposta e detalhamento de cada etapa.</p>
+        </div>
+        <div class="monitor-toolbar">
+          <a id="monitor-lf-link" class="monitor-btn monitor-btn-primary" target="_blank" rel="noopener noreferrer" hidden>Painel externo ↗</a>
+          <button type="button" id="monitor-refresh" class="monitor-btn">Atualizar</button>
+          <label class="monitor-toggle">
+            <input type="checkbox" id="monitor-auto" checked />
+            Atualização automática (10s)
+          </label>
+          <select id="monitor-limit" class="monitor-select" aria-label="Quantidade de respostas recentes">
+            <option value="50">Últimas 50 respostas</option>
+            <option value="200" selected>Últimas 200 respostas</option>
+            <option value="500">Últimas 500 respostas</option>
+          </select>
+        </div>
+      </header>
+
+      <p id="monitor-status" class="monitor-status" role="status">Carregando estatísticas de uso…</p>
+
+      <section id="admin-summary" class="admin-summary" aria-label="Resumo geral">
+        <div class="admin-ow-wide">
+          <div id="ow-token-usage" class="ow-slot"></div>
+          <div id="ow-revenue-pulse" class="ow-slot"></div>
+        </div>
+
+        <div class="admin-ow-narrow">
+          <div id="ow-usage-meters" class="ow-slot"></div>
+          <div id="ow-goal-rings" class="ow-slot"></div>
+          <div id="ow-api-health" class="ow-slot"></div>
+        </div>
+
+        <div class="admin-ow-insights">
+          <div id="ow-credits" class="ow-slot"></div>
+          <div id="ow-quality" class="ow-slot"></div>
+        </div>
+
+        <div class="admin-top-stack">
+          <div id="admin-frequent-questions" class="ow-slot ow-slot-full"></div>
+          <div id="admin-top-expensive" class="ow-slot ow-slot-full"></div>
+          <div id="admin-top-slowest" class="ow-slot ow-slot-full"></div>
+        </div>
+      </section>
+
+      <section class="admin-detail-block" aria-labelledby="admin-detail-heading">
+        <div class="admin-detail-header">
+          <div>
+            <h2 id="admin-detail-heading" class="admin-detail-title">Detalhamento das perguntas</h2>
+            <p class="monitor-hint">Lista das perguntas recentes e todas as etapas executadas em cada resposta.</p>
+          </div>
+          <div class="monitor-tabs" role="tablist" aria-label="Visões de detalhamento">
+            <button type="button" class="monitor-tab is-active" data-monitor-tab="traces" role="tab" aria-selected="true">Perguntas</button>
+            <button type="button" class="monitor-tab" data-monitor-tab="sessions" role="tab" aria-selected="false">Conversas</button>
+            <button type="button" class="monitor-tab" data-monitor-tab="generations" role="tab" aria-selected="false">Respostas</button>
+          </div>
+        </div>
+
+        <div id="monitor-tab-traces" class="monitor-tab-pane">
+          <div id="monitor-histogram" class="ow-slot ow-slot-full"></div>
+          <div id="monitor-stages" class="ow-slot ow-slot-full"></div>
+          <div id="monitor-traces" class="ow-slot ow-slot-full"></div>
+        </div>
+
+        <div id="monitor-tab-sessions" class="monitor-tab-pane" hidden>
+          <div id="monitor-sessions" class="ow-slot ow-slot-full"></div>
+        </div>
+
+        <div id="monitor-tab-generations" class="monitor-tab-pane" hidden>
+          <section class="ow-plate ow-plate-full ow-plate-list" data-ow-theme="light" style="--ow-hue: #1e8250;" aria-label="Respostas por etapa">
+            <div class="ow-glow" aria-hidden="true"></div>
+            <div id="ow-events-head"></div>
+            <p id="monitor-events-count" class="ow-tbl-hint"></p>
+            <div class="ow-tbl-filters">
+              <select id="monitor-filter-stage" class="monitor-select" aria-label="Filtrar por etapa">
+                <option value="">Todas as etapas</option>
+              </select>
+              <select id="monitor-filter-status" class="monitor-select" aria-label="Filtrar por resultado">
+                <option value="all">Todos os resultados</option>
+                <option value="ok">Somente sucesso</option>
+                <option value="error">Somente erros</option>
+              </select>
+              <span id="monitor-trace-pill" class="monitor-trace-pill" hidden></span>
+              <button type="button" id="monitor-clear-filters" class="monitor-btn" hidden>Limpar filtros</button>
+            </div>
+            <div id="monitor-events" class="ow-table-wrap"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="trace-drawer" class="trace-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div id="trace-drawer-backdrop" class="trace-drawer-backdrop"></div>
+    <aside class="trace-drawer-panel">
+      <header class="drawer-header">
+        <div class="drawer-title-group">
+          <div class="drawer-title-row">
+            <h2 id="drawer-title">Etapas da resposta</h2>
+            <span id="drawer-status-pill" class="monitor-status-ok">Concluída</span>
+          </div>
+          <div id="drawer-badges" class="drawer-badges"></div>
+        </div>
+        <div class="drawer-header-actions">
+          <a id="drawer-lf-link" class="monitor-btn monitor-btn-primary" target="_blank" rel="noopener noreferrer" hidden>Abrir externo ↗</a>
+          <button type="button" id="drawer-close" class="monitor-btn" aria-label="Fechar detalhes">✕ Fechar</button>
+        </div>
+      </header>
+
+      <div id="drawer-body" class="drawer-body">
+        <section id="drawer-io" class="drawer-io-grid"></section>
+
+        <section class="drawer-card" aria-labelledby="drawer-wf-heading">
+          <div class="drawer-card-head">
+            <h3 id="drawer-wf-heading">Linha do tempo das etapas</h3>
+            <span id="drawer-wf-summary" class="monitor-hint"></span>
+          </div>
+          <div id="drawer-waterfall" class="waterfall-list"></div>
+        </section>
+
+        <section id="drawer-obs-detail" class="drawer-card" aria-label="Detalhes da etapa selecionada"></section>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

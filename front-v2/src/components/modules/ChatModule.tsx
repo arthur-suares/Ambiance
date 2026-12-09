@@ -23,6 +23,7 @@ import {
   PanelLeft,
   Plus,
   Search,
+  RefreshCw,
   Sparkles,
   Square,
   SquarePen,
@@ -251,6 +252,47 @@ function inline(text: string): React.ReactNode[] {
   });
 }
 
+type TableAlign = "left" | "center" | "right" | null;
+
+function isPipeRow(rawLine: string): boolean {
+  const line = rawLine.trim();
+  return line.startsWith("|") && line.endsWith("|") && line.length >= 3;
+}
+
+function parsePipeCells(rawLine: string): string[] {
+  const line = rawLine.trim();
+  return line
+    .slice(1, -1)
+    .split("|")
+    .map((cell) => cell.trim());
+}
+
+function parseSeparatorAlignments(rawLine: string, expectedCols: number): TableAlign[] | null {
+  if (!isPipeRow(rawLine) || expectedCols < 2) return null;
+  const cells = parsePipeCells(rawLine);
+  if (cells.length !== expectedCols) return null;
+  const aligns: TableAlign[] = [];
+  for (const cell of cells) {
+    if (!/^:?-{2,}:?$/.test(cell)) return null;
+    if (cell.startsWith(":") && cell.endsWith(":")) aligns.push("center");
+    else if (cell.endsWith(":")) aligns.push("right");
+    else if (cell.startsWith(":")) aligns.push("left");
+    else aligns.push(null);
+  }
+  return aligns;
+}
+
+function isNumericCell(raw: string): boolean {
+  const clean = raw
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\s*\[(?:D|T|L)\d+\]/g, "")
+    .trim();
+  if (!clean || clean === "-" || clean === "—") return false;
+  return /^[+-]?(?:(?:R\$|US\$)\s*)?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+|\.\d+)?\s*(?:%|km²|km2|ha|t|tCO₂e|tCO2e|cabeças)?$/i.test(
+    clean,
+  );
+}
+
 const FormattedText: React.FC<{ text: string }> = ({ text }) => {
   const blocks: React.ReactNode[] = [];
   let list: string[] = [];
@@ -265,8 +307,90 @@ const FormattedText: React.FC<{ text: string }> = ({ text }) => {
     );
     list = [];
   };
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const nextLine = i + 1 < lines.length ? lines[i + 1].trim() : "";
+    if (isPipeRow(line)) {
+      const headers = parsePipeCells(line);
+      const alignments = parseSeparatorAlignments(nextLine, headers.length);
+      if (alignments) {
+        const bodyRows: string[][] = [];
+        let j = i + 2;
+        while (j < lines.length && isPipeRow(lines[j])) {
+          const rowLine = lines[j].trim();
+          if (!parseSeparatorAlignments(rowLine, headers.length)) {
+            const cells = parsePipeCells(rowLine);
+            while (cells.length < headers.length) cells.push("");
+            bodyRows.push(cells.slice(0, headers.length));
+          }
+          j++;
+        }
+        if (bodyRows.length > 0) {
+          flush();
+          const colAlign: TableAlign[] = headers.map((header, ci) => {
+            if (alignments[ci]) return alignments[ci];
+            if (header.replace(/\*/g, "").trim() === "#") return "right";
+            let nonEmpty = 0;
+            let numeric = 0;
+            for (const row of bodyRows) {
+              const cell = (row[ci] ?? "").trim();
+              if (!cell || cell === "—" || cell === "-") continue;
+              nonEmpty++;
+              if (isNumericCell(cell)) numeric++;
+            }
+            return nonEmpty > 0 && numeric * 2 >= nonEmpty ? "right" : null;
+          });
+          blocks.push(
+            <div key={`tbl-${blocks.length}`} className="chat-md-table-wrap">
+              <table className="chat-md-table">
+                <thead>
+                  <tr>
+                    {headers.map((header, ci) => (
+                      <th
+                        key={ci}
+                        className={
+                          colAlign[ci] === "right"
+                            ? "is-num"
+                            : colAlign[ci] === "center"
+                              ? "is-center"
+                              : undefined
+                        }
+                      >
+                        {inline(header)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {bodyRows.map((row, ri) => (
+                    <tr key={ri}>
+                      {headers.map((_, ci) => {
+                        const cell = row[ci] ?? "";
+                        const isNum = colAlign[ci] === "right" || (!colAlign[ci] && isNumericCell(cell));
+                        const cls = isNum
+                          ? "is-num"
+                          : colAlign[ci] === "center"
+                            ? "is-center"
+                            : undefined;
+                        return (
+                          <td key={ci} className={cls}>
+                            {inline(cell)}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>,
+          );
+          i = j - 1;
+          continue;
+        }
+      }
+    }
+
     const bullet = line.match(/^[-*•]\s+(.*)$/) ?? line.match(/^\d+[.)]\s+(.*)$/);
     if (bullet) {
       list.push(bullet[1]);
@@ -279,6 +403,14 @@ const FormattedText: React.FC<{ text: string }> = ({ text }) => {
   return <>{blocks}</>;
 };
 
+function formatDayMonth(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return "";
+  const dd = String(dt.getDate()).padStart(2, "0");
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}`;
+}
+
 export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   const {
     windows,
@@ -290,6 +422,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
     runAnalyticalQuestion,
     stopAnalyticalQuestion,
     showMapResult,
+    refreshChatMessage,
     setChatDraft,
     openDashboard,
     openEvolutionWithResult,
@@ -1266,8 +1399,11 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
       <div className="chat-thread-inner">
         {chat.messages.map((msg, idx) => {
           const prevUserMsg = idx > 0 ? chat.messages[idx - 1]?.text : msg.text;
-          const hasEvidence = Boolean(
-            msg.summary || msg.dashboard || (msg.tables && msg.tables.length > 0),
+          const hasPanelData = Boolean(
+            (msg.dashboard &&
+              ((msg.dashboard.widgets?.length ?? 0) > 0 ||
+                (msg.dashboard.tables?.length ?? 0) > 0)) ||
+              (msg.tables && msg.tables.length > 0),
           );
           const hasChart = getDashboardCharts(msg.dashboard, msg.tables ?? []).length > 0;
           const sourceBadges =
@@ -1312,6 +1448,28 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                         </ChainOfThoughtStep>
                       ))}
                     </ChainOfThought>
+                  )}
+
+                  {/* Resposta reaproveitada do histórico do navegador (sem gastar IA) */}
+                  {msg.role === "assistant" && msg.savedFromHistoryAt && !msg.interrupted && (
+                    <div className="chat-saved-notice">
+                      <span className="saved-history-badge">
+                        Resposta salva em {formatDayMonth(msg.savedFromHistoryAt)}
+                      </span>
+                      <button
+                        type="button"
+                        className="chat-refresh-btn"
+                        disabled={!pipelineHealth.online}
+                        onClick={() => refreshChatMessage(win.id, msg.id, prevUserMsg)}
+                        title="Perguntar de novo"
+                      >
+                        <RefreshCw size={12} aria-hidden="true" />
+                        <span>Atualizar</span>
+                      </button>
+                    </div>
+                  )}
+                  {msg.role === "assistant" && msg.interrupted && (
+                    <span className="assistant-badge is-interrupted">Interrompida</span>
                   )}
 
                   <div className="chat-text">
@@ -1461,7 +1619,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
 
               {msg.role === "assistant" && !msg.pending && (
                 <div className="chat-live-extras">
-                  {(msg.mapSpec || msg.temporal || msg.report || (!msg.summary && hasEvidence)) && (
+                  {(msg.mapSpec || msg.temporal || msg.report || (!msg.summary && hasPanelData)) && (
                     <div className="summary-actions">
                       {msg.mapSpec && (
                         <button
@@ -1498,7 +1656,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                           <span>Abrir relatório</span>
                         </button>
                       )}
-                      {!msg.summary && hasEvidence && (
+                      {!msg.summary && hasPanelData && (
                         <button
                           type="button"
                           className="btn-primary btn-sm"
@@ -1545,8 +1703,10 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                         <Brain size={11} aria-hidden="true" /> Profundo
                       </span>
                     )}
-                    {msg.seconds && <span className="cgpt-meta-tag">{msg.seconds}s</span>}
-                    {msg.isLive && pipelineHealth.online && pipelineHealth.analytics && (
+                    {typeof msg.seconds === "number" && msg.seconds > 0 && (
+                      <span className="cgpt-meta-tag">{msg.seconds}s</span>
+                    )}
+                    {hasPanelData && msg.isLive && pipelineHealth.online && pipelineHealth.analytics && (
                       <button
                         type="button"
                         className="cgpt-meta-btn"
@@ -1560,7 +1720,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                           {generatingLoadingId === msg.id
                             ? "Gerando…"
                             : generatingUrl[msg.id]
-                              ? "Abrir painel"
+                              ? "Abrir painel HTML"
                               : "Painel HTML"}
                         </span>
                       </button>

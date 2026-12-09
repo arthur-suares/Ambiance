@@ -67,7 +67,7 @@ def dashboard_cache_key(question: str, chat_context: dict | None) -> str:
 
 
 def _root(base_dir: Path | str | None) -> Path:
-    return Path(base_dir) if base_dir is not None else Path(config_mod.DASHBOARD_OUTPUT_DIR)
+    return Path(base_dir) if base_dir is not None else Path(config_mod.get_dashboard_output_dir())
 
 
 def _safe_html_path(root: Path, filename) -> Path | None:
