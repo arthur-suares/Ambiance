@@ -178,7 +178,7 @@ def resolve_dashboard_path(raw_request_path: str, base_dir: Path | None = None) 
     if "/" in filename or ".." in filename or not DASHBOARD_FILENAME_RE.fullmatch(filename):
         return None
 
-    root_raw = base_dir if base_dir is not None else config_mod.DASHBOARD_OUTPUT_DIR
+    root_raw = base_dir if base_dir is not None else config_mod.get_dashboard_output_dir()
     try:
         root = Path(root_raw).resolve()
         candidate = (root / filename).resolve(strict=True)
@@ -398,6 +398,11 @@ app = FastAPI(
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(_SecurityAndTraceMiddleware)
 
+# Painel administrativo (/admin, login e estatísticas de uso da IA), todo protegido por sessão.
+from src.admin_routes import router as admin_router  # noqa: E402
+
+app.include_router(admin_router)
+
 
 # ---------------------------------------------------------------------------
 # Rotas Frontend & Arquivos Estáticos
@@ -520,36 +525,8 @@ def api_health() -> Response:
     })
 
 
-@app.get("/api/llm/tracker", tags=["Saúde & Observabilidade"])
-def api_llm_tracker(
-    trace_id: str = "",
-    stage: str = "",
-    limit: str = "200",
-) -> Response:
-    from src.llm_tracker import get_events, summarize_events
-
-    clean_trace = trace_id.strip() or None
-    clean_stage = stage.strip() or None
-    try:
-        raw_limit = int(limit or "200")
-    except ValueError:
-        raw_limit = 200
-    safe_limit = max(1, min(500, raw_limit))
-    events = get_events(trace_id=clean_trace, limit=safe_limit, stage=clean_stage)
-    return _json_response(200, {"events": events, "summary": summarize_events(events)})
-
-
-@app.get("/api/llm/trace", tags=["Saúde & Observabilidade"])
-def api_llm_trace(id: str = "") -> Response:
-    from src.llm_tracker import get_trace_detail
-
-    trace_id = id.strip()
-    if not trace_id:
-        return _json_response(400, {"error": "Parâmetro 'id' é obrigatório."})
-    detail = get_trace_detail(trace_id)
-    if detail is None:
-        return _json_response(404, {"error": "Trace não encontrado."})
-    return _json_response(200, detail)
+# /api/llm/tracker e /api/llm/trace (perguntas e custos) ficam só no admin, protegidos por login:
+# ver src/admin_routes.py.
 
 
 # ---------------------------------------------------------------------------
@@ -870,6 +847,37 @@ def api_map_get(endpoint: str, request: Request) -> Response:
 # ---------------------------------------------------------------------------
 
 
+def _ensure_response_tables_and_dashboard(
+    question: str,
+    payload: dict[str, Any],
+    *,
+    allow_extract: bool = True,
+) -> dict[str, Any]:
+    """Garante `tables` e `dashboard` determinísticos quando a resposta traz tabela ou série."""
+    if not isinstance(payload, dict):
+        return payload
+    out = dict(payload)
+    if allow_extract and not out.get("tables") and out.get("answer"):
+        from src.agro_chat import extract_markdown_tables
+
+        extracted = extract_markdown_tables(str(out["answer"]))
+        if extracted:
+            out["tables"] = extracted
+
+    tables = out.get("tables") or []
+    temporal = out.get("temporal")
+    if tables or temporal:
+        cur_dash = out.get("dashboard")
+        cur_widgets = (cur_dash.get("widgets") or []) if isinstance(cur_dash, dict) else []
+        if not isinstance(cur_dash, dict) or not cur_widgets:
+            from src.dashboard.studio import build_studio_dashboard
+
+            built = build_studio_dashboard(question, tables, temporal, plan_with_llm=False)
+            if built and (not isinstance(cur_dash, dict) or built.get("widgets")):
+                out["dashboard"] = built
+    return out
+
+
 def _run_agent_response(
     question: str,
     k: int,
@@ -959,24 +967,60 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
         replay = ask_replay.replay_mode()
         replay_on = replay != "off" and mode in ask_replay.REPLAY_MODES and not slaughter_ranking
         if replay_on:
-            recorded = ask_replay.load(mode, question, body.get("history"))
-            if recorded is not None:
+            loaded_replay = ask_replay.load_with_meta(mode, question, body.get("history"))
+            if loaded_replay is not None:
+                recorded, replay_meta = loaded_replay
+                if mode != "laws":
+                    recorded = _ensure_response_tables_and_dashboard(question, recorded)
                 delay = ask_replay.replay_delay_seconds()
                 if delay:
                     time.sleep(delay)
-                llm_event("ask_replay_hit", input_data={"question": question}, output_data={"replayed": True})
-                set_trace_io(output_data={"answer": (recorded.get("answer") or "")[:1200], "replayed": True})
+                answer_preview = (recorded.get("answer") or "").strip()
+                event_out: dict[str, Any] = {
+                    "origem": "Resposta gravada (sem IA)",
+                    "resposta": answer_preview[:2000],
+                }
+                if replay_meta.get("original_cost_usd") is not None:
+                    event_out["custo_original_usd"] = replay_meta["original_cost_usd"]
+                if replay_meta.get("original_seconds") is not None:
+                    event_out["tempo_original_s"] = replay_meta["original_seconds"]
+                if replay_meta.get("original_calls") is not None:
+                    event_out["etapas_originais"] = replay_meta["original_calls"]
+                llm_event(
+                    "ask_replay_hit",
+                    input_data={"pergunta": question, "modo": mode},
+                    output_data=event_out,
+                )
+                set_trace_io(
+                    output_data={
+                        "answer": answer_preview[:4000],
+                        "replay": True,
+                        "replayed": True,
+                        "used_fallback_answer": bool(recorded.get("used_fallback_answer", False)),
+                        "has_map_spec": bool(recorded.get("map_spec")),
+                        **replay_meta,
+                    }
+                )
                 _persist_turn(token_hash, "studio", question, recorded)
                 return _json_response(200, recorded, extra_headers=cookie_headers)
             if replay == "only":
                 return _json_response(
                     404,
                     {
-                        "error": "Sem resposta gravada para esta pergunta (ASK_REPLAY=only). "
-                                 "Rode com ASK_REPLAY=1 para gravar."
+                        "error": "O site está em modo de demonstração e esta pergunta ainda não tem resposta salva. "
+                                 "Tente uma das perguntas sugeridas."
                     },
                     extra_headers=cookie_headers,
                 )
+        elif replay == "only" and not slaughter_ranking:
+            return _json_response(
+                404,
+                {
+                    "error": "O site está em modo de demonstração e esta pergunta ainda não tem resposta salva. "
+                             "Tente uma das perguntas sugeridas."
+                },
+                extra_headers=cookie_headers,
+            )
 
         thinking = bool(body.get("thinking", False))
         no_cache = (request.headers.get("x-no-cache") or "").strip() == "1"
@@ -996,15 +1040,21 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
                 if cached is not None:
                     cached["seconds"] = 0.0
                     cached["cached_response"] = True
+                    cached_answer = (cached.get("answer") or "").strip()
                     llm_event(
                         "ask_cache_hit",
-                        input_data={"question": question},
-                        output_data={"cached_response": True},
+                        input_data={"pergunta": question, "modo": mode},
+                        output_data={
+                            "origem": "Resposta do cache (sem IA)",
+                            "resposta": cached_answer[:2000],
+                        },
                     )
                     set_trace_io(
                         output_data={
-                            "answer": (cached.get("answer") or "")[:1200],
+                            "answer": cached_answer[:4000],
                             "cached_response": True,
+                            "used_fallback_answer": bool(cached.get("used_fallback_answer", False)),
+                            "has_map_spec": bool(cached.get("map_spec")),
                         }
                     )
                     _persist_turn(token_hash, "studio", question, cached)
@@ -1037,6 +1087,8 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
                     "sources_count": len(result.get("sources") or []),
                     "llm_calls": result.get("llm_calls"),
                     "total_tokens": result.get("total_tokens"),
+                    "used_fallback_answer": bool(result.get("used_fallback_answer", False)),
+                    "has_map_spec": bool(result.get("map_spec")),
                 }
             )
             if cache_key and not result.get("error"):
@@ -1059,10 +1111,13 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
             result = ask_map(question, k)
             result["sources"] = [_law_source(source) for source in result["sources"]]
             result["seconds"] = round(time.perf_counter() - start, 1)
+            result = _ensure_response_tables_and_dashboard(question, result)
             set_trace_io(
                 output_data={
                     "answer": (result.get("answer") or "")[:2000],
                     "sources_count": len(result.get("sources") or []),
+                    "used_fallback_answer": False,
+                    "has_map_spec": bool(result.get("map_spec")),
                 }
             )
             if cache_key:
@@ -1196,6 +1251,8 @@ def api_chat(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Res
 @app.post("/api/dashboard", tags=["Chat & Dashboards"])
 def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
     """Gera um painel completo com o agente de dashboard (Orquestrador → Dados → Dashboard → Revisor)."""
+    from src.llm_tracker import llm_event, set_trace_io
+
     try:
         body = _parse_json_object(raw_body) or {}
         question = (body.get("question") or "").strip()
@@ -1203,23 +1260,48 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
             return _json_response(400, {"error": "Pergunta vazia."})
         if not _analytics_available():
             return _json_response(503, {"error": "O painel completo precisa da base DuckDB (Trase) em data/processed/."})
+        set_trace_io(name="painel-dashboard", input_data={"question": question})
         chat_context = body.get("context") if isinstance(body.get("context"), dict) else None
         cached = get_cached_dashboard(question, chat_context)
         if cached is not None:
+            cached_title = cached["title"] or question
+            cached_url = f"/dashboards/{cached['filename']}"
+            llm_event(
+                "dashboard_cache_hit",
+                input_data={"pergunta": question},
+                output_data={
+                    "origem": "Painel do cache (sem IA)",
+                    "titulo": cached_title,
+                    "url": cached_url,
+                },
+            )
+            set_trace_io(
+                output_data={
+                    "title": cached_title,
+                    "answer": f"Painel reaproveitado do cache: {cached_title}",
+                    "url": cached_url,
+                    "cached_response": True,
+                }
+            )
             return _json_response(200, {
-                "url": f"/dashboards/{cached['filename']}",
-                "title": cached["title"] or question,
+                "url": cached_url,
+                "title": cached_title,
                 "domain": cached["domain"],
                 "seconds": 0.0,
                 "revisions": 0,
                 "cached": True,
             })
+        if ask_replay.replay_mode() == "only":
+            # Modo só respostas gravadas (testes/demonstração): nunca gerar painel novo, que chama a IA.
+            return _json_response(404, {"error": "O site está em modo de demonstração e este painel ainda não foi gerado."})
         result = _dashboard_job(question, chat_context).result(timeout=600)
         if not result.output_path:
             return _json_response(500, {"error": "O agente não gerou o arquivo do painel."})
+        title = result.spec.title if getattr(result.spec, "title", None) else result.plan.dashboard_goal
+        set_trace_io(output_data={"title": title, "domain": result.domain, "revisions": result.revisions_used})
         return _json_response(200, {
             "url": f"/dashboards/{Path(result.output_path).name}",
-            "title": result.spec.title if getattr(result.spec, "title", None) else result.plan.dashboard_goal,
+            "title": title,
             "domain": result.domain,
             "seconds": round(result.seconds, 1),
             "revisions": result.revisions_used,
@@ -1227,6 +1309,7 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
         })
     except Exception as exc:
         logger.exception("Erro em POST /api/dashboard")
+        set_trace_io(ok=False, error=f"{type(exc).__name__}: {exc}")
         return _json_response(500, {"error": f"{type(exc).__name__}: {exc}"})
 
 

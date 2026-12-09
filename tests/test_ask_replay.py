@@ -42,3 +42,90 @@ def test_error_responses_are_not_recorded(tmp_path, monkeypatch):
     monkeypatch.setattr(ask_replay, "REPLAY_DIR", tmp_path)
     assert ask_replay.save("agro", "falhou", [], {"error": "timeout"}) is None
     assert ask_replay.load("agro", "falhou") is None
+
+
+def test_follow_up_with_history_falls_back_to_standalone_recording(tmp_path, monkeypatch):
+    monkeypatch.setattr(ask_replay, "REPLAY_DIR", tmp_path)
+    ask_replay.save("agro", "Para onde vai a soja?", [], {"answer": "standalone"})
+
+    # Pergunta em sequência envia histórico: encontra a gravação avulsa via fallback.
+    history = [{"question": "Quanto a soja avançou em Sorriso?", "answer": "552 mil ha"}]
+    loaded = ask_replay.load("agro", "Para onde vai a soja?", history)
+    assert loaded is not None
+    assert loaded["answer"] == "standalone"
+    assert loaded["replayed"] is True
+
+    # Quando existir gravação específica com histórico, ela tem prioridade.
+    ask_replay.save("agro", "Para onde vai a soja?", history, {"answer": "contextual"})
+    loaded_ctx = ask_replay.load("agro", "Para onde vai a soja?", history)
+    assert loaded_ctx is not None
+    assert loaded_ctx["answer"] == "contextual"
+
+
+def test_load_with_meta_preserves_original_metrics_and_estimates_cost(tmp_path, monkeypatch):
+    monkeypatch.setattr(ask_replay, "REPLAY_DIR", tmp_path)
+    ask_replay.save(
+        "agro",
+        "Ranking de bovinos",
+        [],
+        {
+            "answer": "Top 10 municípios",
+            "seconds": 12.4,
+            "llm_calls": 3,
+            "estimated_cost_usd": 0.0123,
+        },
+    )
+    loaded = ask_replay.load_with_meta("agro", "Ranking de bovinos")
+    assert loaded is not None
+    payload, meta = loaded
+    assert payload["seconds"] == 0.0
+    assert payload["replayed"] is True
+    assert meta == {
+        "original_seconds": 12.4,
+        "original_calls": 3,
+        "original_cost_usd": 0.0123,
+    }
+
+    # Estima custo a partir do modelo + tokens quando estimated_cost_usd não foi salvo na gravação.
+    ask_replay.save(
+        "agro",
+        "Soja sem custo salvo",
+        [],
+        {
+            "answer": "Tabela de soja",
+            "seconds": 4.2,
+            "llm_calls": 2,
+            "model": "deepseek/deepseek-v4.1-flash",
+            "input_tokens": 1000,
+            "output_tokens": 500,
+            "cache_read_tokens": 2000,
+        },
+    )
+    loaded_est = ask_replay.find_recorded_answer_and_meta("Soja sem custo salvo", "agro")
+    assert loaded_est is not None
+    ans, est_meta = loaded_est
+    assert ans == "Tabela de soja"
+    assert est_meta["original_seconds"] == 4.2
+    assert est_meta["original_calls"] == 2
+    assert est_meta["original_cost_usd"] > 0
+
+
+def test_dashboard_endpoint_blocks_llm_on_cache_miss_in_replay_only(monkeypatch):
+    from src import web
+
+    monkeypatch.setenv("ASK_REPLAY", "only")
+    monkeypatch.setattr(web, "_analytics_available", lambda: True)
+    monkeypatch.setattr(web, "get_cached_dashboard", lambda question, ctx: None)
+
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("_dashboard_job não deve rodar quando ASK_REPLAY=only")
+
+    monkeypatch.setattr(web, "_dashboard_job", fail_if_called)
+
+    from fastapi.testclient import TestClient
+
+    client = TestClient(web.app, base_url="http://127.0.0.1:8000")
+    resp = client.post("/api/dashboard", json={"question": "Pergunta sem painel em cache"})
+    captured = {"status": resp.status_code, "body": resp.json()}
+    assert captured["status"] == 404
+    assert "modo de demonstração" in captured["body"]["error"]

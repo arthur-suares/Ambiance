@@ -198,3 +198,59 @@ def test_recent_fires_api_validates_scope_and_serves_live_data(monkeypatch):
     assert calls == [(1, "MT", "5103403")]
     status, _, _ = _http_call("GET", "/api/agro/focos-recentes?hours=25")
     assert status == 400
+
+
+def test_resolve_dashboard_path_respects_ambiance_output_dir(monkeypatch, tmp_path):
+    iso_dir = (tmp_path / "iso_out").resolve()
+    dash_dir = iso_dir / "dashboards"
+    dash_dir.mkdir(parents=True)
+    html_file = dash_dir / "20261209_teste.html"
+    html_file.write_text("<html><body>OK</body></html>", encoding="utf-8")
+
+    monkeypatch.setenv("AMBIANCE_OUTPUT_DIR", str(iso_dir))
+    resolved = web_mod.resolve_dashboard_path("/dashboards/20261209_teste.html")
+    assert resolved == html_file
+
+
+def test_ask_replay_enriches_recorded_ranking_with_dashboard_chart(monkeypatch):
+    monkeypatch.setenv("ASK_REPLAY", "only")
+    monkeypatch.setattr(web_mod, "OPENROUTER_API_KEY", "")
+    status, _, body = _http_call(
+        "POST",
+        "/api/ask",
+        {"question": "Quais os 10 municípios com maior rebanho bovino em 2023?", "mode": "agro"},
+    )
+    assert status == 200
+    payload = json.loads(body)
+    assert len(payload["tables"]) >= 1
+    assert len(payload["tables"][0]["rows"]) == 10
+    widgets = (payload.get("dashboard") or {}).get("widgets") or []
+    assert any(w.get("kind") == "bar" and w.get("x") == "municipio" for w in widgets)
+
+
+def test_ask_agro_extracts_markdown_table_when_tables_empty(monkeypatch):
+    from src import agro_chat
+
+    usage = SimpleNamespace(input_tokens=10, output_tokens=5)
+    resp = SimpleNamespace(
+        content=[SimpleNamespace(
+            type="text",
+            text=(
+                "Resumo:\n\n"
+                "| Município | UF | Area (ha) |\n"
+                "|---|---|---|\n"
+                "| Sorriso | MT | 553.000 |\n"
+                "| Sapezal | MT | 380.000 |\n"
+            ),
+        )],
+        usage=usage,
+        stop_reason="end_turn",
+    )
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: resp))
+    client.with_options = lambda **_kw: client
+    monkeypatch.setattr("src.rag.get_client", lambda: client)
+
+    result = agro_chat.ask_agro("Compare Sorriso e Sapezal")
+    assert len(result["tables"]) == 1
+    assert result["tables"][0]["rows"][0]["Area (ha)"] == 553000
+    assert any(w["kind"] == "bar" for w in result["dashboard"]["widgets"])

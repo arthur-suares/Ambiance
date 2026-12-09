@@ -10,7 +10,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { fetchBrazilGeoJson, fetchTerritoryNames } from "../api/ambianceClient";
 import ufsData from "../data/ufs.json";
 import { formatCompactHa, getMeasurementColor } from "../data/analytics";
-import { getTerritoryByCode, TERRITORIES } from "../data/demoDatasets";
+import { DEFAULT_GLOBE_CAMERA, getTerritoryByCode, TERRITORIES } from "../data/demoDatasets";
+import { registerLiveCameraGetter } from "../state/storage";
 import { useWorkspace, VIEW_3D_BEARING, VIEW_3D_PITCH } from "../state/useWorkspaceStore";
 import {
   BRAZIL_BBOX,
@@ -1413,7 +1414,11 @@ export const MapCanvas: React.FC = () => {
     if (!el || mapRef.current) return;
 
     const isMobile = window.innerWidth <= 768;
-    const initialZoom = isMobile && camera.zoom > 1.6 && !territorySelection ? 1.45 : camera.zoom;
+    const isDefaultCamera =
+      Math.abs(camera.center[0] - DEFAULT_GLOBE_CAMERA.center[0]) < 0.01 &&
+      Math.abs(camera.center[1] - DEFAULT_GLOBE_CAMERA.center[1]) < 0.01 &&
+      Math.abs(camera.zoom - DEFAULT_GLOBE_CAMERA.zoom) < 0.01;
+    const initialZoom = isMobile && isDefaultCamera ? 1.45 : camera.zoom;
 
     const style: maplibregl.StyleSpecification = {
       version: 8,
@@ -1726,6 +1731,18 @@ export const MapCanvas: React.FC = () => {
     mapRef.current = map;
     overlayRef.current = overlay;
 
+    registerLiveCameraGetter(() => {
+      const currentMap = mapRef.current;
+      if (!currentMap) return null;
+      const c = currentMap.getCenter();
+      return {
+        center: [Number(c.lng.toFixed(4)), Number(c.lat.toFixed(4))],
+        zoom: Number(currentMap.getZoom().toFixed(2)),
+        bearing: Number(currentMap.getBearing().toFixed(1)),
+        pitch: Number(currentMap.getPitch().toFixed(1)),
+      };
+    });
+
     const cancelFlight = () => {
       map.stop();
     };
@@ -1815,6 +1832,7 @@ export const MapCanvas: React.FC = () => {
       canvas.removeEventListener("pointerdown", cancelFlight);
       canvas.removeEventListener("wheel", cancelFlight);
       canvas.removeEventListener("touchstart", cancelFlight);
+      registerLiveCameraGetter(null);
       map.remove();
       mapRef.current = null;
       overlayRef.current = null;

@@ -71,6 +71,8 @@ def answer_slaughter_ranking(year: int | None, limit: int) -> dict:
         result["answer"] = f"A base de peso de carcaças bovinas ainda não tem quatro trimestres publicados por UF{period}."
         return result
 
+    from src.dashboard.studio import build_studio_dashboard
+
     effective_year = ranking[0]["ano"]
     rows = [
         {"posicao": position, "uf": row["uf"], "estado": row["estado"], "ano": effective_year,
@@ -81,12 +83,15 @@ def answer_slaughter_ranking(year: int | None, limit: int) -> dict:
     lines = [f"{row['posicao']}. **{row['estado']} ({row['uf']})** · {_format_tonnes(raw['carcacas_kg'])} t"
              for row, raw in zip(rows, ranking, strict=True)]
     coverage = ranking[0]["ufs_com_dados"]
+    tables = [{"label": "D1", "purpose": title, "columns": list(rows[0]), "rows": rows,
+               "source": SOURCE, "method_url": SOURCE_URL}]
+    dashboard = build_studio_dashboard(title, tables, None)
     result.update({
         "answer": f"Em {effective_year}, o ranking por peso de carcaças bovinas foi:\n\n"
                   + "\n".join(lines) + f"\n\n{CAVEAT} O ranking considera {coverage} UFs com dados completos. "
                   + f"Fonte: {SOURCE} [D1].",
-        "tables": [{"label": "D1", "purpose": title, "columns": list(rows[0]), "rows": rows,
-                    "source": SOURCE, "method_url": SOURCE_URL}],
+        "tables": tables,
+        "dashboard": dashboard,
         "charts": [{
             "title": title, "subtitle": SOURCE, "chart_type": "horizontal_bar",
             "unit": "t", "x_label": "Toneladas", "precision": 3,

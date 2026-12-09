@@ -111,3 +111,60 @@ def test_studio_dashboard_skips_llm_by_default_and_for_temporal_evidence(monkeyp
     res_temporal = studio.build_studio_dashboard("Evolução", [], evidence, plan_with_llm=True)
     assert res_temporal["widgets"]
     assert calls == []
+
+
+def test_single_year_ranking_generates_bar_chart():
+    rows = [
+        {"ano": 2023, "codigo_municipio_ibge": "1507300", "municipio": "São Félix do Xingu", "uf": "PA", "ibge_bovinos_rebanho_cab": 2452095},
+        {"ano": 2023, "codigo_municipio_ibge": "5003207", "municipio": "Corumbá", "uf": "MS", "ibge_bovinos_rebanho_cab": 2150382},
+    ]
+    res = studio.build_studio_dashboard(
+        "Quais os 10 municípios com maior rebanho bovino em 2023?",
+        [{"label": "D1", "purpose": "Top 10 municípios por rebanho bovino em 2023", "columns": list(rows[0]), "rows": rows}],
+    )
+    bar = next(w for w in res["widgets"] if w["kind"] == "bar")
+    assert bar["x"] == "municipio"
+    assert bar["y"] == ["ibge_bovinos_rebanho_cab"]
+    assert bar["unit"] == "cabeças"
+    assert bar["orientation"] == "h"
+
+
+def test_single_year_monthly_series_picks_mes_not_constant_ano():
+    rows = [
+        {"municipio": "Altamira", "ano": 2024, "mes": 1, "n_alertas": 4, "area_km2": 0.56},
+        {"municipio": "Altamira", "ano": 2024, "mes": 2, "n_alertas": 26, "area_km2": 5.49},
+        {"municipio": "Altamira", "ano": 2024, "mes": 9, "n_alertas": 1781, "area_km2": 1544.0},
+    ]
+    res = studio.build_studio_dashboard(
+        "Focos de alerta em Altamira 2024",
+        [{"label": "D1", "purpose": "Alertas mensais", "columns": list(rows[0]), "rows": rows}],
+    )
+    line = next(w for w in res["widgets"] if w["kind"] == "line")
+    assert line["x"] == "mes"
+    assert line["sort_by"] == "mes"
+    assert line["unit"] == "km²"
+
+
+def test_markdown_table_extracted_without_rank_metric_generates_dashboard():
+    from src.agro_chat import extract_markdown_tables
+
+    md = (
+        "Veja o ranking:\n\n"
+        "| # | **Município** | UF | Rebanho (cabeças) |\n"
+        "|---|---|---|---:|\n"
+        "| 1 | São Félix do Xingu | PA | 2.452.095 |\n"
+        "| 2 | Corumbá | MS | 2.150.382 [D1] |\n"
+    )
+    extracted = extract_markdown_tables(md)
+    assert len(extracted) == 1
+    tbl = extracted[0]
+    assert tbl["columns"] == ["#", "Município", "UF", "Rebanho (cabeças)"]
+    assert tbl["rows"][0]["Município"] == "São Félix do Xingu"
+    assert tbl["rows"][0]["Rebanho (cabeças)"] == 2452095
+    assert tbl["rows"][1]["Rebanho (cabeças)"] == 2150382
+
+    dash = studio.build_studio_dashboard("Ranking bovino", extracted)
+    bar = next(w for w in dash["widgets"] if w["kind"] == "bar")
+    assert bar["x"] == "Município"
+    assert bar["y"] == ["Rebanho (cabeças)"]
+    assert bar["unit"] == "cabeças"

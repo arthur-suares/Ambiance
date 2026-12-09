@@ -14,8 +14,15 @@ from src.dashboard.schemas import DatasetResult, OrchestratorPlan, WidgetSpec, c
 PERIOD_COLUMNS = ("periodo", "ano", "year", "ano_mes", "mes", "month", "data", "date")
 CATEGORY_COLUMNS = ("municipio", "nome_municipio", "territorio", "estado", "uf", "pais", "destino",
                     "bioma", "classe", "categoria", "produto", "setor", "empresa", "nome", "name")
-NON_METRIC_COLUMNS = {"ibge", "lat", "lon", "latitude", "longitude", "rank", "ranking", "posicao",
-                      "sh4", "hs4", "ncm", "cnpj", "cpf", "dia", "day", "trimestre", "quarter"}
+NON_METRIC_COLUMNS = {"ibge", "lat", "lon", "latitude", "longitude", "rank", "ranking", "posicao", "pos",
+                      "n", "numero", "num", "sh4", "hs4", "ncm", "cnpj", "cpf", "dia", "day",
+                      "trimestre", "quarter"}
+_MONTH_ORDER = {
+    "janeiro": 1, "jan": 1, "fevereiro": 2, "fev": 2, "marco": 3, "mar": 3,
+    "abril": 4, "abr": 4, "maio": 5, "mai": 5, "junho": 6, "jun": 6,
+    "julho": 7, "jul": 7, "agosto": 8, "ago": 8, "setembro": 9, "set": 9,
+    "outubro": 10, "out": 10, "novembro": 11, "nov": 11, "dezembro": 12, "dez": 12,
+}
 
 
 def _column_key(column):
@@ -23,17 +30,31 @@ def _column_key(column):
     return re.sub(r"[^a-z0-9]+", "_", normalized.encode("ascii", "ignore").decode()).strip("_")
 
 
-def _measure_unit(key):
+def _measure_unit(key, original_name: str = ""):
     if key in CHOROPLETH_METRICS:
         return CHOROPLETH_METRICS[key]["unit"]
     suffixes = {"_km2": "km²", "_ha": "ha", "_t": "t", "_kg": "kg", "_cab": "cabeças",
+                "_cabecas": "cabeças", "_hectares": "ha", "_toneladas": "t",
                 "_usd": "US$", "_tco2e": "tCO₂e", "_pct": "%", "_percentual": "%"}
     for suffix, unit in suffixes.items():
         if key.endswith(suffix):
             return unit
-    if key in {"alertas", "registros", "total_alertas", "contagem", "count"}:
+    if key in {"alertas", "registros", "total_alertas", "contagem", "count", "focos"}:
         return "registros"
+    if original_name:
+        m = re.search(r"\(([^()]{1,24})\)", str(original_name))
+        if m:
+            hint = m.group(1).strip()
+            if hint:
+                return hint
     return "Unidade conforme coluna"
+
+
+def _is_identifier_column(key: str) -> bool:
+    """Return whether normalized column key denotes an ID/code rather than an indicator metric."""
+    if re.search(r"(^|_)(codigo|cod|code|id)(_|$)", key):
+        return True
+    return key == "ibge" or key.endswith("_ibge")
 
 
 def _fallback_charts(datasets, metadata):
@@ -41,32 +62,56 @@ def _fallback_charts(datasets, metadata):
     charts = []
     for dataset in datasets.values():
         frame = dataset.df
-        columns = {_column_key(col): col for col in frame}
+        columns = {_column_key(col): col for col in frame if _column_key(col)}
         metrics = [
             (key, col) for key, col in columns.items()
             if key not in (*PERIOD_COLUMNS, *CATEGORY_COLUMNS, *NON_METRIC_COLUMNS)
-            and not re.search(r"(^|_)(codigo|code|id|ibge)(_|$)", key)
+            and not _is_identifier_column(key)
             and not pd.api.types.is_bool_dtype(frame[col])
             and pd.to_numeric(frame[col], errors="coerce").replace([float("inf"), -float("inf")], None).notna().any()
         ]
         if not metrics:
             continue
-        period_key = next((key for key in PERIOD_COLUMNS if key in columns), None)
-        category_key = next((key for key in CATEGORY_COLUMNS if key in columns), None)
+        period_key = next(
+            (key for key in PERIOD_COLUMNS if key in columns and frame[columns[key]].nunique(dropna=True) > 1),
+            None,
+        )
+        category_key = next(
+            (key for key in CATEGORY_COLUMNS if key in columns and frame[columns[key]].nunique(dropna=True) > 1),
+            None,
+        ) or next((key for key in CATEGORY_COLUMNS if key in columns), None)
+        if period_key is None and category_key is None:
+            metric_keys = {k for k, _ in metrics}
+            category_key = next(
+                (
+                    key for key, col in columns.items()
+                    if key not in metric_keys
+                    and key not in (*PERIOD_COLUMNS, *NON_METRIC_COLUMNS)
+                    and not _is_identifier_column(key)
+                    and frame[col].nunique(dropna=True) > 1
+                ),
+                None,
+            )
         table = metadata[dataset.dataset_id]
-        y_key, y = next(((key, col) for key, col in metrics if _measure_unit(key) != "Unidade conforme coluna"),
-                        metrics[0])
-        unit = table.get("unit") or _measure_unit(y_key)
+        y_key, y = next(
+            ((key, col) for key, col in metrics if _measure_unit(key, col) != "Unidade conforme coluna"),
+            metrics[0],
+        )
+        unit = table.get("unit") or _measure_unit(y_key, y)
 
         if period_key and len(frame) > 1:
             period_col = columns[period_key]
             if frame[period_col].is_unique:
-                y_cols = [col for key, col in metrics if _measure_unit(key) == _measure_unit(y_key)][:4] or [y]
+                y_cols = [col for key, col in metrics if _measure_unit(key, col) == _measure_unit(y_key, y)][:4] or [y]
+                is_named_months = any(
+                    _column_key(v) in _MONTH_ORDER for v in frame[period_col].dropna().astype(str)
+                )
+                sort_col = None if is_named_months else period_col
                 widget = WidgetSpec(
                     f"result-chart-{dataset.dataset_id}", "line",
                     table["purpose"], dataset.dataset_id, unit,
                     f"{dataset.source_label} [{dataset.dataset_id}]", x=period_col, y=y_cols, span=2,
-                    orientation="v", sort_by=period_col, ascending=True, top_n=None,
+                    orientation="v", sort_by=sort_col, ascending=True, top_n=None,
                 )
             elif category_key and 2 <= frame[columns[category_key]].nunique(dropna=True) <= 8:
                 widget = WidgetSpec(

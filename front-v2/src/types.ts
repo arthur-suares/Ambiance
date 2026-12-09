@@ -1,4 +1,4 @@
-export type DrawerTab = "map" | "investigations" | "recents" | null;
+export type DrawerTab = "map" | "investigations" | "history" | "recents" | null;
 export type LayoutMode = "free" | "grid";
 export type WindowType = "chat" | "note" | "dashboard" | "evolution";
 export type RasterMode = "soy" | "all";
@@ -316,14 +316,22 @@ export interface ToolCallInfo {
 
 export interface DashboardWidget {
   id: string;
-  type: "kpi" | "line" | "bar" | "table";
+  kind?: "kpi" | "line" | "bar" | "area" | "progress" | "table" | "pie" | "donut" | "gauge" | "waterfall";
+  type?: "kpi" | "line" | "bar" | "area" | "table";
   title: string;
   unit?: string;
   source?: string;
   dataset_id?: string;
   x?: string;
   y?: string[];
-  value?: number | string;
+  color?: string | null;
+  orientation?: "v" | "h";
+  sort_by?: string | null;
+  ascending?: boolean;
+  top_n?: number | null;
+  column?: string | null;
+  agg?: string;
+  value?: number | string | null;
   formatted?: string;
   subtitle?: string;
 }
@@ -415,6 +423,8 @@ export interface ThinkingStep {
 
 export interface AskPipelineResponse {
   answer: string;
+  /** true quando a IA falhou e a resposta veio do texto de reserva (não entra no histórico). */
+  used_fallback_answer?: boolean;
   thinking?: boolean;
   thinking_steps?: ThinkingStep[];
   temporal?: TemporalResponse | null;
@@ -581,6 +591,7 @@ export interface ChatMessage {
   isDemo?: boolean;
   isLive?: boolean;
   pending?: boolean;
+  interrupted?: boolean;
   seconds?: number;
   domain?: string;
   summary?: ChatMetricsSummary;
@@ -597,6 +608,32 @@ export interface ChatMessage {
   attachments?: ChatAttachmentItem[];
   thinkingUsed?: boolean;
   thinkingSteps?: ThinkingStep[];
+  savedFromHistoryAt?: string;
+  savedFromHistoryId?: string;
+}
+
+export interface HistoryItem {
+  id: string;
+  question: string;
+  normalizedQuestion: string;
+  askedAt: string;
+  territoryCode?: string;
+  territoryLabel?: string;
+  territorySelection?: TerritorySelection | null;
+  camera?: CameraState | null;
+  answer: string;
+  seconds?: number;
+  domain?: string;
+  isDemo?: boolean;
+  isLive?: boolean;
+  isFollowUp?: boolean;
+  tables?: PipelineTable[];
+  sources?: LawSource[];
+  toolCalls?: ToolCallInfo[];
+  mapSpec?: AskPipelineResponse["map_spec"];
+  temporal?: TemporalResponse | null;
+  dashboard?: StudioDashboard | null;
+  summary?: ChatMetricsSummary;
 }
 
 export interface NoteFinding {
@@ -691,6 +728,25 @@ export interface RecentQuery {
   isDemo: boolean;
 }
 
+export interface PersistedSession {
+  windows: WorkspaceWindow[];
+  camera: CameraState;
+  territorySelection: TerritorySelection | null;
+  activeMeasurement: ActiveMeasurement | null;
+  highlightCodes?: string[];
+  pipelineConfig?: InvestigationSnapshot["pipelineConfig"];
+  activeMobileModuleId?: string | null;
+  layoutMode?: LayoutMode;
+  latestPipelineEvidence?: {
+    question: string;
+    answer: string;
+    tables: PipelineTable[];
+    dashboard: StudioDashboard | null;
+    isLive: boolean;
+  } | null;
+  savedAt: string;
+}
+
 export interface PersistedStorage {
   version: 1;
   investigations: SavedInvestigation[];
@@ -698,4 +754,5 @@ export interface PersistedStorage {
     territories: RecentTerritory[];
     queries: RecentQuery[];
   };
+  session?: PersistedSession;
 }

@@ -1045,6 +1045,114 @@ def _build_thinking_steps(
     return steps
 
 
+_MD_SEP_RE = re.compile(r"^\|(?:\s*:?-{2,}:?\s*\|)+$")
+_MD_BOLD_RE = re.compile(r"\*\*([^*]+)\*\*")
+_MD_CITE_RE = re.compile(r"\s*\[(?:D|T|L)\d+\]")
+
+
+def _strip_md_inline(value: str) -> str:
+    txt = _MD_BOLD_RE.sub(r"\1", (value or "").strip())
+    txt = _MD_CITE_RE.sub("", txt)
+    return txt.strip()
+
+
+def _parse_md_cell_value(raw: str, col_name: str = "") -> Any:
+    txt = _strip_md_inline(raw)
+    if not txt:
+        return ""
+    if re.search(r"(?:codigo|ibge|cnpj|cpf)", col_name.lower()):
+        return txt
+    num_candidate = txt.rstrip("%").strip()
+    if re.fullmatch(r"[+-]?\d{1,3}(?:\.\d{3})+", num_candidate):
+        try:
+            return int(num_candidate.replace(".", ""))
+        except ValueError:
+            return txt
+    if re.fullmatch(r"[+-]?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+", num_candidate):
+        try:
+            return float(num_candidate.replace(".", "").replace(",", "."))
+        except ValueError:
+            return txt
+    if re.fullmatch(r"[+-]?\d+", num_candidate):
+        try:
+            return int(num_candidate)
+        except ValueError:
+            return txt
+    if re.fullmatch(r"[+-]?\d+\.\d{1,2}", num_candidate):
+        try:
+            return float(num_candidate)
+        except ValueError:
+            return txt
+    return txt
+
+
+def extract_markdown_tables(text: str) -> list[dict[str, Any]]:
+    """Extrai tabelas Markdown (`| ... |`) para o contrato `tables` usado por chat e painel."""
+    if not text or "|" not in text:
+        return []
+    lines = text.splitlines()
+    tables_out: list[dict[str, Any]] = []
+    i = 0
+    while i < len(lines) - 2:
+        head_line = lines[i].strip()
+        sep_line = lines[i + 1].strip()
+        if (
+            head_line.startswith("|")
+            and head_line.endswith("|")
+            and _MD_SEP_RE.fullmatch(sep_line)
+        ):
+            raw_headers = [_strip_md_inline(c) for c in head_line[1:-1].split("|")]
+            sep_cells = sep_line[1:-1].split("|")
+            if len(raw_headers) >= 2 and len(sep_cells) == len(raw_headers):
+                headers: list[str] = []
+                seen_cols: dict[str, int] = {}
+                for idx_c, h in enumerate(raw_headers, 1):
+                    base = h or f"col_{idx_c}"
+                    n = seen_cols.get(base, 0) + 1
+                    seen_cols[base] = n
+                    headers.append(base if n == 1 else f"{base}_{n}")
+
+                purpose = ""
+                if i > 0:
+                    prev_line = _strip_md_inline(lines[i - 1])
+                    if prev_line and not prev_line.startswith("|") and len(prev_line) <= 120:
+                        purpose = prev_line.rstrip(":")
+
+                j = i + 2
+                rows: list[dict[str, Any]] = []
+                while j < len(lines):
+                    row_line = lines[j].strip()
+                    if not (row_line.startswith("|") and row_line.endswith("|")):
+                        break
+                    if _MD_SEP_RE.fullmatch(row_line):
+                        j += 1
+                        continue
+                    cells = [c.strip() for c in row_line[1:-1].split("|")]
+                    if len(cells) < len(headers):
+                        cells.extend([""] * (len(headers) - len(cells)))
+                    elif len(cells) > len(headers):
+                        cells = cells[:len(headers)]
+                    row_dict = {
+                        col: _parse_md_cell_value(cell, col)
+                        for col, cell in zip(headers, cells)
+                    }
+                    rows.append(row_dict)
+                    j += 1
+
+                if rows:
+                    label = f"M{len(tables_out) + 1}"
+                    tables_out.append({
+                        "label": label,
+                        "purpose": purpose or f"Tabela {len(tables_out) + 1} da resposta",
+                        "columns": headers,
+                        "rows": rows,
+                    })
+                i = j
+                continue
+        i += 1
+    return tables_out
+
+
 def ask_agro(
     question: str,
     k_laws: int = 6,
@@ -1056,7 +1164,7 @@ def ask_agro(
     if slaughter is not None:
         return answer_slaughter_ranking(*slaughter)
 
-    from src.llm_tracker import current_trace_id, llm_span, llm_stage
+    from src.llm_tracker import current_trace_id, llm_event, llm_span, llm_stage
     from src.rag import get_client
 
     client = get_client()
@@ -1391,8 +1499,12 @@ def ask_agro(
         except Exception:
             logger.warning("Síntese indisponível. Usando resumo calculado a partir das evidências.", exc_info=True)
 
+    # Marca respostas de reserva (resumo automático das tabelas) para o cartão de qualidade do admin.
+    used_fallback_answer = False
     if not final_text:
         final_text = _answer_from_evidence(temporal, tables, law_sources, tool_calls_log, bool(map_spec), charts, report_payload)
+        used_fallback_answer = True
+        llm_event("agro_chat.fallback_answer", output_data={"used_fallback_answer": True})
 
     if discovered_codes and map_spec and "highlight_codes" not in map_spec:
         map_spec["highlight_codes"] = discovered_codes[:15]
@@ -1409,6 +1521,9 @@ def ask_agro(
                 for key in settings:
                     if key in guess:
                         map_spec.setdefault(key, guess[key])
+
+    if not tables and final_text:
+        tables = extract_markdown_tables(final_text)
 
     domain = "mixed" if ((tables or temporal) and law_sources) else ("law" if law_sources else "agro")
     formatted_sources = [
@@ -1506,4 +1621,5 @@ def ask_agro(
         "map_spec": final_map,
         "available_views": available_views,
         "sources": formatted_sources,
+        "used_fallback_answer": used_fallback_answer,
     }

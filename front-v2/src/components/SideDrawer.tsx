@@ -1,6 +1,7 @@
 import React from "react";
 import { ChevronLeft, ChevronDown } from "lucide-react";
 import { useWorkspace } from "../state/useWorkspaceStore";
+import { HistoryPanel } from "./panels/HistoryPanel";
 import { InvestigationsPanel } from "./panels/InvestigationsPanel";
 import { MapPanel } from "./panels/MapPanel";
 import { RecentsPanel } from "./panels/RecentsPanel";
@@ -8,6 +9,7 @@ import { RecentsPanel } from "./panels/RecentsPanel";
 const TITLES = {
   map: "Camadas do mapa",
   investigations: "Investigações",
+  history: "Histórico",
   recents: "Recentes",
 } as const;
 
@@ -39,6 +41,7 @@ export const SideDrawer: React.FC = () => {
       <div className="drawer-body">
         {activeDrawer === "map" && <MapPanel />}
         {activeDrawer === "investigations" && <InvestigationsPanel />}
+        {activeDrawer === "history" && <HistoryPanel />}
         {activeDrawer === "recents" && <RecentsPanel />}
       </div>
     </aside>

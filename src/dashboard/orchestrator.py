@@ -21,7 +21,8 @@ import re
 import time
 import unicodedata
 
-from src.config import DASHBOARD_OUTPUT_DIR, DUCKDB_PATH
+from src import config as config_mod
+from src.config import DUCKDB_PATH
 from src.dashboard._llm import call_structured_llm
 from src.dashboard.chart_intent import CHOICE_BY_INTENT, ChartChoice, apply_share_guards, kinds_for_prompt
 from src.dashboard.chart_intent import interpret as interpret_chart
@@ -138,7 +139,7 @@ def slugify_question(text: str, max_len: int = 48) -> str:
 
 
 def default_output_path(question: str, output_dir: Path | None = None) -> Path:
-    base = output_dir or DASHBOARD_OUTPUT_DIR
+    base = output_dir or config_mod.get_dashboard_output_dir()
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     return base / f"{stamp}_{slugify_question(question)}.html"
 

@@ -8,7 +8,197 @@ import {
   formatSignedHa,
 } from "../../data/analytics";
 import { useWorkspace } from "../../state/useWorkspaceStore";
-import type { WorkspaceWindow } from "../../types";
+import type { DashboardWidget, PipelineTable, WorkspaceWindow } from "../../types";
+
+function widgetKindOf(w: DashboardWidget): string {
+  return w.kind ?? w.type ?? "";
+}
+
+function formatStudioNumber(val: number, unit?: string): string {
+  if (!Number.isFinite(val)) return "—";
+  const abs = Math.abs(val);
+  const formatted =
+    abs >= 100
+      ? new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(val)
+      : Number.isInteger(val)
+        ? new Intl.NumberFormat("pt-BR").format(val)
+        : new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(val);
+  if (!unit || unit === "Unidade conforme coluna") return formatted;
+  return `${formatted} ${unit}`;
+}
+
+function formatStudioSource(source?: string): string {
+  if (!source) return "";
+  const cleaned = source.replace(/^(?:PostgreSQL|DuckDB)\s*[·|-]\s*/i, "").trim();
+  if (!cleaned) return "";
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+const StudioChartWidget: React.FC<{
+  widget: DashboardWidget;
+  tables: PipelineTable[];
+}> = ({ widget, tables }) => {
+  const table =
+    tables.find((t) => t.label === widget.dataset_id) ?? tables[0];
+  if (!table || !table.rows.length) return null;
+
+  const kind = widgetKindOf(widget);
+  const xCol = widget.x;
+  const yCol = widget.y?.[0];
+  if (!xCol || !yCol) return null;
+
+  const validRows = table.rows
+    .map((row) => {
+      const yNum = Number(row[yCol]);
+      const xRaw = row[xCol];
+      return {
+        row,
+        xLabel: xRaw == null ? "" : String(xRaw),
+        yVal: Number.isFinite(yNum) ? yNum : null,
+      };
+    })
+    .filter((item) => item.xLabel !== "" && item.yVal !== null) as Array<{
+    row: Record<string, unknown>;
+    xLabel: string;
+    yVal: number;
+  }>;
+
+  if (!validRows.length) return null;
+
+  if (kind === "bar") {
+    const sortCol = widget.sort_by || yCol;
+    const asc = Boolean(widget.ascending);
+    const sorted = [...validRows].sort((a, b) => {
+      const av = Number(a.row[sortCol]);
+      const bv = Number(b.row[sortCol]);
+      if (Number.isFinite(av) && Number.isFinite(bv)) {
+        return asc ? av - bv : bv - av;
+      }
+      return asc
+        ? a.xLabel.localeCompare(b.xLabel)
+        : b.xLabel.localeCompare(a.xLabel);
+    });
+    const shown = sorted.slice(0, widget.top_n ?? 12);
+    const maxVal = Math.max(1e-9, ...shown.map((item) => Math.abs(item.yVal)));
+
+    return (
+      <div className="studio-chart-card">
+        <div className="studio-chart-head">
+          <strong>{widget.title}</strong>
+          {widget.unit && widget.unit !== "Unidade conforme coluna" && (
+            <span className="studio-chart-unit">{widget.unit}</span>
+          )}
+        </div>
+        <div className="studio-bar-list">
+          {shown.map((item, idx) => {
+            const uf = typeof item.row.uf === "string" && !item.xLabel.includes(`(${item.row.uf})`)
+              ? ` (${item.row.uf})`
+              : "";
+            const label = `${item.xLabel}${uf}`;
+            const pct = Math.max(2, (Math.abs(item.yVal) / maxVal) * 100);
+            return (
+              <div key={`${item.xLabel}-${idx}`} className="studio-bar-row">
+                <div className="studio-bar-meta">
+                  <span className="studio-bar-label" title={label}>
+                    {label}
+                  </span>
+                  <span className="studio-bar-val">
+                    {formatStudioNumber(item.yVal, widget.unit)}
+                  </span>
+                </div>
+                <div className="studio-bar-track" aria-hidden="true">
+                  <div className="studio-bar-fill" style={{ width: `${pct.toFixed(1)}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {widget.source && <small className="studio-chart-source">{formatStudioSource(widget.source)}</small>}
+      </div>
+    );
+  }
+
+  // line / area SVG chart
+  const ordered = widget.sort_by
+    ? [...validRows].sort((a, b) => {
+        const av = Number(a.row[widget.sort_by!]);
+        const bv = Number(b.row[widget.sort_by!]);
+        if (Number.isFinite(av) && Number.isFinite(bv)) {
+          return widget.ascending === false ? bv - av : av - bv;
+        }
+        return String(a.row[widget.sort_by!] ?? "").localeCompare(
+          String(b.row[widget.sort_by!] ?? ""),
+        );
+      })
+    : validRows;
+
+  const w = 420;
+  const h = 164;
+  const padL = 54;
+  const padR = 14;
+  const padT = 14;
+  const padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const minVal = Math.min(0, ...ordered.map((d) => d.yVal));
+  const maxVal = Math.max(1e-6, ...ordered.map((d) => d.yVal));
+  const spanY = Math.max(1e-6, maxVal - minVal);
+  const xAt = (i: number) =>
+    ordered.length <= 1 ? padL + plotW / 2 : padL + (i / (ordered.length - 1)) * plotW;
+  const yAt = (v: number) => padT + plotH - ((v - minVal) / spanY) * plotH;
+  const lineD = ordered
+    .map((pt, i) => `${i === 0 ? "M" : "L"} ${xAt(i).toFixed(1)} ${yAt(pt.yVal).toFixed(1)}`)
+    .join(" ");
+  const areaD =
+    ordered.length > 1
+      ? `${lineD} L ${xAt(ordered.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xAt(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+      : "";
+  const labelIndices = new Set(
+    ordered.length <= 3
+      ? ordered.map((_, i) => i)
+      : [0, Math.floor((ordered.length - 1) / 2), ordered.length - 1],
+  );
+
+  return (
+    <div className="studio-chart-card">
+      <div className="studio-chart-head">
+        <strong>{widget.title}</strong>
+        {widget.unit && widget.unit !== "Unidade conforme coluna" && (
+          <span className="studio-chart-unit">{widget.unit}</span>
+        )}
+      </div>
+      <svg viewBox={`0 0 ${w} ${h}`} className="dash-svg studio-line-svg" role="img" aria-label={widget.title}>
+        {[0, 0.5, 1].map((t) => {
+          const val = minVal + spanY * t;
+          const y = yAt(val);
+          return (
+            <g key={t}>
+              <line x1={padL} x2={w - padR} y1={y} y2={y} className="chart-grid-line" />
+              <text x={padL - 6} y={y + 3} textAnchor="end" className="chart-tick-label">
+                {formatCompactHa(val)}
+              </text>
+            </g>
+          );
+        })}
+        {areaD && <path d={areaD} className="chart-area-fill" />}
+        {ordered.length > 1 && <path d={lineD} className="chart-line-stroke" />}
+        {ordered.map((pt, i) => (
+          <g key={`${pt.xLabel}-${i}`}>
+            <circle cx={xAt(i)} cy={yAt(pt.yVal)} r={3.5} className="chart-dot">
+              <title>{`${pt.xLabel}: ${formatStudioNumber(pt.yVal, widget.unit)}`}</title>
+            </circle>
+            {labelIndices.has(i) && (
+              <text x={xAt(i)} y={h - 6} textAnchor="middle" className="chart-tick-label">
+                {pt.xLabel}
+              </text>
+            )}
+          </g>
+        ))}
+      </svg>
+      {widget.source && <small className="studio-chart-source">{formatStudioSource(widget.source)}</small>}
+    </div>
+  );
+};
 
 interface DashboardModuleProps {
   win: WorkspaceWindow;
@@ -566,16 +756,28 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
           )}
 
           {studioWidgets.length > 0 && (
-            <div className="studio-widgets-grid">
+            <>
+              <div className="studio-widgets-grid">
+                {studioWidgets
+                  .filter((w) => widgetKindOf(w) === "kpi")
+                  .map((w) => (
+                    <div key={w.id} className="dash-kpi">
+                      <span>{w.title}</span>
+                      <strong>
+                        {w.formatted ??
+                          (typeof w.value === "number"
+                            ? formatStudioNumber(w.value, w.unit)
+                            : w.value ?? "—")}
+                      </strong>
+                    </div>
+                  ))}
+              </div>
               {studioWidgets
-                .filter((w) => w.type === "kpi")
+                .filter((w) => ["bar", "line", "area"].includes(widgetKindOf(w)))
                 .map((w) => (
-                  <div key={w.id} className="dash-kpi">
-                    <span>{w.title}</span>
-                    <strong>{w.formatted ?? w.value ?? "—"}</strong>
-                  </div>
+                  <StudioChartWidget key={w.id} widget={w} tables={pipelineTables} />
                 ))}
-            </div>
+            </>
           )}
 
           {pipelineTables.length > 0 ? (
@@ -583,15 +785,20 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               <div key={tIdx} className="pipeline-table-block">
                 <div className="pipeline-table-head">
                   <strong>{tbl.purpose || tbl.label || `Tabela ${tIdx + 1}`}</strong>
-                  {tbl.source && <small>{tbl.source}</small>}
+                  {tbl.source && <small>{formatStudioSource(tbl.source)}</small>}
                 </div>
                 <div className="dash-table-wrap">
                   <table className="dash-table">
                     <thead>
                       <tr>
-                        {tbl.columns.map((col) => (
-                          <th key={col}>{col}</th>
-                        ))}
+                        {tbl.columns.map((col) => {
+                          const isNumericCol = tbl.rows.some((r) => typeof r[col] === "number");
+                          return (
+                            <th key={col} className={isNumericCol ? "is-num" : undefined}>
+                              {col}
+                            </th>
+                          );
+                        })}
                       </tr>
                     </thead>
                     <tbody>
@@ -600,18 +807,27 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
                           {tbl.columns.map((col) => {
                             const val = row[col];
                             let txt = "—";
+                            const isNum = typeof val === "number";
                             if (typeof val === "number") {
-                              if (/^(ano|year|codigo|cod|ibge)/i.test(col)) {
+                              if (
+                                /^(#|pos|ano|year|mes|month|codigo|cod|ibge)$/i.test(col) ||
+                                /(^|_)(codigo|cod|code|id)(_|$)/i.test(col) ||
+                                /_ibge$/i.test(col)
+                              ) {
                                 txt = String(Math.trunc(val));
                               } else if (Number.isInteger(val)) {
                                 txt = new Intl.NumberFormat("pt-BR").format(val);
                               } else {
                                 txt = formatHa(val, false);
                               }
-                            } else if (val != null) {
+                            } else if (val != null && String(val) !== "") {
                               txt = String(val);
                             }
-                            return <td key={col}>{txt}</td>;
+                            return (
+                              <td key={col} className={isNum ? "is-num" : undefined}>
+                                {txt}
+                              </td>
+                            );
                           })}
                         </tr>
                       ))}

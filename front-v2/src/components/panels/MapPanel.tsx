@@ -10,11 +10,11 @@ import {
   Route,
   ShieldAlert,
 } from "lucide-react";
-import { fetchLlmTracker, fetchMethodology } from "../../api/ambianceClient";
+import { fetchMethodology } from "../../api/ambianceClient";
 import { MAPBIOMAS_QUICK_CLASSES } from "../../data/mapbiomasClasses";
 import { HelpButton } from "../HelpButton";
 import { useWorkspace } from "../../state/useWorkspaceStore";
-import type { LlmTrackerResponse, MethodologyResponse } from "../../types";
+import type { MethodologyResponse } from "../../types";
 import { DeterColumnScaleSlider } from "../MapControls";
 
 function LayerHelp({ name, help }: { name: string; help: string }) {
@@ -78,15 +78,14 @@ export const MapPanel: React.FC = () => {
   const selectedCode = territorySelection?.code && /^\d{7}$/.test(territorySelection.code) ? territorySelection.code : "";
   const flowScope = { origin: selectedCode, uf: territorySelection?.uf ?? "" };
 
+  // Uso da IA (chamadas, custo) fica só no admin, com login; aqui só a Metodologia.
   const [monitorOpen, setMonitorOpen] = useState(false);
-  const [tracker, setTracker] = useState<LlmTrackerResponse | null>(null);
   const [methodology, setMethodology] = useState<MethodologyResponse | null>(null);
 
   const openMonitor = () => {
     const next = !monitorOpen;
     setMonitorOpen(next);
     if (next && pipelineHealth.online) {
-      fetchLlmTracker(20).then(setTracker).catch(() => null);
       fetchMethodology().then(setMethodology).catch(() => null);
     }
   };
@@ -623,27 +622,11 @@ export const MapPanel: React.FC = () => {
             aria-expanded={monitorOpen}
           >
             <Activity size={15} aria-hidden="true" />
-            <span>{monitorOpen ? "Ocultar Monitor IA & Metodologia" : "Monitor IA & Metodologia"}</span>
+            <span>{monitorOpen ? "Ocultar Metodologia" : "Metodologia"}</span>
           </button>
 
           {monitorOpen && (
             <div className="monitor-box">
-              {tracker && (
-                <div className="monitor-stats">
-                  <div>
-                    <span>Traces</span>
-                    <strong>{tracker.summary.total_traces ?? tracker.events.length}</strong>
-                  </div>
-                  <div>
-                    <span>Chamadas LLM</span>
-                    <strong>{tracker.summary.total_llm_calls ?? 0}</strong>
-                  </div>
-                  <div>
-                    <span>Tokens</span>
-                    <strong>{tracker.summary.total_tokens ?? 0}</strong>
-                  </div>
-                </div>
-              )}
               {methodology && (() => {
                 const entries = Array.isArray(methodology.sources)
                   ? methodology.sources.map((s) => ({

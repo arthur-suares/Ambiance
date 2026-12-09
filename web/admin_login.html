@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entrar · Administração · Ambiance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin-base.css" />
+  <link rel="stylesheet" href="/product.css" />
+</head>
+<body data-product-page="admin-login" class="admin-login-body">
+  <main class="admin-login-shell">
+    <section class="admin-login-card" aria-labelledby="admin-login-title">
+      <div class="admin-login-brand">
+        <i aria-hidden="true"></i>
+        <span>Ambiance</span>
+      </div>
+      <h1 id="admin-login-title">Administração</h1>
+      <p class="admin-login-sub">Digite a senha para ver as estatísticas de uso da IA.</p>
+
+      <form id="admin-login-form" class="admin-login-form" method="post" action="/admin/login">
+        <label class="admin-field" for="admin-password">
+          <span>Senha</span>
+          <input
+            id="admin-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            autofocus
+            placeholder="Sua senha de acesso"
+          />
+        </label>
+
+        <p id="admin-login-error" class="admin-login-error" role="alert" hidden></p>
+
+        <button type="submit" id="admin-login-submit" class="monitor-btn monitor-btn-primary admin-login-submit">
+          Entrar
+        </button>
+      </form>
+
+      <div class="admin-login-footer">
+        <a href="/">Voltar para o site</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const form = document.getElementById("admin-login-form");
+      const input = document.getElementById("admin-password");
+      const errBox = document.getElementById("admin-login-error");
+      const submitBtn = document.getElementById("admin-login-submit");
+
+      function showError(msg) {
+        errBox.textContent = msg;
+        errBox.hidden = false;
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errBox.hidden = true;
+        errBox.textContent = "";
+
+        const password = input.value;
+        if (!password) {
+          showError("Digite a senha.");
+          input.focus();
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Entrando…";
+        try {
+          const res = await fetch("/admin/login", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+            },
+            body: JSON.stringify({ password }),
+            cache: "no-store",
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            window.location.href = data.redirect || "/admin";
+            return;
+          }
+          if (res.status === 429) {
+            showError(data.error || "Muitas tentativas incorretas. Aguarde 15 minutos.");
+          } else if (res.status === 401) {
+            const rem = typeof data.attempts_remaining === "number" ? data.attempts_remaining : null;
+            const suffix = rem !== null && rem > 0 ? ` (${rem} tentativa${rem === 1 ? "" : "s"} restante${rem === 1 ? "" : "s"})` : "";
+            showError((data.error || "Senha incorreta.") + suffix);
+          } else {
+            showError(data.error || "Não foi possível entrar agora.");
+          }
+          input.select();
+          input.focus();
+        } catch {
+          showError("Erro de conexão ao tentar entrar.");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Entrar";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

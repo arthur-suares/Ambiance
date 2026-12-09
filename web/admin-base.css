@@ -1,0 +1,35 @@
+/* Base do admin (cores e fontes). Era parte do studio.css, removido junto com o Studio. */
+:root {
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --surface-soft: #eef2ee;
+  --border: #dfe5df;
+  --border-strong: #c8d3c9;
+  --text: #16211b;
+  --muted: #5a6a61;
+  --accent: #15803d;
+  --accent-hover: #166534;
+  --accent-soft: #eaf5ee;
+  --accent-border: #b8dfc4;
+  --amber-bg: #fef3c7;
+  --amber-text: #92400e;
+  --amber-border: #fcd34d;
+  --shadow-sm: 0 1px 3px rgba(16, 28, 21, 0.05);
+  --shadow-md: 0 8px 28px rgba(16, 28, 21, 0.07);
+  --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14.5px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
