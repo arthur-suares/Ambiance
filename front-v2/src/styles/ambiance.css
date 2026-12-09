@@ -1083,6 +1083,100 @@ button {
   color: var(--ink-muted);
 }
 
+.legend-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.legend-scale-bar {
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(14, 36, 25, 0.12);
+}
+
+.legend-scale-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.column-scale-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(14, 36, 25, 0.08);
+}
+
+.column-scale-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink, #10241a);
+}
+
+.column-scale-value {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.column-scale-reset {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--forest);
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.column-scale-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.column-scale-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #d7301f;
+  cursor: pointer;
+}
+
+.column-scale-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(14, 36, 25, 0.16);
+  background: #fff;
+  color: var(--ink, #10241a);
+  cursor: pointer;
+}
+
+.column-scale-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.legend-scale-caption {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  text-align: center;
+  margin-bottom: 2px;
+}
+
 .legend-swatch {
   width: 12px;
   height: 12px;
@@ -7519,6 +7613,34 @@ button {
     left: 0;
     box-shadow: var(--shadow-lg);
   }
+}
+
+.legend-focus-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(15, 68, 43, 0.08);
+}
+.legend-focus-row:first-of-type {
+  border-top: 0;
+}
+.legend-focus-label {
+  font-size: 12px;
+  color: #3b4a42;
+}
+.legend-focus-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f442b;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.legend-focus-note {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: #66756d;
+  margin-top: 2px;
 }
 
 /* Carregamento no mapa (MapCanvas + brazilLoadingWave): aviso embaixo da onda dos estados. */
