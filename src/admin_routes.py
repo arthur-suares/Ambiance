@@ -122,6 +122,14 @@ def product_css() -> Response:
     return _file(WEB_ROOT / "product.css", "text/css; charset=utf-8")
 
 
+# Atalho de teclado (Shift + A) carregado pela landing e pelo globo.
+@router.get("/atalho-admin.js")
+def admin_shortcut_js() -> Response:
+    if not admin_auth.is_admin_enabled():
+        return Response(content=b"", media_type="text/javascript; charset=utf-8", headers=_headers())
+    return _file(WEB_ROOT / "atalho-admin.js", "text/javascript; charset=utf-8")
+
+
 # ---------------------------------------------------------------- APIs protegidas
 
 

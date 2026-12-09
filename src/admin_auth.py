@@ -26,34 +26,44 @@ ADMIN_SESSION_TTL_SECONDS = 8 * 3600  # 8 horas
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_SECONDS = 15 * 60  # 15 minutos
 
-_WARNED_MISSING_SECRET = False
+# Senha padrão usada quando a máquina não configurou ADMIN_PASSWORD_HASH no .env,
+# para o /admin funcionar em qualquer computador da equipe. Troque em produção.
+DEFAULT_ADMIN_PASSWORD = "admin123"
+_DEFAULT_HASH: str | None = None
+_PROCESS_SECRET = secrets.token_hex(32)  # sem ADMIN_SECRET: sessões valem até reiniciar o servidor
+_WARNED_DEFAULTS = False
+
+
+def _warn_defaults_once() -> None:
+    global _WARNED_DEFAULTS
+    if not _WARNED_DEFAULTS:
+        _WARNED_DEFAULTS = True
+        logger.warning(
+            "Admin sem ADMIN_PASSWORD_HASH/ADMIN_SECRET no .env: usando a senha padrão. "
+            "Configure-os antes de publicar o site."
+        )
 
 
 def get_admin_password_hash() -> str:
-    """Lê o hash bcrypt configurado no ambiente (vazio = admin desabilitado)."""
-    return os.environ.get("ADMIN_PASSWORD_HASH", "").strip()
+    """Hash bcrypt do .env; sem ele, o da senha padrão."""
+    global _DEFAULT_HASH
+    configured = os.environ.get("ADMIN_PASSWORD_HASH", "").strip()
+    if configured:
+        return configured
+    _warn_defaults_once()
+    if _DEFAULT_HASH is None:
+        _DEFAULT_HASH = bcrypt.hashpw(DEFAULT_ADMIN_PASSWORD.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    return _DEFAULT_HASH
 
 
 def get_admin_secret() -> str:
-    """Lê o segredo HMAC configurado no ambiente."""
-    return os.environ.get("ADMIN_SECRET", "").strip()
+    """Segredo HMAC do .env; sem ele, um segredo aleatório deste processo."""
+    return os.environ.get("ADMIN_SECRET", "").strip() or _PROCESS_SECRET
 
 
 def is_admin_enabled() -> bool:
-    """Retorna True somente quando hash de senha e segredo HMAC estão configurados."""
-    global _WARNED_MISSING_SECRET
-    pw_hash = get_admin_password_hash()
-    if not pw_hash:
-        return False
-    secret = get_admin_secret()
-    if not secret:
-        if not _WARNED_MISSING_SECRET:
-            _WARNED_MISSING_SECRET = True
-            logger.warning(
-                "ADMIN_PASSWORD_HASH está configurado sem ADMIN_SECRET; /admin permanece fechado (404)."
-            )
-        return False
-    return True
+    """Admin ligado por padrão; ADMIN_DISABLED=1 no .env fecha tudo (404)."""
+    return os.environ.get("ADMIN_DISABLED", "").strip().lower() not in ("1", "true", "yes", "sim")
 
 
 def verify_password(password: str) -> bool:

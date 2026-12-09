@@ -80,10 +80,8 @@ def admin_env(monkeypatch):
     admin_auth.reset_rate_limiter()
 
 
-def test_admin_closed_by_default_without_password_hash(monkeypatch):
-    monkeypatch.delenv("ADMIN_PASSWORD_HASH", raising=False)
-    monkeypatch.delenv("ADMIN_SECRET", raising=False)
-
+def test_admin_closed_when_disabled(monkeypatch):
+    monkeypatch.setenv("ADMIN_DISABLED", "1")
     for path in (
         "/admin",
         "/admin/",
@@ -98,16 +96,20 @@ def test_admin_closed_by_default_without_password_hash(monkeypatch):
     ):
         res = _call_handler("GET", path)
         assert res["status"] == 404, f"esperava 404 em GET {path}, veio {res['status']}"
+    assert _call_handler("POST", "/admin/login", body={"password": "qualquer"})["status"] == 404
 
-    post_res = _call_handler("POST", "/admin/login", body={"password": "qualquer"})
-    assert post_res["status"] == 404
 
-    # Também fechado se existir hash sem ADMIN_SECRET
-    pw_hash = bcrypt.hashpw(b"abc", bcrypt.gensalt(rounds=4)).decode("utf-8")
-    monkeypatch.setenv("ADMIN_PASSWORD_HASH", pw_hash)
-    assert _call_handler("GET", "/admin")["status"] == 404
+def test_admin_works_without_env_using_default_password(monkeypatch):
+    monkeypatch.delenv("ADMIN_PASSWORD_HASH", raising=False)
+    monkeypatch.delenv("ADMIN_SECRET", raising=False)
+    monkeypatch.delenv("ADMIN_DISABLED", raising=False)
+    admin_auth.reset_rate_limiter()
+    assert _call_handler("GET", "/admin")["status"] == 302
     assert _call_handler("GET", "/api/admin/stats")["status"] == 404
-    assert _call_handler("GET", "/api/admin/credits")["status"] == 404
+    assert _call_handler("POST", "/api/admin/login", body={"password": "errada"})["status"] == 401
+    ok = _call_handler("POST", "/api/admin/login", body={"password": admin_auth.DEFAULT_ADMIN_PASSWORD})
+    assert ok["status"] == 200
+    admin_auth.reset_rate_limiter()
 
 
 def test_unauthenticated_redirects_pages_and_returns_404_on_apis(admin_env):
