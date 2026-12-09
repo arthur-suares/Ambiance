@@ -37,8 +37,9 @@ export function formatSignedHa(value: number | null | undefined, withUnit = true
 }
 
 export function formatCompactHa(value: number): string {
-  if (value >= 1_000_000) return `${fmtHa.format(value / 1_000_000)}M`;
-  if (value >= 1_000) return `${fmtInt.format(Math.round(value / 1_000))} mil`;
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `${fmtHa.format(value / 1_000_000)}M`;
+  if (abs >= 1_000) return `${fmtInt.format(Math.round(value / 1_000))} mil`;
   return fmtInt.format(value);
 }
 

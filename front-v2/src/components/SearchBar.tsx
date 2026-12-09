@@ -395,7 +395,7 @@ export const SearchBar: React.FC = () => {
       group: "investigation",
       title: inv.title,
       subtitle: `${inv.territoryLabel} · ${inv.periodLabel}`,
-      badge: "Investigação",
+      badge: "Mapa salvo",
       keywords: `${inv.title} ${inv.territoryLabel} ${inv.periodLabel}`,
       Icon: FolderKanban,
       run: () => openInvestigation(inv.id),
@@ -416,7 +416,7 @@ export const SearchBar: React.FC = () => {
       { key: "territory", label: "Territórios", items: territoriesFiltered },
       { key: "tool", label: "Ferramentas do aplicativo", items: toolsFiltered },
       { key: "layer", label: "Camadas e dados", items: layersFiltered },
-      { key: "investigation", label: "Investigações salvas", items: invFiltered },
+      { key: "investigation", label: "Meus mapas", items: invFiltered },
     ].filter((g) => g.items.length > 0) as Array<{
       key: CommandGroup;
       label: string;
@@ -517,7 +517,7 @@ export const SearchBar: React.FC = () => {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Buscar territórios, camadas, ferramentas ou investigações…"
+          placeholder="Buscar no mapa…"
           aria-label="Buscar dentro do aplicativo"
           aria-expanded={open}
           aria-controls="search-autocomplete"

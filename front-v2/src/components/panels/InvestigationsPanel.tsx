@@ -24,6 +24,7 @@ export const InvestigationsPanel: React.FC = () => {
     windows,
     activeMeasurement,
     territorySelection,
+    selectedTerritories,
   } = useWorkspace();
 
   const [filter, setFilter] = useState("");
@@ -43,7 +44,11 @@ export const InvestigationsPanel: React.FC = () => {
   }, [investigations, filter]);
 
   const canSaveWorkspace = Boolean(
-    activeInvestigationId || windows.length > 0 || activeMeasurement || territorySelection,
+    activeInvestigationId ||
+      windows.length > 0 ||
+      activeMeasurement ||
+      territorySelection ||
+      selectedTerritories.length > 0,
   );
 
   const commitRename = (id: string) => {
@@ -62,8 +67,8 @@ export const InvestigationsPanel: React.FC = () => {
             type="search"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filtrar investigações…"
-            aria-label="Filtrar investigações por nome ou território"
+            placeholder="Buscar nos meus mapas…"
+            aria-label="Buscar nos meus mapas por nome ou território"
           />
         </div>
 
@@ -71,10 +76,10 @@ export const InvestigationsPanel: React.FC = () => {
           type="button"
           className="inv-new-btn"
           onClick={createNewInvestigation}
-          title="Iniciar nova investigação em branco"
+          title="Começar um novo mapa em branco"
         >
           <Plus size={14} aria-hidden="true" />
-          <span>Nova</span>
+          <span>Novo</span>
         </button>
       </div>
 
@@ -95,7 +100,7 @@ export const InvestigationsPanel: React.FC = () => {
       )}
 
       <div className="inv-list-header">
-        <span>Salvas ({filtered.length})</span>
+        <span>Salvos ({filtered.length})</span>
       </div>
 
       <div className="inv-list" role="list">
@@ -104,7 +109,7 @@ export const InvestigationsPanel: React.FC = () => {
             <p>
               {filter
                 ? `Nenhum resultado para “${filter}”.`
-                : "Nenhuma investigação salva ainda."}
+                : "Você ainda não salvou nenhum mapa."}
             </p>
             <small>
               Explore o mapa ou abra janelas de análise e salve para retomar depois.
@@ -141,7 +146,7 @@ export const InvestigationsPanel: React.FC = () => {
                         if (e.key === "Escape") setEditingId(null);
                       }}
                       autoFocus
-                      aria-label="Novo nome da investigação"
+                      aria-label="Novo nome do mapa"
                     />
                   </form>
                 ) : (
@@ -225,7 +230,7 @@ export const InvestigationsPanel: React.FC = () => {
                           className="inv-icon-btn is-danger"
                           onClick={() => setConfirmDeleteId(inv.id)}
                           aria-label={`Excluir ${inv.title}`}
-                          title="Excluir investigação"
+                          title="Excluir mapa"
                         >
                           <Trash2 size={13} aria-hidden="true" />
                         </button>

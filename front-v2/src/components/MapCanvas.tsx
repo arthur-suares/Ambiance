@@ -267,6 +267,45 @@ const LOADER_MIN_MS = 2500;
 // prontas (raster) do Carto pedem chave; o estilo vetorial é livre e é o que o Explorar usa.
 const POSITRON_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 
+function localizeTextFieldExpr(expr: unknown): unknown {
+  if (!Array.isArray(expr)) return expr;
+  if (expr.length === 2 && expr[0] === "get" && expr[1] === "name:en") {
+    return ["coalesce", ["get", "name:pt"], ["get", "name:en"]];
+  }
+  const out: unknown[] = [];
+  for (const item of expr) {
+    if (
+      expr[0] === "coalesce" &&
+      Array.isArray(item) &&
+      item.length === 2 &&
+      item[0] === "get" &&
+      item[1] === "name:en"
+    ) {
+      out.push(["get", "name:pt"], ["get", "name:en"]);
+    } else {
+      out.push(localizeTextFieldExpr(item));
+    }
+  }
+  return out;
+}
+
+function localizeSymbolLayer(layer: maplibregl.LayerSpecification): maplibregl.LayerSpecification {
+  if (layer.type !== "symbol" || !layer.layout || !("text-field" in layer.layout)) return layer;
+  const rawField = (layer.layout as Record<string, unknown>)["text-field"];
+  if (rawField === undefined) return layer;
+  let localized = localizeTextFieldExpr(rawField);
+  if (!JSON.stringify(localized).includes('"name:pt"')) {
+    localized = ["coalesce", ["get", "name:pt"], localized];
+  }
+  return {
+    ...layer,
+    layout: {
+      ...(layer.layout as Record<string, unknown>),
+      "text-field": localized,
+    },
+  } as maplibregl.LayerSpecification;
+}
+
 async function addLightBasemap(
   map: maplibregl.Map,
   ids: { base: string[]; labels: string[] },
@@ -283,7 +322,7 @@ async function addLightBasemap(
   const firstOwn = map.getLayer("ufs-hover") ? "ufs-hover" : undefined;
   for (const original of style.layers) {
     if (map.getLayer(original.id)) continue;
-    const layer = recolorBasemapLayer(original);
+    const layer = localizeSymbolLayer(recolorBasemapLayer(original));
     // Prédios, números de casa e pontos de interesse pesam e não ajudam a ler o território.
     if (/building|housenum|poi/i.test(layer.id)) continue;
     if (layer.type === "symbol") {
@@ -3468,8 +3507,14 @@ export const MapCanvas: React.FC = () => {
   }, [mapReady, layers.mapbiomasOpacity]);
 
   const hover = tooltip ?? territoryTooltip;
-  const hoverOnLeft = hover && hover.x + 290 > (containerRef.current?.clientWidth ?? window.innerWidth);
-  const hoverAbove = hover && hover.y + 125 > (containerRef.current?.clientHeight ?? window.innerHeight);
+  const stageW = containerRef.current?.clientWidth ?? window.innerWidth;
+  const stageH = containerRef.current?.clientHeight ?? window.innerHeight;
+  const hoverTipW = Math.min(280, Math.max(180, stageW - 24));
+  const hoverOnLeft = hover && hover.x + hoverTipW + 16 > stageW;
+  const hoverLeft = hover
+    ? Math.max(12, Math.min(stageW - hoverTipW - 12, hoverOnLeft ? hover.x - hoverTipW - 12 : hover.x + 12))
+    : 0;
+  const hoverAbove = hover && hover.y + 125 > stageH;
   const mapCanvasClass = morphPhase
     ? `map-canvas is-morph-${morphPhase}`
     : projAnim
@@ -3505,9 +3550,10 @@ export const MapCanvas: React.FC = () => {
         <div
           className="map-hover-tooltip"
           style={{
-            left: hover.x + (hoverOnLeft ? -12 : 12),
+            left: hoverLeft,
             top: hover.y + (hoverAbove ? -12 : 12),
-            transform: `translate(${hoverOnLeft ? "-100%" : "0"}, ${hoverAbove ? "-100%" : "0"})`,
+            maxWidth: `${hoverTipW}px`,
+            transform: `translate(0, ${hoverAbove ? "-100%" : "0"})`,
           }}
           role="status"
         >

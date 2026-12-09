@@ -135,7 +135,7 @@ const StudioChartWidget: React.FC<{
   const w = 420;
   const h = 164;
   const padL = 54;
-  const padR = 14;
+  const padR = 24;
   const padT = 14;
   const padB = 26;
   const plotW = w - padL - padR;
@@ -559,7 +559,10 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ win }) => {
               textAnchor="middle"
               className="chart-axis-title"
             >
-              {(activeMeasurement.metricLabel || "Valor").replace(/\s*\(.*\)\s*$/, "")} ({activeMeasurement.unit})
+              {(() => {
+                const rawLabel = `${(activeMeasurement.metricLabel || "Valor").replace(/\s*\(.*\)\s*$/, "")} (${activeMeasurement.unit})`;
+                return rawLabel.length > 28 ? `${rawLabel.slice(0, 27)}…` : rawLabel;
+              })()}
             </text>
 
             {yTicks.map((tick) => {

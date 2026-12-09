@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   BarChart3,
   ChevronUp,
@@ -28,13 +28,47 @@ export const SelectionToolbar: React.FC = () => {
     attachSelectionToChat,
     openSelectionStudio,
     openEvolutionForSelection,
+    setSelectionToolbarReserve,
   } = useWorkspace();
 
   const [collapsed, setCollapsed] = useState(false);
   const { containerRef, offset, isDragging, dragHandleProps, createOrbPointerDown } =
     useDraggable<HTMLElement>();
 
-  if (!selectionTool.active && selectedTerritories.length === 0) return null;
+  const isVisible = selectionTool.active || selectedTerritories.length > 0;
+
+  useEffect(() => {
+    const isDesktop = typeof window !== "undefined" && window.innerWidth > 768;
+    const el = containerRef.current;
+    if (!isVisible || collapsed || !isDesktop || !el || offset.x < -120 || Math.abs(offset.y) >= 120) {
+      setSelectionToolbarReserve(0);
+      return;
+    }
+
+    const report = () => {
+      if (!containerRef.current || collapsed || window.innerWidth <= 768) {
+        setSelectionToolbarReserve(0);
+        return;
+      }
+      const bottom = Math.ceil(containerRef.current.offsetTop + containerRef.current.offsetHeight);
+      setSelectionToolbarReserve(bottom);
+    };
+
+    report();
+    if (typeof ResizeObserver === "undefined") {
+      return () => setSelectionToolbarReserve(0);
+    }
+    const ro = new ResizeObserver(report);
+    ro.observe(el);
+    window.addEventListener("resize", report);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", report);
+      setSelectionToolbarReserve(0);
+    };
+  }, [isVisible, collapsed, offset.x, offset.y, selectedTerritories.length, selectionTool.active, setSelectionToolbarReserve, containerRef]);
+
+  if (!isVisible) return null;
 
   const hasSelection = selectedTerritories.length > 0;
   const canOpenEvolution = selectedTerritories.length === 1;
