@@ -195,14 +195,16 @@ body.flat-wallpaper .wallpaper-toggle-orb { border-radius: 50% 50% 38% 38%; back
 body.flat-wallpaper .wallpaper-toggle::after { content: "Terra Redonda"; }
 
 .landing-page main { min-height: 0; max-width: none; margin: 0; padding: 0; }
-.landing-hero { position: relative; min-height: max(720px, 100svh); display: flex; justify-content: center; text-align: center; overflow: hidden; }
+.landing-hero { position: relative; min-height: max(620px, 100svh); display: flex; justify-content: center; text-align: center; overflow: hidden; }
 .landing-hero::before { position: absolute; z-index: 0; inset: 0; content: ""; pointer-events: none; background: radial-gradient(ellipse 54% 37% at 50% 29%, rgba(5,10,14,.62) 0%, rgba(5,10,14,.3) 54%, transparent 100%); }
 .hero-copy {
     position: relative;
     z-index: 1;
     width: min(100% - 36px, 720px);
-    height: max(720px, 100svh);
-    padding-top: clamp(118px, 15vh, 172px);
+    box-sizing: border-box;
+    min-height: max(620px, 100svh);
+    height: auto;
+    padding: clamp(102px, 13vh, 150px) 0 clamp(88px, 11vh, 120px);
     margin-inline: auto;
     display: flex;
     flex-direction: column;
@@ -280,6 +282,44 @@ body.flat-wallpaper .wallpaper-toggle::after { content: "Terra Redonda"; }
 .hero-actions > .secondary-cta:focus-visible {
     transform: translate(-50%, -2px);
 }
+.hero-actions > .secondary-cta.maquete-cta {
+    background: rgba(7, 13, 15, .24);
+}
+.hero-actions > .secondary-cta.maquete-cta:hover,
+.hero-actions > .secondary-cta.maquete-cta:focus-visible {
+    background: rgba(16, 28, 22, .38);
+}
+.maquete-label {
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+}
+.maquete-clip,
+.maquete-corner {
+    display: none;
+}
+.maquete-arrow {
+    position: absolute;
+    z-index: 21;
+    top: 35%;
+    width: 9%;
+    height: 30%;
+    opacity: 0;
+    background-color: #b6d76f;
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+    transition: opacity .2s ease;
+}
+.maquete-left-arrow { left: -13.5%; }
+.maquete-right-arrow { left: 102%; }
+.maquete-cta:hover .maquete-arrow,
+.maquete-cta:focus-visible .maquete-arrow {
+    opacity: 1;
+    animation: maqueteDownArrow .6s ease-in-out infinite alternate;
+}
+@keyframes maqueteDownArrow {
+    from { transform: translateY(0); }
+    to { transform: translateY(7px); }
+}
 .primary-cta { min-height: 45px; display: inline-flex; align-items: center; justify-content: center; gap: 19px; padding: 0 18px; border: 1px solid var(--landing-accent); border-radius: 3px; background: var(--landing-accent); color: #182017; text-decoration: none; font-size: 11px; font-weight: 700; transition: transform .2s ease, background .2s ease; }
 .primary-cta:hover { transform: translateY(-2px); background: #e5f4c1; }
 .primary-cta .cta-arrow { font-size: 13px; }
@@ -299,6 +339,26 @@ body.flat-wallpaper .wallpaper-toggle::after { content: "Terra Redonda"; }
 @keyframes animateRight { from { transform: translateY(270%); } to { transform: translateY(-100%); } }
 @keyframes animateBottom { from { transform: translateX(-270%); } to { transform: translateX(100%); } }
 @keyframes animateLeft { from { transform: translateY(-270%); } to { transform: translateY(100%); } }
+.final-cta-actions > .demo-cta {
+    min-height: 45px;
+    border-color: rgba(215,237,159,.78);
+    background: linear-gradient(110deg, rgba(23,35,26,.88), rgba(13,21,16,.88));
+    color: #d7ed9f;
+    box-shadow: 0 8px 26px rgba(0,0,0,.32), 0 0 18px rgba(159,205,83,.12);
+}
+.final-cta-actions > .demo-cta:hover,
+.final-cta-actions > .demo-cta:focus-visible {
+    border-color: #e8ffb4;
+    background: linear-gradient(110deg, rgba(33,51,33,.88), rgba(17,27,18,.88));
+    color: #efffc9;
+    box-shadow: 0 8px 30px rgba(0,0,0,.35), 0 0 24px rgba(174,227,96,.26);
+}
+.final-cta-actions > .demo-cta .button-edge:nth-child(1),
+.final-cta-actions > .demo-cta .button-edge:nth-child(2),
+.final-cta-actions > .demo-cta .button-edge:nth-child(3),
+.final-cta-actions > .demo-cta .button-edge:nth-child(4) {
+    animation-direction: reverse;
+}
 .globe-caption { position: absolute; z-index: 1; right: clamp(20px, 5vw, 76px); bottom: 13vh; left: clamp(20px, 5vw, 76px); display: flex; justify-content: space-between; color: rgba(221,232,220,.68); font: 9px "DM Mono", monospace; letter-spacing: 1px; }
 .scroll-cue { position: absolute; z-index: 1; bottom: 30px; left: 50%; display: flex; align-items: center; gap: 10px; transform: translateX(-50%); color: #bac6bb; text-decoration: none; white-space: nowrap; font: 9px "DM Mono", monospace; letter-spacing: 1.3px; }
 .scroll-cue span { width: 23px; height: 1px; background: var(--landing-accent); }
@@ -514,7 +574,8 @@ body.flat-wallpaper .wallpaper-toggle::after { content: "Terra Redonda"; }
 
 @media (max-height: 700px) and (min-width: 651px) {
     .hero-copy {
-        padding-top: 112px;
+        padding-top: clamp(92px, 13vh, 112px);
+        padding-bottom: 82px;
     }
 
     .landing-hero h1 {
