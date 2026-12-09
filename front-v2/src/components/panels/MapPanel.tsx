@@ -14,7 +14,7 @@ import { fetchMethodology } from "../../api/ambianceClient";
 import { MAPBIOMAS_QUICK_CLASSES } from "../../data/mapbiomasClasses";
 import { HelpButton } from "../HelpButton";
 import { useWorkspace } from "../../state/useWorkspaceStore";
-import type { LlmTrackerResponse, MethodologyResponse } from "../../types";
+import type { MethodologyResponse } from "../../types";
 import { DeterColumnScaleSlider } from "../MapControls";
 
 function LayerHelp({ name, help }: { name: string; help: string }) {
