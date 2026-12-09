@@ -692,10 +692,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
   const restoredWindowsRef = useRef<WorkspaceWindow[] | null>(null);
   if (!restoredWindowsRef.current) {
-    restoredWindowsRef.current = (initialSession?.windows ?? []).map((w) => ({
-      ...w,
-      freeRect: clampRectToViewport(w.freeRect),
-    }));
+    restoredWindowsRef.current = (initialSession?.windows ?? []).map((w, i) => {
+      // Janela salva espremida (ex.: quando o navegador estava estreito) volta ao tamanho normal.
+      const normal = getDefaultWindowRect(w.type, i);
+      const tooSmall = w.freeRect.width < normal.width * 0.75 || w.freeRect.height < normal.height * 0.6;
+      return { ...w, freeRect: clampRectToViewport(tooSmall ? normal : w.freeRect) };
+    });
   }
   const restoredWindows: WorkspaceWindow[] = restoredWindowsRef.current ?? [];
 
