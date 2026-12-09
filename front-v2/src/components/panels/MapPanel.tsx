@@ -21,6 +21,7 @@ function LayerHelp({ name, help }: { name: string; help: string }) {
     <HelpButton
       type="button"
       className="layer-help-button"
+      placement="left"
       aria-label={`Sobre a camada ${name}`}
       help={help}
       showOnPress

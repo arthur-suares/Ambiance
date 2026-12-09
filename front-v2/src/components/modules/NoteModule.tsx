@@ -31,7 +31,9 @@ export const NoteModule: React.FC<NoteModuleProps> = ({ win }) => {
             className="btn-secondary btn-sm"
             onClick={() =>
               addFindingToNotes({
-                territory: `${activeMeasurement.territoryName} (${activeMeasurement.uf})`,
+                territory: activeMeasurement.uf
+                  ? `${activeMeasurement.territoryName} (${activeMeasurement.uf})`
+                  : activeMeasurement.territoryName,
                 year: activeMeasurement.selectedYear,
                 valueHa: selectedPoint?.value ?? null,
                 periodLabel: `${activeMeasurement.requestedStartYear}–2025`,

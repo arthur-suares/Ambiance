@@ -13,10 +13,15 @@ export const LayoutSwitcher: React.FC = () => {
     windows,
     activeMeasurement,
     territorySelection,
+    selectedTerritories,
   } = useWorkspace();
 
   const canSave = Boolean(
-    activeInvestigationId || windows.length > 0 || activeMeasurement || territorySelection,
+    activeInvestigationId ||
+      windows.length > 0 ||
+      activeMeasurement ||
+      territorySelection ||
+      selectedTerritories.length > 0,
   );
 
   return (

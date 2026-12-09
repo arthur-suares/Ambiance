@@ -517,7 +517,7 @@ export const SearchBar: React.FC = () => {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Buscar territórios, camadas, ferramentas ou mapas salvos…"
+          placeholder="Buscar no mapa…"
           aria-label="Buscar dentro do aplicativo"
           aria-expanded={open}
           aria-controls="search-autocomplete"

@@ -249,40 +249,50 @@ function clamp(v: number, min: number, max: number): number {
 // Janelas nas laterais (Chat à direita; Dashboard e Notas à esquerda) e mais estreitas: o mapa
 // centraliza o foco no espaço livre entre elas (ver padding em MapCanvas). Antes Chat e Dashboard
 // abriam lado a lado à esquerda e cobriam o município da pergunta.
+function getToolbarExtraOffset(hasSelectionUi: boolean, measuredBottom: number): number {
+  if (!hasSelectionUi && measuredBottom <= 0) return 0;
+  const reserve = measuredBottom > 0 ? measuredBottom : hasSelectionUi ? 270 : 0;
+  return reserve > 0 ? Math.max(0, reserve + 14 - 76) : 0;
+}
+
 function getDefaultWindowRect(type: WindowType, countOfSameOrAll: number, extraTopOffset = 0): WindowRect {
   const stageW = typeof window !== "undefined" ? Math.max(360, window.innerWidth - 84) : 1356;
   const vh = typeof window !== "undefined" ? window.innerHeight : 900;
-  const offset = (countOfSameOrAll % 4) * 24;
+  const offset = (countOfSameOrAll % 4) * 28;
 
   if (type === "chat") {
-    const w = Math.min(360, Math.max(300, stageW - 32));
-    const h = Math.min(440, Math.max(320, vh - 210));
-    // Segundo chat ao lado do primeiro (não em cima); do terceiro em diante, em cascata.
+    const w = Math.min(360, Math.max(300, stageW - 90));
+    const topY = 76 + extraTopOffset + (countOfSameOrAll % 4) * 24;
+    const maxH = extraTopOffset > 0 ? Math.max(220, vh - topY - 24) : Math.max(280, vh - 190);
+    const h = Math.min(440, maxH);
+    // Reserva 74px na direita para não cobrir .map-nav-controls nem a bolinha recolhida da seleção.
     const slot = countOfSameOrAll % 4;
-    const sideBySide = slot === 1 && stageW - 2 * (w + 16) > 420;
-    const x = sideBySide ? stageW - 2 * (w + 16) : stageW - w - 16 - offset;
+    const sideBySide = slot === 1 && stageW - 2 * (w + 74) > 360;
+    const x = sideBySide ? stageW - 2 * w - 90 : stageW - w - 74 - (countOfSameOrAll % 4) * 24;
     return {
-      x: clamp(x, 12, Math.max(12, stageW - w - 16)),
-      y: clamp(76 + extraTopOffset + offset, 72, Math.max(72, vh - h - 96)),
+      x: clamp(x, 12, Math.max(12, stageW - w - 74)),
+      y: clamp(topY, 72, Math.max(72, vh - h - 24)),
       width: w,
       height: h,
     };
   }
   if (type === "dashboard" || type === "evolution") {
     const w = Math.min(type === "evolution" ? 380 : 420, Math.max(300, stageW - 32));
-    const h = Math.min(type === "evolution" ? 540 : 440, Math.max(320, vh - 160));
+    const h = Math.min(type === "evolution" ? 540 : 440, Math.max(300, vh - 160));
+    const staggerY = (countOfSameOrAll % 4) * 48;
     return {
       x: clamp(16 + offset, 12, Math.max(12, stageW - w - 16)),
-      y: clamp(76 + offset, 72, Math.max(72, vh - h - 96)),
+      y: clamp(76 + staggerY, 72, Math.max(72, vh - h - 96)),
       width: w,
       height: h,
     };
   }
-  const w = Math.min(320, Math.max(280, stageW - 32));
+  const w = Math.min(340, Math.max(300, stageW - 32));
   const h = Math.min(300, Math.max(240, vh - 240));
+  const staggerY = (countOfSameOrAll % 4) * 32;
   return {
     x: clamp(16 + offset, 12, Math.max(12, stageW - w - 16)),
-    y: clamp(vh - h - 110 - offset, 72, Math.max(72, vh - h - 96)),
+    y: clamp(vh - h - 110 - staggerY, 72, Math.max(72, vh - h - 96)),
     width: w,
     height: h,
   };
@@ -296,15 +306,15 @@ export function clampRectToViewport(rect: WindowRect): WindowRect {
         : window.innerWidth
       : 1356;
   const vh = typeof window !== "undefined" ? window.innerHeight : 900;
-  const minW = 280;
+  const minW = 300;
   const minH = 220;
   const width = clamp(rect.width, minW, Math.max(minW, vw - 24));
   const height = clamp(rect.height, minH, Math.max(minH, vh - 96));
-  const maxX = Math.max(12, vw - 160);
-  const maxY = Math.max(12, vh - 88);
+  const maxX = Math.max(12, vw - Math.min(width, 240));
+  const maxY = Math.max(68, vh - 110);
   return {
     x: clamp(rect.x, 12, maxX),
-    y: clamp(rect.y, 12, maxY),
+    y: clamp(rect.y, 68, maxY),
     width,
     height,
   };
@@ -616,6 +626,7 @@ interface WorkspaceActions {
   openReportStudio: (report?: GeneratedReportPayload | null) => void;
   closeSelectionStudio: () => void;
   attachSelectionToChat: () => void;
+  setSelectionToolbarReserve: (bottomPx: number) => void;
   removeChatAttachedTerritory: (winId: string, kind: SelectionToolGranularity, code: string) => void;
   clearChatAttachedTerritories: (winId: string) => void;
 }
@@ -757,6 +768,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const activeAbortControllersRef = useRef<Map<string, { controller: AbortController; msgId: string }>>(new Map());
   const toastTimerRef = useRef<number | null>(null);
   const persistTimerRef = useRef<number | null>(null);
+  const selectionToolbarReserveRef = useRef<number>(0);
+  const preToolbarWindowsRef = useRef<Record<string, { y: number; height: number }>>({});
   const historyItemsRef = useRef<HistoryItem[]>([]);
   historyItemsRef.current = state.historyItems;
   const historyReadyRef = useRef<Promise<void>>(Promise.resolve());
@@ -1017,7 +1030,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const setGridSplitWidth = useCallback((width: number) => {
     const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
-    const clamped = clamp(width, 320, Math.max(360, Math.round(vw * 0.62)));
+    const stageMin = vw > 1100 ? 520 : 420;
+    const maxW = Math.max(320, Math.min(Math.round(vw * 0.58), vw - 84 - stageMin));
+    const clamped = clamp(width, 320, maxW);
     setState((prev) => ({
       ...prev,
       gridSplitWidth: clamped,
@@ -1898,7 +1913,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       setState((prev) => {
         const z = nextZIndex(prev.windows);
-        const toolbarOffset = prev.selectionTool.active || prev.selectedTerritories.length > 0 ? 132 : 0;
+        const toolbarOffset = getToolbarExtraOffset(
+          prev.selectionTool.active || prev.selectedTerritories.length > 0,
+          selectionToolbarReserveRef.current,
+        );
         const target = opts?.targetChatId
           ? prev.windows.find((w) => w.id === opts.targetChatId)
           : [...prev.windows].filter((w) => w.type === "chat").sort((a, b) => b.zIndex - a.zIndex)[0];
@@ -2271,7 +2289,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setState((prev) => {
         const z = nextZIndex(prev.windows);
         let updatedWindows = [...prev.windows];
-        const toolbarOffset = prev.selectionTool.active || prev.selectedTerritories.length > 0 ? 132 : 0;
+        const toolbarOffset = getToolbarExtraOffset(
+          prev.selectionTool.active || prev.selectedTerritories.length > 0,
+          selectionToolbarReserveRef.current,
+        );
 
         if (existingTarget && updatedWindows.some((w) => w.id === resolvedChatId)) {
           updatedWindows = updatedWindows.map((w) =>
@@ -2560,7 +2581,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                               ...m,
                               pending: false,
                               isLive: Boolean(pgTemporal),
-                              isDemo: !pgTemporal,
+                              isDemo: isSoyEvolutionQuery && !pgTemporal,
                               text: isSoyEvolutionQuery
                                 ? fallbackBuilt.text
                                 : `Não foi possível concluir a consulta ao assistente. ${askRes.__error}`,
@@ -2923,12 +2944,19 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const newId = makeId("win-chat");
     setState((prev) => {
       const chatCount = prev.windows.filter((w) => w.type === "chat").length;
-      const toolbarOffset = prev.selectionTool.active || prev.selectedTerritories.length > 0 ? 132 : 0;
+      const toolbarOffset = getToolbarExtraOffset(
+        prev.selectionTool.active || prev.selectedTerritories.length > 0,
+        selectionToolbarReserveRef.current,
+      );
+      if (toolbarOffset > 0) {
+        const base = getDefaultWindowRect("chat", chatCount, 0);
+        preToolbarWindowsRef.current[newId] = { y: base.y, height: base.height };
+      }
       const win: WorkspaceWindow = {
         id: newId,
         type: "chat",
         title: `Chat ${chatCount + 1}`,
-        freeRect: getDefaultWindowRect("chat", prev.windows.filter((w) => w.type === "chat").length, toolbarOffset),
+        freeRect: getDefaultWindowRect("chat", chatCount, toolbarOffset),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -2953,11 +2981,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const newId = makeId("win-note");
     setState((prev) => {
       const noteCount = prev.windows.filter((w) => w.type === "note").length;
+      const leftCount = prev.windows.filter((w) => !w.minimized && w.type !== "chat").length;
       const win: WorkspaceWindow = {
         id: newId,
         type: "note",
         title: `Nota ${noteCount + 1}`,
-        freeRect: getDefaultWindowRect("note", prev.windows.filter((w) => w.type === "note").length),
+        freeRect: getDefaultWindowRect("note", leftCount),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -2991,11 +3020,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             : item),
         };
       }
+      const leftCount = prev.windows.filter((w) => !w.minimized && w.type !== "chat").length;
       const win: WorkspaceWindow = {
         id: makeId("win-evolution"),
         type: "evolution",
         title: "Evolução",
-        freeRect: getDefaultWindowRect("evolution", 0),
+        freeRect: getDefaultWindowRect("evolution", leftCount),
         gridOrder: prev.windows.length,
         zIndex,
         pinned: false,
@@ -3163,7 +3193,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               id: targetDashId,
               type: "dashboard" as const,
               title: `Dashboard · ${t.focus?.name || t.scope}`,
-              freeRect: getDefaultWindowRect("dashboard", prev.windows.filter((w) => w.type === "dashboard").length),
+              freeRect: getDefaultWindowRect(
+                "dashboard",
+                prev.windows.filter((w) => !w.minimized && w.type !== "chat").length,
+              ),
               gridOrder: prev.windows.length,
               zIndex: z,
               pinned: false,
@@ -3233,7 +3266,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           id: targetId,
           type: "dashboard",
           title: resolvedTitle,
-          freeRect: getDefaultWindowRect("dashboard", prev.windows.filter((w) => w.type === "dashboard").length),
+          freeRect: getDefaultWindowRect(
+            "dashboard",
+            prev.windows.filter((w) => !w.minimized && w.type !== "chat").length,
+          ),
           gridOrder: prev.windows.length,
           zIndex: nextZIndex(prev.windows),
           pinned: false,
@@ -3278,6 +3314,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const closeWindow = useCallback((id: string) => {
+    delete preToolbarWindowsRef.current[id];
     setState((prev) => {
       const remaining = prev.windows.filter((w) => w.id !== id);
       const nextMobile =
@@ -3796,7 +3833,31 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         .sort((a, b) => b.zIndex - a.zIndex)[0];
       const z = nextZIndex(prev.windows);
       const copy = [...selected];
+      const toolbarOffset = getToolbarExtraOffset(
+        prev.selectionTool.active || prev.selectedTerritories.length > 0,
+        selectionToolbarReserveRef.current,
+      );
       if (existingChat) {
+        const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+        const stageW = typeof window !== "undefined" ? Math.max(360, window.innerWidth - 84) : 1356;
+        const targetTop = 76 + toolbarOffset;
+        let nextRect = existingChat.freeRect;
+        if (
+          toolbarOffset > 0 &&
+          !existingChat.maximized &&
+          !existingChat.pinned &&
+          nextRect.x + nextRect.width > stageW - 418 &&
+          nextRect.y < targetTop
+        ) {
+          if (!preToolbarWindowsRef.current[existingChat.id]) {
+            preToolbarWindowsRef.current[existingChat.id] = { y: nextRect.y, height: nextRect.height };
+          }
+          nextRect = {
+            ...nextRect,
+            y: targetTop,
+            height: Math.max(220, Math.min(nextRect.height, vh - targetTop - 24)),
+          };
+        }
         return {
           ...prev,
           activeMobileModuleId: existingChat.id,
@@ -3806,6 +3867,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                   ...w,
                   minimized: false,
                   zIndex: z,
+                  freeRect: nextRect,
                   chat: { ...w.chat, attachedTerritories: copy },
                 }
               : w,
@@ -3814,7 +3876,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       const newId = makeId("win-chat");
       const chatCount = prev.windows.filter((w) => w.type === "chat").length;
-      const toolbarOffset = prev.selectionTool.active || prev.selectedTerritories.length > 0 ? 132 : 0;
+      if (toolbarOffset > 0) {
+        const base = getDefaultWindowRect("chat", chatCount, 0);
+        preToolbarWindowsRef.current[newId] = { y: base.y, height: base.height };
+      }
       const win: WorkspaceWindow = {
         id: newId,
         type: "chat",
@@ -3935,11 +4000,65 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [showToast],
   );
 
+  const setSelectionToolbarReserve = useCallback((nextBottom: number) => {
+    if (selectionToolbarReserveRef.current === nextBottom) return;
+    selectionToolbarReserveRef.current = nextBottom;
+    setState((prev) => {
+      const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+      const stageW = typeof window !== "undefined" ? Math.max(360, window.innerWidth - 84) : 1356;
+      if (nextBottom <= 0) {
+        const entries = preToolbarWindowsRef.current;
+        const ids = Object.keys(entries);
+        if (ids.length === 0) return prev;
+        preToolbarWindowsRef.current = {};
+        return {
+          ...prev,
+          windows: prev.windows.map((w) => {
+            const saved = entries[w.id];
+            if (!saved || w.maximized) return w;
+            return {
+              ...w,
+              freeRect: clampRectToViewport({ ...w.freeRect, y: saved.y, height: saved.height }),
+            };
+          }),
+        };
+      }
+      const targetTop = nextBottom + 14;
+      let changed = false;
+      const nextWindows = prev.windows.map((w) => {
+        if (w.maximized || w.minimized || w.pinned) return w;
+        const orig = preToolbarWindowsRef.current[w.id] ?? { y: w.freeRect.y, height: w.freeRect.height };
+        const overlapsX = w.freeRect.x + w.freeRect.width > stageW - 418;
+        if (!overlapsX) return w;
+        if (orig.y >= targetTop && !preToolbarWindowsRef.current[w.id]) return w;
+        if (!preToolbarWindowsRef.current[w.id]) {
+          preToolbarWindowsRef.current[w.id] = { y: w.freeRect.y, height: w.freeRect.height };
+        }
+        const nextY = Math.max(orig.y, targetTop);
+        const nextH = Math.max(220, Math.min(orig.height, vh - nextY - 24));
+        if (w.freeRect.y === nextY && w.freeRect.height === nextH) return w;
+        changed = true;
+        return {
+          ...w,
+          freeRect: { ...w.freeRect, y: nextY, height: nextH },
+        };
+      });
+      return changed ? { ...prev, windows: nextWindows } : prev;
+    });
+  }, []);
+
   const createNewChat = useCallback((maximize = false) => {
     const newId = makeId("win-chat");
     setState((prev) => {
       const chatCount = prev.windows.filter((w) => w.type === "chat").length;
-      const toolbarOffset = prev.selectionTool.active || prev.selectedTerritories.length > 0 ? 132 : 0;
+      const toolbarOffset = getToolbarExtraOffset(
+        prev.selectionTool.active || prev.selectedTerritories.length > 0,
+        selectionToolbarReserveRef.current,
+      );
+      if (toolbarOffset > 0 && !maximize) {
+        const base = getDefaultWindowRect("chat", chatCount, 0);
+        preToolbarWindowsRef.current[newId] = { y: base.y, height: base.height };
+      }
       const clearedWindows = maximize
         ? prev.windows.map((w) => (w.type === "chat" && w.maximized ? { ...w, maximized: false } : w))
         : prev.windows;
@@ -3947,7 +4066,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         id: newId,
         type: "chat",
         title: `Chat ${chatCount + 1}`,
-        freeRect: getDefaultWindowRect("chat", prev.windows.filter((w) => w.type === "chat").length, toolbarOffset),
+        freeRect: getDefaultWindowRect("chat", chatCount, toolbarOffset),
         gridOrder: prev.windows.length,
         zIndex: nextZIndex(prev.windows),
         pinned: false,
@@ -3994,7 +4113,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       const saved = prev.savedChats.find((t) => t.id === threadId);
       if (!saved) return prev;
-      const toolbarOffset = prev.selectionTool.active || prev.selectedTerritories.length > 0 ? 132 : 0;
+      const toolbarOffset = getToolbarExtraOffset(
+        prev.selectionTool.active || prev.selectedTerritories.length > 0,
+        selectionToolbarReserveRef.current,
+      );
       const clearedWindows = maximize
         ? prev.windows.map((w) => (w.type === "chat" && w.maximized ? { ...w, maximized: false } : w))
         : prev.windows;
@@ -4134,6 +4256,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       openReportStudio,
       closeSelectionStudio,
       attachSelectionToChat,
+      setSelectionToolbarReserve,
       removeChatAttachedTerritory,
       clearChatAttachedTerritories,
     }),
@@ -4220,6 +4343,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       openReportStudio,
       closeSelectionStudio,
       attachSelectionToChat,
+      setSelectionToolbarReserve,
       removeChatAttachedTerritory,
       clearChatAttachedTerritories,
     ],

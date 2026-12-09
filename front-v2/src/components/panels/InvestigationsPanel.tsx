@@ -24,6 +24,7 @@ export const InvestigationsPanel: React.FC = () => {
     windows,
     activeMeasurement,
     territorySelection,
+    selectedTerritories,
   } = useWorkspace();
 
   const [filter, setFilter] = useState("");
@@ -43,7 +44,11 @@ export const InvestigationsPanel: React.FC = () => {
   }, [investigations, filter]);
 
   const canSaveWorkspace = Boolean(
-    activeInvestigationId || windows.length > 0 || activeMeasurement || territorySelection,
+    activeInvestigationId ||
+      windows.length > 0 ||
+      activeMeasurement ||
+      territorySelection ||
+      selectedTerritories.length > 0,
   );
 
   const commitRename = (id: string) => {
