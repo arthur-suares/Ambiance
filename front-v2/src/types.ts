@@ -316,13 +316,18 @@ export interface ToolCallInfo {
 
 export interface DashboardWidget {
   id: string;
-  type: "kpi" | "line" | "bar" | "table";
+  kind?: "kpi" | "line" | "bar" | "table";
+  type?: "kpi" | "line" | "bar" | "table";
   title: string;
   unit?: string;
   source?: string;
   dataset_id?: string;
   x?: string;
   y?: string[];
+  color?: string | null;
+  sort_by?: string | null;
+  ascending?: boolean;
+  top_n?: number | null;
   value?: number | string;
   formatted?: string;
   subtitle?: string;
@@ -634,6 +639,8 @@ export interface NotePayload {
 
 export interface DashboardPayload {
   activeTab: "chart" | "table" | "pipeline";
+  evidence?: { dashboard?: StudioDashboard | null; tables?: PipelineTable[] };
+  sourceChatId?: string;
 }
 
 export interface WorkspaceWindow {
@@ -646,6 +653,7 @@ export interface WorkspaceWindow {
   pinned: boolean;
   minimized: boolean;
   maximized?: boolean;
+  historyOnly?: boolean;
   chat?: ChatPayload;
   note?: NotePayload;
   dashboard?: DashboardPayload;

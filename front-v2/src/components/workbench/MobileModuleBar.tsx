@@ -1,5 +1,5 @@
 import React from "react";
-import { Clock3, BarChart3, Map as MapIcon, MessageSquare, StickyNote, X } from "lucide-react";
+import { Clock3, BarChart3, Map as MapIcon, MessageSquare, Minimize2, StickyNote, X } from "lucide-react";
 import { useWorkspace } from "../../state/useWorkspaceStore";
 import { ChatModule } from "../modules/ChatModule";
 import { EvolutionModule } from "../modules/EvolutionModule";
@@ -20,11 +20,13 @@ export const MobileModuleBar: React.FC = () => {
     activeMobileModuleId,
     setActiveMobileModuleId,
     closeWindow,
+    toggleMaximize,
   } = useWorkspace();
 
-  if (windows.length === 0) return null;
+  const availableWindows = windows.filter((w) => !w.historyOnly);
+  if (availableWindows.length === 0) return null;
 
-  const activeWin = windows.find((w) => w.id === activeMobileModuleId) ?? null;
+  const activeWin = availableWindows.find((w) => w.id === activeMobileModuleId) ?? null;
 
   return (
     <div className="mobile-modules-layer">
@@ -40,7 +42,7 @@ export const MobileModuleBar: React.FC = () => {
           <span>Mapa</span>
         </button>
 
-        {windows.map((w) => {
+        {availableWindows.map((w) => {
           const Icon = ICONS[w.type];
           const selected = activeWin?.id === w.id;
           return (
@@ -70,6 +72,16 @@ export const MobileModuleBar: React.FC = () => {
               <h3 className="card-title">{activeWin.title}</h3>
             </div>
             <div className="card-actions">
+              {activeWin.type === "chat" && activeWin.maximized && (
+                <button
+                  type="button"
+                  className="card-action-btn"
+                  onClick={() => toggleMaximize(activeWin.id)}
+                  aria-label="Restaurar janela da conversa"
+                >
+                  <Minimize2 size={15} aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
                 className="card-action-btn"
@@ -89,7 +101,7 @@ export const MobileModuleBar: React.FC = () => {
             </div>
           </header>
           <div className="card-body">
-            {activeWin.type === "chat" && <ChatModule win={activeWin} />}
+            {activeWin.type === "chat" && <ChatModule key={activeWin.id} win={activeWin} />}
             {activeWin.type === "note" && <NoteModule win={activeWin} />}
             {activeWin.type === "dashboard" && <DashboardModule win={activeWin} />}
             {activeWin.type === "evolution" && <EvolutionModule win={activeWin} />}
