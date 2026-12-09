@@ -8,7 +8,7 @@ export function startActors(flight, motion) {
     const shots = [...flight.querySelectorAll(".flight-shot")];
     const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
     renderer.setClearColor(0, 0);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     const canvas = renderer.domElement;
     canvas.className = "flight-render";
     canvas.setAttribute("aria-hidden", "true");
@@ -34,7 +34,25 @@ export function startActors(flight, motion) {
     async function cattle() {
         const scene = new T.Scene();
         const mat = await material("vaca");
+        mat.map.generateMipmaps = false;
+        mat.map.minFilter = T.LinearFilter;
+        mat.map.magFilter = T.LinearFilter;
+        mat.map.needsUpdate = true;
         mat.map.repeat.set(.25,.5);
+        mat.onBeforeCompile = shader => {
+            shader.vertexShader = 'varying vec2 vBodyUv;\n' + shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\nvBodyUv = uv;'
+            );
+            shader.fragmentShader = 'varying vec2 vBodyUv;\n' + shader.fragmentShader.replace(
+                '#include <map_fragment>',
+                `#include <map_fragment>
+                if (diffuseColor.a < 0.02) discard;
+                vec3 sunsetWarm = mix(vec3(0.95, 0.94, 0.90), vec3(1.03, 0.995, 0.94), smoothstep(0.18, 0.92, vBodyUv.x * 0.65 + vBodyUv.y * 0.35));
+                float hoofGround = mix(0.84, 1.0, smoothstep(0.01, 0.15, vBodyUv.y));
+                diffuseColor.rgb *= sunsetWarm * hoofGround;`
+            );
+        };
         const cow = cutout(mat,384/260,32);
         // Curve the flank in depth while the feet stay on their contact plane.
         const flank = cow.geometry.attributes.position;
