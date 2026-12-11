@@ -532,6 +532,33 @@ def serve_bob_audio(name: str) -> Response:
     )
 
 
+@app.get("/models/Textures/{name}", tags=["Frontend"], include_in_schema=False)
+def serve_3d_model_texture(name: str) -> Response:
+    if name == "colormap.png":
+        target = WEB_ROOT / "models" / "watercraft_colormap.png"
+        if target.is_file():
+            return Response(
+                content=target.read_bytes(),
+                media_type="image/png",
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+
+
+@app.get("/models/{name}", tags=["Frontend"], include_in_schema=False)
+def serve_3d_model(name: str) -> Response:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.glb", name):
+        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+    target = WEB_ROOT / "models" / name
+    if not target.is_file():
+        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+    return Response(
+        content=target.read_bytes(),
+        media_type="model/gltf-binary",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.get("/favicon.svg", tags=["Frontend"], include_in_schema=False)
 @app.get("/favicon.ico", tags=["Frontend"], include_in_schema=False)
 def serve_favicon() -> Response:

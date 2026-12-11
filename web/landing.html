@@ -142,37 +142,84 @@
         </section>
 
         <section class="maquete-section" id="maquete" aria-labelledby="maquete-title">
-            <div class="maquete-card" id="maquete-container" aria-label="Maquete 3D interativa do ecossistema ambiental e produtivo">
+            <div class="maquete-card" id="maquete-container" data-sky="day" data-mode="orbit" aria-label="Maquete 3D interativa do ecossistema ambiental e produtivo">
                 <canvas class="maquete-canvas" id="maquete-canvas"></canvas>
                 <div class="maquete-vignette" aria-hidden="true"></div>
 
                 <div class="mq-drag-badge" id="maquete-drag-hint" aria-hidden="true">
                     <span class="mq-drag-dot"></span>
-                    <span>Arraste para girar a maquete 3D</span>
+                    <span>Arraste para girar · Clique nos pontos para voar</span>
                 </div>
 
-                <span class="mq-corner-eyebrow">ECOSSISTEMA<br>TERRITORIAL</span>
-
-                <div class="mq-corner-copy">
-                    <h2 id="maquete-title">Cadeia bovina,<br>em relevo.</h2>
-                    <p>Clique nos pontos <strong>+</strong> para aproximar a câmera e ver como uso da terra, pecuária, desmatamento, incêndios, CO₂ e exportação se conectam ao Hub Ambiance.</p>
+                <div class="mq-compass" id="maquete-compass" aria-live="polite" hidden>
+                    <span>🧭 Carregando bússola…</span>
                 </div>
 
-                <div class="maquete-hotspots" id="maquete-hotspots"></div>
+                <div class="mq-crosshair" id="maquete-crosshair" aria-hidden="true" hidden></div>
 
-                <aside class="mq-detail-card" id="maquete-detail-card" aria-live="polite" hidden></aside>
-
-                <div class="mq-toolbar" id="maquete-toolbar">
-                    <div class="mq-toolbar-group" role="group" aria-label="Atmosfera de iluminação">
+                <div class="mq-top-right">
+                    <span class="mq-badges-pill" id="maquete-badges-pill" title="Selos de sustentabilidade conquistados nos minigames 3D">🌱 0/6 selos</span>
+                    <button type="button" class="mq-mute-btn" id="maquete-mute-btn" aria-pressed="false" aria-label="Silenciar voz do Bob" title="Ativar ou silenciar voz do Bob">🔊</button>
+                    <button type="button" class="mq-icon-btn" id="maquete-fullscreen-btn" aria-pressed="false" aria-label="Tela cheia" title="Alternar tela cheia">⛶</button>
+                    <div class="mq-lighting-bar" role="group" aria-label="Atmosfera de iluminação">
                         <button type="button" class="mq-tool-btn is-active" data-lighting="day" aria-pressed="true">Dia</button>
                         <button type="button" class="mq-tool-btn" data-lighting="sunset" aria-pressed="false">Pôr do sol</button>
                         <button type="button" class="mq-tool-btn" data-lighting="twilight" aria-pressed="false">Noturno</button>
                     </div>
+                </div>
+
+                <span class="mq-corner-eyebrow">TERRITÓRIO<br>3D EXPANDIDO</span>
+
+                <div class="mq-corner-copy">
+                    <h2 id="maquete-title">Uma ilha vasta,<br>da mata ao mar.</h2>
+                    <p>Explore áreas separadas por quilômetros em 1ª pessoa a pé ou a cavalo com o Bob, atravesse o rio, visite a vila rural, o porto e os 6 minigames 3D.</p>
+                    <div class="mq-intro-actions">
+                        <button type="button" class="mq-intro-explore-btn" id="maquete-intro-explore-btn">
+                            <span aria-hidden="true">🎮</span> Jogar em tela cheia (1ª pessoa)
+                        </button>
+                        <button type="button" class="mq-intro-tour-btn" id="maquete-intro-tour-btn">
+                            <span aria-hidden="true">▶</span> Tour guiado (01 → 06)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="maquete-hotspots" id="maquete-hotspots"></div>
+
+                <div class="mq-bob-bubble" id="maquete-bob-bubble" aria-live="polite" hidden></div>
+
+                <div class="mq-minigame-hud" id="maquete-minigame-hud" aria-live="polite" hidden></div>
+
+                <div class="mq-explore-hint" id="maquete-explore-hint" aria-live="polite" hidden>
+                    <span>WASD para andar · Arraste para olhar · Shift corre/galopa · F cavalo · V câmera</span>
+                </div>
+
+                <aside class="mq-detail-card" id="maquete-detail-card" aria-live="polite" hidden></aside>
+
+                <div class="mq-toolbar" id="maquete-toolbar">
+                    <button type="button" class="mq-mode-btn" id="maquete-mode-btn" aria-pressed="false">
+                        🎮 Jogar em tela cheia
+                    </button>
+
+                    <button type="button" class="mq-horse-btn" id="maquete-horse-btn" aria-pressed="false" hidden>
+                        🐴 Montar cavalo (F)
+                    </button>
+
+                    <button type="button" class="mq-pov-btn" id="maquete-pov-btn" aria-pressed="true" hidden>
+                        👁 1ª Pessoa (V)
+                    </button>
+
+                    <button type="button" class="mq-cam-btn" id="maquete-cam-btn" title="Alternar ângulos cinematográficos de câmera">
+                        🎬 Câmera
+                    </button>
+
+                    <button type="button" class="mq-tour-btn" id="maquete-tour-btn" aria-pressed="false">
+                        ▶ Tour
+                    </button>
 
                     <div class="mq-toolbar-group mq-jump-group" id="maquete-jump-pills" role="group" aria-label="Focar ponto da maquete"></div>
 
                     <button type="button" class="mq-reset-btn" id="maquete-reset-btn" hidden>
-                        ↺ Visão geral
+                        ↺ Geral
                     </button>
                 </div>
             </div>
@@ -363,6 +410,7 @@
         <a class="brand" href="/">AMBIANCE</a>
         <span>MONITORAMENTO AMBIENTAL · CADEIA BOVINA · BRASIL</span>
         <span class="texture-credit">TEXTURAS DA TERRA: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">SOLAR SYSTEM SCOPE</a> (CC BY 4.0)</span>
+        <a href="/admin">ADMIN</a>
         <a href="#top">VOLTAR AO TOPO ↑</a>
     </footer>
 
