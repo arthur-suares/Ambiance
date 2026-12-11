@@ -1,12 +1,11 @@
-// Atalho escondido: Shift + A abre a área de administração (pede senha).
-// Usa o endereço atual do site, então funciona em qualquer máquina e porta.
+// Atalho discreto: Ctrl + Alt + Shift + A abre a área de administração (nunca atrapalha o jogo ou digitação).
 (function () {
   document.addEventListener("keydown", function (e) {
-    if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (!e.ctrlKey || !e.altKey || !e.shiftKey || e.metaKey || e.repeat) return;
     if (e.code !== "KeyA") return;
+    if (document.querySelector(".maquete-card.is-game-open")) return;
     var el = e.target;
     var tag = el && el.tagName ? el.tagName.toLowerCase() : "";
-    // Não atrapalha quem está digitando (A maiúsculo em campos de texto).
     if (tag === "input" || tag === "textarea" || tag === "select" || (el && el.isContentEditable)) return;
     e.preventDefault();
     window.location.assign(window.location.origin + "/admin");
