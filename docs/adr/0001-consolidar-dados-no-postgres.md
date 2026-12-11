@@ -30,7 +30,7 @@ A opção 2 foi descartada: pgvector, PostGIS, sessões de chat e acesso concorr
 Opção 3. O schema `trase` no PostgreSQL substitui os dois DuckDB:
 
 - `supply_chain` e `soy_supply_chain` são views sobre `agro.fato_trase_fluxos`, com os nomes de coluna antigos, para não mudar consultas, prompts e avaliações;
-- indicadores territoriais, catálogos de métricas, instalações e o índice de nomes são tabelas carregadas por `python -m src.cli build-db` (`src/trase_load.py`, `sql/trase_schema.sql`);
+- indicadores territoriais, catálogos de métricas, instalações e o índice de nomes são tabelas carregadas por `python -m src.cli build-db` (`backend/src/trase_load.py`, `backend/sql/trase_schema.sql`);
 - o SQL do LLM roda com o usuário `agro_reader`, sem privilégios próprios (só é membro de `agro_ro`), em transação somente leitura, com `statement_timeout`, protocolo estendido e a checagem de `src/sql_guard.py`.
 
 ## Evidências
@@ -59,7 +59,7 @@ Negativas e pontos de atenção:
 - `find_entity` pré-seleciona 500 candidatos por similaridade trigram (`pg_trgm`) e só então aplica Jaro-Winkler em Python. Um nome muito distante da grafia procurada pode ficar fora desses candidatos.
 - Quatro nomes de empresa tinham espaço duplo no CSV original e aparecem normalizados (a ingestão do `agro` já fazia isso). A lista de compromissos em `zdc_commitment` agora sai em ordem alfabética.
 - Segurança: na análise da migração apareceu uma falha anterior a ela. A conexão do SQL do LLM (aqui e em `src/agro_db.py`) era aberta pelo administrador e rebaixada com `SET LOCAL ROLE agro_ro`, e dentro de um `SELECT` `set_config('role', ...)` desfazia o rebaixamento, devolvendo os poderes de superusuário. Correção: a conexão passou a ser aberta pelo usuário `agro_reader` (`python -m src.cli create-readonly-user`, `src/pg_readonly.py`), que não tem o que recuperar; o banco recusa a troca de papel e a leitura de arquivos mesmo sem a checagem léxica, que fica como segunda camada. O `agro_ro` também perdeu o acesso às conversas dos usuários (`app_chat_sessions`, `app_chat_turns`). Sem `PG_READONLY_PASSWORD` no `.env`, o sistema volta a usar o administrador e avisa no console.
-- O dump `data/backups/agro_full.dump` não contém o schema `trase` nem usuários. Depois de `scripts/restore_db.sh`, rode `python -m src.cli build-db` e, numa instalação nova, `python -m src.cli create-readonly-user`.
+- O dump `data/backups/agro_full.dump` não contém o schema `trase` nem usuários. Depois de `backend/scripts/restore_db.sh`, rode `python -m src.cli build-db` e, numa instalação nova, `python -m src.cli create-readonly-user`.
 
 ## Reversão
 
