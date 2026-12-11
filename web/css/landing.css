@@ -583,3 +583,10 @@ body.landing-page::before {
         bottom: 64px;
     }
 }
+
+/* Bloco principal no meio da tela, com o título em duas linhas no computador. */
+@media (min-width: 961px) {
+    .landing-hero .hero-copy { width: min(100% - 36px, 900px); justify-content: center; padding-block: 90px; }
+    .landing-hero .hero-copy > .hero-ask,
+    .landing-hero .hero-copy > .hero-ask-examples { width: min(100%, 640px); }
+}
