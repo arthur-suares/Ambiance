@@ -3,7 +3,7 @@ import { useWorkspace } from "../state/useWorkspaceStore";
 import { createCloudBurst, loadCloudImages, type CloudBurst } from "./cloudBurst";
 
 /**
- * Continuação do mergulho iniciado na landing (web/landing.html + web/js/globe.js).
+ * Continuação do mergulho iniciado na landing (public/index.html + public/js/globe.js).
  *
  * - `?q=<pergunta>`: a pergunta feita na landing é executada assim que o backend responde ao
  *   /api/health (ou após alguns segundos, em modo demonstração), e o parâmetro sai da URL.
@@ -19,7 +19,7 @@ const HEALTH_WAIT_MS = 4000;
 const MAP_WAIT_MS = 6000;
 const FOG_CLEAR_MS = 1100;
 // Nuvens de foto na chegada (modo híbrido); desligado, só a névoa branca se dissipa. Mantenha igual
-// ao PHOTO_CLOUDS de web/js/globe.js.
+// ao PHOTO_CLOUDS de public/js/globe.js.
 const PHOTO_CLOUDS = false;
 
 /** Resolve quando o mapa já desenhou a primeira vez (ou após MAP_WAIT_MS, se demorar). */

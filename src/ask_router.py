@@ -26,7 +26,7 @@ _VISUAL_RE = re.compile(
     r"\b(mapa|mapas|grafico|graficos|dashboard|painel|visualiz\w*|plot\w*|heatmap|mostr\w* no mapa)\b"
 )
 
-# Mesma regra de src/../web/js/landing-ask.js e front-v2/src/api/ambianceClient.ts (fallback).
+# Mesma regra de front-v2/public/js/landing-ask.js e front-v2/src/api/ambianceClient.ts (fallback).
 _LAW_TERMS = re.compile(
     r"\b(lei|leis|artigo|artigos|codigo florestal|app|reserva legal|car|embargo|ibama|icmbio|multa|"
     r"infracao|crime ambiental|decreto|resolucao|conama|constituicao|legislacao|prodes|juridic\w*|norma)\b"

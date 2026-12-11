@@ -58,7 +58,8 @@ body.landing-page::before {
 }
 
 .landing-header .brand { gap: 10px; color: var(--landing-ink); font: 600 12px "Space Grotesk", sans-serif; letter-spacing: 1.8px; }
-.landing-header .brand-arrow { width: 30px; height: 30px; color: var(--landing-accent); border-color: rgba(215,237,159,.6); }
+/* O broto deixa o globo abaixo do centro da imagem: sobe ~10% para o globo alinhar com o texto. */
+.landing-header .brand-logo { width: 34px; height: 34px; object-fit: contain; display: block; transform: translateY(-10%); }
 .landing-nav { display: flex; align-items: center; gap: clamp(17px, 3vw, 42px); }
 .header-explore { justify-self: end; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--landing-accent); border-radius: 4px; background: rgba(7,12,14,.55); color: var(--landing-accent); font: 600 11px "DM Sans", sans-serif; text-decoration: none; white-space: nowrap; transition: background .2s ease, color .2s ease; }
 .header-explore:hover, .header-explore:focus-visible { background: var(--landing-accent); color: #0b1210; }
@@ -414,9 +415,9 @@ body.landing-page::before {
         font-size: 10px;
     }
 
-    .landing-header .brand-arrow {
-        width: 28px;
-        height: 28px;
+    .landing-header .brand-logo {
+        width: 30px;
+        height: 30px;
     }
 
     .landing-nav {

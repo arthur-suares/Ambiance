@@ -82,17 +82,6 @@ button { color: inherit; }
     letter-spacing: 1.7px;
 }
 
-.brand-arrow {
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    border: 1px solid rgba(182, 227, 107, .52);
-    border-radius: 50%;
-    color: var(--green);
-    font-size: 19px;
-}
-
 .navigation {
     display: grid;
     gap: 7px;
@@ -385,7 +374,6 @@ button[type="submit"]:disabled { opacity: .55; cursor: wait; transform: none; }
     #globe-scene { top: 5vh; right: -55vw; width: 130vw; height: 75vh; min-height: 480px; opacity: .42; }
     .header { position: sticky; inset: 0 0 auto; width: 100%; min-height: 0; padding: 13px 17px 10px; border-right: 0; border-bottom: 1px solid var(--line); }
     .brand { font-size: 12px; }
-    .brand-arrow { width: 28px; height: 28px; }
     .navigation { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 13px; }
     .filters-tab { grid-column: 1 / -1; }
     .nav-tab { min-height: 38px; justify-content: center; padding: 0 8px; font-size: 12px; }

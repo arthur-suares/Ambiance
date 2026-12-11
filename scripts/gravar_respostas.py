@@ -1,4 +1,4 @@
-"""Grava as respostas das perguntas do roteiro de testes (web/js/landing-tests.js).
+"""Grava as respostas das perguntas do roteiro de testes (front-v2/public/js/landing-tests.js).
 
 Uso (com o servidor rodando com ASK_REPLAY=1, ex.: `ASK_REPLAY=1 python -m src.web`):
 

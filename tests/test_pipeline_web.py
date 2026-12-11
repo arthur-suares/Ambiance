@@ -153,15 +153,15 @@ def test_r7_api_chat_validates_session_id_and_preserves_legacy_api_ask(monkeypat
     assert ask_data["answer"] == "Resposta legada /api/ask."
 
 
-def test_legacy_pages_are_gone_and_landing_stays():
-    # Só ficam a landing (/) e o front-v2 compilado (/globo/); as páginas antigas foram removidas.
-    for path in ("/chat", "/studio", "/explorar", "/monitor", "/metodologia", "/mapa"):
+def test_backend_serves_only_api_not_site_pages():
+    # O site (landing, metodologia, globo) é servido pelo front-v2; o backend só responde a API.
+    for path in ("/chat", "/studio", "/explorar", "/metodologia", "/mapa", "/globo/", "/css/landing.css", "/js/globe.js"):
         st, _headers, _body = _http_call("GET", path)
         assert st == 404, path
     st, headers, body = _http_call("GET", "/")
     assert st == 200
-    assert "text/html" in headers.get("content-type", "")
-    assert "/globo/" in body.decode("utf-8")
+    assert "application/json" in headers.get("content-type", "")
+    assert json.loads(body)["docs"] == "/docs"
 
 
 def test_ask_serves_slaughter_ranking_without_provider_key(monkeypatch):

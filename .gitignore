@@ -18,3 +18,7 @@ eval/resultados/rag_juridico/rodadas/*/details.jsonl
 eval/voz/audios/*.wav
 front-v2/node_modules/
 front-v2/.vite/
+
+# Build do front-v2 (gerado por npm run build; não versionar)
+front-v2/dist/
+web/globo/

@@ -1,7 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const BACKEND_URL = process.env.AMBIANCE_BACKEND_URL || "http://127.0.0.1:8000";
@@ -136,55 +135,41 @@ function mapbiomasPlugin(): Plugin {
   };
 }
 
-// Landing (web/landing.html + web/css, web/js, web/img) servida pelo próprio Vite, sem cópia:
-// a fonte continua em ../web, a mesma que o backend Python serve em "/". Assim o `npm run dev`
-// reproduz a porta 8000: landing em "/" e o globo (este app) em "/globo/".
-const WEB_ROOT = fileURLToPath(new URL("../web/", import.meta.url));
-const LANDING_ASSET_TYPES: Record<string, string> = {
-  css: "text/css; charset=utf-8",
-  js: "text/javascript; charset=utf-8",
-  jpg: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
-  svg: "image/svg+xml",
+// Páginas do site (todas servidas por este projeto; o backend Python só responde a API):
+// - "/"            -> public/index.html (landing, HTML/JS puros, copiados sem processar para o build)
+// - "/metodologia" -> public/methodology.html
+// - "/globo/"      -> globo/index.html (app React, empacotado pelo Vite)
+// O mapa abaixo vale para o `npm run dev` e para o `npm run preview`. Num servidor estático
+// (nginx etc.), reproduza as mesmas regras: ver front-v2/README.md.
+const PAGE_REWRITES: Record<string, string> = {
+  "/": "/index.html",
+  "/metodologia": "/methodology.html",
+  "/metodologia/": "/methodology.html",
 };
 
-function landingMiddleware() {
-  return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const path = (req.url ?? "").split("?")[0];
-    let file: string | undefined;
-    if (path === "/" || path === "/index.html") {
-      file = "landing.html";
-    } else if (path === "/globo") {
+function pagesMiddleware() {
+  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const raw = req.url ?? "/";
+    const qIndex = raw.indexOf("?");
+    const path = qIndex === -1 ? raw : raw.slice(0, qIndex);
+    const query = qIndex === -1 ? "" : raw.slice(qIndex);
+    if (path === "/globo") {
       res.statusCode = 302;
-      res.setHeader("Location", "/globo/" + (req.url ?? "").slice(path.length));
+      res.setHeader("Location", "/globo/" + query);
       res.end();
       return;
-    } else {
-      // Só nomes simples dentro de css/, js/ e img/ (sem "..", sem subpastas).
-      const m =
-        path.match(/^\/(css|js)\/([A-Za-z0-9_-]+\.(?:css|js))$/) ||
-        path.match(/^\/(img)\/([A-Za-z0-9_-]+\.(?:jpg|png|webp))$/);
-      if (m) file = `${m[1]}/${m[2]}`;
-      else if (path === "/favicon.svg") file = "favicon.svg";
     }
-    if (!file) return next();
-    try {
-      const body = await readFile(WEB_ROOT + file);
-      const ext = file.endsWith(".html") ? "html" : file.split(".").pop() ?? "";
-      res.statusCode = 200;
-      res.setHeader("Content-Type", ext === "html" ? "text/html; charset=utf-8" : LANDING_ASSET_TYPES[ext]);
-      res.end(body);
-    } catch {
-      next();
-    }
+    const target = PAGE_REWRITES[path];
+    if (target) req.url = target + query;
+    next();
   };
 }
 
-function landingPlugin(): Plugin {
-  const middleware = landingMiddleware();
+function pagesPlugin(): Plugin {
+  const middleware = pagesMiddleware();
   return {
-    name: "ambiance-landing",
+    name: "ambiance-pages",
+    // Sem retornar função: entra antes dos middlewares internos do Vite (public, html).
     configureServer(server) {
       server.middlewares.use(middleware);
     },
@@ -194,16 +179,18 @@ function landingPlugin(): Plugin {
   };
 }
 
+// Tudo o que é do backend passa pelo proxy: a API, os painéis gerados e a área administrativa
+// (Shift + A em qualquer página abre /admin, que continua sendo servido pelo Python).
 const PROXY_PATHS = [
-  "/api/health",
-  "/api/ask",
-  "/api/chat",
-  "/api/dashboard",
-  "/api/session",
-  "/api/voice",
-  "/api/llm",
-  "/api/agro",
+  "/api",
   "/dashboards",
+  "/pipeline",
+  "/admin",
+  "/monitor",
+  "/atalho-admin.js",
+  "/admin-base.css",
+  "/product.css",
+  "/health.js",
 ];
 
 const proxyConfig = Object.fromEntries(
@@ -218,11 +205,15 @@ const proxyConfig = Object.fromEntries(
   ]),
 );
 
-export default defineConfig(({ command }) => ({
-  // No dev o app fica em /globo/ (como na porta 8000); a landing ocupa "/".
-  // O build:site já passa --base /globo/; o build comum continua na raiz.
-  base: command === "serve" ? "/globo/" : "/",
-  plugins: [react(), mapbiomasPlugin(), landingPlugin()],
+export default defineConfig({
+  base: "/",
+  appType: "mpa",
+  plugins: [react(), mapbiomasPlugin(), pagesPlugin()],
+  build: {
+    rollupOptions: {
+      input: { globo: fileURLToPath(new URL("./globo/index.html", import.meta.url)) },
+    },
+  },
   server: {
     host: "127.0.0.1",
     port: 5175,
@@ -235,4 +226,4 @@ export default defineConfig(({ command }) => ({
     strictPort: true,
     proxy: proxyConfig,
   },
-}));
+});

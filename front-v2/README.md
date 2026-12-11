@@ -13,7 +13,7 @@ cd /Users/aluno1/Agro/Ambiance
 PYTHONPATH=. .venv/bin/python -m src.web --port 8000
 ```
 
-Em outro terminal, inicie o `front v2` (porta `5175`, com proxy automático para `/api/*` e `/dashboards`):
+Em outro terminal, inicie o `front v2` (porta `5175`, com proxy automático para `/api/*`, `/dashboards`, `/pipeline` e o admin):
 
 ```bash
 cd /Users/aluno1/Agro/Ambiance/front-v2
@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-Depois, abra **http://127.0.0.1:5175/** para a landing (servida de `../web/landing.html`, a mesma da porta 8000) ou vá direto ao globo em **http://127.0.0.1:5175/globo/**. No globo, o rodapé exibirá `● Pipeline ao vivo`, habilitando:
+Depois, abra **http://127.0.0.1:5175/** para a landing ou vá direto ao globo em **http://127.0.0.1:5175/globo/**. O backend não serve nenhuma página do site: tudo vem deste projeto. No globo, o rodapé exibirá `● Pipeline ao vivo`, habilitando:
 - Busca nos **5.570 municípios do IBGE** (`/api/agro/search` + `/api/agro/geojson`)
 - Chat IA com **SQL territorial + RAG em 29 leis ambientais + ranking de abate bovino** (`/api/ask`), sessões persistentes por cookie da `main` e botão **Gerar painel completo** (`/api/dashboard`)
 - **Camadas do pipeline** no painel *Mapa*: coroplético para 12 indicadores (`/api/agro/choropleth`), rotas de exportação Trase (`/api/agro/flows`), alertas INPE DETER com comparação Sentinel-2 antes/depois (`/api/agro/deter` + `/api/agro/satellite`), focos recentes de queimadas INPE (`/api/agro/focos-recentes`), instalações agroindustriais (`/api/agro/facilities`), séries temporais PostgreSQL (`/api/agro/temporal`) e **Monitor IA & Metodologia** (`/api/llm/tracker` + `/api/agro/methodology`).
@@ -31,6 +31,22 @@ Depois, abra **http://127.0.0.1:5175/** para a landing (servida de `../web/landi
 Se o servidor da porta `8000` não estiver rodando, basta rodar `npm run dev` em `/Users/aluno1/Agro/Ambiance/front-v2`: a interface funciona em modo demonstração local (`○ Demonstração`) com os snapshots reais de MapBiomas Coleção 11 e IBGE.
 
 > Para gerar novamente os recortes locais a partir dos dados do projeto: `python3 scripts/build-data.py`.
+
+## Páginas e build
+
+| Rota | Arquivo | Como é servido |
+|---|---|---|
+| `/` | `public/index.html` (landing) | copiado como está (HTML/JS puros, `three` e `gsap` por importmap) |
+| `/metodologia` | `public/methodology.html` | copiado como está |
+| `/globo/` | `globo/index.html` + `src/` (app React) | empacotado pelo Vite |
+| `/api/*`, `/dashboards/*`, `/pipeline`, `/admin`, `/monitor` | backend Python (porta 8000) | proxy do Vite |
+
+- `public/js/cloud-burst.js` e `public/js/bob-engine.js` são gerados a partir de `src/` com
+  `npm run sync:landing-clouds` e `npm run sync:landing-bob`; não edite esses dois à mão.
+- `npm run build` gera `dist/` (não versionado). `npm run preview` serve o `dist/` na porta 5175 com as
+  mesmas regras e o mesmo proxy do `npm run dev`.
+- Num servidor estático (nginx etc.), reproduza: `/metodologia` → `/methodology.html`, `/globo` →
+  redireciona para `/globo/`, e os caminhos do backend da tabela acima repassados para a porta 8000.
 
 ## Arquitetura e isolamento
 

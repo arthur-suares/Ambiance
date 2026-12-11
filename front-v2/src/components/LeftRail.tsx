@@ -22,7 +22,7 @@ export const LeftRail: React.FC = () => {
         title="Ambiance · Voltar à página inicial"
         aria-label="Ambiance · Voltar à página inicial"
       >
-        <span className="brand-orb" aria-hidden="true" />
+        <img className="brand-logo" src="/logo.png" alt="" aria-hidden="true" />
       </button>
 
       <div className="rail-items" role="tablist" aria-orientation="vertical">

@@ -2,8 +2,9 @@
 
 A interface é o [front-v2](front-v2/README.md) (globo com mapa e chat). Para desenvolver, rode o
 backend (`PYTHONPATH=. .venv/bin/python -m src.web --port 8000`) e, em outro terminal,
-`npm run dev` em `front-v2/`; abra `http://127.0.0.1:5175/`. O backend também serve a landing em
-`http://127.0.0.1:8000/` e o front-v2 compilado em `/globo/` (gere com `npm run build:site`).
+`npm run dev` em `front-v2/`; abra `http://127.0.0.1:5175/`. Front e back são separados: o front-v2
+serve todas as páginas (landing em `/`, metodologia em `/metodologia`, globo em `/globo/`) e repassa
+`/api/*` para o backend, que só responde a API (documentação em `http://127.0.0.1:8000/docs`).
 
 Chatbot que responde perguntas sobre as cadeias da **carne bovina** e da **soja** brasileiras e sobre a **legislação ambiental federal**, citando a origem de cada número e de cada artigo de lei.
 
@@ -385,11 +386,11 @@ python -m src.cli ask "..." --show-context      # mostra cada ferramenta chamada
 python -m src.cli ask "..." --domain soy        # força o domínio (auto, law, beef, soy, mixed)
 python -m src.cli ask "..." --laws-only         # fluxo antigo, só leis
 python -m src.cli dashboard "Exportações de soja por país de destino em 2022" --no-open
-python -m src.cli serve                         # página em http://127.0.0.1:8000
+python -m src.cli serve                         # API em http://127.0.0.1:8000 (docs em /docs)
 python -m eval.pipeline_intents                 # avalia as 20 intenções do orquestrador (offline; --llm usa chave)
 ```
 
-[src/web.py](src/web.py) é um servidor HTTP local (biblioteca padrão, só em `127.0.0.1`) que serve a landing ([web/landing.html](web/landing.html)), o front-v2 compilado em `/globo/` ([web/globo/](web/globo/)) e expõe:
+[src/web.py](src/web.py) é o servidor FastAPI local (só em `127.0.0.1`). Ele não serve as páginas do site, que ficam no [front-v2](front-v2/README.md); serve só a área administrativa (`/admin`), os painéis gerados (`/dashboards/*.html`) e expõe:
 
 - **`POST /api/chat` (recomendado, com sessão)**: recebe `{"session_id": "...", "message": "...", "domain": "auto", "k": 6}` (`session_id` deve casar `^[A-Za-z0-9_-]{8,64}$`; na interface web é salvo em `sessionStorage`) e devolve `{"answer", "intent", "session_id", "dashboards": ["/dashboards/<arquivo>.html"], "tool_calls", "sources", "warnings", "seconds", "trace_id"}`.
   - **Reaproveitamento de dados na sessão (`Result Store`)**: cada consulta executada pelo agente grava os DataFrames `[D1]...[Dn]` em memória e em `outputs/sessions/<session_id>/`. Se você perguntar um dado primeiro e em seguida pedir *"monte um dashboard com isso"*, o Agente de Dashboard reutiliza os resultados salvos sem repetir consultas ao banco.
@@ -506,8 +507,8 @@ Interpretações marcadas "(confirmar na metodologia)" no dicionário ainda prec
 │   ├── pipeline/                # sessão, monitores, orquestrador de intenções, Result Store e traces JSONL
 │   ├── cli.py                   # linha de comando
 │   └── web.py                   # servidor local (/api/chat, /api/ask e /dashboards/*.html)
-├── front-v2/                    # interface (Vite + React): globo, mapa e chat
-├── web/                         # landing (landing.html) e front-v2 compilado (globo/)
+├── front-v2/                    # site inteiro: landing e metodologia (public/) e globo React (globo/, src/)
+├── web/                         # páginas do admin servidas pelo backend e dados do map_demo (data/)
 ├── docker-compose.yml           # Postgres 17 + pgvector 0.8
 └── requirements.txt
 ```
