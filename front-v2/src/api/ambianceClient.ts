@@ -58,7 +58,7 @@ export async function fetchHealth(): Promise<PipelineHealth> {
       analytics_available?: boolean;
       voice_available?: boolean;
       tts_available?: boolean;
-    }>("/api/health", undefined, 3500);
+    }>("/api/health", undefined, 15000);
     return {
       online: Boolean(raw.ok),
       agroPostgres: Boolean(raw.agro_postgres_available),

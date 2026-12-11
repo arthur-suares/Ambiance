@@ -2438,3 +2438,16 @@ body.admin-login-body {
   .ow-plate-wide .ow-num,
   .ow-plate-credits .ow-num { font-size: 40px !important; }
 }
+
+/* Saúde do sistema: alertas e drift de qualidade */
+.health { margin-bottom: 24px; }
+.health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 12px; }
+.health-card { background: #fff; border: 1px solid #e3e5dc; border-radius: 12px; padding: 16px; }
+.health-card h3 { margin: 0 0 8px; font-size: 1rem; }
+.health-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #eef0e9; }
+.health-row strong { display: block; font-size: 0.9rem; }
+.health-row span, .health-note { font-size: 0.8rem; color: #5d6b61; }
+.health-row em { font-style: normal; font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.health-ok em { background: #e3f1e7; color: #1b6b3f; }
+.health-alert em { background: #fbe4e1; color: #a52a1c; }
+.health-no_data em { background: #eef0e9; color: #5d6b61; }

@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl
 from fastapi import APIRouter, Request, Response
 
 from src import admin_auth
+from src.admin_health import load_health
 from src.admin_stats import get_openrouter_credits, load_admin_stats
 from src.config import PROJECT_ROOT
 from src.session_store import is_https_request, verify_same_origin
@@ -107,6 +108,13 @@ def monitor_js(request: Request) -> Response:
     return _file(WEB_ROOT / "monitor.js", "text/javascript; charset=utf-8")
 
 
+@router.get("/health.js")
+def health_js(request: Request) -> Response:
+    if not admin_auth.is_admin_enabled() or not _authed(request):
+        return _not_found()
+    return _file(WEB_ROOT / "health.js", "text/javascript; charset=utf-8")
+
+
 # Estilos do admin e da tela de login (sem dados; a tela de login precisa deles antes de entrar).
 @router.get("/admin-base.css")
 def admin_base_css() -> Response:
@@ -138,6 +146,13 @@ def api_admin_stats(request: Request) -> Response:
     if not admin_auth.is_admin_enabled() or not _authed(request):
         return _not_found(api=True)
     return _json(200, load_admin_stats())
+
+
+@router.get("/api/admin/health")
+def api_admin_health(request: Request) -> Response:
+    if not admin_auth.is_admin_enabled() or not _authed(request):
+        return _not_found(api=True)
+    return _json(200, load_health())
 
 
 @router.get("/api/admin/credits")

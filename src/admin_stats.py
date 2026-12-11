@@ -827,8 +827,8 @@ def _read_all_disk_traces(traces_dir: Path | None) -> dict[str, dict[str, Any]]:
     return out
 
 
-def load_admin_stats(*, now: datetime | None = None) -> dict[str, Any]:
-    """Carrega todos os eventos e traces salvos (disco + memória) e gera as estatísticas."""
+def load_events_and_traces() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Carrega todos os eventos e traces salvos (disco + memória)."""
     log_path = llm_tracker._log_path()
     traces_dir = llm_tracker._traces_dir()
 
@@ -852,7 +852,13 @@ def load_admin_stats(*, now: datetime | None = None) -> dict[str, Any]:
             if tid and isinstance(doc, dict):
                 trace_by_id[tid] = doc
 
-    return compute_admin_stats(all_events, list(trace_by_id.values()), now=now)
+    return all_events, list(trace_by_id.values())
+
+
+def load_admin_stats(*, now: datetime | None = None) -> dict[str, Any]:
+    """Gera as estatísticas do admin a partir de tudo que está salvo."""
+    events, traces = load_events_and_traces()
+    return compute_admin_stats(events, traces, now=now)
 
 
 def reset_credits_cache() -> None:
