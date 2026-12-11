@@ -94,7 +94,7 @@ def test_all_gold_evidence_exists_in_actual_parser_output():
         for article in parse_law_file(ROOT / d["file"])[1]:
             chunks.append({"title": d["title"], "metadata": {"artigo": article.number},
                            "content": "\n".join(article.paragraphs)})
-    items = [json.loads(line) for line in (ROOT / "eval/perguntas_juridicas.jsonl").read_text().splitlines()]
+    items = [json.loads(line) for line in (ROOT / "eval/perguntas_juridicas.jsonl").read_text(encoding="utf-8").splitlines()]
     validate_questions(items, chunks)
     assert len(items) == 48
     assert sum(i["deve_abster"] for i in items) == 6

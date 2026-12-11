@@ -1,0 +1,2 @@
+# As leis precisam ficar byte a byte iguais: o sha256 de cada arquivo é conferido.
+docs/leis/** -text
