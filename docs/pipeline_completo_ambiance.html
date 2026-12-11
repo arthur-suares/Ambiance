@@ -666,7 +666,7 @@
       <div class="transport-row">
         <div class="transport-btns">
           <button type="button" class="t-btn" id="btn-prev" aria-label="Cena anterior">←</button>
-          <button type="button" class="t-btn play" id="btn-play">▶ Assistir</button>
+          <button type="button" class="t-btn play" id="btn-play">▶ Começar</button>
           <button type="button" class="t-btn" id="btn-next" aria-label="Próxima cena">→</button>
         </div>
 
@@ -676,7 +676,7 @@
         </div>
 
         <div class="transport-btns">
-          <button type="button" class="t-btn" id="btn-voice" aria-pressed="false">🔇 Voz PT-BR</button>
+          <button type="button" class="t-btn is-on" id="btn-voice" aria-pressed="true">🔊 Voz PT-BR</button>
           <button type="button" class="t-btn" id="btn-speed">1x</button>
         </div>
       </div>
@@ -924,7 +924,7 @@
     let stepIdx = 0;
     let speed = 1;
     let playing = false;
-    let voiceOn = false;
+    let voiceOn = true;
     let elapsedMs = 0;
     let lastTick = 0;
     let rafId = 0;
@@ -1163,7 +1163,7 @@
       playing = false;
       cancelAnimationFrame(rafId);
       cancelSpeech();
-      btnPlay.textContent = "▶ Assistir";
+      btnPlay.textContent = "▶ Começar";
       btnPlay.classList.remove("is-playing");
     }
 
@@ -1210,7 +1210,7 @@
       if (stepIdx >= total - 1 && elapsedMs >= STEP_DURATION_MS) {
         stepIdx = 0;
         elapsedMs = 0;
-        render(true);
+        render(false);
       }
       playing = true;
       elapsedMs = 0;
@@ -1238,7 +1238,7 @@
           scIdx = i;
           stepIdx = 0;
           elapsedMs = 0;
-          render(voiceOn);
+          render(false);
         };
         pillsEl.appendChild(b);
       });
@@ -1255,7 +1255,7 @@
           stopPlayback();
           stepIdx = i;
           elapsedMs = 0;
-          render(voiceOn);
+          render(false);
           if (wasPlaying) startPlayback();
         };
         stepperEl.appendChild(chip);
@@ -1304,7 +1304,7 @@
           stopPlayback();
           stepIdx = i;
           elapsedMs = 0;
-          render(voiceOn);
+          render(false);
           if (wasPlaying) startPlayback();
         };
         chapterBar.appendChild(seg);
@@ -1314,7 +1314,7 @@
       setBobState(st.bobState);
       animateMotion(st);
       updateProgressOnly();
-      if (speak && voiceOn) speakLine(st.bobLine);
+      if (speak && playing && voiceOn) speakLine(st.bobLine);
     }
 
     btnPrev.onclick = () => {
@@ -1322,7 +1322,7 @@
       if (stepIdx > 0) {
         stepIdx--;
         elapsedMs = 0;
-        render(voiceOn);
+        render(false);
       }
     };
 
@@ -1331,7 +1331,7 @@
       const total = SCENARIOS[scIdx].steps.length;
       stepIdx = stepIdx < total - 1 ? stepIdx + 1 : 0;
       elapsedMs = 0;
-      render(voiceOn);
+      render(false);
     };
 
     btnPlay.onclick = () => (playing ? stopPlayback() : startPlayback());
@@ -1341,8 +1341,8 @@
       btnVoice.setAttribute("aria-pressed", voiceOn ? "true" : "false");
       btnVoice.classList.toggle("is-on", voiceOn);
       btnVoice.textContent = voiceOn ? "🔊 Voz PT-BR" : "🔇 Voz PT-BR";
-      if (voiceOn) speakLine(SCENARIOS[scIdx].steps[stepIdx].bobLine);
-      else cancelSpeech();
+      if (voiceOn && playing) speakLine(SCENARIOS[scIdx].steps[stepIdx].bobLine);
+      else if (!voiceOn) cancelSpeech();
     };
 
     btnSpeed.onclick = () => {

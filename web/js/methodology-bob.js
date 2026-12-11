@@ -77,7 +77,7 @@ let tourTimer = 0;
 let currentIndex = 0;
 let manualLockUntil = 0;
 let tourPlaying = false;
-let voiceOn = false;
+let voiceOn = true;
 const audioCache = new Map();
 const audioInflight = new Map();
 let currentAudio = null;
@@ -219,12 +219,12 @@ function stopTour() {
   window.clearTimeout(tourTimer);
   cancelSpeech();
   if (tourBtn) {
-    tourBtn.textContent = "▶ Tour";
+    tourBtn.textContent = "▶ Começar";
     tourBtn.setAttribute("aria-pressed", "false");
     tourBtn.classList.remove("is-active");
   }
   if (tourCta) {
-    tourCta.textContent = "▶ Tour guiado nesta página";
+    tourCta.textContent = "▶ Começar tour guiado";
     tourCta.classList.remove("is-active");
   }
 }
@@ -347,7 +347,6 @@ function renderIndicatorSummary() {
   highlightSection("catalogo");
   setBobMood(caveat ? "limit" : "done");
   animateBubbleSwap();
-  if (voiceOn) speakCurrent(`Indicador ${metricTitle}. ${meaning}`);
 }
 
 function updateScrollBar() {
@@ -434,21 +433,21 @@ for (const btn of explainButtons) {
     stopTour();
     const topicId = btn.dataset.bobTopic;
     if (!topicId) return;
-    renderTopic(topicId, { scroll: true, lockMs: 3000, speak: true });
+    renderTopic(topicId, { scroll: true, lockMs: 3000, speak: false });
   });
 }
 
 prevBtn?.addEventListener("click", () => {
   stopTour();
   if (currentIndex > 0) {
-    renderTopic(TOPICS[currentIndex - 1].id, { scroll: true, lockMs: 3000, speak: true });
+    renderTopic(TOPICS[currentIndex - 1].id, { scroll: true, lockMs: 3000, speak: false });
   }
 });
 
 nextBtn?.addEventListener("click", () => {
   stopTour();
   const target = currentIndex < TOPICS.length - 1 ? TOPICS[currentIndex + 1] : TOPICS[0];
-  renderTopic(target.id, { scroll: true, lockMs: 3000, speak: true });
+  renderTopic(target.id, { scroll: true, lockMs: 3000, speak: false });
 });
 
 tourBtn?.addEventListener("click", () => (tourPlaying ? stopTour() : startTour()));
@@ -459,11 +458,9 @@ voiceBtn?.addEventListener("click", () => {
   voiceBtn.setAttribute("aria-pressed", voiceOn ? "true" : "false");
   voiceBtn.classList.toggle("is-active", voiceOn);
   voiceBtn.textContent = voiceOn ? "🔊" : "🔇";
-  if (voiceOn) {
-    const entry = TOPICS[currentIndex];
-    if (tourPlaying) scheduleTourNext();
-    else speakCurrent(`${entry.title}. ${entry.text}`);
-  } else {
+  if (voiceOn && tourPlaying) {
+    scheduleTourNext();
+  } else if (!voiceOn) {
     cancelSpeech();
   }
 });
