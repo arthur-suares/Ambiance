@@ -15,6 +15,7 @@
     <script type="importmap">
         {"imports":{
             "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+            "three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
             "gsap":"https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm"
         }}
     </script>
@@ -31,17 +32,6 @@
     <div id="globe-scene" aria-hidden="true"></div>
     <div class="star-field" aria-hidden="true"></div>
     <div class="dive-veil" id="dive-veil" aria-hidden="true"><canvas></canvas></div>
-
-    <aside class="law-answer" id="law-answer" aria-live="polite" hidden>
-        <header class="law-answer-head">
-            <span class="eyebrow"><span class="eyebrow-dot"></span> LEGISLAÇÃO AMBIENTAL</span>
-            <button type="button" class="law-answer-close" aria-label="Fechar resposta">×</button>
-        </header>
-        <p class="law-answer-question"></p>
-        <div class="law-answer-body"></div>
-        <ol class="law-answer-sources"></ol>
-        <footer class="law-answer-foot"></footer>
-    </aside>
 
     <header class="landing-header" id="top">
         <a class="brand" href="/" aria-label="Ambiance, início">
@@ -86,6 +76,22 @@
                 <span>INTELIGÊNCIA AMBIENTAL</span>
             </div>
             <a class="scroll-cue" href="#sobrevoo"><span></span> SOBREVOAR O TERRITÓRIO</a>
+
+            <!-- Conversa com o Bob (leis e conceitos): o hero sai de cena e a conversa abre aqui mesmo. -->
+            <div class="bob-chat" id="bob-chat" hidden>
+                <div class="bob-chat-bob" aria-hidden="true">
+                    <div class="bob-chat-bob-body"><canvas></canvas></div>
+                    <p class="bob-chat-status"></p>
+                </div>
+                <section class="bob-chat-panel" aria-label="Conversa com o Bob">
+                    <header class="bob-chat-head">
+                        <span class="eyebrow"><span class="eyebrow-dot"></span> CONVERSA COM O BOB</span>
+                        <button type="button" class="bob-chat-close" aria-label="Fechar conversa">×</button>
+                    </header>
+                    <div class="bob-chat-thread" aria-live="polite"></div>
+                    <div class="bob-chat-composer"></div>
+                </section>
+            </div>
         </section>
 
         <section id="sobrevoo" class="flight" aria-label="Sobrevoo ilustrativo do território">

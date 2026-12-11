@@ -1,0 +1,122 @@
+{
+ "mode": "agro",
+ "question": "o que é a amazonia legal?",
+ "history": [],
+ "response": {
+  "answer": "**O que é a Amazônia Legal:** é uma área definida em lei federal que reúne **Acre, Pará, Amazonas, Roraima, Rondônia, Amapá e Mato Grosso**, mais as regiões ao **norte do paralelo 13º S** de Tocantins e Goiás e ao **oeste do meridiano 44º W** do Maranhão — ou seja, a maior parte do Maranhão fica fora, mas um pedaço entra [L1].\n\nEla serve para políticas públicas e regras ambientais específicas, como regularização fundiária e percentuais de Reserva Legal [L2][L3]. Não equivale ao bioma Amazônia: abrange também partes de Cerrado e áreas de transição. Base legal principal: Código Florestal, art. 3º [L1].",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "law",
+  "stop_reason": "end_turn",
+  "input_tokens": 2848,
+  "output_tokens": 362,
+  "cache_read_tokens": 8960,
+  "cache_creation_tokens": 0,
+  "total_tokens": 12170,
+  "llm_calls": 2,
+  "llm_trace_id": "731bdc7a4525",
+  "tool_calls": [
+   {
+    "label": "L1..L6",
+    "name": "search_laws",
+    "summary": "definição e delimitação da Amazônia Legal",
+    "ok": true,
+    "rows": 6,
+    "seconds": 14.96,
+    "output": "definição e delimitação da Amazônia Legal"
+   }
+  ],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [
+   {
+    "key": "laws",
+    "label": "Ler trechos da lei (6)",
+    "summary": "Lei nº 12.651/2012 – Código Florestal, Lei nº 11.952/2009 – Regularização fundiária em terras da União e Amazônia Legal",
+    "what_you_see": "6 trecho(s) da legislação ambiental federal citados na resposta (Lei nº 12.651/2012 – Código Florestal, Lei nº 11.952/2009 – Regularização fundiária em terras da União e Amazônia Legal).",
+    "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial."
+   }
+  ],
+  "sources": [
+   {
+    "label": "L1",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 1,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nI - Amazônia Legal: os Estados do Acre, Pará, Amazonas, Roraima, Rondônia, Amapá e Mato Grosso e as regiões situadas ao norte do paralelo 13º S, dos Estados de Tocantins e Goiás, e ao oeste do meridiano de 44º W, do Estado do Maranhão;\nII - Área de Preservação Permanente - APP: área protegida, coberta ou não por vegetação nativa, com a função ambiental de preservar os recursos hídricos, a paisagem, a estabilidade geológica e a biodiversidade, facilitar o fluxo gênico de faun",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.01662071535022355,
+    "semantic_rank": 1,
+    "keyword_rank": 28
+   },
+   {
+    "label": "L2",
+    "title": "Lei nº 11.952/2009 – Regularização fundiária em terras da União e Amazônia Legal",
+    "artigo": "1",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 11.952/2009 – Regularização fundiária em terras da União e Amazônia Legal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 1o Esta Lei dispõe sobre a regularização fundiária das ocupações incidentes em terras situadas em áreas da União, no âmbito da Amazônia Legal, definida no art. 2º da Lei Complementar nº 124, de 3 de janeiro de 2007, mediante alienação e concessão de direito real de uso de imóveis.\nParágrafo único. Fica vedado beneficiar, nos termos desta Lei, pessoa natural ou jurídica com a regularização de mais de uma área ocupada.",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11952.htm",
+    "score": 0.016388772517804774,
+    "semantic_rank": 2,
+    "keyword_rank": 17
+   },
+   {
+    "label": "L3",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "13",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO IV – DA ÁREA DE RESERVA LEGAL > SEÇÃO I – DA DELIMITAÇÃO DA ÁREA DE RESERVA LEGAL\nArt. 13. Quando indicado pelo Zoneamento Ecológico-Econômico - ZEE estadual, realizado segundo metodologia unificada, o poder público federal poderá:\nI - reduzir, exclusivamente para fins de regularização, mediante recomposição, regeneração ou compensação da Reserva Legal de imóveis com área rural consolidada, situados em área de floresta localizada na Amazônia Legal, para até 50% (cinquenta por cento) da propriedade, excluídas as áreas prioritárias para conservação ",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.01619047619047619,
+    "semantic_rank": 3,
+    "keyword_rank": 3
+   },
+   {
+    "label": "L4",
+    "title": "Lei nº 11.952/2009 – Regularização fundiária em terras da União e Amazônia Legal",
+    "artigo": "38",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 11.952/2009 – Regularização fundiária em terras da União e Amazônia Legal\nCAPÍTULO IV – DISPOSIÇÕES FINAIS\nArt. 38. A União e suas entidades da administração indireta ficam autorizadas a proceder a venda direta de imóveis residenciais de sua propriedade situados na Amazônia Legal aos respectivos ocupantes que possam comprovar o período de ocupação efetiva e regular por período igual ou superior a 5 (cinco) anos, excluídos:\nI - os imóveis residenciais administrados pelas Forças Armadas, destinados à ocupação por militares;\nII - os imóveis considerados indispensáveis ao serviço público.\nP",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11952.htm",
+    "score": 0.01590669014084507,
+    "semantic_rank": 4,
+    "keyword_rank": 11
+   },
+   {
+    "label": "L5",
+    "title": "Lei nº 11.952/2009 – Regularização fundiária em terras da União e Amazônia Legal",
+    "artigo": "ementa",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 11.952/2009 – Regularização fundiária em terras da União e Amazônia Legal\nEmenta: Dispõe sobre a regularização fundiária das ocupações incidentes em terras situadas em áreas da União, no âmbito da Amazônia Legal; altera as Leis n os 8.666, de 21 de junho de 1993, e 6.015, de 31 de dezembro de 1973; e dá outras providências.",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11952.htm",
+    "score": 0.01565128205128205,
+    "semantic_rank": 5,
+    "keyword_rank": 15
+   },
+   {
+    "label": "L6",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "12",
+    "parte": 2,
+    "partes": 5,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO IV – DA ÁREA DE RESERVA LEGAL > SEÇÃO I – DA DELIMITAÇÃO DA ÁREA DE RESERVA LEGAL\nArt. 12 (continuação)\n§ 1º Em caso de fracionamento do imóvel rural, a qualquer título, inclusive para assentamentos pelo Programa de Reforma Agrária, será considerada, para fins do disposto do caput, a área do imóvel antes do fracionamento.\n§ 2º O percentual de Reserva Legal em imóvel situado em área de formações florestais, de cerrado ou de campos gerais na Amazônia Legal será definido considerando separadamente os índices contidos nas alíneas a, b e c do inciso I ",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.015454545454545455,
+    "semantic_rank": 6,
+    "keyword_rank": 6
+   }
+  ],
+  "used_fallback_answer": false,
+  "seconds": 18.8,
+  "estimated_cost_usd": 0.000427
+ }
+}

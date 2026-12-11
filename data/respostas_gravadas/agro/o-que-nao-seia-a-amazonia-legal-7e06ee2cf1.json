@@ -1,0 +1,31 @@
+{
+ "mode": "agro",
+ "question": "o que nao seia a amazonia legal ?",
+ "history": [],
+ "response": {
+  "answer": "A Amazônia Legal é uma área de planejamento do governo brasileiro que abrange 9 estados (Acre, Amapá, Amazonas, Mato Grosso, Pará, Rondônia, Roraima, Tocantins e parte do Maranhão), criada para orientar políticas de desenvolvimento e proteção ambiental na região.\n\nImportante: ela **não** se confunde com o bioma Amazônia. A Amazônia Legal inclui também áreas de Cerrado e de transição, por isso municípios de Mato Grosso e Tocantins, por exemplo, fazem parte dela mesmo tendo parte do território no Cerrado.\n\nEssa é uma definição territorial administrativa e legal — não é medida diretamente pela base municipal do sistema nem pelas leis ambientais indexadas. Se você quiser, posso mostrar municípios e indicadores (desmatamento, rebanho, soja) recortados por estado ou bioma, que são as dimensões disponíveis aqui.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 515,
+  "output_tokens": 213,
+  "cache_read_tokens": 4352,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5080,
+  "llm_calls": 1,
+  "llm_trace_id": "0137507f5761",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 2.2,
+  "estimated_cost_usd": 0.000157
+ }
+}

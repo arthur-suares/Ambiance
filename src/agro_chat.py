@@ -63,7 +63,7 @@ Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça 
 - Use `query_agro_sql` ou `set_temporal_view` para números; nunca invente valores.
 - Inclua `codigo_municipio_ibge` nos SELECTs municipais para que o mapa destaque os municípios encontrados.
 - **Mapa sob demanda (`set_map_view`):** sempre chame quando a pergunta envolver território, municípios, biomas, estados, fluxos, instalações, cobertura MapBiomas ou alertas DETER. Ative apenas as camadas relevantes para a pergunta, defina um `title` descritivo e escolha o recorte (`uf`/`bioma`/`year`/`metric`/`deter_mode`/`show_facilities`/`mapbiomas_mode`).
-- Use `metric: mapbiomas_desmatamento_ha` para desmatamento anual, `show_deter: true` para alertas em pontos ou hexágonos e `show_recent_fires: true` para focos de fogo das últimas horas. Restrinja pedidos de um único município com `municipality_code`. Informe qual camada, território, período e fonte foram enviados ao mapa.
+- Use `metric: mapbiomas_desmatamento_ha` para desmatamento anual, `show_deter: true` para alertas em pontos ou hexágonos e `show_recent_fires: true` para focos de fogo das últimas horas. Restrinja pedidos de um único município com `municipality_code`. Informe qual camada, território, período e fonte foram enviados ao mapa — apenas as camadas que você de fato enviou com `set_map_view`; nunca diga que enviou alertas, focos de fogo ou rotas que não pediu.
 - Quando o usuário pedir **cobertura e uso da terra (MapBiomas, floresta vs pastagem vs soja, 1985–2025)**, use `mapbiomas_mode: true`, `mapbiomas_year` (1985–2025) e `mapbiomas_classes` (opcional, IDs como 3=Floresta, 4=Savânica, 15=Pastagem, 39=Soja, 21=Mosaico, 24=Urbana, 33=Água).
 - **Evolução territorial:** quando a pergunta pedir intervalo, evolução, série, play, marcos ou animação de uma métrica territorial, use `set_temporal_view` uma única vez. Os marcos, o mapa animado e o Dashboard são gerados automaticamente a partir da série [T1] — não chame `set_map_view` nem repita consultas SQL sobre o mesmo indicador. Só chame `search_laws` se a pergunta pedir legislação. Para datas não informadas, use o intervalo pertinente à pergunta e explique o recorte. Use meses apenas para DETER.
 - **Dashboard:** os resultados das ferramentas alimentam o Dashboard interativo automaticamente. Prefira resultados com colunas claras e unidades no nome ou no propósito da consulta.
@@ -657,6 +657,37 @@ def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, 
         spec["flow_product"] = "soja" if soja else "bovinos"
     if discovered_codes:
         spec["highlight_codes"] = discovered_codes[:15]
+    return spec
+
+
+def _asks_to_show(question: str) -> bool:
+    """"Mostre/exiba/visualize X" pede para ver no globo, mesmo sem a palavra "mapa"."""
+    return bool(re.search(r" (?:mostr|exib|visualiz)[a-z]* ", _fold(question)))
+
+
+def _map_spec_from_temporal(temporal: dict[str, Any]) -> dict[str, Any] | None:
+    """Mapa do último ano observado da série, quando a pergunta pede para mostrar e a IA só chamou
+    `set_temporal_view`. Sem isso o globo ficava parado e só a Linha do Tempo recebia os dados."""
+    metric = temporal.get("metric") or ""
+    years = [int(f["period"]) for f in temporal.get("frames") or []
+             if f.get("value") is not None and re.fullmatch(r"\d{4}", str(f.get("period")))]
+    if not years:
+        return None
+    spec: dict[str, Any] = {"title": f'{temporal.get("label") or "Mapa"} · {temporal.get("scope") or "Brasil"}'}
+    if metric == "land_cover":
+        spec.update(mapbiomas_mode=True, mapbiomas_year=max(1985, min(2025, max(years))))
+        if temporal.get("classes"):
+            spec["mapbiomas_classes"] = list(temporal["classes"])
+    elif metric in CHOROPLETH_METRICS:
+        spec.update(metric=metric, year=max(years))
+    else:
+        return None
+    if temporal.get("uf"):
+        spec["uf"] = temporal["uf"]
+    if temporal.get("bioma"):
+        spec["bioma"] = temporal["bioma"]
+    if re.fullmatch(r"\d{7}", str(temporal.get("code") or "")):
+        spec["municipality_code"] = str(temporal["code"])
     return spec
 
 
@@ -1510,6 +1541,8 @@ def ask_agro(
         map_spec["highlight_codes"] = discovered_codes[:15]
     if not map_spec and not law_sources_only(law_sources, tables, temporal):
         map_spec = _fallback_map_spec(question, discovered_codes) or {}
+        if not map_spec and temporal and _asks_to_show(question):
+            map_spec = _map_spec_from_temporal(temporal) or {}
     elif map_spec:
         guess = _fallback_map_spec(question, discovered_codes) or {}
         for flag, settings in (
@@ -1561,8 +1594,9 @@ def ask_agro(
             if temporal:
                 temporal["milestones"] = [f["id"] for f in temporal["facts"][:6]]
                 # A série no tempo substitui o mapa, exceto quando o mapa mostra rotas de exportação
-                # ou a pergunta pede o mapa: aí os dois aparecem.
-                keep_map = bool(final_map) and (bool(final_map.get("show_flows")) or _asks_for_map(question))
+                # ou a pergunta pede o mapa ("no mapa", "mostre…"): aí os dois aparecem.
+                keep_map = bool(final_map) and (
+                    bool(final_map.get("show_flows")) or _asks_for_map(question) or _asks_to_show(question))
                 if not keep_map:
                     final_map = None
                 drop = {"data", "charts"} if keep_map else {"map", "data", "charts"}

@@ -1,0 +1,100 @@
+{
+ "mode": "laws",
+ "question": "o que a lei diz sobre a quantidade de desmatamento legal ?",
+ "history": [],
+ "response": {
+  "answer": "Os trechos não trazem um percentual ou limite geral de \"desmatamento legal\" — a lei não define um \"quanto pode desmatar\" de forma única. O que eles mostram é que o desmatamento depende de **autorização do órgão competente** e do **regime da área**: desmatar a corte raso florestas fora da reserva legal sem autorização é infração com multa de R$ 1.000/ha [1], e destruir vegetação nativa em reserva legal sem autorização prévia tem multa de R$ 5.000/ha [4]. Além disso, a Reserva Legal deve ser conservada pelo proprietário, admitindo-se exploração só com manejo sustentável previamente aprovado [6].\n\nPara saber o limite aplicável a um imóvel específico seriam necessários dados como o CAR, a localização e o bioma (que definem percentuais de reserva legal) e as autorizações de supressão — informações que os trechos não contêm.",
+  "thinking": false,
+  "thinking_steps": [],
+  "stop_reason": "end_turn",
+  "input_tokens": 2742,
+  "output_tokens": 228,
+  "seconds": 2.2,
+  "domain": "law",
+  "context": "<documentos>\n<documento indice=\"1\" lei=\"Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\" artigo=\"52\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm\">\nDecreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 52. Desmatar, a corte raso, florestas ou demais formações nativas, fora da reserva legal, sem autorização da autoridade competente:\nMulta de R$ 1.000,00 (mil reais) por hectare ou fração. (Redação dada pelo Decreto nº 6.686, de 2008).\n</documento>\n<documento indice=\"2\" lei=\"Lei nº 9.605/1998 – Lei de Crimes Ambientais\" artigo=\"50-A\" fonte=\"https://www.planalto.gov.br/ccivil_03/leis/l9605.htm\">\nLei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 50-A. Desmatar, explorar economicamente ou degradar floresta, plantada ou nativa, em terras de domínio público ou devolutas, sem autorização do órgão competente: (Incluído pela Lei nº 11.284, de 2006)\nPena - reclusão de 2 (dois) a 4 (quatro) anos e multa. (Incluído pela Lei nº 11.284, de 2006)\n§ 1o Não é crime a conduta praticada quando necessária à subsistência imediata pessoal do agente ou de sua família. (Incluído pela Lei nº 11.284, de 2006)\n§ 2o Se a área explorada for superior a 1.000 ha (mil hectares), a pena será aumentada de 1 (um) ano por milhar de hectare. (Incluído pela Lei nº 11.284, de 2006)\n</documento>\n<documento indice=\"3\" lei=\"Lei nº 12.651/2012 – Código Florestal\" artigo=\"51\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm\">\nLei nº 12.651/2012 – Código Florestal\nCAPÍTULO XI – DO CONTROLE DO DESMATAMENTO\nArt. 51. O órgão ambiental competente, ao tomar conhecimento do desmatamento em desacordo com o disposto nesta Lei, deverá embargar a obra ou atividade que deu causa ao uso alternativo do solo, como medida administrativa voltada a impedir a continuidade do dano ambiental, propiciar a regeneração do meio ambiente e dar viabilidade à recuperação da área degradada.\n§ 1º O embargo restringe-se aos locais onde efetivamente ocorreu o desmatamento ilegal, não alcançando as atividades de subsistência ou as demais atividades realizadas no imóvel não relacionadas com a infração.\n§ 2º O órgão ambiental responsável deverá disponibilizar publicamente as informações sobre o imóvel embargado, inclusive por meio da rede mundial de computadores, resguardados os dados protegidos por legislação específica, caracterizando o exato local da área embargada e informando em que estágio se encontra o respectivo procedimento administrativo.\n§ 3º A pedido do interessado, o órgão ambiental responsável emitirá certidão em que conste a atividade, a obra e a parte da área do imóvel que são objetos do embargo, conforme o caso.\n</documento>\n<documento indice=\"4\" lei=\"Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\" artigo=\"51\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm\">\nDecreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 51. Destruir, desmatar, danificar ou explorar floresta ou qualquer tipo de vegetação nativa ou de espécies nativas plantadas, em área de reserva legal ou servidão florestal, de domínio público ou privado, sem autorização prévia do órgão ambiental competente ou em desacordo com a concedida: (Redação dada pelo Decreto nº 6.686, de 2008).\nMulta de R$ 5.000,00 (cinco mil reais) por hectare ou fração.\n</documento>\n<documento indice=\"5\" lei=\"Lei nº 11.284/2006 – Gestão de Florestas Públicas e Serviço Florestal Brasileiro\" artigo=\"82\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11284.htm\">\nLei nº 11.284/2006 – Gestão de Florestas Públicas e Serviço Florestal Brasileiro\nTÍTULO V – DISPOSIÇÕES TRANSITÓRIAS E FINAIS\nArt. 82. A Lei nº 9.605, de 12 de fevereiro de 1998, passa a vigorar acrescida dos seguintes arts. 50-A e 69-A:\n\"Art. 50-A. Desmatar, explorar economicamente ou degradar floresta, plantada ou nativa, em terras de domínio público ou devolutas, sem autorização do órgão competente:\nPena - reclusão de 2 (dois) a 4 (quatro) anos e multa.\n§ 1º Não é crime a conduta praticada quando necessária à subsistência imediata pessoal do agente ou de sua família.\n§ 2º Se a área explorada for superior a 1.000 ha (mil hectares), a pena será aumentada de 1 (um) ano por milhar de hectare.\"\n\"Art. 69-A. Elaborar ou apresentar, no licenciamento, concessão florestal ou qualquer outro procedimento administrativo, estudo, laudo ou relatório ambiental total ou parcialmente falso ou enganoso, inclusive por omissão:\nPena - reclusão, de 3 (três) a 6 (seis) anos, e multa.\n§ 1º Se o crime é culposo:\nPena - detenção, de 1 (um) a 3 (três) anos.\n§ 2º A pena é aumentada de 1/3 (um terço) a 2/3 (dois terços), se há dano significativo ao meio ambiente, em decorrência do uso da informação falsa, incompleta ou enganosa.\"\n</documento>\n<documento indice=\"6\" lei=\"Lei nº 12.651/2012 – Código Florestal\" artigo=\"17\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm\">\nLei nº 12.651/2012 – Código Florestal\nCAPÍTULO IV – DA ÁREA DE RESERVA LEGAL > SEÇÃO II – DO REGIME DE PROTEÇÃO DA RESERVA LEGAL\nArt. 17. A Reserva Legal deve ser conservada com cobertura de vegetação nativa pelo proprietário do imóvel rural, possuidor ou ocupante a qualquer título, pessoa física ou jurídica, de direito público ou privado.\n§ 1º Admite-se a exploração econômica da Reserva Legal mediante manejo sustentável, previamente aprovado pelo órgão competente do Sisnama, de acordo com as modalidades previstas no art. 20.\n§ 2º Para fins de manejo de Reserva Legal na pequena propriedade ou posse rural familiar, os órgãos integrantes do Sisnama deverão estabelecer procedimentos simplificados de elaboração, análise e aprovação de tais planos de manejo.\n§ 3º É obrigatória a suspensão imediata das atividades em área de Reserva Legal desmatada irregularmente após 22 de julho de 2008. (Redação dada pela Lei nº 12.727, de 2012). (Vide ADC Nº 42) (Vide ADIN Nº 4.902) (Vide ADIN Nº 4.903)\n§ 4º Sem prejuízo das sanções administrativas, cíveis e penais cabíveis, deverá ser iniciado, nas áreas de que trata o § 3º deste artigo, o processo de recomposição da Reserva Legal em até 2 (dois) anos contados a partir da data da publicação desta Lei, devendo tal processo ser concluído nos prazos estabelecidos pelo Programa de Regularização Ambiental - PRA, de que trata o art. 59. (Incluído pela Lei nº 12.727, de 2012).\n</documento>\n</documentos>",
+  "available_views": [
+   {
+    "key": "laws",
+    "label": "Trechos da Lei (6)",
+    "summary": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente, Lei nº 9.605/1998 – Lei de Crimes Ambientais, Lei nº 12.651/2012 – Código Florestal",
+    "what_you_see": "6 trecho(s) da legislação ambiental federal citados na resposta (Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente, Lei nº 9.605/1998 – Lei de Crimes Ambientais, Lei nº 12.651/2012 – Código Florestal).",
+    "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "52",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 52. Desmatar, a corte raso, florestas ou demais formações nativas, fora da reserva legal, sem autorização da autoridade competente:\nMulta de R$ 1.000,00 (mil reais) por hectare ou fração. (Redação dada pelo Decreto nº 6.686, de 2008).",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.016667415225690548,
+    "semantic_rank": 1,
+    "keyword_rank": 13,
+    "label": "L1"
+   },
+   {
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "50-A",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 50-A. Desmatar, explorar economicamente ou degradar floresta, plantada ou nativa, em terras de domínio público ou devolutas, sem autorização do órgão competente: (Incluído pela Lei nº 11.284, de 2006)\nPena - reclusão de 2 (dois) a 4 (quatro) anos e multa. (Incluído pela Lei nº 11.284, de 2006)\n§ 1o Não é crime a conduta praticada quando necessária à subsistência imediata pessoal do agente ou de sua família. (Incluído pela Lei nº 11.284, de 2006)\n§ 2o Se a área",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.016129032258064516,
+    "semantic_rank": 2,
+    "keyword_rank": null,
+    "label": "L2"
+   },
+   {
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "51",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO XI – DO CONTROLE DO DESMATAMENTO\nArt. 51. O órgão ambiental competente, ao tomar conhecimento do desmatamento em desacordo com o disposto nesta Lei, deverá embargar a obra ou atividade que deu causa ao uso alternativo do solo, como medida administrativa voltada a impedir a continuidade do dano ambiental, propiciar a regeneração do meio ambiente e dar viabilidade à recuperação da área degradada.\n§ 1º O embargo restringe-se aos locais onde efetivamente ocorreu o desmatamento ilegal, não alcançando as atividades de subsistência ou as demais atividade",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.016119929453262787,
+    "semantic_rank": 3,
+    "keyword_rank": 21,
+    "label": "L3"
+   },
+   {
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "51",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 51. Destruir, desmatar, danificar ou explorar floresta ou qualquer tipo de vegetação nativa ou de espécies nativas plantadas, em área de reserva legal ou servidão florestal, de domínio público ou privado, sem autorização prévia do órgão ambiental competente ou em desacordo com a concedida: (Redação dada pelo Decreto nº 6.686",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.015654885654885656,
+    "semantic_rank": 5,
+    "keyword_rank": 14,
+    "label": "L4"
+   },
+   {
+    "title": "Lei nº 11.284/2006 – Gestão de Florestas Públicas e Serviço Florestal Brasileiro",
+    "artigo": "82",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 11.284/2006 – Gestão de Florestas Públicas e Serviço Florestal Brasileiro\nTÍTULO V – DISPOSIÇÕES TRANSITÓRIAS E FINAIS\nArt. 82. A Lei nº 9.605, de 12 de fevereiro de 1998, passa a vigorar acrescida dos seguintes arts. 50-A e 69-A:\n\"Art. 50-A. Desmatar, explorar economicamente ou degradar floresta, plantada ou nativa, em terras de domínio público ou devolutas, sem autorização do órgão competente:\nPena - reclusão de 2 (dois) a 4 (quatro) anos e multa.\n§ 1º Não é crime a conduta praticada quando necessária à subsistência imediata pessoal do agente ou de sua família.\n§ 2º Se a área explorad",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11284.htm",
+    "score": 0.015625,
+    "semantic_rank": 4,
+    "keyword_rank": null,
+    "label": "L5"
+   },
+   {
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "17",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO IV – DA ÁREA DE RESERVA LEGAL > SEÇÃO II – DO REGIME DE PROTEÇÃO DA RESERVA LEGAL\nArt. 17. A Reserva Legal deve ser conservada com cobertura de vegetação nativa pelo proprietário do imóvel rural, possuidor ou ocupante a qualquer título, pessoa física ou jurídica, de direito público ou privado.\n§ 1º Admite-se a exploração econômica da Reserva Legal mediante manejo sustentável, previamente aprovado pelo órgão competente do Sisnama, de acordo com as modalidades previstas no art. 20.\n§ 2º Para fins de manejo de Reserva Legal na pequena propriedade ou ",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.01545002261420172,
+    "semantic_rank": 6,
+    "keyword_rank": 7,
+    "label": "L6"
+   }
+  ],
+  "estimated_cost_usd": 0.000256
+ }
+}

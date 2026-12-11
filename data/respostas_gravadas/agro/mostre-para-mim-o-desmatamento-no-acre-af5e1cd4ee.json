@@ -1,0 +1,283 @@
+{
+ "mode": "agro",
+ "question": "mostre para mim o desmatamento no acre",
+ "history": [
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmtamento no acre",
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmatamento no acre"
+ ],
+ "response": {
+  "answer": "Enviei ao mapa o desmatamento anual (hectares, MapBiomas) por município do Acre em 2024 [D1]. Os líderes foram Feijó (10.950 ha), Tarauacá (6.467 ha) e Rio Branco (6.038 ha). É um retrato de um único ano; posso mostrar a evolução em série se quiser.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "mostre para mim o desmatamento no acre",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Desmatamento (ha) por município do Acre em 2024",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "mapbiomas_desmatamento_ha"
+     ],
+     "color": null,
+     "sort_by": "mapbiomas_desmatamento_ha",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Desmatamento (ha) por município do Acre em 2024",
+     "columns": [
+      "ano",
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "mapbiomas_desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200302",
+       "municipio": "Feijó",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 10950.315737634439
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200609",
+       "municipio": "Tarauacá",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 6467.1914836897995
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200401",
+       "municipio": "Rio Branco",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 6038.195377272532
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200500",
+       "municipio": "Sena Madureira",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 4748.845114461611
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200344",
+       "municipio": "Manoel Urbano",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 3526.51230633173
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200203",
+       "municipio": "Cruzeiro do Sul",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 2738.5558181307024
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200138",
+       "municipio": "Bujari",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 2034.00771670452
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200708",
+       "municipio": "Xapuri",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 1825.1080279133098
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200104",
+       "municipio": "Brasiléia",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 1703.0933383724098
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "1200427",
+       "municipio": "Rodrigues Alves",
+       "uf": "AC",
+       "mapbiomas_desmatamento_ha": 1358.564467270658
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 1193,
+  "output_tokens": 334,
+  "cache_read_tokens": 9216,
+  "cache_creation_tokens": 0,
+  "total_tokens": 10743,
+  "llm_calls": 2,
+  "llm_trace_id": "4b2e4facc546",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Desmatamento (ha) por município do Acre em 2024",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.03,
+    "output": "SELECT ano, codigo_municipio_ibge, municipio, uf, mapbiomas_desmatamento_ha FROM gold.mv_territorio_municipal_ano WHERE uf='AC' AND ano=2024 ORDER BY mapbiomas_desmatamento_ha DESC LIMIT 10"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Desmatamento (ha) por município do Acre em 2024",
+    "columns": [
+     "ano",
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "mapbiomas_desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200302",
+      "municipio": "Feijó",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 10950.315737634439
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200609",
+      "municipio": "Tarauacá",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 6467.1914836897995
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200401",
+      "municipio": "Rio Branco",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 6038.195377272532
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200500",
+      "municipio": "Sena Madureira",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 4748.845114461611
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200344",
+      "municipio": "Manoel Urbano",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 3526.51230633173
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200203",
+      "municipio": "Cruzeiro do Sul",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 2738.5558181307024
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200138",
+      "municipio": "Bujari",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 2034.00771670452
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200708",
+      "municipio": "Xapuri",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 1825.1080279133098
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200104",
+      "municipio": "Brasiléia",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 1703.0933383724098
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "1200427",
+      "municipio": "Rodrigues Alves",
+      "uf": "AC",
+      "mapbiomas_desmatamento_ha": 1358.564467270658
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Desmatamento no Acre por município",
+   "metric": "mapbiomas_desmatamento_ha",
+   "year": 2024,
+   "uf": "AC",
+   "highlight_codes": [
+    "1200302",
+    "1200609",
+    "1200401",
+    "1200500",
+    "1200344",
+    "1200203",
+    "1200138",
+    "1200708",
+    "1200104",
+    "1200427"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Desmatamento no Acre por município",
+    "what_you_see": "Mapa interativo de AC (2024) com municípios coloridos pelo indicador escolhido e 10 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Desmatamento (ha) por município do Acre em 2024",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Desmatamento (ha) por município do Acre em 2024.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "mostre para mim o desmatamento no acre"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 3.2,
+  "estimated_cost_usd": 0.000306
+ }
+}

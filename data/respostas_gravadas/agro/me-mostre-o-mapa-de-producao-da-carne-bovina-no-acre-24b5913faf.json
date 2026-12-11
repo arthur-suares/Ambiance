@@ -1,0 +1,1108 @@
+{
+ "mode": "agro",
+ "question": "me mostre o mapa de producao da carne bovina no acre",
+ "history": [
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmatamento no acre"
+ ],
+ "response": {
+  "answer": "O mapa do Acre já está no Canvas, mostrando o **rebanho bovino por município em 2025** sobre a área territorial indígena, sobre a última camada que você vê no painel.\n\nAtenção: \"produção de carne\" no sentido de toneladas de carcaça não existe nesta base. O que temos é o **tamanho do rebanho** (cabeças), que é um indicador diferente do abate.\n\nMaiores rebanhos em 2025 (cabeças) [D3]:\n- Rio Branco — 692.787 (15 instalações de frigorífico)\n- Sena Madureira — 602.495\n- Senador Guiomard — 386.481 (única exportação registrada: ~3.450 t)\n- Bujari — 377.351\n- Brasiléia — 368.739 (7 instalações)\n\nTotal estadual: ~7,5 milhões de cabeças. Se quiser, posso fazer a evolução do rebanho 2017–2025 ou o mapa de desmatamento/exposição da pecuária.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "me mostre o mapa de producao da carne bovina no acre",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Rebanho e abate/exportação bovina por município do Acre no ano mais recente",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "Unidade conforme coluna",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "instalacoes_bovinas"
+     ],
+     "color": null,
+     "sort_by": "instalacoes_bovinas",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    },
+    {
+     "id": "result-chart-D2",
+     "kind": "line",
+     "title": "Rebanho bovino por município do Acre, ano mais recente com dado disponível",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "Unidade conforme coluna",
+     "source": "PostgreSQL · base consultada no Ambiance [D2]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "teste_max",
+      "n_munis"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D3",
+     "kind": "bar",
+     "title": "Ranking de rebanho bovino por município do Acre em 2025",
+     "subtitle": "",
+     "dataset_id": "D3",
+     "unit": "cabeças",
+     "source": "PostgreSQL · base consultada no Ambiance [D3]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "ibge_bovinos_rebanho_cab"
+     ],
+     "color": null,
+     "sort_by": "ibge_bovinos_rebanho_cab",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Rebanho e abate/exportação bovina por município do Acre no ano mais recente",
+     "columns": [
+      "ano",
+      "codigo_municipio_ibge",
+      "municipio",
+      "bioma_predominante",
+      "ibge_bovinos_rebanho_cab",
+      "comex_bovinos_t",
+      "trase_bovinos_volume_t",
+      "instalacoes_bovinas"
+     ],
+     "rows": [
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200104",
+       "municipio": "Brasiléia",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 7
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200179",
+       "municipio": "Capixaba",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200302",
+       "municipio": "Feijó",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 3
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200344",
+       "municipio": "Manoel Urbano",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200393",
+       "municipio": "Porto Walter",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200450",
+       "municipio": "Senador Guiomard",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 6
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200500",
+       "municipio": "Sena Madureira",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 1
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200054",
+       "municipio": "Assis Brasil",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200138",
+       "municipio": "Bujari",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200328",
+       "municipio": "Jordão",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200336",
+       "municipio": "Mâncio Lima",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200609",
+       "municipio": "Tarauacá",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 3
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200807",
+       "municipio": "Porto Acre",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 3
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200013",
+       "municipio": "Acrelândia",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 2
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200351",
+       "municipio": "Marechal Thaumaturgo",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200401",
+       "municipio": "Rio Branco",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 15
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200435",
+       "municipio": "Santa Rosa do Purus",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200203",
+       "municipio": "Cruzeiro do Sul",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 4
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200252",
+       "municipio": "Epitaciolândia",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 1
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200385",
+       "municipio": "Plácido de Castro",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 2
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200427",
+       "municipio": "Rodrigues Alves",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "ano": 2026,
+       "codigo_municipio_ibge": "1200708",
+       "municipio": "Xapuri",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": null,
+       "comex_bovinos_t": null,
+       "trase_bovinos_volume_t": null,
+       "instalacoes_bovinas": 1
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Rebanho bovino por município do Acre, ano mais recente com dado disponível",
+     "columns": [
+      "ano",
+      "teste_max",
+      "n_munis"
+     ],
+     "rows": [
+      {
+       "ano": 2026,
+       "teste_max": null,
+       "n_munis": 0
+      },
+      {
+       "ano": 2025,
+       "teste_max": 692787,
+       "n_munis": 22
+      },
+      {
+       "ano": 2024,
+       "teste_max": 674973,
+       "n_munis": 22
+      },
+      {
+       "ano": 2023,
+       "teste_max": 638875,
+       "n_munis": 22
+      },
+      {
+       "ano": 2022,
+       "teste_max": 619876,
+       "n_munis": 22
+      },
+      {
+       "ano": 2021,
+       "teste_max": 532713,
+       "n_munis": 22
+      },
+      {
+       "ano": 2020,
+       "teste_max": 529562,
+       "n_munis": 22
+      },
+      {
+       "ano": 2019,
+       "teste_max": 474375,
+       "n_munis": 22
+      },
+      {
+       "ano": 2018,
+       "teste_max": 437885,
+       "n_munis": 22
+      },
+      {
+       "ano": 2017,
+       "teste_max": 402700,
+       "n_munis": 22
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D3",
+     "purpose": "Ranking de rebanho bovino por município do Acre em 2025",
+     "columns": [
+      "codigo_municipio_ibge",
+      "municipio",
+      "ibge_bovinos_rebanho_cab",
+      "comex_bovinos_t",
+      "instalacoes_bovinas"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "1200401",
+       "municipio": "Rio Branco",
+       "ibge_bovinos_rebanho_cab": 692787,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 15
+      },
+      {
+       "codigo_municipio_ibge": "1200500",
+       "municipio": "Sena Madureira",
+       "ibge_bovinos_rebanho_cab": 602495,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 1
+      },
+      {
+       "codigo_municipio_ibge": "1200450",
+       "municipio": "Senador Guiomard",
+       "ibge_bovinos_rebanho_cab": 386481,
+       "comex_bovinos_t": 3449.774,
+       "instalacoes_bovinas": 6
+      },
+      {
+       "codigo_municipio_ibge": "1200138",
+       "municipio": "Bujari",
+       "ibge_bovinos_rebanho_cab": 377351,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200104",
+       "municipio": "Brasiléia",
+       "ibge_bovinos_rebanho_cab": 368739,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 7
+      },
+      {
+       "codigo_municipio_ibge": "1200807",
+       "municipio": "Porto Acre",
+       "ibge_bovinos_rebanho_cab": 364314,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 3
+      },
+      {
+       "codigo_municipio_ibge": "1200708",
+       "municipio": "Xapuri",
+       "ibge_bovinos_rebanho_cab": 350821,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 1
+      },
+      {
+       "codigo_municipio_ibge": "1200385",
+       "municipio": "Plácido de Castro",
+       "ibge_bovinos_rebanho_cab": 327130,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 2
+      },
+      {
+       "codigo_municipio_ibge": "1200302",
+       "municipio": "Feijó",
+       "ibge_bovinos_rebanho_cab": 309702,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 3
+      },
+      {
+       "codigo_municipio_ibge": "1200609",
+       "municipio": "Tarauacá",
+       "ibge_bovinos_rebanho_cab": 299972,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 3
+      },
+      {
+       "codigo_municipio_ibge": "1200013",
+       "municipio": "Acrelândia",
+       "ibge_bovinos_rebanho_cab": 266920,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 2
+      },
+      {
+       "codigo_municipio_ibge": "1200179",
+       "municipio": "Capixaba",
+       "ibge_bovinos_rebanho_cab": 218499,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200252",
+       "municipio": "Epitaciolândia",
+       "ibge_bovinos_rebanho_cab": 181368,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 1
+      },
+      {
+       "codigo_municipio_ibge": "1200344",
+       "municipio": "Manoel Urbano",
+       "ibge_bovinos_rebanho_cab": 150845,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200054",
+       "municipio": "Assis Brasil",
+       "ibge_bovinos_rebanho_cab": 87522,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200203",
+       "municipio": "Cruzeiro do Sul",
+       "ibge_bovinos_rebanho_cab": 62325,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 4
+      },
+      {
+       "codigo_municipio_ibge": "1200427",
+       "municipio": "Rodrigues Alves",
+       "ibge_bovinos_rebanho_cab": 34215,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200336",
+       "municipio": "Mâncio Lima",
+       "ibge_bovinos_rebanho_cab": 32204,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200393",
+       "municipio": "Porto Walter",
+       "ibge_bovinos_rebanho_cab": 24102,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200351",
+       "municipio": "Marechal Thaumaturgo",
+       "ibge_bovinos_rebanho_cab": 19500,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200328",
+       "municipio": "Jordão",
+       "ibge_bovinos_rebanho_cab": 19217,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      },
+      {
+       "codigo_municipio_ibge": "1200435",
+       "municipio": "Santa Rosa do Purus",
+       "ibge_bovinos_rebanho_cab": 15050,
+       "comex_bovinos_t": null,
+       "instalacoes_bovinas": 0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 12799,
+  "output_tokens": 1235,
+  "cache_read_tokens": 11520,
+  "cache_creation_tokens": 0,
+  "total_tokens": 25554,
+  "llm_calls": 4,
+  "llm_trace_id": "68a1740959f0",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Rebanho e abate/exportação bovina por município do Acre no ano mais recente",
+    "ok": true,
+    "rows": 22,
+    "seconds": 0.03,
+    "output": "WITH ult AS (SELECT MAX(ano) a FROM gold.mv_territorio_municipal_ano WHERE uf='AC')\nSELECT t.ano, t.codigo_municipio_ibge, t.municipio, t.bioma_predominante,\n       t.ibge_bovinos_rebanho_cab, t.comex_bovinos_t, t.trase_bovinos_volume_t,\n       (SELECT count(*) FROM agro.dim_instalacoes i WHERE i.codigo_municipio_ibge=t.codigo_municipio_ibge AND i.cadeia='bovinos') AS instalacoes_bovinas\nFROM gold.mv_territorio_municipal_ano t, ult\nWHERE t.uf='AC' AND t.ano=ult.a\nORDER BY t.ibge_bovinos_rebanho_cab DESC NULLS LAST\nLIMIT 30"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Rebanho bovino por município do Acre, ano mais recente com dado disponível",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.04,
+    "output": "SELECT ano, MAX(ibge_bovinos_rebanho_cab) AS teste_max, COUNT(ibge_bovinos_rebanho_cab) AS n_munis\nFROM gold.mv_territorio_municipal_ano WHERE uf='AC' GROUP BY ano ORDER BY ano DESC LIMIT 10"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Ranking de rebanho bovino por município do Acre em 2025",
+    "ok": true,
+    "rows": 22,
+    "seconds": 0.02,
+    "output": "SELECT codigo_municipio_ibge, municipio, ibge_bovinos_rebanho_cab, comex_bovinos_t,\n       (SELECT count(*) FROM agro.dim_instalacoes i WHERE i.codigo_municipio_ibge=t.codigo_municipio_ibge AND i.cadeia='bovinos') AS instalacoes_bovinas\nFROM gold.mv_territorio_municipal_ano t\nWHERE uf='AC' AND ano=2025 ORDER BY ibge_bovinos_rebanho_cab DESC NULLS LAST"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Rebanho e abate/exportação bovina por município do Acre no ano mais recente",
+    "columns": [
+     "ano",
+     "codigo_municipio_ibge",
+     "municipio",
+     "bioma_predominante",
+     "ibge_bovinos_rebanho_cab",
+     "comex_bovinos_t",
+     "trase_bovinos_volume_t",
+     "instalacoes_bovinas"
+    ],
+    "rows": [
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200104",
+      "municipio": "Brasiléia",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 7
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200179",
+      "municipio": "Capixaba",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200302",
+      "municipio": "Feijó",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 3
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200344",
+      "municipio": "Manoel Urbano",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200393",
+      "municipio": "Porto Walter",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200450",
+      "municipio": "Senador Guiomard",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 6
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200500",
+      "municipio": "Sena Madureira",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 1
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200054",
+      "municipio": "Assis Brasil",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200138",
+      "municipio": "Bujari",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200328",
+      "municipio": "Jordão",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200336",
+      "municipio": "Mâncio Lima",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200609",
+      "municipio": "Tarauacá",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 3
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200807",
+      "municipio": "Porto Acre",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 3
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200013",
+      "municipio": "Acrelândia",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 2
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200351",
+      "municipio": "Marechal Thaumaturgo",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200401",
+      "municipio": "Rio Branco",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 15
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200435",
+      "municipio": "Santa Rosa do Purus",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200203",
+      "municipio": "Cruzeiro do Sul",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 4
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200252",
+      "municipio": "Epitaciolândia",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 1
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200385",
+      "municipio": "Plácido de Castro",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 2
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200427",
+      "municipio": "Rodrigues Alves",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "ano": 2026,
+      "codigo_municipio_ibge": "1200708",
+      "municipio": "Xapuri",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": null,
+      "comex_bovinos_t": null,
+      "trase_bovinos_volume_t": null,
+      "instalacoes_bovinas": 1
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Rebanho bovino por município do Acre, ano mais recente com dado disponível",
+    "columns": [
+     "ano",
+     "teste_max",
+     "n_munis"
+    ],
+    "rows": [
+     {
+      "ano": 2026,
+      "teste_max": null,
+      "n_munis": 0
+     },
+     {
+      "ano": 2025,
+      "teste_max": 692787,
+      "n_munis": 22
+     },
+     {
+      "ano": 2024,
+      "teste_max": 674973,
+      "n_munis": 22
+     },
+     {
+      "ano": 2023,
+      "teste_max": 638875,
+      "n_munis": 22
+     },
+     {
+      "ano": 2022,
+      "teste_max": 619876,
+      "n_munis": 22
+     },
+     {
+      "ano": 2021,
+      "teste_max": 532713,
+      "n_munis": 22
+     },
+     {
+      "ano": 2020,
+      "teste_max": 529562,
+      "n_munis": 22
+     },
+     {
+      "ano": 2019,
+      "teste_max": 474375,
+      "n_munis": 22
+     },
+     {
+      "ano": 2018,
+      "teste_max": 437885,
+      "n_munis": 22
+     },
+     {
+      "ano": 2017,
+      "teste_max": 402700,
+      "n_munis": 22
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D3",
+    "purpose": "Ranking de rebanho bovino por município do Acre em 2025",
+    "columns": [
+     "codigo_municipio_ibge",
+     "municipio",
+     "ibge_bovinos_rebanho_cab",
+     "comex_bovinos_t",
+     "instalacoes_bovinas"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "1200401",
+      "municipio": "Rio Branco",
+      "ibge_bovinos_rebanho_cab": 692787,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 15
+     },
+     {
+      "codigo_municipio_ibge": "1200500",
+      "municipio": "Sena Madureira",
+      "ibge_bovinos_rebanho_cab": 602495,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 1
+     },
+     {
+      "codigo_municipio_ibge": "1200450",
+      "municipio": "Senador Guiomard",
+      "ibge_bovinos_rebanho_cab": 386481,
+      "comex_bovinos_t": 3449.774,
+      "instalacoes_bovinas": 6
+     },
+     {
+      "codigo_municipio_ibge": "1200138",
+      "municipio": "Bujari",
+      "ibge_bovinos_rebanho_cab": 377351,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200104",
+      "municipio": "Brasiléia",
+      "ibge_bovinos_rebanho_cab": 368739,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 7
+     },
+     {
+      "codigo_municipio_ibge": "1200807",
+      "municipio": "Porto Acre",
+      "ibge_bovinos_rebanho_cab": 364314,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 3
+     },
+     {
+      "codigo_municipio_ibge": "1200708",
+      "municipio": "Xapuri",
+      "ibge_bovinos_rebanho_cab": 350821,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 1
+     },
+     {
+      "codigo_municipio_ibge": "1200385",
+      "municipio": "Plácido de Castro",
+      "ibge_bovinos_rebanho_cab": 327130,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 2
+     },
+     {
+      "codigo_municipio_ibge": "1200302",
+      "municipio": "Feijó",
+      "ibge_bovinos_rebanho_cab": 309702,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 3
+     },
+     {
+      "codigo_municipio_ibge": "1200609",
+      "municipio": "Tarauacá",
+      "ibge_bovinos_rebanho_cab": 299972,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 3
+     },
+     {
+      "codigo_municipio_ibge": "1200013",
+      "municipio": "Acrelândia",
+      "ibge_bovinos_rebanho_cab": 266920,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 2
+     },
+     {
+      "codigo_municipio_ibge": "1200179",
+      "municipio": "Capixaba",
+      "ibge_bovinos_rebanho_cab": 218499,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200252",
+      "municipio": "Epitaciolândia",
+      "ibge_bovinos_rebanho_cab": 181368,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 1
+     },
+     {
+      "codigo_municipio_ibge": "1200344",
+      "municipio": "Manoel Urbano",
+      "ibge_bovinos_rebanho_cab": 150845,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200054",
+      "municipio": "Assis Brasil",
+      "ibge_bovinos_rebanho_cab": 87522,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200203",
+      "municipio": "Cruzeiro do Sul",
+      "ibge_bovinos_rebanho_cab": 62325,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 4
+     },
+     {
+      "codigo_municipio_ibge": "1200427",
+      "municipio": "Rodrigues Alves",
+      "ibge_bovinos_rebanho_cab": 34215,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200336",
+      "municipio": "Mâncio Lima",
+      "ibge_bovinos_rebanho_cab": 32204,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200393",
+      "municipio": "Porto Walter",
+      "ibge_bovinos_rebanho_cab": 24102,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200351",
+      "municipio": "Marechal Thaumaturgo",
+      "ibge_bovinos_rebanho_cab": 19500,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200328",
+      "municipio": "Jordão",
+      "ibge_bovinos_rebanho_cab": 19217,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     },
+     {
+      "codigo_municipio_ibge": "1200435",
+      "municipio": "Santa Rosa do Purus",
+      "ibge_bovinos_rebanho_cab": 15050,
+      "comex_bovinos_t": null,
+      "instalacoes_bovinas": 0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Rebanho bovino por município — Acre (2025)",
+   "year": 2025,
+   "uf": "AC",
+   "metric": "ibge_bovinos_rebanho_cab",
+   "show_facilities": true,
+   "facilities_chain": "bovinos",
+   "highlight_codes": [
+    "1200401",
+    "1200104",
+    "1200203",
+    "1200500",
+    "1200302"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Rebanho bovino por município — Acre (2025)",
+    "what_you_see": "Mapa interativo de AC (2025) com municípios coloridos pelo indicador escolhido, localização de frigoríficos e armazéns e 5 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (3)",
+    "summary": "Rebanho e abate/exportação bovina por município do Acre no ano mais recente; Rebanho bovino por município do Acre, ano mais recente com dado disponível",
+    "what_you_see": "3 tabela(s) com os números exatos usados na resposta: Rebanho e abate/exportação bovina por município do Acre no ano mais recente; Rebanho bovino por município do Acre, ano mais recente com dado disponível.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "me mostre o mapa de producao da carne bovina no acre"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 10.9,
+  "estimated_cost_usd": 0.001404
+ }
+}

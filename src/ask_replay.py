@@ -200,8 +200,27 @@ def find_recorded_answer_and_meta(question: str, mode: str = "") -> tuple[str, d
     return None
 
 
+# Falhas de infraestrutura (banco ou serviço fora do ar) numa ferramenta: a resposta só diz que
+# não conseguiu, e gravá-la faria o replay repetir a falha mesmo depois de o serviço voltar.
+# Erros do próprio agente (SQL errado que ele corrige em seguida) não entram aqui.
+_INFRA_FAILURE_RE = re.compile(
+    r"connection (?:refused|failed|reset|timed out)|could not connect|could not receive data from server"
+    r"|server closed the connection|connection to server at|operationalerror|name or service not known"
+    r"|temporary failure in name resolution",
+    re.IGNORECASE,
+)
+
+
+def _has_infra_failure(payload: dict) -> bool:
+    for call in payload.get("tool_calls") or []:
+        if isinstance(call, dict) and call.get("ok") is False:
+            if _INFRA_FAILURE_RE.search(str(call.get("output") or "")):
+                return True
+    return False
+
+
 def save(mode: str, question: str, history: Any, payload: dict) -> Path | None:
-    if payload.get("error"):
+    if payload.get("error") or _has_infra_failure(payload):
         return None
     path = recording_path(mode, question, history)
     path.parent.mkdir(parents=True, exist_ok=True)

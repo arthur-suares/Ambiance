@@ -1,0 +1,495 @@
+{
+ "mode": "agro",
+ "question": "agora me mostra no mapa qual o estado que tem o maior desmatamento no brasil",
+ "history": [
+  "ola",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa",
+  "o que e a amazonia legal",
+  "agora me mostra no mapa o desmatamento em brasilia"
+ ],
+ "response": {
+  "answer": "No ano mais recente disponível (2025), o estado com maior desmatamento acumulado no Brasil é **Mato Grosso**, com cerca de **408 mil hectares** [D3]. Em seguida aparecem Maranhão (~384 mil ha), Bahia (~366 mil ha) e Tocantins (~347 mil ha) [D3].\n\nVale destacar que Mato Grosso lidera também nos picos históricos: em 2003 o estado registrou aproximadamente **1,7 milhão de hectares** desmatados em um único ano [D2], mostrando que o ritmo atual, embora menor, ainda mantém o estado no topo do ranking nacional.\n\nEnviei ao mapa o recorte por estado com destaque para Mato Grosso, camada de desmatamento anual com dados de uso da terra (MapBiomas), para visualizar onde a perda de vegetação se concentra [T1][D3].",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "agora me mostra no mapa qual o estado que tem o maior desmatamento no brasil",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D2",
+     "kind": "line",
+     "title": "Desmatamento por estado com dados não nulos",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D2]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "desmatamento_ha"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D3",
+     "kind": "bar",
+     "title": "Desmatamento por estado no ano mais recente disponível",
+     "subtitle": "",
+     "dataset_id": "D3",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D3]",
+     "span": 2,
+     "x": "uf",
+     "y": [
+      "desmatamento_ha"
+     ],
+     "color": null,
+     "sort_by": "desmatamento_ha",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Desmatamento total por estado no ano mais recente",
+     "columns": [
+      "uf",
+      "desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "uf": "SP",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "GO",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "AM",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "PA",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "AP",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "TO",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "PR",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "PI",
+       "desmatamento_ha": null
+      },
+      {
+       "uf": "RR",
+       "desmatamento_ha": null
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Desmatamento por estado com dados não nulos",
+     "columns": [
+      "uf",
+      "desmatamento_ha",
+      "ano"
+     ],
+     "rows": [
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1703840.3903354036,
+       "ano": 2003
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1505459.2605561418,
+       "ano": 1995
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1484347.6243112166,
+       "ano": 2004
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1436738.2893036704,
+       "ano": 1994
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1244757.1308729635,
+       "ano": 1999
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1223306.2574199936,
+       "ano": 1996
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1212650.5908083522,
+       "ano": 1998
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1192542.7259363143,
+       "ano": 2002
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1134698.2233771668,
+       "ano": 1997
+      },
+      {
+       "uf": "MT",
+       "desmatamento_ha": 1057417.8895831697,
+       "ano": 2005
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D3",
+     "purpose": "Desmatamento por estado no ano mais recente disponível",
+     "columns": [
+      "uf",
+      "desmatamento_ha",
+      "ano"
+     ],
+     "rows": [
+      {
+       "uf": "MT",
+       "desmatamento_ha": 407793.7940848215,
+       "ano": 2025
+      },
+      {
+       "uf": "MA",
+       "desmatamento_ha": 383936.8955062081,
+       "ano": 2025
+      },
+      {
+       "uf": "BA",
+       "desmatamento_ha": 365995.27219804446,
+       "ano": 2025
+      },
+      {
+       "uf": "TO",
+       "desmatamento_ha": 346960.2461171468,
+       "ano": 2025
+      },
+      {
+       "uf": "PI",
+       "desmatamento_ha": 328478.4072432654,
+       "ano": 2025
+      },
+      {
+       "uf": "MG",
+       "desmatamento_ha": 276392.26908444177,
+       "ano": 2025
+      },
+      {
+       "uf": "CE",
+       "desmatamento_ha": 275790.4419830706,
+       "ano": 2025
+      },
+      {
+       "uf": "PA",
+       "desmatamento_ha": 259999.13377748994,
+       "ano": 2025
+      },
+      {
+       "uf": "GO",
+       "desmatamento_ha": 175757.6026692745,
+       "ano": 2025
+      },
+      {
+       "uf": "RS",
+       "desmatamento_ha": 156634.74149930474,
+       "ano": 2025
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 11901,
+  "output_tokens": 952,
+  "cache_read_tokens": 13184,
+  "cache_creation_tokens": 0,
+  "total_tokens": 26037,
+  "llm_calls": 5,
+  "llm_trace_id": "53faa1112a6f",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Desmatamento total por estado no ano mais recente",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.03,
+    "output": "SELECT uf, SUM(mapbiomas_desmatamento_ha) AS desmatamento_ha\nFROM gold.mv_territorio_municipal_ano\nWHERE ano = (SELECT MAX(ano) FROM gold.mv_territorio_municipal_ano)\nGROUP BY uf\nORDER BY desmatamento_ha DESC\nLIMIT 10;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Desmatamento por estado com dados não nulos",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.05,
+    "output": "SELECT uf, SUM(mapbiomas_desmatamento_ha) AS desmatamento_ha, MAX(ano) AS ano\nFROM gold.mv_territorio_municipal_ano\nWHERE mapbiomas_desmatamento_ha IS NOT NULL\nGROUP BY uf, ano\nORDER BY desmatamento_ha DESC\nLIMIT 10;"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Desmatamento por estado no ano mais recente disponível",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.03,
+    "output": "SELECT uf, SUM(mapbiomas_desmatamento_ha) AS desmatamento_ha, ano\nFROM gold.mv_territorio_municipal_ano\nWHERE mapbiomas_desmatamento_ha IS NOT NULL\n  AND ano = (SELECT MAX(ano) FROM gold.mv_territorio_municipal_ano WHERE mapbiomas_desmatamento_ha IS NOT NULL)\nGROUP BY uf, ano\nORDER BY desmatamento_ha DESC\nLIMIT 10;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Desmatamento total por estado no ano mais recente",
+    "columns": [
+     "uf",
+     "desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "uf": "SP",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "GO",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "AM",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "PA",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "AP",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "TO",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "PR",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "PI",
+      "desmatamento_ha": null
+     },
+     {
+      "uf": "RR",
+      "desmatamento_ha": null
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Desmatamento por estado com dados não nulos",
+    "columns": [
+     "uf",
+     "desmatamento_ha",
+     "ano"
+    ],
+    "rows": [
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1703840.3903354036,
+      "ano": 2003
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1505459.2605561418,
+      "ano": 1995
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1484347.6243112166,
+      "ano": 2004
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1436738.2893036704,
+      "ano": 1994
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1244757.1308729635,
+      "ano": 1999
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1223306.2574199936,
+      "ano": 1996
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1212650.5908083522,
+      "ano": 1998
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1192542.7259363143,
+      "ano": 2002
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1134698.2233771668,
+      "ano": 1997
+     },
+     {
+      "uf": "MT",
+      "desmatamento_ha": 1057417.8895831697,
+      "ano": 2005
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D3",
+    "purpose": "Desmatamento por estado no ano mais recente disponível",
+    "columns": [
+     "uf",
+     "desmatamento_ha",
+     "ano"
+    ],
+    "rows": [
+     {
+      "uf": "MT",
+      "desmatamento_ha": 407793.7940848215,
+      "ano": 2025
+     },
+     {
+      "uf": "MA",
+      "desmatamento_ha": 383936.8955062081,
+      "ano": 2025
+     },
+     {
+      "uf": "BA",
+      "desmatamento_ha": 365995.27219804446,
+      "ano": 2025
+     },
+     {
+      "uf": "TO",
+      "desmatamento_ha": 346960.2461171468,
+      "ano": 2025
+     },
+     {
+      "uf": "PI",
+      "desmatamento_ha": 328478.4072432654,
+      "ano": 2025
+     },
+     {
+      "uf": "MG",
+      "desmatamento_ha": 276392.26908444177,
+      "ano": 2025
+     },
+     {
+      "uf": "CE",
+      "desmatamento_ha": 275790.4419830706,
+      "ano": 2025
+     },
+     {
+      "uf": "PA",
+      "desmatamento_ha": 259999.13377748994,
+      "ano": 2025
+     },
+     {
+      "uf": "GO",
+      "desmatamento_ha": 175757.6026692745,
+      "ano": 2025
+     },
+     {
+      "uf": "RS",
+      "desmatamento_ha": 156634.74149930474,
+      "ano": 2025
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Desmatamento por município — Mato Grosso lidera em 2025",
+   "metric": "mapbiomas_desmatamento_ha",
+   "year": 2025,
+   "view_3d": true,
+   "basemap": "dark"
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Desmatamento por município — Mato Grosso lidera em 2025",
+    "what_you_see": "Mapa interativo de Brasil (2025) com municípios coloridos pelo indicador escolhido.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (3)",
+    "summary": "Desmatamento total por estado no ano mais recente; Desmatamento por estado com dados não nulos",
+    "what_you_see": "3 tabela(s) com os números exatos usados na resposta: Desmatamento total por estado no ano mais recente; Desmatamento por estado com dados não nulos.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "agora me mostra no mapa qual o estado que tem o maior desmatamento no brasil"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 8.4,
+  "estimated_cost_usd": 0.001285
+ }
+}

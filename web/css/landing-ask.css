@@ -1,4 +1,4 @@
-/* Pergunta na landing, painel de resposta jurídica e véu de nuvens do mergulho. */
+/* Pergunta na landing, conversa com o Bob e véu de nuvens do mergulho. */
 
 .visually-hidden {
     position: absolute !important;
@@ -12,6 +12,7 @@
 /* ---------- Campo de pergunta ---------- */
 .hero-ask {
     position: relative;
+    z-index: 2; /* acima dos exemplos enquanto voa entre o hero e o chat */
     width: min(100%, 560px);
     margin: 4px auto 12px;
     display: flex;
@@ -44,7 +45,28 @@
     resize: none;
     overflow-y: hidden;
 }
+/* O destaque de foco fica só na borda arredondada do .hero-ask (anula o anel retangular global do experience.css). */
+.hero-ask textarea:focus { border: 0; box-shadow: none; }
 .hero-ask textarea::placeholder { color: rgba(193, 203, 194, .62); }
+
+/* Várias linhas: cantos suaves (a pílula cortava as linhas sob a curva) e o botão desce para a última linha. */
+.hero-ask.is-multiline { align-items: flex-end; border-radius: 24px; }
+.hero-ask.is-multiline .hero-ask-submit { margin-bottom: 10px; }
+.hero-ask.is-multiline textarea { margin-right: 4px; }
+.hero-ask.is-scrollable textarea {
+    -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+
+/* Barra de rolagem fina, no tom da landing, sem as setas do sistema. */
+.hero-ask textarea::-webkit-scrollbar { width: 6px; }
+.hero-ask textarea::-webkit-scrollbar-track { margin: 12px 0; background: transparent; }
+.hero-ask textarea::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(215, 237, 159, .3); }
+.hero-ask textarea::-webkit-scrollbar-thumb:hover { background: rgba(215, 237, 159, .55); }
+.hero-ask textarea::-webkit-scrollbar-button { display: none; height: 0; }
+@supports not selector(::-webkit-scrollbar) {
+    .hero-ask textarea { scrollbar-width: thin; scrollbar-color: rgba(215, 237, 159, .3) transparent; }
+}
 /* From Uiverse.io by vinodjangid07 */
 .hero-ask .hero-ask-submit {
     position: relative;
@@ -170,34 +192,142 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io) */
         inset 0 0 .5em .25em var(--glow-color);
 }
 
-/* ---------- Painel de resposta (perguntas só de legislação) ---------- */
-.law-answer {
-    position: fixed;
-    z-index: 6;
-    top: 96px;
-    right: clamp(16px, 3vw, 44px);
-    max-height: calc(100vh - 120px);
-    width: min(460px, 40vw);
+/* ---------- Conversa com o Bob (perguntas de lei e de conceito) ---------- */
+/* O hero sai de cena, o campo de pergunta desce para dentro da conversa (FLIP em landing-ask.js),
+   o Bob fica à esquerda e o chat no centro, para mostrar que dá para continuar perguntando. */
+.hero-ask.is-routing { opacity: .75; pointer-events: none; }
+.hero-ask.is-busy .hero-ask-submit { opacity: .45; pointer-events: none; }
+
+.landing-hero .hero-copy > :not(.hero-ask) {
+    transition: opacity .42s ease, transform .6s cubic-bezier(.4, 0, .2, 1), filter .42s ease;
+}
+.landing-hero .hero-copy > :nth-child(2) { transition-delay: 40ms; }
+.landing-hero .hero-copy > :nth-child(3) { transition-delay: 80ms; }
+.landing-hero .hero-copy > .hero-ask-examples { transition-delay: 120ms; }
+.landing-hero .hero-copy > .hero-actions { transition-delay: 160ms; }
+.landing-hero.has-bob-chat .hero-copy > :not(.hero-ask) {
+    opacity: 0;
+    transform: translate(-22px, -26px) scale(.97);
+    filter: blur(6px);
+    pointer-events: none;
+}
+/* Ocupa o lugar do campo enquanto ele está no chat: o resto do hero não pula. */
+.hero-ask-spacer { flex: none; pointer-events: none; }
+body.has-bob-chat { overflow: hidden; }
+body.has-bob-chat .globe-caption,
+body.has-bob-chat .scroll-cue { opacity: 0; pointer-events: none; transition: opacity .4s ease; }
+
+.bob-chat {
+    --bob-chat-w: min(720px, 100% - 36px);
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    text-align: left;
+}
+.bob-chat[hidden] { display: none; }
+
+/* Bob: à esquerda do chat, do lado de fora. */
+.bob-chat-bob {
+    position: absolute;
+    left: calc(50% - 360px - 170px);
+    top: 52%;
+    width: 300px;
+    transform: translate(-50%, -50%);
+}
+.bob-chat-bob.is-missing { display: none; }
+.bob-chat-bob-body canvas { display: block; width: 100%; aspect-ratio: 1 / 1; }
+.bob-chat-bob-body { opacity: 0; }
+/* O Bob só pula para dentro depois do primeiro quadro desenhado (is-ready em landing-ask.js). */
+.bob-chat.is-in .bob-chat-bob.is-ready .bob-chat-bob-body { opacity: 1; animation: bob-hop-in .9s cubic-bezier(.3, 1.2, .4, 1) both; }
+.bob-chat.is-out .bob-chat-bob.is-ready .bob-chat-bob-body { opacity: 1; animation: bob-hop-out .5s cubic-bezier(.5, 0, .9, .4) both; }
+.bob-chat-status {
+    position: absolute;
+    left: 50%;
+    top: calc(100% - 52px);
+    max-width: 280px;
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(6, 12, 14, .8);
+    backdrop-filter: blur(10px);
+    color: var(--landing-accent);
+    font: 500 11.5px "DM Mono", monospace;
+    letter-spacing: .4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    transition: opacity .3s ease, transform .3s ease;
+}
+.bob-chat-bob.is-ready .bob-chat-status.is-shown { opacity: 1; transform: translate(-50%, 0); transition-delay: .35s; }
+
+/* Chat: centralizado. */
+.bob-chat-panel {
+    position: absolute;
+    left: 50%;
+    top: 92px;
+    bottom: 24px;
+    width: var(--bob-chat-w);
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 20px 22px;
-    border: 1px solid var(--landing-line);
-    border-radius: 14px;
-    background: rgba(7, 13, 15, .82);
-    backdrop-filter: blur(18px);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
-    color: var(--landing-ink);
-    text-align: left;
-    animation: law-answer-in .45s cubic-bezier(.2, .8, .2, 1);
+    isolation: isolate;
+    pointer-events: auto;
+    transform: translateX(-50%);
 }
-.law-answer[hidden] { display: none; }
-@keyframes law-answer-in { from { opacity: 0; transform: translateX(24px); } }
+/* O painel não some com opacidade (o campo de pergunta mora nele e sumiria junto): o fundo é uma
+   camada própria que se desdobra de baixo, a partir do campo, até o topo. */
+.bob-chat-panel::before,
+.bob-chat-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 24px;
+    pointer-events: none;
+}
+.bob-chat-panel::before {
+    border: 1px solid var(--landing-line);
+    background: rgba(6, 12, 14, .82);
+    backdrop-filter: blur(18px);
+    opacity: 0;
+    clip-path: inset(calc(100% - 78px) 0 0 0 round 24px);
+    /* Ao fechar, o fundo esmaece logo: o campo volta ao hero por cima, nunca escondido atrás dele. */
+    transition: clip-path .4s cubic-bezier(.55, 0, .6, 1), opacity .22s ease;
+}
+.bob-chat-panel::after { box-shadow: 0 30px 80px rgba(0, 0, 0, .45); opacity: 0; transition: opacity .3s ease; }
+.bob-chat.is-in .bob-chat-panel::before {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 24px);
+    transition: opacity .3s ease .2s, clip-path .75s cubic-bezier(.2, .8, .2, 1) .3s;
+}
+.bob-chat.is-in .bob-chat-panel::after { opacity: 1; transition: opacity .5s ease .75s; }
 
-.law-answer-head { display: flex; align-items: center; justify-content: space-between; }
-.law-answer-close {
-    width: 30px;
-    height: 30px;
+.bob-chat-head,
+.bob-chat-thread {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity .25s ease, transform .3s ease;
+}
+.bob-chat.is-in .bob-chat-head,
+.bob-chat.is-in .bob-chat-thread {
+    opacity: 1;
+    transform: none;
+    transition: opacity .45s ease .6s, transform .6s cubic-bezier(.2, .8, .2, 1) .6s;
+}
+.bob-chat.is-in .bob-chat-thread { transition-delay: .7s; }
+
+.bob-chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 12px 20px;
+    border-bottom: 1px solid var(--landing-line);
+}
+.bob-chat-close {
+    width: 32px;
+    height: 32px;
     border: 1px solid var(--landing-line);
     border-radius: 50%;
     background: transparent;
@@ -206,13 +336,42 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io) */
     line-height: 1;
     cursor: pointer;
 }
-.law-answer-close:hover { color: var(--landing-accent); border-color: rgba(215, 237, 159, .6); }
-.law-answer-question { margin: 0; font: 500 17px/1.3 "Space Grotesk", sans-serif; }
-.law-answer-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; color: #d5ddd4; font-size: 13.5px; line-height: 1.6; }
-.law-answer-body p, .law-answer-body ul, .law-answer-body ol { margin: 0 0 10px; }
-.law-answer-body ul, .law-answer-body ol { padding-left: 20px; }
-.law-answer-body h3 { margin: 14px 0 6px; font: 600 14px "Space Grotesk", sans-serif; }
-.law-answer-body strong { color: var(--landing-ink); }
+.bob-chat-close:hover, .bob-chat-close:focus-visible { color: var(--landing-accent); border-color: rgba(215, 237, 159, .6); outline: none; }
+
+.bob-chat-thread {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px 24px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(215, 237, 159, .25) transparent;
+}
+.bob-chat-composer { padding: 10px 14px 14px; }
+.bob-chat-composer .hero-ask { width: 100%; margin: 0; }
+
+/* Mensagens: o mesmo desenho do chat do globo (pergunta em balão verde, resposta em texto corrido). */
+.bob-msg { animation: bob-msg-in .22s ease both; overflow-wrap: anywhere; }
+.bob-msg--user {
+    align-self: flex-end;
+    max-width: 82%;
+    padding: 10px 15px;
+    border-radius: 20px 20px 6px 20px;
+    background: #1f6b45;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+.bob-msg--assistant { align-self: stretch; color: #d5ddd4; font-size: 14.5px; line-height: 1.62; }
+.bob-msg-text p, .bob-msg-text ul, .bob-msg-text ol { margin: 0 0 10px; }
+.bob-msg-text > :last-child { margin-bottom: 0; }
+.bob-msg-text ul, .bob-msg-text ol { padding-left: 20px; }
+.bob-msg-text h3 { margin: 14px 0 6px; font: 600 14.5px "Space Grotesk", sans-serif; color: var(--landing-ink); }
+.bob-msg-text strong { color: var(--landing-ink); }
 .law-cite {
     display: inline-block;
     padding: 0 5px;
@@ -223,44 +382,62 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io) */
     text-decoration: none;
     vertical-align: 1px;
 }
-.law-answer-sources {
-    max-height: 30%;
-    overflow-y: auto;
-    margin: 0;
+.law-cite:hover { background: rgba(215, 237, 159, .26); }
+.bob-msg-sources {
+    margin: 12px 0 0;
     padding: 10px 0 0;
     list-style: none;
     border-top: 1px solid var(--landing-line);
     font-size: 11.5px;
 }
-.law-answer-sources:empty { display: none; }
-.law-answer-sources li { display: flex; gap: 8px; padding: 4px 0; color: #b6c1b7; }
-.law-answer-sources li:target { color: var(--landing-accent); }
-.law-answer-sources a { color: inherit; text-decoration: underline; text-decoration-color: rgba(215, 237, 159, .35); }
+.bob-msg-sources li { display: flex; gap: 8px; padding: 3px 6px; margin: 0 -6px; border-radius: 6px; color: #b6c1b7; }
+.bob-msg-sources li.is-hit { animation: bob-src-hit 1.4s ease; }
+.bob-msg-sources a { color: inherit; text-decoration: underline; text-decoration-color: rgba(215, 237, 159, .35); }
 .law-src-label { flex: none; color: var(--landing-accent); font: 500 10px "DM Mono", monospace; padding-top: 2px; }
-.law-answer-foot { color: var(--landing-muted); font: 400 10px "DM Mono", monospace; letter-spacing: .6px; }
-.law-answer-foot:empty { display: none; }
-.law-answer-status { color: var(--landing-muted); }
-.law-answer-error { color: #ef987e; }
-
-.law-answer-wait { display: flex; gap: 6px; margin: 6px 0 10px; }
-.law-answer-wait span {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--landing-accent);
-    animation: law-wait 1.1s ease-in-out infinite;
+.bob-msg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.bob-meta-tag { color: var(--landing-muted); font: 400 10.5px "DM Mono", monospace; letter-spacing: .4px; }
+.bob-meta-btn {
+    padding: 5px 12px;
+    border: 1px solid rgba(215, 237, 159, .6);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--landing-accent);
+    font: 500 12px "Space Grotesk", sans-serif;
+    cursor: pointer;
 }
-.law-answer-wait span:nth-child(2) { animation-delay: .15s; }
-.law-answer-wait span:nth-child(3) { animation-delay: .3s; }
-@keyframes law-wait { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+.bob-meta-btn:hover, .bob-meta-btn:focus-visible { background: rgba(215, 237, 159, .12); outline: none; }
+.bob-msg-error { margin: 0; color: #ef987e; }
+.bob-msg.is-pending { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; }
+.bob-typing { display: inline-flex; gap: 4px; }
+.bob-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--landing-accent); animation: bob-typing 1.1s ease-in-out infinite; }
+.bob-typing i:nth-child(2) { animation-delay: .15s; }
+.bob-typing i:nth-child(3) { animation-delay: .3s; }
+.bob-typing-label { color: var(--landing-muted); font-size: 12.5px; }
 
-/* Com a resposta aberta, o texto do hero abre espaço à esquerda. */
-@media (min-width: 1100px) {
-    .hero-copy { transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
-    body.has-law-answer .hero-copy { transform: translateX(calc(-1 * min(230px, 20vw))); }
+@keyframes bob-hop-in {
+    from { transform: translateY(70vh) scale(.5); }
+    60% { transform: translateY(-34px) scale(1.04); }
+    to { transform: none; }
 }
-@media (max-width: 1099px) {
-    .law-answer { top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 72vh; }
+@keyframes bob-hop-out {
+    30% { transform: translateY(-24px) scale(1.03); }
+    to { transform: translateY(60vh) scale(.5); opacity: 0; }
+}
+@keyframes bob-msg-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes bob-typing { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+@keyframes bob-src-hit { 0%, 40% { background: rgba(215, 237, 159, .18); color: var(--landing-ink); } }
+
+/* Sem espaço do lado do chat: o Bob encolhe e senta no canto do painel. */
+@media (max-width: 1239px) {
+    .bob-chat-bob { left: calc(50% - var(--bob-chat-w) / 2 + 8px); top: 104px; width: 120px; z-index: 1; }
+    .bob-chat-status { display: none; }
+    .bob-chat-head { padding-left: 116px; }
+}
+@media (max-width: 640px) {
+    .bob-chat-panel { top: 84px; bottom: 12px; }
+    .bob-chat-bob { left: calc(50% - var(--bob-chat-w) / 2 + 4px); top: 104px; width: 84px; transform: translate(0, -50%); }
+    .bob-chat-head { padding-left: 86px; }
+    .bob-chat-thread { padding: 16px 16px 8px; }
 }
 
 /* ---------- Mergulho ---------- */
@@ -322,7 +499,7 @@ body.diving .landing-header,
 body.diving .hero-copy,
 body.diving .globe-caption,
 body.diving .scroll-cue,
-body.diving .law-answer {
+body.diving .bob-chat {
     opacity: 0;
     filter: blur(6px);
     transform: translateY(-14px);
@@ -333,8 +510,9 @@ body.diving::before { opacity: 0; transition: opacity .8s ease; }
 body.diving .landing-hero::before { opacity: 0; transition: opacity .8s ease; }
 
 @media (prefers-reduced-motion: reduce) {
-    .law-answer { animation: none; }
-    .law-answer-wait span { animation: none; opacity: .7; }
+    .bob-chat *, .bob-chat-panel::before, .bob-chat-panel::after,
+    .landing-hero .hero-copy > * { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+    .bob-typing i { animation: none; opacity: .7; }
 }
 
 /* ---------- Roteiro de testes (/#testes ou Shift+T) ---------- */
@@ -478,12 +656,4 @@ body.webgl-sky .star-field { display: none; }
         line-height: 1.25;
     }
 
-    .law-answer {
-        left: 8px;
-        right: 8px;
-        bottom: 8px;
-        max-height: 78vh;
-        padding: 14px;
-        border-radius: 14px;
-    }
 }

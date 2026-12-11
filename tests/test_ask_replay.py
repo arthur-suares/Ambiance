@@ -44,6 +44,36 @@ def test_error_responses_are_not_recorded(tmp_path, monkeypatch):
     assert ask_replay.load("agro", "falhou") is None
 
 
+def test_answers_with_database_outage_are_not_recorded(tmp_path, monkeypatch):
+    monkeypatch.setattr(ask_replay, "REPLAY_DIR", tmp_path)
+    payload = {
+        "answer": "Não consegui concluir o ranking: o banco está indisponível.",
+        "tool_calls": [
+            {
+                "name": "query_agro_sql",
+                "ok": False,
+                "output": 'SELECT 1; | Erro: connection failed: connection to server at "127.0.0.1", port 5433 failed: '
+                "could not receive data from server: Connection refused",
+            }
+        ],
+    }
+    assert ask_replay.save("agro", "ranking do Pará", [], payload) is None
+    assert ask_replay.load("agro", "ranking do Pará") is None
+
+
+def test_answers_where_agent_fixed_its_own_sql_are_recorded(tmp_path, monkeypatch):
+    monkeypatch.setattr(ask_replay, "REPLAY_DIR", tmp_path)
+    payload = {
+        "answer": "Altamira lidera o ranking.",
+        "tool_calls": [
+            {"name": "query_agro_sql", "ok": False, "output": 'Erro: column "anoo" does not exist'},
+            {"name": "query_agro_sql", "ok": True, "output": "15 linhas"},
+        ],
+    }
+    assert ask_replay.save("agro", "ranking do Pará", [], payload) is not None
+    assert ask_replay.load("agro", "ranking do Pará")["answer"] == "Altamira lidera o ranking."
+
+
 def test_follow_up_with_history_falls_back_to_standalone_recording(tmp_path, monkeypatch):
     monkeypatch.setattr(ask_replay, "REPLAY_DIR", tmp_path)
     ask_replay.save("agro", "Para onde vai a soja?", [], {"answer": "standalone"})

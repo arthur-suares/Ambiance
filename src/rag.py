@@ -398,18 +398,46 @@ def build_context(chunks: list[dict]) -> str:
     return "<documentos>\n" + "\n".join(docs) + "\n</documentos>"
 
 
+def _recent_turns(history: list[dict] | None, limit: int = 2) -> list[tuple[str, str]]:
+    """Últimas trocas válidas da conversa, como (pergunta, resposta)."""
+    turns = []
+    for item in history or []:
+        if not isinstance(item, dict):
+            continue
+        q = str(item.get("question") or "").strip()
+        a = str(item.get("answer") or "").strip()
+        if q:
+            turns.append((q[:600], a[:1200]))
+    return turns[-limit:]
+
+
+def _conversation_block(turns: list[tuple[str, str]]) -> str:
+    if not turns:
+        return ""
+    lines = ["Conversa anterior (use só para entender a pergunta atual; cite apenas os trechos abaixo):"]
+    for q, a in turns:
+        lines.append(f"Usuário: {q}")
+        if a:
+            lines.append(f"Assistente: {a}")
+    return "\n".join(lines) + "\n\n"
+
+
 def answer(
     question: str,
     k: int = 6,
     doc_type: str | None = None,
     domain: str | None = None,
     thinking: bool = False,
+    history: list[dict] | None = None,
 ) -> RagAnswer:
     from src.llm_tracker import llm_span, llm_stage
 
+    turns = _recent_turns(history)
+    # Continuação curta ("e no Cerrado?") não acha nada sozinha: a busca leva a pergunta anterior junto.
+    search_query = f"{turns[-1][0]} {question}" if turns else question
     resolved_domain = resolve_domain(question, domain)
-    with llm_span("retrieve-documents", input_data={"question": question, "k": k, "doc_type": doc_type}) as sp:
-        chunks = retrieve(question, k, doc_type)
+    with llm_span("retrieve-documents", input_data={"question": search_query, "k": k, "doc_type": doc_type}) as sp:
+        chunks = retrieve(search_query, k, doc_type)
         sp.set_output({"chunks": len(chunks), "titles": list(dict.fromkeys(c["title"] for c in chunks))})
     if not chunks:
         return RagAnswer(question, "Nenhum trecho encontrado na base para essa pergunta.", [], None, 0, 0, domain=resolved_domain, thinking_steps=[])
@@ -430,7 +458,7 @@ def answer(
             system=base_sys + mode_hint,
             messages=[{
                 "role": "user",
-                "content": f"{build_context(chunks)}\n\nPergunta: {question}",
+                "content": f"{_conversation_block(turns)}{build_context(chunks)}\n\nPergunta: {question}",
             }],
             **thinking_params,
         )
