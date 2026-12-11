@@ -24,35 +24,27 @@ def get_output_dir() -> Path:
 OUTPUTS_DIR = get_output_dir()
 
 
-# --- Camada tabular (Parquet -> DuckDB) ---
-# Os Parquet são a fonte; o arquivo DuckDB é gerado a partir deles (python -m src.cli build-db).
-PARQUET_DIR = resolve_project_path(os.getenv("PARQUET_DIR", "data/processed/parquet"))
-SUPPLY_CHAIN_FILE = os.getenv("SUPPLY_CHAIN_FILE", "brazil_beef_v2_2_2.parquet")
-SPATIAL_METRICS_GLOB = os.getenv("SPATIAL_METRICS_GLOB", "spatial-metrics-brazil-beef-*.parquet")
-FACILITIES_GLOB = os.getenv("FACILITIES_GLOB", "*br_beef_logistics_map*.parquet")
-DUCKDB_PATH = resolve_project_path(
-    os.getenv("DUCKDB_PATH", "data/processed/trase.duckdb")
-)
-TABLE_NAME = "supply_chain"
+# --- Camada tabular do Trase (schema `trase` no PostgreSQL) ---
+# Os fluxos da cadeia são views sobre agro.fato_trase_fluxos; indicadores territoriais, instalações e o
+# índice de nomes são tabelas carregadas dos CSVs do Trase (python -m src.cli build-db). Ver sql/trase_schema.sql.
+TRASE_SCHEMA = os.getenv("TRASE_SCHEMA", "trase")
+# Pasta com os CSVs do Trase (spatial-metrics-brazil-*, mapas de instalações).
+TRASE_DATA_ROOT = resolve_project_path(os.getenv("TRASE_DATA_ROOT", "data"))
 # Limites do SQL gerado pelo LLM.
 SQL_TIMEOUT_SECONDS = float(os.getenv("SQL_TIMEOUT_SECONDS", "20"))
 SQL_MAX_ROWS = int(os.getenv("SQL_MAX_ROWS", "200"))
 
-# --- Camada tabular da soja (banco DuckDB separado, gerado por python -m src.cli ingest-soy) ---
-SOY_DUCKDB_PATH = resolve_project_path(
-    os.getenv("SOY_DUCKDB_PATH", "data/processed/soy/soy.duckdb")
-)
-SOY_DATA_ROOT = resolve_project_path(
-    os.getenv("SOY_DATA_ROOT", "data")
-)
-
-# --- Camada documental (PostgreSQL + pgvector) ---
+# --- PostgreSQL (leis/pgvector, ecossistema agro e schema trase) ---
 PG_HOST = os.getenv("PG_HOST", "localhost")
 PG_PORT = int(os.getenv("PG_PORT", "5433"))
 PG_USER = os.getenv("PG_USER", "rag")
 PG_PASSWORD = os.getenv("PG_PASSWORD", "")
 PG_DATABASE = os.getenv("PG_DATABASE", "trase_rag")
 PG_CONNECT_TIMEOUT = int(os.getenv("PG_CONNECT_TIMEOUT", "5"))
+# Usuário de login sem privilégios próprios (membro de agro_ro) que executa o SQL gerado pelo LLM.
+# Criado por `python -m src.cli create-readonly-user`, que também grava a senha no .env.
+PG_READONLY_USER = os.getenv("PG_READONLY_USER", "agro_reader")
+PG_READONLY_PASSWORD = os.getenv("PG_READONLY_PASSWORD", "")
 
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3")
 EMBEDDING_DIM = int(os.getenv("EMBEDDING_DIM", "1024"))

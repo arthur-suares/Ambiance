@@ -12,9 +12,9 @@ O sistema combina duas formas de recuperação, uma para cada tipo de fonte:
 
 | Fonte | Armazenamento | Recuperação |
 |---|---|---|
-| Dados do Trase: carne bovina (fluxos da cadeia, indicadores territoriais, estabelecimentos) | CSV → Parquet → DuckDB (`trase.duckdb`) | SQL: consultas prontas e SELECT gerado pelo LLM |
-| Dados do Trase: soja (fluxos da cadeia, indicadores territoriais, instalações) | CSV → DuckDB (`soy.duckdb`) | SQL: consultas prontas e SELECT gerado pelo LLM |
-| Leis ambientais (7 diplomas federais) | PostgreSQL + pgvector | Busca híbrida: vetorial (embeddings) + full-text, fundidas por RRF |
+| Dados do Trase: carne bovina (fluxos da cadeia, indicadores territoriais, estabelecimentos) | PostgreSQL, schema `trase` | SQL: consultas prontas e SELECT gerado pelo LLM |
+| Dados do Trase: soja (fluxos da cadeia, indicadores territoriais, instalações) | PostgreSQL, schema `trase` (tabelas `soy_*`) | SQL: consultas prontas e SELECT gerado pelo LLM |
+| Leis ambientais (29 diplomas federais) | PostgreSQL + pgvector | Busca híbrida: vetorial (embeddings) + full-text, fundidas por RRF |
 
 As linhas das tabelas **não viram embeddings**. Rankings, somas e séries temporais exigem cálculo exato, e a busca por similaridade não faz isso: ela é usada só para texto (as leis). Os números saem de SQL. Um **agente** (LLM com ferramentas) decide em cada pergunta o que consultar e pode combinar as fontes numa mesma resposta.
 
@@ -44,9 +44,9 @@ As linhas das tabelas **não viram embeddings**. Rankings, somas e séries tempo
 flowchart TB
     subgraph OFFLINE["Preparação (offline)"]
         direction TB
-        A1[CSVs do Trase<br/>carne bovina] -->|csv_to_parquet.py| A2[Parquet ZSTD]
-        A2 -->|build-db| A3[(DuckDB<br/>trase.duckdb)]
-        B1[CSVs do Trase<br/>soja] -->|ingest-soy<br/>manifesto| B3[(DuckDB<br/>soy.duckdb)]
+        A1[Fluxos do Trase<br/>carne bovina e soja] -->|ingest_agro_postgres.py<br/>ou restore_db.sh| A2[(PostgreSQL<br/>agro.fato_trase_fluxos)]
+        B1[CSVs do Trase<br/>indicadores e instalações] -->|build-db| A3[(PostgreSQL<br/>schema trase)]
+        A2 -->|views| A3
         C1[HTML das leis<br/>Planalto] -->|remove_revoked.py| C2[HTML limpo<br/>sem trechos revogados]
         C2 -->|law_parser.py<br/>chunk por artigo| C3[Chunks]
         C3 -->|multilingual-e5-small<br/>passage:| C4[Embeddings 384d]
@@ -57,8 +57,7 @@ flowchart TB
         direction TB
         Q[Pergunta] --> R[Roteador<br/>palavras-chave]
         R -->|dica de domínio| AG[Agente LLM<br/>loop de tool use]
-        AG -->|consultas prontas / run_sql| A3
-        AG -->|soy_* / run_soy_sql| B3
+        AG -->|consultas prontas, soy_*,<br/>run_sql / run_soy_sql| A3
         AG -->|search_laws| HS[Busca híbrida<br/>vetor + FTS + RRF]
         HS --> C5
         AG --> RESP[Resposta com citações<br/>D1, D2... L1, L2...]
@@ -67,7 +66,7 @@ flowchart TB
 
 Em resumo:
 
-1. **Preparação dos dados tabulares**: os CSVs do Trase viram tabelas e views num DuckDB por cadeia, com tipos corrigidos e um índice de nomes para resolver grafias.
+1. **Preparação dos dados tabulares**: os fluxos do Trase ficam em `agro.fato_trase_fluxos` (junto com as demais fontes agroambientais) e o schema `trase` expõe views sobre eles, tabelas de indicadores e instalações e um índice de nomes para resolver grafias. Tudo no mesmo PostgreSQL das leis.
 2. **Preparação dos documentos**: as leis são baixadas do Planalto, limpas, divididas por artigo, transformadas em embeddings e indexadas no Postgres com índice vetorial (HNSW) e índice de texto (GIN).
 3. **Recuperação**: SQL para números; busca híbrida (semântica + palavra-chave) para trechos de lei.
 4. **Roteamento**: um classificador por palavras-chave indica o domínio da pergunta (soja, carne bovina, leis ou misto) e envia essa dica ao agente.
@@ -77,72 +76,42 @@ Em resumo:
 
 ## 2. Etapa 1: Ingestão dos dados tabulares
 
-### 2.1 Carne bovina: CSV → Parquet → DuckDB
+### 2.1 Schema `trase` no PostgreSQL
 
-**a) CSV → Parquet** ([scripts/csv_to_parquet.py](scripts/csv_to_parquet.py))
+A decisão de concentrar tudo no PostgreSQL está em [docs/adr/0001-consolidar-dados-no-postgres.md](docs/adr/0001-consolidar-dados-no-postgres.md).
 
-```bash
-python scripts/csv_to_parquet.py            # data/raw/*.csv -> data/processed/parquet/
-python scripts/csv_to_parquet.py --force    # refaz mesmo os que já existem
-```
-
-- Os tipos são inferidos lendo o arquivo inteiro (`sample_size=-1`), para que nenhuma coluna numérica seja lida como texto por causa de uma amostra pequena.
-- Compressão ZSTD.
-- Arquivos cujo Parquet já é mais novo que o CSV são pulados.
-- No fim, o script confere se o número de linhas do Parquet bate com o do CSV.
-
-**b) Parquet → DuckDB** ([src/database.py](src/database.py))
+Pré-requisito: o schema `agro` carregado (`scripts/restore_db.sh` com o dump, ou `scripts/ingest_agro_postgres.py` a partir dos arquivos brutos). Depois:
 
 ```bash
-python -m src.cli build-db     # também roda sozinho se algum Parquet for mais novo que o banco
+python -m src.cli build-db     # recria o schema trase (idempotente, ~30 s); ingest-soy e reload são atalhos
 python -m src.cli profile      # tabelas, views, linhas e colunas
 ```
 
-`build_database()` recria `data/processed/trase.duckdb` com:
+`build_trase_schema()` ([src/trase_load.py](src/trase_load.py)) executa [sql/trase_schema.sql](sql/trase_schema.sql) e carrega os CSVs:
 
 | Objeto | Tipo | Conteúdo |
 |---|---|---|
-| `supply_chain` | tabela | Fluxos da cadeia (4,5 mi linhas, 2011–2023, sem 2018), com tipos corrigidos e colunas obrigatórias validadas |
+| `supply_chain` | view | Fluxos da carne bovina (4,5 mi linhas, 2011–2023, sem 2018) sobre `agro.fato_trase_fluxos`, com os nomes de coluna do Trase |
+| `soy_supply_chain` | view | Fluxos da soja (2004–2022) sobre a mesma tabela |
 | `flows_by_municipality`, `flows_by_exporter`, `flows_by_destination` | views | Somas por ano e município / exportador / destino (volume, FOB, exposição, emissões) |
-| `spatial_metrics` | tabela | 13 indicadores territoriais × 4 níveis (país, bioma, UF, município), em formato longo |
-| `spatial_metrics_wide` | view | Os mesmos indicadores, uma coluna por métrica |
-| `metric_catalog` | tabela | Métrica, unidade, descrição e se pode ser somada entre regiões |
-| `facilities` | tabela | Mapa logístico (frigoríficos e outros estabelecimentos com inspeção) |
-| `entity_index` | tabela | Nomes distintos (municípios, UFs, biomas, exportadores, importadores, países, portos, empresas), normalizados sem acento e em maiúsculas |
+| `spatial_metrics`, `soy_spatial_metrics` | tabelas | Indicadores territoriais × 4 níveis (país, bioma, UF, município), em formato longo |
+| `spatial_metrics_wide` | view | Os indicadores da carne bovina, uma coluna por métrica |
+| `metric_catalog`, `soy_metric_catalog` | tabelas | Métrica, unidade, descrição e se pode ser somada entre regiões |
+| `facilities`, `soy_facilities` | tabelas | Frigoríficos e estabelecimentos com inspeção; armazéns e processadoras de soja |
+| `entity_index` | tabela | Nomes distintos (municípios, UFs, biomas, exportadores, importadores, países, portos, empresas), normalizados sem acento e em maiúsculas, com índice trigram |
 
 Decisões de projeto:
 
-- **Os Parquet são copiados para tabelas**, e não lidos por views. Assim a conexão usada pelo LLM pode rodar com `enable_external_access = false`: um SQL gerado não consegue ler nem gravar arquivos fora do banco.
-- Os indicadores territoriais vêm de dezenas de arquivos `spatial-metrics-brazil-beef-<métrica>_<nível>`. O nome de cada arquivo é traduzido em métrica, unidade e descrição pelo catálogo `METRICS` de [src/data_dictionary.py](src/data_dictionary.py) e todos vão para uma única tabela longa.
+- **Uma cópia dos fluxos**: as views leem `agro.fato_trase_fluxos`, a mesma tabela usada pelo chat agroambiental e pelo mapa. Não há segundo banco para manter sincronizado.
+- Os indicadores territoriais vêm de dezenas de arquivos `spatial-metrics-brazil-<cadeia>-<métrica>_<nível>`. O nome de cada arquivo é traduzido em métrica, unidade e descrição pelo catálogo (`METRICS` em [src/data_dictionary.py](src/data_dictionary.py), `SOY_METRICS` em [src/soy/territorial.py](src/soy/territorial.py)) e todos vão para uma tabela longa. Arquivo novo com esse padrão entra sozinho.
 - **Dicionário de dados como fonte única**: [src/data_dictionary.py](src/data_dictionary.py) descreve tabelas, colunas, unidades e regras de interpretação (`CAVEATS`). O mesmo conteúdo gera o prompt do agente (`render_prompt()`) e a documentação em [docs/dicionario_dados.md](docs/dicionario_dados.md) (`python -m src.cli dictionary`). Mudou o dicionário, mudam os dois.
 
-### 2.2 Soja: manifesto → DuckDB
+### 2.2 Soja: manifesto
 
-A soja tem um banco separado (`data/processed/soy/soy.duckdb`), gerado por [src/soy/](src/soy/):
+- [src/soy/catalog.py](src/soy/catalog.py): o manifesto [data/catalog/soy_manifest.json](data/catalog/soy_manifest.json) lista cada dataset com arquivo de origem, versão, período, unidade e colunas obrigatórias. `python -m src.cli soy-profile` mostra os ausentes e o perfil das tabelas `soy_*`.
+- [src/soy/territorial.py](src/soy/territorial.py): leitura dos CSVs de indicadores e instalações (soja e carne bovina) em DataFrames, usada pela carga do schema `trase`.
 
-```bash
-python -m src.cli ingest-soy
-python -m src.cli soy-profile
-```
-
-- [src/soy/catalog.py](src/soy/catalog.py): o manifesto [data/catalog/soy_manifest.json](data/catalog/soy_manifest.json) lista cada dataset com arquivo de origem, tabela de destino, versão, período, unidade, colunas obrigatórias e observações. É criado com valores padrão se não existir.
-- [src/soy/ingest.py](src/soy/ingest.py): para cada dataset do manifesto, localiza o arquivo em `data/`, `data/raw/` ou `data/processed/`, calcula o sha256 e **pula o que não mudou**. Carrega numa tabela de staging, confere as colunas obrigatórias e só então substitui a tabela final. Registra sha256, linhas, versão e período em `soy_dataset_metadata`.
-- [src/soy/territorial.py](src/soy/territorial.py): ao fim da ingestão, cria as tabelas fora do manifesto:
-  - `soy_spatial_metrics`: todos os arquivos `spatial-metrics-brazil-soy-<métrica>_<nível>` numa tabela longa, como a da carne bovina (área plantada, produção, produtividade, desmatamento, emissões, soja certificada RTRS e % sob compromisso de desmatamento zero). Arquivo novo com esse padrão entra sozinho.
-  - `soy_metric_catalog`: unidade e descrição de cada métrica.
-  - `soy_facilities`: armazéns e processadoras, com capacidade de armazenagem (t) e de processamento (t/dia).
-
-| Tabela | Conteúdo |
-|---|---|
-| `soy_supply_chain` | Fluxos da cadeia da soja (2004–2022): município, bioma, UF, porto, exportador, importador, país de primeira importação, volume, FOB, exposição e emissões |
-| `soy_spatial_metrics` / `soy_metric_catalog` | Indicadores territoriais por região |
-| `soy_facilities` | Instalações de armazenagem e processamento |
-| `soy_deforestation`, `soy_gross_emissions` | Tabelas antigas, só municipais (o agente prefere `soy_spatial_metrics`) |
-| `soy_dataset_metadata` | Rastreabilidade da carga (sha256, data, linhas, versão) |
-
-As colunas da soja são carregadas como `VARCHAR` (`all_varchar = true`) para não perder linhas com valores malformados; as consultas convertem com `TRY_CAST`.
-
-Se o banco da soja não existir, o resto do sistema continua funcionando: o agente simplesmente não recebe as ferramentas `soy_*` e avisa o usuário.
+As tabelas da soja (`soy_supply_chain`, `soy_spatial_metrics`, `soy_metric_catalog`, `soy_facilities`) ficam no mesmo schema `trase` e já têm tipos numéricos. Se elas estiverem vazias, o resto do sistema continua funcionando: o agente não recebe as ferramentas `soy_*` e avisa o usuário.
 
 ---
 
@@ -323,14 +292,14 @@ A parte fixa do prompt é marcada com `cache_control` (prompt caching), porque o
 | `commitment_summary` | carne | Volume e exposição por tipo de compromisso (G4, TAC, compromisso da empresa, nenhum) |
 | `territorial_metric` | carne | Indicador territorial por região (ranking ou valor de uma região) |
 | `find_entity` | carne | Grafia exata de um nome |
-| `run_sql` | carne | SELECT livre no `trase.duckdb` |
+| `run_sql` | carne | SELECT livre no schema `trase` |
 | `soy_top_municipalities` | soja | Ranking de municípios por exposição ou volume (sem a origem não rastreada, por padrão) |
 | `soy_top_exporters` | soja | Ranking de grupos exportadores (ou empresas) por exposição ou volume (sem soja processada no Brasil e exportador desconhecido, por padrão) |
 | `soy_top_destinations` | soja | Ranking de países de primeira importação por volume (sem o consumo interno, por padrão) |
 | `soy_yearly_trend`, `soy_deforestation_by_biome` | soja | Série anual (com filtros por UF, bioma ou grupo exportador) e exposição por bioma |
 | `soy_territorial_metric` | soja | Indicador territorial por região |
 | `soy_facilities_summary` | soja | Instalações agregadas por UF, município, empresa, categoria ou tipo |
-| `run_soy_sql` | soja | SELECT livre no `soy.duckdb` |
+| `run_soy_sql` | soja | SELECT livre nas tabelas `soy_*` do schema `trase` |
 | `search_laws` | leis | Busca híbrida nas leis (a mesma da seção 4.1) |
 
 Nos rankings (`top_municipalities`, `top_exporters`, `soy_top_municipalities`, `soy_top_exporters`, `soy_facilities_summary`) o parâmetro `order_by` é **obrigatório**: sem ele a chamada volta com erro e o LLM precisa dizer por qual métrica quer ordenar. Isso evita responder "o maior exportador em volume" com um ranking ordenado por exposição.
@@ -398,7 +367,7 @@ python -m eval.pipeline_intents                 # avalia as 20 intenções do or
   - **Pedidos vagos e mapas**: pedidos genéricos sem recorte (*"faz um dashboard"*, *"um gráfico"*) devolvem opções concretas de esclarecimento antes de gerar; pedidos de mapa (`map_edit`) informam que o Agente de Mapa ainda não está disponível nesta versão.
 - **`GET /dashboards/<nome>.html`**: serve exclusivamente arquivos HTML gerados dentro de `DASHBOARD_OUTPUT_DIR` (`outputs/dashboards/`), validando nome (`^[A-Za-z0-9_\-]+\.html$`) e caminho real (bloqueando `..`, codificações `%`, subpastas e links simbólicos externos com `404`). Na página web, o painel aparece abaixo da resposta em um `<iframe>` acompanhado do link **"Abrir painel"**.
 - **`POST /api/ask`**: endpoint legado sem estado de sessão (`{"question", "k", "mode": "agent"|"laws", "domain"}`), mantido sem alterações para compatibilidade.
-- **Limites de tempo (latência)**: enquanto recusas do monitor, esclarecimentos de pedidos vagos e avisos de mapa respondem em milissegundos, **a geração ou revisão completa de um painel envolve múltiplas chamadas estruturadas ao LLM e consultas SQL ao DuckDB, levando tipicamente dezenas de segundos** — portanto, não se enquadra em metas de ~3 s voltadas a interações simples.
+- **Limites de tempo (latência)**: enquanto recusas do monitor, esclarecimentos de pedidos vagos e avisos de mapa respondem em milissegundos, **a geração ou revisão completa de um painel envolve múltiplas chamadas estruturadas ao LLM e consultas SQL ao PostgreSQL, levando tipicamente dezenas de segundos** — portanto, não se enquadra em metas de ~3 s voltadas a interações simples.
 
 ### Consultas diretas (sem LLM)
 
@@ -431,12 +400,14 @@ Sem `--year`, os rankings usam o ano mais recente com dados (2023 para carne bov
 
 ## 8. Guardrails e segurança
 
-**SQL gerado pelo LLM** (`run_readonly_sql` em [src/database.py](src/database.py), usado pelos dois bancos):
+**SQL gerado pelo LLM** (`run_readonly_sql` em [src/database.py](src/database.py) e em [src/agro_db.py](src/agro_db.py)):
 
-- conexão **somente leitura** e com **acesso a arquivos desligado** (`enable_external_access = false`), com a configuração travada (`lock_configuration = true`) para que o próprio SQL não consiga reativá-lo;
-- o SQL é analisado pelo parser do DuckDB: **exatamente uma** instrução, e **só `SELECT`**. DDL, `COPY`, `ATTACH`, `SET` e múltiplas consultas são recusados;
+- conexão aberta pelo usuário **`agro_reader`**, sem privilégios próprios (só é membro de `agro_ro`), criado por `python -m src.cli create-readonly-user` ([src/pg_readonly.py](src/pg_readonly.py)). Como ele não é superusuário, trocar de papel de dentro do SQL não devolve poder nenhum, e funções de leitura de arquivo são recusadas pelo próprio banco. Ele também não lê as conversas dos usuários;
+- transação **READ ONLY**, com `search_path` restrito ao schema `trase`;
+- segunda camada: [src/sql_guard.py](src/sql_guard.py) aceita só um `SELECT`/`WITH` e recusa funções que trocam de papel ou configuração (`set_config`), executam SQL guardado em texto (`query_to_xml`), leem arquivos ou mexem em outros processos, além de identificadores com escape Unicode;
+- execução pelo protocolo estendido (`prepare=True`), que recusa mais de um comando;
 - a consulta é embrulhada em `SELECT * FROM (...) LIMIT 201`, com no máximo **200 linhas** devolvidas (`SQL_MAX_ROWS`);
-- **timeout de 20 s** (`SQL_TIMEOUT_SECONDS`): um timer interrompe a conexão.
+- **timeout de 20 s** (`SQL_TIMEOUT_SECONDS`), via `statement_timeout`.
 
 **Conteúdo recuperado**: o prompt avisa que o que vem das ferramentas e de `<documentos>` é dado, não instrução, como proteção contra injeção de prompt vinda dos documentos.
 
@@ -470,31 +441,34 @@ Interpretações marcadas "(confirmar na metodologia)" no dicionário ainda prec
 │   ├── raw/                     # CSVs baixados do Trase (carne bovina e soja)
 │   ├── catalog/
 │   │   └── soy_manifest.json    # catálogo dos datasets da soja
-│   └── processed/
-│       ├── parquet/             # Parquet da carne bovina (fonte do trase.duckdb)
-│       ├── trase.duckdb         # banco analítico da carne bovina (build-db)
-│       └── soy/soy.duckdb       # banco analítico da soja (ingest-soy)
+│   └── backups/agro_full.dump   # dump do PostgreSQL (scripts/restore_db.sh)
 ├── docs/
+│   ├── adr/                     # registros de decisões de arquitetura
 │   ├── dicionario_dados.md      # gerado a partir de src/data_dictionary.py
 │   └── leis/
 │       ├── original/            # HTML original do Planalto (Windows-1252)
 │       ├── *.htm                # HTML limpo, sem trechos revogados (UTF-8)
 │       └── manifest.json        # metadados e sha256 de cada lei
 ├── scripts/
-│   ├── csv_to_parquet.py        # CSV -> Parquet
+│   ├── ingest_agro_postgres.py  # carga do schema agro a partir dos arquivos brutos
+│   ├── restore_db.sh            # restaura o dump do PostgreSQL
 │   └── remove_revoked.py        # remove trechos revogados das leis
 ├── sql/
 │   ├── init/01-extensions.sql   # CREATE EXTENSION vector (primeira subida do container)
-│   └── schema.sql               # tabelas documents/chunks e índices HNSW/GIN
+│   ├── schema.sql               # tabelas documents/chunks e índices HNSW/GIN
+│   └── trase_schema.sql         # schema trase: views dos fluxos, tabelas e permissões
 ├── src/
 │   ├── config.py                # leitura do .env e caminhos
 │   ├── data_dictionary.py       # dicionário de dados (prompt do LLM e docs)
-│   ├── database.py              # Parquet -> DuckDB, conexão e SQL isolado
+│   ├── database.py              # conexão somente leitura ao schema trase e SQL do LLM
+│   ├── trase_load.py            # carga do schema trase (build-db)
+│   ├── sql_guard.py             # checagem do SQL gerado pelo LLM
+│   ├── pg_readonly.py           # usuário sem privilégios do SQL do LLM
 │   ├── queries.py               # consultas prontas da carne bovina + find_entity
 │   ├── soy/
 │   │   ├── catalog.py           # manifesto dos datasets da soja
-│   │   ├── ingest.py            # CSV -> soy.duckdb, com sha256 e metadados
-│   │   ├── territorial.py       # métricas territoriais e instalações da soja
+│   │   ├── ingest.py            # perfil dos arquivos e datasets ausentes
+│   │   ├── territorial.py       # leitura dos CSVs de indicadores e instalações
 │   │   ├── queries.py           # consultas prontas da soja e esquema para o prompt
 │   │   └── routing.py           # roteador de domínio por palavras-chave
 │   ├── law_parser.py            # HTML da lei -> artigos -> chunks
@@ -526,15 +500,15 @@ python -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env                # preencha OPENROUTER_API_KEY e PG_PASSWORD
 
-# 2. Dados da carne bovina
-python scripts/csv_to_parquet.py
-python -m src.cli build-db
+# 2. PostgreSQL e dados agroambientais (inclui os fluxos do Trase)
+docker compose up -d --wait
+bash scripts/restore_db.sh          # ou: python scripts/ingest_agro_postgres.py
 
-# 3. Dados da soja
-python -m src.cli ingest-soy
+# 3. Schema trase (carne bovina e soja) e usuário sem privilégios para o SQL do LLM
+python -m src.cli build-db
+python -m src.cli create-readonly-user   # grava PG_READONLY_USER/PG_READONLY_PASSWORD no .env
 
 # 4. Leis
-docker compose up -d --wait
 python -m src.cli init-vector-db
 python scripts/remove_revoked.py    # só necessário se docs/leis/original mudou
 python -m src.cli ingest-laws
@@ -552,13 +526,11 @@ Na primeira execução, o modelo de embedding é baixado do Hugging Face.
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `PARQUET_DIR` | `data/processed/parquet` | Origem do banco da carne bovina |
-| `SUPPLY_CHAIN_FILE` | `brazil_beef_v2_2_2.parquet` | Parquet dos fluxos da cadeia |
-| `SPATIAL_METRICS_GLOB`, `FACILITIES_GLOB` | — | Padrões dos arquivos de indicadores e estabelecimentos |
-| `DUCKDB_PATH` | `data/processed/trase.duckdb` | Banco da carne bovina |
-| `SOY_DUCKDB_PATH` | `data/processed/soy/soy.duckdb` | Banco da soja |
+| `TRASE_SCHEMA` | `trase` | Schema com as views e tabelas do Trase |
+| `TRASE_DATA_ROOT` | `data` | Onde `build-db` procura os CSVs de indicadores e instalações |
 | `SQL_TIMEOUT_SECONDS`, `SQL_MAX_ROWS` | `20`, `200` | Limites do SQL gerado pelo LLM |
 | `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DATABASE` | `localhost`, `5433`, `rag`, —, `trase_rag` | Conexão com o Postgres |
+| `PG_READONLY_USER`, `PG_READONLY_PASSWORD` | `agro_reader`, — | Usuário sem privilégios que executa o SQL do LLM (`create-readonly-user`) |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM` | `intfloat/multilingual-e5-small`, `384` | Modelo de embedding (a dimensão precisa bater) |
 | `FTS_CONFIG` | `portuguese` | Configuração do full-text do Postgres |
 | `OPENROUTER_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | —, `https://openrouter.ai/api`, `anthropic/claude-haiku-5.5` | LLM |
@@ -654,7 +626,7 @@ python -m eval.voice_compare --models openai/gpt-audio-mini,gemini-3.5-flash-lit
 - Perguntas de definição ("o que é área rural consolidada?") podem não trazer o art. 3º do Código Florestal no topo quando outros artigos repetem o termo muitas vezes.
 - O roteador é baseado em palavras-chave e pode errar em perguntas sem termos característicos. Como ele só gera uma dica e não restringe as ferramentas, o agente ainda pode chegar à fonte certa.
 - O acervo documental tem só leis federais; não há normas estaduais, instruções normativas nem a metodologia do Trase.
-- As colunas da soja estão como texto e dependem de `TRY_CAST` nas consultas.
+- Sem `PG_READONLY_PASSWORD` no `.env`, o SQL do LLM volta a rodar com o usuário administrador (com aviso no console). Rode `python -m src.cli create-readonly-user` em toda instalação.
 
 **Próximos passos**
 

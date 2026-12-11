@@ -42,7 +42,7 @@ def test_dashboard_message_writes_expected_ordered_stages_to_daily_jsonl(monkeyp
             datasets=[
                 DatasetResult(
                     dataset_id=f"D{start_index}",
-                    database="soy.duckdb",
+                    database="trase.soy",
                     source_label="Trase — Soja",
                     tool_name="soy_top_destinations",
                     query_summary="soy_top_destinations(year=2022)",

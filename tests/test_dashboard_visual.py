@@ -25,7 +25,7 @@ DEST = pd.DataFrame({"country_of_first_import": ["CHINA (MAINLAND)", "BRAZIL", "
 
 
 def _ds(did, df):
-    return DatasetResult(dataset_id=did, database="soy.duckdb", source_label="Trase — Soja",
+    return DatasetResult(dataset_id=did, database="trase.soy", source_label="Trase — Soja",
                          tool_name="run_soy_sql", query_summary="SELECT 1", df=df)
 
 

@@ -31,7 +31,7 @@ def _leis(did="D1"):
 
 
 def _trase(did="D1"):
-    return DatasetResult(did, "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1",
+    return DatasetResult(did, "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1",
                          pd.DataFrame({"municipality": ["SORRISO"], "volume_t": [10.0]}))
 
 
@@ -291,7 +291,7 @@ def test_pedidos_legitimos_continuam_passando(frase):
 def test_paises_em_portugues_na_tela_e_csv_com_os_dados_originais():
     df = pd.DataFrame({"country_of_first_import": ["CHINA (MAINLAND)", "THAILAND", "SPAIN", "BRAZIL"],
                        "volume_t": [100.0, 30.0, 20.0, 10.0]})
-    ds = DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
+    ds = DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
     spec = parse_dashboard_spec({"title": "Destinos", "widgets": [
         {"id": "b", "kind": "bar", "title": "Destinos", "dataset_id": "D1", "x": "country_of_first_import",
          "y": ["volume_t"], "unit": "t", "source": "Trase [D1]"}]})

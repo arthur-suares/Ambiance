@@ -107,7 +107,14 @@ GRANT USAGE ON SCHEMA agro, gold, public TO agro_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA agro, gold, public TO agro_ro;
 ALTER DEFAULT PRIVILEGES IN SCHEMA agro GRANT SELECT ON TABLES TO agro_ro;
 ALTER DEFAULT PRIVILEGES IN SCHEMA gold GRANT SELECT ON TABLES TO agro_ro;
+-- Conversas dos usuários não são dados de consulta: o SQL do LLM (agro_ro) não lê.
+DO $$ BEGIN
+  IF to_regclass('public.app_chat_sessions') IS NOT NULL THEN REVOKE ALL ON public.app_chat_sessions FROM agro_ro; END IF;
+  IF to_regclass('public.app_chat_turns') IS NOT NULL THEN REVOKE ALL ON public.app_chat_turns FROM agro_ro; END IF;
+END $$;
 SQL
+
+echo "Usuário do SQL do LLM: rode 'python -m src.cli create-readonly-user' se ainda não existir."
 
 echo ""
 echo "Restauração concluída! Resumo das tabelas:"

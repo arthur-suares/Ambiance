@@ -63,8 +63,8 @@ class OrchestratorPlan:
 @dataclass
 class DatasetResult:
     dataset_id: str          # "D1", "D2"...
-    database: str            # "trase.duckdb" | "soy.duckdb"
-    source_label: str        # ex.: "Trase — Carne bovina (trase.duckdb)"
+    database: str            # "trase.beef" | "trase.soy" (legado: "trase.duckdb" | "soy.duckdb")
+    source_label: str        # ex.: "Trase — Cadeia da carne bovina (PostgreSQL, schema trase)"
     tool_name: str           # consulta pronta ou run_sql / run_soy_sql
     query_summary: str       # assinatura da função ou SELECT executado
     df: pd.DataFrame

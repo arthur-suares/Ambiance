@@ -2,7 +2,7 @@
 
 Segurança e resiliência:
 - Nenhum código ou HTML vindo do LLM é executado; todo texto passa por `html.escape()`.
-- Os números dos gráficos e KPIs saem diretamente dos `pd.DataFrame` retornados pelo DuckDB.
+- Os números dos gráficos e KPIs saem diretamente dos `pd.DataFrame` retornados pelo PostgreSQL.
 - Se um componente individual falhar na validação ou na construção da figura, apenas ele
   é substituído por um cartão de aviso no painel, mantendo todos os demais gráficos ativos.
 """

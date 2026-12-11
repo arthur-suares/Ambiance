@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-import duckdb
 import pytest
 
 import src.agent as agent_mod
@@ -46,41 +45,32 @@ class FakeAnthropic:
 
 
 @pytest.fixture
-def e2e_beef_db(tmp_path, monkeypatch):
-    db_path = tmp_path / "trase.duckdb"
-    con = duckdb.connect(str(db_path))
-    try:
-        con.execute("""
-            CREATE TABLE supply_chain (
-                year INTEGER,
-                biome VARCHAR,
-                state_of_production VARCHAR,
-                municipality_of_production VARCHAR,
-                exporter VARCHAR,
-                exporter_group VARCHAR,
-                volume DOUBLE,
-                fob DOUBLE,
-                cattle_deforestation_5_year_total_exposure DOUBLE,
-                co2_net_emissions_cattle_deforestation_5_year_total_exposure DOUBLE
-            )
-        """)
-        con.executemany(
-            "INSERT INTO supply_chain VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [
-                (2021, "AMAZONIA", "PARA", "ALTAMIRA", "JBS S/A", "JBS", 180000.0, 90000000.0, 31000.0, 95000.0),
-                (2022, "AMAZONIA", "PARA", "ALTAMIRA", "JBS S/A", "JBS", 210000.0, 105000000.0, 29000.0, 88000.0),
-                (2023, "AMAZONIA", "PARA", "ALTAMIRA", "JBS S/A", "JBS", 245000.0, 125000000.0, 27500.0, 82000.0),
-            ],
+def e2e_beef_db(pg_schema, monkeypatch):
+    pg_schema("""
+        CREATE TABLE supply_chain (
+            year INTEGER,
+            biome TEXT,
+            state_of_production TEXT,
+            municipality_of_production TEXT,
+            exporter TEXT,
+            exporter_group TEXT,
+            volume DOUBLE PRECISION,
+            fob DOUBLE PRECISION,
+            cattle_deforestation_5_year_total_exposure DOUBLE PRECISION,
+            co2_net_emissions_cattle_deforestation_5_year_total_exposure DOUBLE PRECISION
         )
-    finally:
-        con.close()
-
-    monkeypatch.setattr(config_mod, "DUCKDB_PATH", db_path)
-    monkeypatch.setattr(database_mod, "DUCKDB_PATH", db_path)
-    monkeypatch.setattr(dash_orch_mod, "DUCKDB_PATH", db_path)
+    """)
+    pg_schema(
+        "INSERT INTO supply_chain VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        [
+            (2021, "AMAZONIA", "PARA", "ALTAMIRA", "JBS S/A", "JBS", 180000.0, 90000000.0, 31000.0, 95000.0),
+            (2022, "AMAZONIA", "PARA", "ALTAMIRA", "JBS S/A", "JBS", 210000.0, 105000000.0, 29000.0, 88000.0),
+            (2023, "AMAZONIA", "PARA", "ALTAMIRA", "JBS S/A", "JBS", 245000.0, 125000000.0, 27500.0, 82000.0),
+        ],
+    )
     monkeypatch.setattr("src.soy.queries.is_available", lambda: False)
     monkeypatch.setattr("src.queries.latest_year", lambda: 2023)
-    return db_path
+    return pg_schema.schema
 
 
 def test_full_six_step_session_journey(monkeypatch, e2e_beef_db, tmp_path):

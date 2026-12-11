@@ -13,7 +13,7 @@ PEDIDO = "Preciso de um grafico de pizza dos maiores municipios exportadores de 
 
 
 def _ds(did, df, sql="SELECT 1"):
-    return DatasetResult(did, "soy.duckdb", "Trase — Soja", "run_soy_sql", sql, df)
+    return DatasetResult(did, "trase.soy", "Trase — Soja", "run_soy_sql", sql, df)
 
 
 def _spec(x):

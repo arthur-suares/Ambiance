@@ -36,7 +36,7 @@ def stored_soy_session(tmp_path) -> DummySession:
         sid,
         DatasetResult(
             dataset_id="D1",
-            database="soy.duckdb",
+            database="trase.soy",
             source_label="Trase — Cadeia da soja (soy.duckdb)",
             tool_name="soy_yearly_trend",
             query_summary="soy_yearly_trend()",
@@ -299,7 +299,7 @@ def test_r4_edit_adds_fob_kpi_fetching_new_data_when_needed(monkeypatch, stored_
         assert start_index == 2  # D1 já está no store; novo dataset recebe D2
         ds_fob = DatasetResult(
             dataset_id=f"D{start_index}",
-            database="soy.duckdb",
+            database="trase.soy",
             source_label="Trase — Cadeia da soja (soy.duckdb)",
             tool_name="run_soy_sql",
             query_summary="SELECT 2022 AS year, 45300000000.0 AS fob_usd",

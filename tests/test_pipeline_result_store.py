@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-import duckdb
 import pandas as pd
 import pytest
 
@@ -51,46 +50,38 @@ class FakeClient:
 
 
 @pytest.fixture
-def temp_beef_db(tmp_path, monkeypatch):
-    db_path = tmp_path / "trase.duckdb"
-    con = duckdb.connect(str(db_path))
-    try:
-        con.execute("""
-            CREATE TABLE supply_chain (
-                year INTEGER,
-                country_of_destination VARCHAR,
-                economic_bloc VARCHAR,
-                volume DOUBLE,
-                fob DOUBLE,
-                cattle_deforestation_5_year_total_exposure DOUBLE
-            )
-        """)
-        con.executemany(
-            "INSERT INTO supply_chain VALUES (?, ?, ?, ?, ?, ?)",
-            [
-                (2023, "CHINA", "CHINA (MAINLAND)", 50000.0, 250000000.0, 12000.0),
-                (2023, "UNITED STATES", "NAFTA", 20000.0, 110000000.0, 3500.0),
-            ],
+def temp_beef_db(pg_schema, monkeypatch):
+    pg_schema("""
+        CREATE TABLE supply_chain (
+            year INTEGER,
+            country_of_destination TEXT,
+            economic_bloc TEXT,
+            volume DOUBLE PRECISION,
+            fob DOUBLE PRECISION,
+            cattle_deforestation_5_year_total_exposure DOUBLE PRECISION
         )
-        con.execute("""
-            CREATE VIEW flows_by_destination AS
-            SELECT year, country_of_destination, economic_bloc,
-                   SUM(volume) AS volume_t,
-                   SUM(fob) AS fob_usd,
-                   SUM(cattle_deforestation_5_year_total_exposure) AS deforestation_exposure_ha
-            FROM supply_chain
-            GROUP BY ALL
-        """)
-        con.execute("CREATE TABLE entity_index (kind VARCHAR, value VARCHAR, context VARCHAR, norm VARCHAR)")
-        con.execute("INSERT INTO entity_index VALUES ('country_of_destination', 'CHINA', 'CHINA (MAINLAND)', 'CHINA')")
-    finally:
-        con.close()
-
-    monkeypatch.setattr(config_mod, "DUCKDB_PATH", db_path)
-    monkeypatch.setattr(database_mod, "DUCKDB_PATH", db_path)
+    """)
+    pg_schema(
+        "INSERT INTO supply_chain VALUES (%s, %s, %s, %s, %s, %s)",
+        [
+            (2023, "CHINA", "CHINA (MAINLAND)", 50000.0, 250000000.0, 12000.0),
+            (2023, "UNITED STATES", "NAFTA", 20000.0, 110000000.0, 3500.0),
+        ],
+    )
+    pg_schema("""
+        CREATE VIEW flows_by_destination AS
+        SELECT year, country_of_destination, economic_bloc,
+               SUM(volume) AS volume_t,
+               SUM(fob) AS fob_usd,
+               SUM(cattle_deforestation_5_year_total_exposure) AS deforestation_exposure_ha
+        FROM supply_chain
+        GROUP BY year, country_of_destination, economic_bloc
+    """)
+    pg_schema("CREATE TABLE entity_index (kind TEXT, value TEXT, context TEXT, norm TEXT)")
+    pg_schema("INSERT INTO entity_index VALUES ('country_of_destination', 'CHINA', 'CHINA (MAINLAND)', 'CHINA')")
     monkeypatch.setattr("src.soy.queries.is_available", lambda: False)
     monkeypatch.setattr("src.queries.latest_year", lambda: 2023)
-    return db_path
+    return pg_schema.schema
 
 
 def test_result_store_persists_parquet_meta_and_enforces_limits(tmp_path):
@@ -105,7 +96,7 @@ def test_result_store_persists_parquet_meta_and_enforces_limits(tmp_path):
             sid,
             DatasetResult(
                 dataset_id=lbl,
-                database="trase.duckdb",
+                database="trase.beef",
                 source_label="Trase — Carne bovina",
                 tool_name="run_sql",
                 query_summary=f"SELECT {idx}",

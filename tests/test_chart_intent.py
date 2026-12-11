@@ -154,7 +154,7 @@ def test_falha_do_llm_segue_sem_tipo_e_sem_erro():
 # --- A3: pizza que enganaria vira o gráfico adequado, com UM aviso ------------------------
 
 def _ds(df, did="D1"):
-    return DatasetResult(did, "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
+    return DatasetResult(did, "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
 
 
 def _spec_pizza(x, y, unit="t"):

@@ -22,7 +22,7 @@ import time
 import unicodedata
 
 from src import config as config_mod
-from src.config import DUCKDB_PATH
+from src.database import is_available as beef_available
 from src.dashboard._llm import call_structured_llm
 from src.dashboard.chart_intent import CHOICE_BY_INTENT, ChartChoice, apply_share_guards, kinds_for_prompt
 from src.dashboard.chart_intent import interpret as interpret_chart
@@ -76,8 +76,8 @@ Diretrizes de planejamento:
 {kinds}
 - {choice_by_intent}
 - Se o usuário pediu um tipo de gráfico, o recorte principal DEVE usar esse tipo em `suggested_visual`.
-- Respeite a disponibilidade dos bancos informada no contexto (`trase.duckdb` para carne bovina; \
-`soy.duckdb` para soja). Se a pergunta não especificar a cadeia, priorize a cadeia disponível ou \
+- Respeite a disponibilidade das cadeias informada no contexto (carne bovina e soja, ambas no \
+PostgreSQL, schema trase). Se a pergunta não especificar a cadeia, priorize a cadeia disponível ou \
 indique claramente no objetivo.
 - Registre em `methodological_notes` os cuidados essenciais do Trase aplicáveis à pergunta \
 (ex.: exposição ao desmatamento tem janela de 5 anos e não pode ser somada entre anos; rankings \
@@ -108,7 +108,7 @@ PLAN_TOOL_SCHEMA = {
                 "required": ["request_id", "description", "suggested_visual"],
                 "properties": {
                     "request_id": {"type": "string", "description": "Ex.: Q1, Q2, Q3."},
-                    "description": {"type": "string", "description": "Recorte de dados a consultar no DuckDB."},
+                    "description": {"type": "string", "description": "Recorte de dados a consultar no PostgreSQL."},
                     "suggested_visual": {"type": "string", "enum": list(ALLOWED_WIDGET_KINDS)},
                     "database_hint": {"type": "string", "enum": ["beef", "soy", "auto"]},
                 },
@@ -152,13 +152,13 @@ def create_plan(
     chat_context: dict | None = None,
 ) -> OrchestratorPlan:
     """Usa o LLM para definir quais recortes de dados e tipos de gráficos comporão o painel."""
-    beef_ok = DUCKDB_PATH.exists()
+    beef_ok = beef_available()
     soy_ok = soy_queries.is_available()
     user_msg = (
         f"Pergunta do usuário: {question}\n"
         f"Domínio sugerido pelo roteador: {domain}\n"
-        f"Bancos disponíveis: carne bovina (trase.duckdb)={'sim' if beef_ok else 'não'}, "
-        f"soja (soy.duckdb)={'sim' if soy_ok else 'não'}."
+        f"Cadeias disponíveis: carne bovina={'sim' if beef_ok else 'não'}, "
+        f"soja={'sim' if soy_ok else 'não'}."
     )
     if chart is not None:
         user_msg += "\n" + chart.prompt_line()

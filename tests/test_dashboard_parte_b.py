@@ -20,7 +20,7 @@ SERIE = pd.DataFrame({"year": [2019, 2020, 2021, 2022], "volume_t": [80.0, 85.0,
 
 
 def _ds(did, df):
-    return DatasetResult(did, "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
+    return DatasetResult(did, "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
 
 
 def _w(**kw):

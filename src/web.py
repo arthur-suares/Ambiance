@@ -17,7 +17,7 @@ Principais grupos de rotas:
 - POST /api/voice*              -> entrada/saída multimodal por voz (STT/TTS) e modo de avaliação
 - GET/POST /api/session/*       -> histórico persistente via cookie HttpOnly + proteção CSRF
 
-Nota sobre concorrência: todas as rotas que acessam DuckDB, PostgreSQL síncrono (psycopg),
+Nota sobre concorrência: todas as rotas que acessam o PostgreSQL síncrono (psycopg),
 embeddings BGE-M3 ou SDKs síncronos de LLM/voz são declaradas com `def` (não `async def`),
 para que o FastAPI as execute no threadpool de workers sem bloquear o event loop ASGI.
 """
@@ -28,7 +28,6 @@ import argparse
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 import contextvars
-import importlib.util
 import json
 import logging
 from pathlib import Path
@@ -45,9 +44,9 @@ import uvicorn
 
 import src.config as config_mod
 from src import ask_replay
-from src.config import DUCKDB_PATH, OPENROUTER_API_KEY, PROJECT_ROOT
+from src.config import OPENROUTER_API_KEY, PROJECT_ROOT
 from src.dashboard.cache import dashboard_cache_key, get_cached_dashboard, save_cached_dashboard
-# O agente e o pipeline de chat carregam o DuckDB: são importados só quando usados (ver /api/chat),
+# O agente e o pipeline de chat carregam o schema trase: são importados só quando usados (ver /api/chat),
 # para o servidor subir também no modo jurídico, sem a base analítica.
 from src.pipeline.session import (
     InvalidSessionIdError,
@@ -217,7 +216,9 @@ def _ask_cache_set(key: str, payload: dict) -> None:
 
 
 def _analytics_available() -> bool:
-    return importlib.util.find_spec("duckdb") is not None and DUCKDB_PATH.is_file()
+    from src.database import is_available
+
+    return is_available()
 
 
 def _map_chat_available() -> bool:
@@ -1088,7 +1089,7 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
                 return _json_response(
                     400,
                     {
-                        "error": "O modo 'Dados + leis' requer o DuckDB e os dados em data/raw/. Selecione o modo 'Só leis' para consultar as 29 leis ambientais."
+                        "error": "O modo 'Dados + leis' requer o PostgreSQL com o schema trase carregado (python -m src.cli build-db). Selecione o modo 'Só leis' para consultar as 29 leis ambientais."
                     },
                     extra_headers=cookie_headers,
                 )
@@ -1218,7 +1219,7 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
         if not question:
             return _json_response(400, {"error": "Pergunta vazia."})
         if not _analytics_available():
-            return _json_response(503, {"error": "O painel completo precisa da base DuckDB (Trase) em data/processed/."})
+            return _json_response(503, {"error": "O painel completo precisa do schema trase no PostgreSQL (rode python -m src.cli build-db)."})
         set_trace_io(name="painel-dashboard", input_data={"question": question})
         chat_context = body.get("context") if isinstance(body.get("context"), dict) else None
         cached = get_cached_dashboard(question, chat_context)
@@ -1390,10 +1391,6 @@ def serve(port: int = 8000, *, preload: bool = True, host: str = "127.0.0.1") ->
     if preload:
         from src.embeddings import get_model
 
-        if importlib.util.find_spec("duckdb") is not None:
-            from src.database import ensure_database
-
-            ensure_database()
         print("Carregando modelo de embeddings...")
         get_model()
     print(f"Abra http://{host}:{port}  (documentação API: http://{host}:{port}/docs | Ctrl+C para parar)")

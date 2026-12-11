@@ -8,7 +8,7 @@ from src.dashboard.schemas import DatasetResult, WidgetSpec
 
 
 def _ds(df, did):
-    return DatasetResult(did, "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
+    return DatasetResult(did, "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
 
 
 def test_ranking_by_municipality_does_not_get_the_year_range():

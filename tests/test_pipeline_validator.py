@@ -34,7 +34,7 @@ def multiyear_soy_ds() -> DatasetResult:
     })
     return DatasetResult(
         dataset_id="D1",
-        database="soy.duckdb",
+        database="trase.soy",
         source_label="Trase — Cadeia da soja (soy.duckdb)",
         tool_name="run_soy_sql",
         query_summary="SELECT year, state, ... FROM soy_supply_chain",
@@ -52,7 +52,7 @@ def single_year_beef_ds() -> DatasetResult:
     })
     return DatasetResult(
         dataset_id="D1",
-        database="trase.duckdb",
+        database="trase.beef",
         source_label="Trase — Cadeia da carne bovina (trase.duckdb)",
         tool_name="top_municipalities",
         query_summary="top_municipalities(year=2023)",
@@ -211,7 +211,7 @@ def test_r5c_blocks_kpi_sum_on_non_additive_columns(monkeypatch, col, unit, vals
     _forbid_llm(monkeypatch)
     ds = DatasetResult(
         dataset_id="D1",
-        database="soy.duckdb",
+        database="trase.soy",
         source_label="Trase — Soja",
         tool_name="soy_territorial_metric",
         query_summary="q",
@@ -241,7 +241,7 @@ def test_r5c_kpi_mean_on_percentage_requires_media_in_title(monkeypatch):
     _forbid_llm(monkeypatch)
     ds = DatasetResult(
         dataset_id="D1",
-        database="soy.duckdb",
+        database="trase.soy",
         source_label="Trase — Soja",
         tool_name="soy_territorial_metric",
         query_summary="q",
@@ -288,7 +288,7 @@ def test_r5c_kpi_mean_on_percentage_requires_media_in_title(monkeypatch):
 def test_r5d_soy_municipal_ranking_with_unknown_adds_warning_without_blocking():
     ds = DatasetResult(
         dataset_id="D1",
-        database="soy.duckdb",
+        database="trase.soy",
         source_label="Trase — Cadeia da soja (soy.duckdb)",
         tool_name="soy_top_municipalities",
         query_summary='soy_top_municipalities({"year": 2022})',

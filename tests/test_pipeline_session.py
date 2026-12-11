@@ -69,7 +69,7 @@ def test_two_sessions_do_not_mix_store_or_spec(monkeypatch, tmp_path):
         lbl = result_store.allocate_label(session_id)
         ds = DatasetResult(
             dataset_id=lbl,
-            database="soy.duckdb",
+            database="trase.soy",
             source_label="Trase — Cadeia da soja (soy.duckdb)",
             tool_name="soy_top_destinations",
             query_summary="soy_top_destinations(year=2022)",

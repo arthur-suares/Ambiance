@@ -23,7 +23,7 @@ SQL_PIZZA = ("SELECT country_of_first_import AS pais, SUM(TRY_CAST(volume AS DOU
 
 
 def _ds(did, df, sql, tool="run_soy_sql"):
-    return DatasetResult(did, "soy.duckdb", "Trase — Soja", tool, sql, df)
+    return DatasetResult(did, "trase.soy", "Trase — Soja", tool, sql, df)
 
 
 KPI = _ds("D1", pd.DataFrame({"volume_t": [63.1e6]}), SQL_KPI)

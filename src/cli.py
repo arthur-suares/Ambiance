@@ -28,14 +28,16 @@ def print_df(df):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="RAG do Trase: cadeias da carne bovina e da soja (DuckDB) e leis ambientais (pgvector)."
+        description="RAG do Trase: cadeias da carne bovina e da soja e leis ambientais, tudo no PostgreSQL."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     # --- Banco analítico (carne bovina) ---
     sub.add_parser("profile", help="Tabelas e views do banco, com linhas e colunas.")
-    sub.add_parser("build-db", help="Recria o banco DuckDB a partir dos Parquet.")
+    sub.add_parser("build-db", help="Recria o schema trase no PostgreSQL (views sobre agro.fato_trase_fluxos + CSVs do Trase).")
     sub.add_parser("reload", help="Alias de build-db.")
+    sub.add_parser("create-readonly-user",
+                   help="Cria (ou troca a senha do) usuário sem privilégios que executa o SQL do LLM e grava no .env.")
     dic = sub.add_parser("dictionary", help="Gera docs/dicionario_dados.md.")
     dic.add_argument("--print", action="store_true", help="Mostra o texto enviado ao LLM em vez de gravar.")
 
@@ -100,8 +102,7 @@ def main():
     soy_profile = sub.add_parser("soy-profile", help="Mostra o perfil dos datasets da soja.")
     soy_profile.add_argument("--full", action="store_true", help="Mostra também a lista de datasets ausentes.")
 
-    ingest_soy = sub.add_parser("ingest-soy", help="Ingesta datasets estruturados da soja em DuckDB.")
-    ingest_soy.add_argument("--force", action="store_true", help="Reprocessa mesmo sem mudança no arquivo.")
+    sub.add_parser("ingest-soy", help="Alias de build-db (a soja fica no mesmo schema trase).")
 
     soy_muni = sub.add_parser("soy-top-municipalities", help="Ranking de municípios da soja.")
     soy_muni.add_argument("--limit", type=int, default=10)
@@ -160,17 +161,20 @@ def main():
         domain = resolve_domain(args.question, args.domain)
         use_agent = not args.laws_only and domain in AGENT_DOMAINS
 
-    # Comandos que leem o DuckDB da carne bovina: confere uma vez, aqui, se o banco precisa ser
-    # (re)gerado. O "serve" faz o mesmo em src/web.py. Durante as consultas o banco nunca é
-    # reconstruído. Os comandos soy-* usam o banco próprio da soja (gerado por ingest-soy).
-    no_duckdb = {"serve", "build-db", "reload", "dictionary", "init-vector-db", "vector-stats", "ingest-laws", "search",
-                 "soy-profile", "ingest-soy", "soy-top-municipalities", "soy-top-exporters",
-                 "soy-top-destinations", "soy-trend", "soy-exposure", "dashboard"}
-    if args.command not in no_duckdb and (args.command != "ask" or use_agent):
-        from src.database import ensure_database
-        ensure_database()
+    # Comandos que leem o schema trase: avisa (sem reconstruir nada) se ele ainda não foi carregado.
+    needs_trase = {"profile", "sql", "find", "top-municipalities", "top-exporters", "top-destinations", "trend",
+                   "intensity", "commitments", "territorial"}
+    if args.command in needs_trase or (args.command == "ask" and use_agent):
+        from src.database import is_available
+        if not is_available():
+            print("Aviso: schema trase vazio ou PostgreSQL indisponível. Rode: python -m src.cli build-db")
 
-    if args.command == "profile":
+    if args.command == "create-readonly-user":
+        from src.pg_readonly import create_readonly_login
+        user = create_readonly_login()
+        print(f"Usuário {user} pronto (membro de agro_ro, sem privilégios próprios). "
+              "PG_READONLY_USER e PG_READONLY_PASSWORD gravados no .env.")
+    elif args.command == "profile":
         from src.database import get_profile
         p = get_profile()
         print(f"Anos na supply_chain: {p['supply_chain_years']}")
@@ -236,8 +240,7 @@ def main():
         print(f"Ausentes: {detect_missing_datasets(manifest)}")
         print(get_soy_profile())
     elif args.command == "ingest-soy":
-        summary = ingest_soy_datasets(force=args.force)
-        print(summary)
+        ingest_soy_datasets()
     elif args.command == "soy-top-municipalities":
         print_df(top_municipalities(limit=args.limit, year=args.year, state=args.state, biome=args.biome))
     elif args.command == "soy-top-exporters":
@@ -305,12 +308,7 @@ def main():
         serve(args.port, preload=False)
     elif args.command == "dashboard":
         import webbrowser
-        from src.config import DUCKDB_PATH
-        from src.database import ensure_database, source_files
         from src.dashboard import generate_dashboard
-
-        if DUCKDB_PATH.exists() or source_files()["supply_chain"]:
-            ensure_database()
 
         result = generate_dashboard(
             args.question,

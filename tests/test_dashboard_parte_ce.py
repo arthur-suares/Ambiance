@@ -26,7 +26,7 @@ CURTA = SERIE.tail(4).reset_index(drop=True)
 
 
 def _ds(did, df):
-    return DatasetResult(did, "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
+    return DatasetResult(did, "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
 
 
 def _lum(h):

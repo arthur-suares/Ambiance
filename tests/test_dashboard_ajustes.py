@@ -92,7 +92,7 @@ def test_html_final_usa_brasil_no_titulo_e_na_tabela():
             "columns": ["country_of_first_import", "volume_t"], "unit": "t", "source": "Trase [D1]",
         }],
     })
-    html_out = render_dashboard_html(spec, [DatasetResult(dataset_id="D1", database="soy.duckdb", source_label="Trase — Soja", tool_name="run_soy_sql", query_summary="q", df=DEST)])
+    html_out = render_dashboard_html(spec, [DatasetResult(dataset_id="D1", database="trase.soy", source_label="Trase — Soja", tool_name="run_soy_sql", query_summary="q", df=DEST)])
     assert "Soja do Brasil por destino" in html_out
     assert "BRASIL (processamento dom" in html_out  # o Plotly escreve o acento como \u00e9
     assert '"BRAZIL"' not in html_out  # nenhuma célula da tabela mostra o valor cru

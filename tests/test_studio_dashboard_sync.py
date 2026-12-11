@@ -29,7 +29,7 @@ def test_embed_reaproveita_tokens_e_cores_do_studio_sem_alterar_standalone():
     assert "--accent: #b5832a;" in PAGE_CSS
 
     df = pd.DataFrame({"municipality": ["SORRISO", "SINOP"], "exposicao_ha": [1200.0, 900.0]})
-    ds = DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
+    ds = DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
     spec = parse_dashboard_spec({
         "title": "Exposição ao desmatamento em MT",
         "widgets": [{
@@ -68,8 +68,8 @@ def test_revisor_reprova_painel_sem_kpis_poucos_graficos_ou_dominado_por_tabelas
         "volume_t": [3.0e6, 1.0e6, 0.8e6, 0.8e6],
     })
     datasets = [
-        DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df_muni),
-        DatasetResult("D2", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 2", df_dest),
+        DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df_muni),
+        DatasetResult("D2", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 2", df_dest),
     ]
     bad_spec = parse_dashboard_spec({
         "title": "Painel só com tabelas",
@@ -103,7 +103,7 @@ def test_chat_context_garante_grafico_da_aba_dados_no_painel_completo():
     from src.dashboard.chat_context import ensure_dados_charts_included
 
     df_dest = pd.DataFrame({"pais": ["CHINA", "ESPANHA"], "volume_t": [100.0, 50.0]})
-    datasets = [DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df_dest)]
+    datasets = [DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df_dest)]
     spec = parse_dashboard_spec({
         "title": "Soja em MT",
         "widgets": [
@@ -134,8 +134,8 @@ def test_renderer_recolhe_tabelas_e_aplica_spans_2_colunas_no_embed():
     df_muni = pd.DataFrame({"municipality": ["A", "B", "C"], "exposicao_ha": [300.0, 200.0, 100.0]})
     df_dest = pd.DataFrame({"pais": ["CHINA", "ESPANHA", "OUTROS"], "volume_t": [60.0, 25.0, 15.0]})
     datasets = [
-        DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df_muni),
-        DatasetResult("D2", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 2", df_dest),
+        DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df_muni),
+        DatasetResult("D2", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 2", df_dest),
     ]
     spec = parse_dashboard_spec({
         "title": "Painel MT",
@@ -155,7 +155,7 @@ def test_renderer_recolhe_tabelas_e_aplica_spans_2_colunas_no_embed():
 
 def test_plan_groups_nao_descarta_kpis_com_mesmo_group_de_graficos():
     df = pd.DataFrame({"year": [2021, 2022], "volume_t": [100.0, 140.0], "fob_usd": [50.0, 80.0]})
-    ds = DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
+    ds = DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
     spec = parse_dashboard_spec({
         "title": "Evolução MT",
         "widgets": [

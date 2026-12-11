@@ -1,32 +1,15 @@
+"""Consultas prontas da soja no schema trase do PostgreSQL.
+
+soy_supply_chain é uma view sobre agro.fato_trase_fluxos (colunas já tipadas); soy_spatial_metrics,
+soy_metric_catalog e soy_facilities são tabelas carregadas dos CSVs do Trase (src/trase_load.py).
+"""
+
 from __future__ import annotations
 
-from pathlib import Path
-
-import duckdb
 import pandas as pd
 
 from src import result_meta as rm
-from src.soy.ingest import DEFAULT_DUCKDB_PATH
-
-
-def _table_exists(con, table_name: str) -> bool:
-    row = con.execute(
-        "SELECT table_name FROM information_schema.tables WHERE table_name = ?",
-        [table_name],
-    ).fetchone()
-    return row is not None
-
-
-def _column_names(con, table_name: str) -> set[str]:
-    if not _table_exists(con, table_name):
-        return set()
-    rows = con.execute(f"DESCRIBE {table_name}").fetchall()
-    return {str(r[0]) for r in rows}
-
-
-def _empty_frame(columns: list[str]) -> pd.DataFrame:
-    df = pd.DataFrame(columns=columns)
-    return df
+from src.database import query_df, query_one, readonly_connection, soy_available
 
 
 def _attach_metadata(df: pd.DataFrame, *, source: str, unit: str, period: str, filters: dict | None = None) -> pd.DataFrame:
@@ -37,55 +20,23 @@ def _attach_metadata(df: pd.DataFrame, *, source: str, unit: str, period: str, f
     return df
 
 
-def _connect(db_path: str | Path | None = None):
-    """Conexão somente leitura e sem acesso a arquivos (mesma sandbox do banco da carne bovina).
-
-    Todas as consultas usam a mesma configuração: o DuckDB não abre o mesmo arquivo com
-    configurações diferentes no mesmo processo (ex.: servidor web atendendo várias perguntas).
-    """
-    target = Path(db_path) if db_path is not None else DEFAULT_DUCKDB_PATH
-    if not target.exists():
-        raise FileNotFoundError(f"Banco DuckDB da soja não encontrado: {target}. Rode: python -m src.cli ingest-soy")
-    con = duckdb.connect(str(target), read_only=True, config={"enable_external_access": False})
-    con.execute("SET enable_progress_bar = false")
-    con.execute("SET lock_configuration = true")
-    return con
-
-
-def connect_readonly():
-    """Usada por src.database.run_readonly_sql para o SQL livre do agente no banco da soja."""
-    return _connect()
-
-
 def is_available() -> bool:
-    """True se o banco da soja existe e tem a tabela da cadeia (ingest-soy já rodou)."""
-    if not DEFAULT_DUCKDB_PATH.exists():
-        return False
-    con = _connect()
-    try:
-        return _choose_supply_table(con) is not None
-    finally:
-        con.close()
+    """True se o schema trase tem os fluxos da soja."""
+    return soy_available()
 
 
 def latest_year() -> int | None:
     """Ano mais recente da cadeia da soja com exposição ao desmatamento."""
-    con = _connect()
-    try:
-        table = _choose_supply_table(con)
-        if table is None:
-            return None
-        row = con.execute(
-            f"SELECT MAX(TRY_CAST(year AS INTEGER)) FROM {table} "
-            "WHERE TRY_CAST(soy_deforestation_5_year_total_exposure AS DOUBLE) > 0"
-        ).fetchone()
-        return int(row[0]) if row and row[0] is not None else None
-    finally:
-        con.close()
+    row = query_one(f"SELECT MAX(year) FROM {SUPPLY} WHERE {EXPOSURE_COL} > 0")
+    return int(row[0]) if row and row[0] is not None else None
+
+
+PG_TYPES = {"integer": "INTEGER", "bigint": "BIGINT", "double precision": "DOUBLE", "text": "VARCHAR",
+            "boolean": "BOOLEAN", "date": "DATE"}
 
 
 def schema_prompt() -> str:
-    """Descrição das tabelas do banco da soja para o prompt do agente (lida do próprio banco)."""
+    """Descrição das tabelas da soja para o prompt do agente (lida do próprio banco)."""
     from src.soy.catalog import load_manifest
 
     descriptions = {d.get("table_name"): d for d in load_manifest()}
@@ -99,67 +50,50 @@ def schema_prompt() -> str:
                            "(armazenagem) e t/dia (processamento). Nomes de algumas empresas são ocultados na fonte "
                            "(FACILITY NAME WITHHELD)."},
     })
-    con = _connect()
-    try:
-        tables = [r[0] for r in con.execute(
-            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' "
-            "AND table_name <> 'soy_dataset_metadata' ORDER BY table_name"
-        ).fetchall()]
-        out = ["# Banco DuckDB da soja (somente leitura; consulte com run_soy_sql)\n"]
-        for t in tables:
-            info = descriptions.get(t, {})
-            period = info.get("period") or {}
-            head = f"## {t}"
-            if info.get("description"):
-                head += f"\n{info['description']}"
-            if period:
-                head += f" Período: {period.get('start')}-{period.get('end')}."
-            if info.get("unit"):
-                head += f" Unidade: {info['unit']}."
-            if info.get("granularity"):
-                head += f" Granularidade: {info['granularity']}."
-            out.append(head)
-            for name, dtype, *_ in con.execute(f"DESCRIBE {t}").fetchall():
-                out.append(f"- {name}: {dtype}")
-            out.append("")
-        if "soy_spatial_metrics" in tables:
-            out.append("## Catálogo de métricas da soja (soy_spatial_metrics.metric)")
-            for metric, unit, desc, additive, levels, y0, y1 in con.execute("""
-                SELECT c.metric, c.unit, c.description, c.additive,
-                       string_agg(DISTINCT m.level, ', '), MIN(m.year), MAX(m.year)
-                FROM soy_metric_catalog c JOIN soy_spatial_metrics m USING (metric)
-                GROUP BY ALL ORDER BY 1
-            """).fetchall():
-                extra = "" if additive else " (não somar entre regiões)"
-                out.append(f"- {metric} [{unit}], {y0}-{y1}, níveis: {levels}{extra}: {desc}")
-            out.append("")
-        return "\n".join(out)
-    finally:
-        con.close()
-
-
-def _choose_supply_table(con) -> str | None:
-    for candidate in ["soy_supply_chain", "soy_supply_chain_data", "brazil_soy_v2_6_1_composite"]:
-        if _table_exists(con, candidate):
-            return candidate
-    return None
-
-
-def _pick_columns(con, table_name: str, candidates: list[str]) -> str | None:
-    cols = _column_names(con, table_name)
-    for name in candidates:
-        if name in cols:
-            return name
-    return None
+    with readonly_connection() as con:
+        columns = query_df(
+            r"""SELECT table_name, column_name, data_type FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name LIKE 'soy\_%%'
+                ORDER BY table_name, ordinal_position""", con=con)
+        catalog = query_df("""
+            SELECT c.metric, c.unit, c.description, c.additive,
+                   string_agg(DISTINCT m.level, ', ' ORDER BY m.level) AS levels, MIN(m.year) AS y0, MAX(m.year) AS y1
+            FROM soy_metric_catalog c JOIN soy_spatial_metrics m USING (metric)
+            GROUP BY c.metric, c.unit, c.description, c.additive ORDER BY 1
+        """, con=con)
+    out = ["# Tabelas da soja no PostgreSQL (somente leitura; consulte com run_soy_sql)\n"]
+    for table, cols in columns.groupby("table_name", sort=True):
+        info = descriptions.get(table, {})
+        period = info.get("period") or {}
+        head = f"## {table}"
+        if info.get("description"):
+            head += f"\n{info['description']}"
+        if period:
+            head += f" Período: {period.get('start')}-{period.get('end')}."
+        if info.get("unit"):
+            head += f" Unidade: {info['unit']}."
+        if info.get("granularity"):
+            head += f" Granularidade: {info['granularity']}."
+        out.append(head)
+        out.extend(f"- {name}: {PG_TYPES.get(dtype, dtype.upper())}" for name, dtype in
+                   cols[["column_name", "data_type"]].itertuples(index=False))
+        out.append("")
+    if not catalog.empty:
+        out.append("## Catálogo de métricas da soja (soy_spatial_metrics.metric)")
+        for metric, unit, desc, additive, levels, y0, y1 in catalog.itertuples(index=False):
+            extra = "" if additive else " (não somar entre regiões)"
+            out.append(f"- {metric} [{unit}], {y0}-{y1}, níveis: {levels}{extra}: {desc}")
+        out.append("")
+    return "\n".join(out)
 
 
 SOY = "soja"
 PERIOD = "2004-2022"
+SUPPLY = "soy_supply_chain"
 EXPOSURE_COL = "soy_deforestation_5_year_total_exposure"
 GROSS_COL = "co2_gross_emissions_soy_deforestation_5_year_total_exposure"
-VOLUME = "SUM(TRY_CAST(volume AS DOUBLE))"
-EXPOSURE = f"SUM(TRY_CAST({EXPOSURE_COL} AS DOUBLE))"
-YEAR = "TRY_CAST(year AS INTEGER)"
+VOLUME = "SUM(volume)"
+EXPOSURE = f"SUM({EXPOSURE_COL})"
 
 # Linhas que não são um exportador identificado: soja processada no Brasil e fluxos sem exportador conhecido.
 NOT_AN_EXPORTER = ("PROCESSED DOMESTICALLY", "UNKNOWN", "UNKNOWN CUSTOMER")
@@ -178,30 +112,23 @@ def _check_order(order_by: str) -> None:
         raise ValueError(f"order_by deve ser um de: {', '.join(RANKING_ORDER)}")
 
 
-def _supply(conn) -> str:
-    table = _choose_supply_table(conn)
-    if table is None:
-        raise FileNotFoundError("Tabela da cadeia da soja não encontrada. Rode: python -m src.cli ingest-soy")
-    return table
-
-
 def _text_filters(pairs) -> tuple[list[str], list]:
     """Filtros de texto sem diferenciar acento nem caixa: [(coluna, valor)] -> (condições, parâmetros)."""
     where, params = [], []
     for col, val in pairs:
         if val:
-            where.append(f"upper(strip_accents({col})) = upper(strip_accents(?))")
+            where.append(f"upper(strip_accents({col})) = upper(strip_accents(%s))")
             params.append(val)
     return where, params
 
 
-def _share_note(conn, table: str, where: list[str], params: list, excluded_sql: str, label: str) -> str:
+def _share_note(con, where: list[str], params: list, excluded_sql: str, label: str) -> str:
     """Quanto as linhas excluídas representam do total (para o ranking declarar a sua cobertura)."""
-    row = conn.execute(f"""
+    row = query_one(f"""
         SELECT {VOLUME} FILTER (WHERE {excluded_sql}), {VOLUME},
                {EXPOSURE} FILTER (WHERE {excluded_sql}), {EXPOSURE}
-        FROM {table} WHERE {' AND '.join(where)}
-    """, params).fetchone()
+        FROM {SUPPLY} WHERE {' AND '.join(where)}
+    """, params, con=con)
     ev, tv, ee, te = (float(x or 0) for x in row)
     if not ev and not ee:
         return f"{label}: nenhuma neste recorte"
@@ -219,37 +146,33 @@ def top_municipalities(limit: int = 10, year: int | None = None, state: str | No
     """
     _check_order(order_by)
     year = year or latest_year()
-    conn = _connect()
-    try:
-        table = _supply(conn)
-        extra, params = _text_filters((("state", state), ("biome", biome)))
-        base = [f"{YEAR} = ?", "municipality_of_production IS NOT NULL"] + extra
-        params = [year] + params
-        unknown = f"municipality_of_production = '{UNKNOWN_ORIGIN}'"
-        where = base + ([] if include_unknown else [f"NOT ({unknown})"])
-        df = conn.execute(f"""
-            SELECT {YEAR} AS year, municipality_of_production AS municipality,
+    extra, params = _text_filters((("state", state), ("biome", biome)))
+    base = ["year = %s", "municipality_of_production IS NOT NULL"] + extra
+    params = [year] + params
+    unknown = f"municipality_of_production = '{UNKNOWN_ORIGIN}'"
+    where = base + ([] if include_unknown else [f"NOT ({unknown})"])
+    with readonly_connection() as con:
+        df = query_df(f"""
+            SELECT year, municipality_of_production AS municipality,
                    COALESCE(state, '') AS state, COALESCE(biome, '') AS biome,
                    {VOLUME} AS volume_tonnes, {EXPOSURE} AS exposure_ha
-            FROM {table}
+            FROM {SUPPLY}
             WHERE {' AND '.join(where)}
-            GROUP BY ALL
+            GROUP BY year, municipality_of_production, COALESCE(state, ''), COALESCE(biome, '')
             ORDER BY {order_by} DESC NULLS LAST
-            LIMIT ?
-        """, params + [int(limit)]).fetchdf()
+            LIMIT %s
+        """, params + [int(limit)], con=con)
         notes = [rm.RANKING_NOTE, rm.WINDOW_5Y]
         if not include_unknown:
-            notes.insert(1, _share_note(conn, table, base, params, unknown, "linhas de origem não rastreada (UNKNOWN)"))
-        filters = {"year": year, "state": state, "biome": biome}
-        _attach_metadata(df, source=table, unit="tonnes / hectares", period=PERIOD, filters=filters)
-        return rm.attach(
-            df, cadeia=SOY, escopo=rm.FLOWS, ano=year, agrupado_por="município de produção",
-            ordenado_por=f"{order_by} (maior primeiro), {limit} primeiras linhas",
-            filtros={"state": state, "biome": biome},
-            excluidos=[] if include_unknown else ["município de origem não rastreado (UNKNOWN)"],
-            unidades={k: UNITS[k] for k in ("volume_tonnes", "exposure_ha")}, notas=notes)
-    finally:
-        conn.close()
+            notes.insert(1, _share_note(con, base, params, unknown, "linhas de origem não rastreada (UNKNOWN)"))
+    filters = {"year": year, "state": state, "biome": biome}
+    _attach_metadata(df, source=SUPPLY, unit="tonnes / hectares", period=PERIOD, filters=filters)
+    return rm.attach(
+        df, cadeia=SOY, escopo=rm.FLOWS, ano=year, agrupado_por="município de produção",
+        ordenado_por=f"{order_by} (maior primeiro), {limit} primeiras linhas",
+        filtros={"state": state, "biome": biome},
+        excluidos=[] if include_unknown else ["município de origem não rastreado (UNKNOWN)"],
+        unidades={k: UNITS[k] for k in ("volume_tonnes", "exposure_ha")}, notas=notes)
 
 
 def top_exporters(limit: int = 10, year: int | None = None, by_group: bool = True, order_by: str = "exposure_ha",
@@ -262,90 +185,76 @@ def top_exporters(limit: int = 10, year: int | None = None, by_group: bool = Tru
     _check_order(order_by)
     year = year or latest_year()
     key = "exporter_group" if by_group else "exporter"
-    conn = _connect()
-    try:
-        table = _supply(conn)
-        base, params = [f"{YEAR} = ?", f"{key} IS NOT NULL"], [year]
-        names = ", ".join(f"'{n}'" for n in NOT_AN_EXPORTER)
-        unidentified = f"{key} IN ({names})"
-        where = base + ([] if include_unidentified else [f"NOT ({unidentified})"])
-        df = conn.execute(f"""
-            SELECT {YEAR} AS year, {key}, {VOLUME} AS volume_tonnes, {EXPOSURE} AS exposure_ha
-            FROM {table}
+    base, params = ["year = %s", f"{key} IS NOT NULL"], [year]
+    names = ", ".join(f"'{n}'" for n in NOT_AN_EXPORTER)
+    unidentified = f"{key} IN ({names})"
+    where = base + ([] if include_unidentified else [f"NOT ({unidentified})"])
+    with readonly_connection() as con:
+        df = query_df(f"""
+            SELECT year, {key}, {VOLUME} AS volume_tonnes, {EXPOSURE} AS exposure_ha
+            FROM {SUPPLY}
             WHERE {' AND '.join(where)}
-            GROUP BY ALL
+            GROUP BY year, {key}
             ORDER BY {order_by} DESC NULLS LAST
-            LIMIT ?
-        """, params + [int(limit)]).fetchdf()
+            LIMIT %s
+        """, params + [int(limit)], con=con)
         notes = [rm.RANKING_NOTE, rm.WINDOW_5Y]
         if not include_unidentified:
-            notes.insert(1, _share_note(conn, table, base, params, unidentified,
+            notes.insert(1, _share_note(con, base, params, unidentified,
                                         "soja processada no Brasil e fluxos sem exportador identificado"))
-        _attach_metadata(df, source=table, unit="tonnes / hectares", period=PERIOD, filters={"year": year})
-        return rm.attach(
-            df, cadeia=SOY, escopo=rm.FLOWS, ano=year,
-            agrupado_por="grupo econômico exportador (exporter_group)" if by_group
-            else "empresa exportadora (exporter; uma empresa pode pertencer a um grupo maior)",
-            ordenado_por=f"{order_by} (maior primeiro), {limit} primeiras linhas",
-            excluidos=[] if include_unidentified else [
-                "PROCESSED DOMESTICALLY (soja processada no Brasil, não é exportador)",
-                "UNKNOWN / UNKNOWN CUSTOMER (exportador não identificado)"],
-            unidades={k: UNITS[k] for k in ("volume_tonnes", "exposure_ha")}, notas=notes)
-    finally:
-        conn.close()
+    _attach_metadata(df, source=SUPPLY, unit="tonnes / hectares", period=PERIOD, filters={"year": year})
+    return rm.attach(
+        df, cadeia=SOY, escopo=rm.FLOWS, ano=year,
+        agrupado_por="grupo econômico exportador (exporter_group)" if by_group
+        else "empresa exportadora (exporter; uma empresa pode pertencer a um grupo maior)",
+        ordenado_por=f"{order_by} (maior primeiro), {limit} primeiras linhas",
+        excluidos=[] if include_unidentified else [
+            "PROCESSED DOMESTICALLY (soja processada no Brasil, não é exportador)",
+            "UNKNOWN / UNKNOWN CUSTOMER (exportador não identificado)"],
+        unidades={k: UNITS[k] for k in ("volume_tonnes", "exposure_ha")}, notas=notes)
 
 
 def top_destinations(limit: int = 10, year: int | None = None, state: str | None = None,
                      include_domestic: bool = False) -> pd.DataFrame:
     """Soja: países de primeira importação por volume em um ano (padrão: o mais recente), sem o consumo interno."""
     year = year or latest_year()
-    conn = _connect()
-    try:
-        table = _supply(conn)
-        extra, params = _text_filters((("state", state),))
-        where = [f"{YEAR} = ?", "country_of_first_import IS NOT NULL"] + extra
-        if not include_domestic:
-            where.append(f"country_of_first_import <> '{DOMESTIC_DESTINATION}'")
-        df = conn.execute(f"""
-            SELECT {YEAR} AS year, country_of_first_import AS destination,
-                   {VOLUME} AS volume_tonnes, {EXPOSURE} AS exposure_ha
-            FROM {table}
-            WHERE {' AND '.join(where)}
-            GROUP BY ALL
-            ORDER BY volume_tonnes DESC NULLS LAST
-            LIMIT ?
-        """, [year] + params + [int(limit)]).fetchdf()
-        _attach_metadata(df, source=table, unit="tonnes", period=PERIOD, filters={"year": year, "state": state})
-        return rm.attach(
-            df, cadeia=SOY, escopo=rm.FLOWS, ano=year, agrupado_por="país de primeira importação",
-            ordenado_por=f"volume_tonnes (maior primeiro), {limit} primeiras linhas", filtros={"state": state},
-            excluidos=[] if include_domestic else [f"consumo interno (destino {DOMESTIC_DESTINATION})"],
-            unidades={k: UNITS[k] for k in ("volume_tonnes", "exposure_ha")}, notas=[rm.RANKING_NOTE, rm.WINDOW_5Y])
-    finally:
-        conn.close()
+    extra, params = _text_filters((("state", state),))
+    where = ["year = %s", "country_of_first_import IS NOT NULL"] + extra
+    if not include_domestic:
+        where.append(f"country_of_first_import <> '{DOMESTIC_DESTINATION}'")
+    df = query_df(f"""
+        SELECT year, country_of_first_import AS destination,
+               {VOLUME} AS volume_tonnes, {EXPOSURE} AS exposure_ha
+        FROM {SUPPLY}
+        WHERE {' AND '.join(where)}
+        GROUP BY year, country_of_first_import
+        ORDER BY volume_tonnes DESC NULLS LAST
+        LIMIT %s
+    """, [year] + params + [int(limit)])
+    _attach_metadata(df, source=SUPPLY, unit="tonnes", period=PERIOD, filters={"year": year, "state": state})
+    return rm.attach(
+        df, cadeia=SOY, escopo=rm.FLOWS, ano=year, agrupado_por="país de primeira importação",
+        ordenado_por=f"volume_tonnes (maior primeiro), {limit} primeiras linhas", filtros={"state": state},
+        excluidos=[] if include_domestic else [f"consumo interno (destino {DOMESTIC_DESTINATION})"],
+        unidades={k: UNITS[k] for k in ("volume_tonnes", "exposure_ha")}, notas=[rm.RANKING_NOTE, rm.WINDOW_5Y])
 
 
 def yearly_trend(state: str | None = None, biome: str | None = None, exporter_group: str | None = None) -> pd.DataFrame:
     """Soja: série anual de volume, exposição e emissões brutas da cadeia, com filtros opcionais."""
-    conn = _connect()
-    try:
-        table = _supply(conn)
-        extra, params = _text_filters((("state", state), ("biome", biome), ("exporter_group", exporter_group)))
-        df = conn.execute(f"""
-            SELECT {YEAR} AS year, {VOLUME} AS volume_tonnes, {EXPOSURE} AS exposure_ha,
-                   SUM(TRY_CAST({GROSS_COL} AS DOUBLE)) AS gross_emissions_tco2e
-            FROM {table}
-            WHERE {' AND '.join(['year IS NOT NULL'] + extra)}
-            GROUP BY ALL
-            ORDER BY year
-        """, params).fetchdf()
-        _attach_metadata(df, source=table, unit="tonnes / hectares / tCO2e", period=PERIOD, filters={})
-        return rm.attach(
-            df, cadeia=SOY, escopo=rm.FLOWS, agrupado_por="ano (uma linha por ano)", ordenado_por="ano",
-            filtros={"state": state, "biome": biome, "exporter_group": exporter_group}, unidades=UNITS,
-            notas=["inclui a origem não rastreada (UNKNOWN) e a soja processada no Brasil, salvo filtro", rm.WINDOW_5Y])
-    finally:
-        conn.close()
+    extra, params = _text_filters((("state", state), ("biome", biome), ("exporter_group", exporter_group)))
+    df = query_df(f"""
+        SELECT year, {VOLUME} AS volume_tonnes, {EXPOSURE} AS exposure_ha,
+               SUM({GROSS_COL}) AS gross_emissions_tco2e
+        FROM {SUPPLY}
+        WHERE {' AND '.join(['year IS NOT NULL'] + extra)}
+        GROUP BY year
+        ORDER BY year
+    """, params)
+    _attach_metadata(df, source=SUPPLY, unit="tonnes / hectares / tCO2e", period=PERIOD, filters={})
+    return rm.attach(
+        df, cadeia=SOY, escopo=rm.FLOWS, agrupado_por="ano (uma linha por ano)", ordenado_por="ano",
+        filtros={"state": state, "biome": biome, "exporter_group": exporter_group}, unidades=UNITS,
+        notas=["inclui a origem não rastreada (UNKNOWN) e a soja processada no Brasil, salvo filtro", rm.WINDOW_5Y])
 
 
 def exposure_by_municipality(limit: int = 10, year: int | None = None) -> pd.DataFrame:
@@ -355,29 +264,24 @@ def exposure_by_municipality(limit: int = 10, year: int | None = None) -> pd.Dat
 def deforestation_by_biome(year: int | None = None) -> pd.DataFrame:
     """Soja: exposição ao desmatamento e volume por bioma em um ano (padrão: o mais recente)."""
     year = year or latest_year()
-    conn = _connect()
-    try:
-        table = _supply(conn)
-        df = conn.execute(f"""
-            SELECT {YEAR} AS year, biome, {EXPOSURE} AS exposure_ha, {VOLUME} AS volume_tonnes
-            FROM {table}
-            WHERE {YEAR} = ? AND biome IS NOT NULL
-            GROUP BY ALL
-            ORDER BY exposure_ha DESC NULLS LAST
-        """, [year]).fetchdf()
-        rm.add_position(df, "biome", "exposure_ha")
-        _attach_metadata(df, source=table, unit="hectares", period=PERIOD, filters={"year": year})
-        return rm.attach(
-            df, cadeia=SOY, escopo=rm.FLOWS, ano=year, agrupado_por="bioma de produção",
-            ordenado_por="exposure_ha (maior primeiro), todos os biomas",
-            unidades={k: UNITS[k] for k in ("exposure_ha", "volume_tonnes")},
-            notas=["a linha UNKNOWN é a origem não rastreada: não é um bioma e não pode ser atribuída a nenhum deles",
-                   rm.POSITION_NOTE.format(col="exposure_ha"), rm.WINDOW_5Y])
-    finally:
-        conn.close()
+    df = query_df(f"""
+        SELECT year, biome, {EXPOSURE} AS exposure_ha, {VOLUME} AS volume_tonnes
+        FROM {SUPPLY}
+        WHERE year = %s AND biome IS NOT NULL
+        GROUP BY year, biome
+        ORDER BY exposure_ha DESC NULLS LAST, volume_tonnes DESC NULLS LAST, biome
+    """, [year])
+    rm.add_position(df, "biome", "exposure_ha")
+    _attach_metadata(df, source=SUPPLY, unit="hectares", period=PERIOD, filters={"year": year})
+    return rm.attach(
+        df, cadeia=SOY, escopo=rm.FLOWS, ano=year, agrupado_por="bioma de produção",
+        ordenado_por="exposure_ha (maior primeiro), todos os biomas",
+        unidades={k: UNITS[k] for k in ("exposure_ha", "volume_tonnes")},
+        notas=["a linha UNKNOWN é a origem não rastreada: não é um bioma e não pode ser atribuída a nenhum deles",
+               rm.POSITION_NOTE.format(col="exposure_ha"), rm.WINDOW_5Y])
 
 
-# --- Métricas territoriais e instalações (tabelas criadas por src/soy/territorial.py) ---
+# --- Métricas territoriais e instalações (tabelas carregadas por src/trase_load.py) ---
 
 SPATIAL_LEVELS = ("country", "biome", "state", "municipality")
 FACILITY_GROUPS = {"state": "state", "municipality": "municipality, state", "company": "company",
@@ -398,39 +302,37 @@ def territorial_metric(metric: str, level: str = "state", year: int | None = Non
         raise ValueError(f"metric deve ser um de: {', '.join(spatial_metric_names())}")
     if level not in SPATIAL_LEVELS:
         raise ValueError(f"level deve ser um de: {', '.join(SPATIAL_LEVELS)}")
-    where, params = ["metric = ?", "level = ?"], [metric, level]
+    where, params = ["metric = %s", "level = %s"], [metric, level]
     if year:
-        where.append("year = ?")
+        where.append("year = %s")
         params.append(year)
     else:
-        where.append("year = (SELECT MAX(year) FROM soy_spatial_metrics WHERE metric = ? AND level = ? AND value IS NOT NULL)")
+        where.append("year = (SELECT MAX(year) FROM soy_spatial_metrics WHERE metric = %s AND level = %s "
+                     "AND value IS NOT NULL)")
         params += [metric, level]
     if region:
-        where.append("upper(strip_accents(region)) = upper(strip_accents(?))")
+        where.append("upper(strip_accents(region)) = upper(strip_accents(%s))")
         params.append(region)
     if parent_region:
-        where.append("upper(strip_accents(parent_region)) = upper(strip_accents(?))")
+        where.append("upper(strip_accents(parent_region)) = upper(strip_accents(%s))")
         params.append(parent_region)
-    con = _connect()
-    try:
-        df = con.execute(f"""
+    with readonly_connection() as con:
+        df = query_df(f"""
             SELECT year, level, region, parent_region, metric, value, unit
             FROM soy_spatial_metrics
             WHERE {' AND '.join(where)}
-            ORDER BY value {'ASC' if ascending else 'DESC'} NULLS LAST
-            LIMIT ?
-        """, params + [int(limit)]).fetchdf()
-        info = con.execute("SELECT unit, description, additive FROM soy_metric_catalog WHERE metric = ?",
-                           [metric]).fetchone() or ("", "", True)
-        return rm.attach(
-            df, cadeia=SOY, escopo=rm.TERRITORIAL, ano=int(df["year"].iloc[0]) if len(df) else year,
-            agrupado_por=f"região (nível {level})",
-            ordenado_por=f"value ({'menor' if ascending else 'maior'} primeiro), {limit} primeiras linhas",
-            filtros={"metric": metric, "region": region, "parent_region": parent_region},
-            unidades={"value": f"{info[0]} ({info[1]})"},
-            notas=[] if info[2] else ["esta métrica não pode ser somada nem ter média simples entre regiões"])
-    finally:
-        con.close()
+            ORDER BY value {'ASC' if ascending else 'DESC'} NULLS LAST, region
+            LIMIT %s
+        """, params + [int(limit)], con=con)
+        info = query_one("SELECT unit, description, additive FROM soy_metric_catalog WHERE metric = %s",
+                         [metric], con=con) or ("", "", True)
+    return rm.attach(
+        df, cadeia=SOY, escopo=rm.TERRITORIAL, ano=int(df["year"].iloc[0]) if len(df) else year,
+        agrupado_por=f"região (nível {level})",
+        ordenado_por=f"value ({'menor' if ascending else 'maior'} primeiro), {limit} primeiras linhas",
+        filtros={"metric": metric, "region": region, "parent_region": parent_region},
+        unidades={"value": f"{info[0]} ({info[1]})"},
+        notas=[] if info[2] else ["esta métrica não pode ser somada nem ter média simples entre regiões"])
 
 
 def facilities_summary(group_by: str = "state", state: str | None = None, municipality: str | None = None,
@@ -444,36 +346,32 @@ def facilities_summary(group_by: str = "state", state: str | None = None, munici
     where, params = _text_filters((("state", state), ("municipality", municipality), ("category", category)))
     where = ["TRUE"] + where
     if company:
-        where.append("company ILIKE ?")
+        where.append("company ILIKE %s")
         params.append(f"%{company}%")
     cols = FACILITY_GROUPS[group_by]
-    con = _connect()
-    try:
-        df = con.execute(f"""
-            SELECT {cols},
-                   COUNT(*) AS facilities,
-                   COUNT(*) FILTER (WHERE category = 'PROCESSING') AS processing_facilities,
-                   COUNT(*) FILTER (WHERE processing_capacity_t_day > 0) AS facilities_with_processing_capacity,
-                   SUM(storage_capacity_t) AS storage_capacity_t,
-                   SUM(processing_capacity_t_day) AS processing_capacity_t_day
-            FROM soy_facilities
-            WHERE {' AND '.join(where)}
-            GROUP BY {cols}
-            ORDER BY {order_by} DESC NULLS LAST
-            LIMIT ?
-        """, params + [int(limit)]).fetchdf()
-        return rm.attach(
-            df, cadeia=SOY, escopo=rm.FACILITIES, agrupado_por=group_by,
-            ordenado_por=f"{order_by} (maior primeiro), {limit} primeiras linhas",
-            filtros={"state": state, "municipality": municipality, "category": category, "company": company},
-            unidades={
-                "facilities": "nº de instalações cadastradas (armazéns + processadoras)",
-                "processing_facilities": "nº de instalações da categoria PROCESSING",
-                "facilities_with_processing_capacity": "nº de instalações com capacidade de processamento informada (> 0)",
-                "storage_capacity_t": "t (capacidade de armazenagem)",
-                "processing_capacity_t_day": "t/dia (capacidade de processamento)"},
-            notas=[rm.RANKING_NOTE,
-                   "as duas contagens de processamento podem diferir: há instalação PROCESSING sem capacidade informada",
-                   "cadastro sem ano de referência"])
-    finally:
-        con.close()
+    df = query_df(f"""
+        SELECT {cols},
+               COUNT(*) AS facilities,
+               COUNT(*) FILTER (WHERE category = 'PROCESSING') AS processing_facilities,
+               COUNT(*) FILTER (WHERE processing_capacity_t_day > 0) AS facilities_with_processing_capacity,
+               SUM(storage_capacity_t) AS storage_capacity_t,
+               SUM(processing_capacity_t_day) AS processing_capacity_t_day
+        FROM soy_facilities
+        WHERE {' AND '.join(where)}
+        GROUP BY {cols}
+        ORDER BY {order_by} DESC NULLS LAST, {cols}
+        LIMIT %s
+    """, params + [int(limit)])
+    return rm.attach(
+        df, cadeia=SOY, escopo=rm.FACILITIES, agrupado_por=group_by,
+        ordenado_por=f"{order_by} (maior primeiro), {limit} primeiras linhas",
+        filtros={"state": state, "municipality": municipality, "category": category, "company": company},
+        unidades={
+            "facilities": "nº de instalações cadastradas (armazéns + processadoras)",
+            "processing_facilities": "nº de instalações da categoria PROCESSING",
+            "facilities_with_processing_capacity": "nº de instalações com capacidade de processamento informada (> 0)",
+            "storage_capacity_t": "t (capacidade de armazenagem)",
+            "processing_capacity_t_day": "t/dia (capacidade de processamento)"},
+        notas=[rm.RANKING_NOTE,
+               "as duas contagens de processamento podem diferir: há instalação PROCESSING sem capacidade informada",
+               "cadastro sem ano de referência"])

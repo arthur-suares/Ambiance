@@ -129,7 +129,7 @@ def test_validador_de_leis_exige_fonte_citacao_e_unidade_por_linha():
 
 
 def test_componente_de_lei_com_dados_do_trase_e_bloqueado():
-    ds = DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", "q", pd.DataFrame({"a": [1]}))
+    ds = DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", "q", pd.DataFrame({"a": [1]}))
     w = WidgetSpec(id="q", kind="quote", title="Artigos", dataset_id="D1", unit="citação",
                    source=f"{LAWS_SOURCE} [D1]", columns=["a"])
     assert any("acervo de leis" in i.message for i in validate_widget_deterministic(w, {"D1": ds}))
@@ -182,7 +182,7 @@ def test_validador_metodologico_dos_dois_lados():
     w = WidgetSpec(id="w", kind="table", title="Multas da Lei de Crimes Ambientais", dataset_id="D1", unit="R$",
                    source=f"{LAWS_SOURCE} [D1]", columns=["lei"])
     leis = DatasetResult("D1", "laws", LAWS_SOURCE, "search_laws", "q", pd.DataFrame({"lei": ["x"]}))
-    trase = DatasetResult("D1", "soy.duckdb", "Trase", "run_soy_sql", "q", pd.DataFrame({"lei": ["x"]}))
+    trase = DatasetResult("D1", "trase.soy", "Trase", "run_soy_sql", "q", pd.DataFrame({"lei": ["x"]}))
     assert [i for i in validate_widget_methodological(w, leis) if i.code == "alegacao"] == []
     assert [i for i in validate_widget_methodological(w, trase) if i.code == "alegacao"]
 
@@ -265,7 +265,7 @@ def test_banco_de_leis_fora_do_ar_explica_sem_quebrar(monkeypatch):
 
 def _misto(monkeypatch, available):
     orq = _orq(monkeypatch, available=available)
-    trase = DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1",
+    trase = DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1",
                           pd.DataFrame({"municipality": ["A", "B"], "exposicao_ha": [2.0, 1.0]}))
     spec_trase = parse_dashboard_spec({"title": "Exposição e base legal", "widgets": [
         {"id": "b", "kind": "bar", "title": "Exposição por município", "dataset_id": "D1", "x": "municipality",

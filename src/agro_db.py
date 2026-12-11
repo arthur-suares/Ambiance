@@ -16,7 +16,8 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
-from src.config import PG_CONNECT_TIMEOUT, PG_DATABASE, PG_HOST, PG_PASSWORD, PG_PORT, PG_USER, PROJECT_ROOT
+from src.config import PROJECT_ROOT
+from src.pg_readonly import connect_llm
 
 GEOJSON_PATH = PROJECT_ROOT / "data" / "raw" / "onda2" / "ibge_malha_municipios_br.geojson"
 PLACES_PATH = PROJECT_ROOT / "web" / "data" / "trase_network_places.json"
@@ -172,15 +173,8 @@ def _clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 @contextmanager
 def readonly_conn(timeout_ms: int = 15000):
-    con = psycopg.connect(
-        host=PG_HOST,
-        port=PG_PORT,
-        user=PG_USER,
-        password=PG_PASSWORD,
-        dbname=PG_DATABASE,
-        connect_timeout=PG_CONNECT_TIMEOUT,
-        row_factory=dict_row,
-    )
+    # Usuário sem privilégios (membro de agro_ro), não o administrador: ver src/pg_readonly.py.
+    con = connect_llm(row_factory=dict_row)
     try:
         with con.cursor() as cur:
             cur.execute("BEGIN TRANSACTION READ ONLY")
@@ -932,12 +926,14 @@ def get_facilities(
 
 
 def run_readonly_sql(sql: str, max_rows: int = 100) -> tuple[list[str], list[dict[str, Any]]]:
-    cleaned = sql.strip().rstrip(";")
-    if not cleaned.lower().startswith(("select", "with")):
-        raise ValueError("Apenas consultas SELECT/WITH são permitidas.")
+    from src.sql_guard import clean_select
+
+    # clean_select recusa (ValueError) o que não for um único SELECT/WITH e as funções que
+    # desfariam o SET ROLE agro_ro; prepare=True usa o protocolo estendido (um comando só).
+    cleaned = clean_select(sql)
     with readonly_conn(timeout_ms=15000) as con:
         with con.cursor() as cur:
-            cur.execute(f"SELECT * FROM ({cleaned}) AS _q LIMIT {int(max_rows)}")
+            cur.execute(f"SELECT * FROM (\n{cleaned}\n) AS _q LIMIT {int(max_rows)}", prepare=True)
             rows = _clean_rows(cur.fetchall())
             cols = [d.name for d in cur.description] if cur.description else []
             return cols, rows

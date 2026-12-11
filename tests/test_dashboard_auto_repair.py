@@ -8,7 +8,7 @@ from src.dashboard.schemas import DashboardSpec, DatasetResult, WidgetSpec
 
 
 def _ds(did, df):
-    return DatasetResult(dataset_id=did, database="trase.duckdb", source_label="Trase", tool_name="run_sql",
+    return DatasetResult(dataset_id=did, database="trase.beef", source_label="Trase", tool_name="run_sql",
                          query_summary="SELECT ...", df=df)
 
 

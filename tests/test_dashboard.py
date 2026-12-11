@@ -3,7 +3,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 import sys
 
-import duckdb
 import pandas as pd
 import pytest
 
@@ -90,7 +89,7 @@ def sample_datasets() -> list[DatasetResult]:
     return [
         DatasetResult(
             dataset_id="D1",
-            database="trase.duckdb",
+            database="trase.beef",
             source_label="Trase — Cadeia da carne bovina (trase.duckdb)",
             tool_name="top_municipalities",
             query_summary='top_municipalities({"state": "PARA", "year": 2023})',
@@ -99,7 +98,7 @@ def sample_datasets() -> list[DatasetResult]:
         ),
         DatasetResult(
             dataset_id="D2",
-            database="trase.duckdb",
+            database="trase.beef",
             source_label="Trase — Cadeia da carne bovina (trase.duckdb)",
             tool_name="yearly_trend",
             query_summary='yearly_trend({"state": "PARA"})',
@@ -110,36 +109,26 @@ def sample_datasets() -> list[DatasetResult]:
 
 
 @pytest.fixture
-def temp_beef_duckdb(tmp_path, monkeypatch):
-    db_path = tmp_path / "trase.duckdb"
-    con = duckdb.connect(str(db_path))
-    try:
-        rows = [
-            (2023, "AMAZONIA", "PARA", f"MUNI_{i:03d}", "JBS", "CHINA", 1000.0 + i, 5000.0 + i, 100.0 + i)
-            for i in range(1, 86)
-        ]
-        con.execute("""
-            CREATE TABLE supply_chain (
-                year INTEGER,
-                biome VARCHAR,
-                state_of_production VARCHAR,
-                municipality_of_production VARCHAR,
-                exporter_group VARCHAR,
-                country_of_destination VARCHAR,
-                volume DOUBLE,
-                fob DOUBLE,
-                cattle_deforestation_5_year_total_exposure DOUBLE
-            )
-        """)
-        con.executemany("INSERT INTO supply_chain VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
-    finally:
-        con.close()
-
-    monkeypatch.setattr(config_mod, "DUCKDB_PATH", db_path)
-    monkeypatch.setattr(database_mod, "DUCKDB_PATH", db_path)
-    monkeypatch.setattr(data_agent_mod, "DUCKDB_PATH", db_path)
-    monkeypatch.setattr(orchestrator_mod, "DUCKDB_PATH", db_path)
-    return db_path
+def temp_beef_db(pg_schema):
+    rows = [
+        (2023, "AMAZONIA", "PARA", f"MUNI_{i:03d}", "JBS", "CHINA", 1000.0 + i, 5000.0 + i, 100.0 + i)
+        for i in range(1, 86)
+    ]
+    pg_schema("""
+        CREATE TABLE supply_chain (
+            year INTEGER,
+            biome TEXT,
+            state_of_production TEXT,
+            municipality_of_production TEXT,
+            exporter_group TEXT,
+            country_of_destination TEXT,
+            volume DOUBLE PRECISION,
+            fob DOUBLE PRECISION,
+            cattle_deforestation_5_year_total_exposure DOUBLE PRECISION
+        )
+    """)
+    pg_schema("INSERT INTO supply_chain VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)", rows)
+    return pg_schema.schema
 
 
 # --- Testes de contratos, truncamento e isolamento de erros ----------------------
@@ -183,7 +172,7 @@ def test_dataset_prompt_truncates_at_60_rows():
     big_df = pd.DataFrame({"idx": list(range(100)), "val": [float(i) for i in range(100)]})
     ds = DatasetResult(
         dataset_id="D1",
-        database="trase.duckdb",
+        database="trase.beef",
         source_label="Trase — Carne bovina",
         tool_name="run_sql",
         query_summary="SELECT idx, val FROM t",
@@ -284,7 +273,7 @@ def test_reviewer_calls_llm_only_after_deterministic_passes(monkeypatch, sample_
 
 # --- Teste do Agente de Dados + Guardrails read-only no DuckDB -------------------
 
-def test_data_agent_enforces_readonly_guardrails_and_returns_full_df(monkeypatch, temp_beef_duckdb):
+def test_data_agent_enforces_readonly_guardrails_and_returns_full_df(monkeypatch, temp_beef_db):
     fake_client = FakeAnthropicClient([
         # Rodada 1: tenta DDL proibido e uma consulta SELECT válida com 85 linhas
         _multi_tool_response([
@@ -398,7 +387,7 @@ def test_renderer_renders_all_4_types_and_shows_warning_for_invalid_chart(sample
 
 # --- Testes do Orquestrador (ciclo de revisão até 2 rodadas + degradação) --------
 
-def test_orchestrator_fixes_spec_in_one_revision(monkeypatch, temp_beef_duckdb, tmp_path):
+def test_orchestrator_fixes_spec_in_one_revision(monkeypatch, temp_beef_db, tmp_path):
     monkeypatch.setattr("src.soy.queries.is_available", lambda: False)
     monkeypatch.setattr("src.queries.latest_year", lambda: 2023)
 
@@ -484,7 +473,7 @@ def test_orchestrator_fixes_spec_in_one_revision(monkeypatch, temp_beef_duckdb, 
     assert "Este gráfico não pôde ser exibido" not in res.html
 
 
-def test_orchestrator_caps_at_2_revisions_and_keeps_valid_charts(monkeypatch, temp_beef_duckdb, tmp_path):
+def test_orchestrator_caps_at_2_revisions_and_keeps_valid_charts(monkeypatch, temp_beef_db, tmp_path):
     assert MAX_REVISIONS == 2
     monkeypatch.setattr("src.soy.queries.is_available", lambda: False)
     monkeypatch.setattr("src.queries.latest_year", lambda: 2023)
@@ -554,7 +543,7 @@ def test_orchestrator_caps_at_2_revisions_and_keeps_valid_charts(monkeypatch, te
 
 # --- Teste da CLI (`python -m src.cli dashboard "..."`) --------------------------
 
-def test_cli_dashboard_saves_html_and_opens_browser(monkeypatch, temp_beef_duckdb, tmp_path):
+def test_cli_dashboard_saves_html_and_opens_browser(monkeypatch, temp_beef_db, tmp_path):
     from src import cli
 
     monkeypatch.setattr("src.soy.queries.is_available", lambda: False)

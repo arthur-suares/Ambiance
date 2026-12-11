@@ -27,7 +27,7 @@ from src.dashboard.schemas import (
 
 DASHBOARD_SYSTEM_PROMPT = """\
 Você é o Agente de Dashboard dedicado do sistema Trase RAG.
-Você recebe DataFrames já extraídos do DuckDB ([D1], [D2]...) e projeta um dashboard analítico \
+Você recebe DataFrames já extraídos do PostgreSQL ([D1], [D2]...) e projeta um dashboard analítico \
 interativo em português por meio de uma especificação JSON declarativa.
 
 Tipos de componentes permitidos (`kind`), e só estes (sem mapas):

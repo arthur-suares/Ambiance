@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from src.soy.catalog import load_manifest
-from src.soy.ingest import ingest_soy_datasets, profile_file
+from src.soy.ingest import detect_missing_datasets, profile_file
 from src.soy.routing import route_question
 
 
@@ -92,12 +92,15 @@ def test_manifest_present_and_loadable():
     assert any(item.get("commodity") == "soy" for item in manifest)
 
 
-def test_ingest_soy_dataset_supports_csv_and_parquet(synthetic_manifest):
+def test_profile_and_missing_detection_support_csv_and_parquet(synthetic_manifest):
     manifest, tmp_path = synthetic_manifest
-    summary = ingest_soy_datasets(manifest=manifest, data_root=tmp_path, duckdb_path=tmp_path / "soy.duckdb")
-    assert summary["ingested"] >= 2
-    assert summary["missing"] == []
-    assert (tmp_path / "soy.duckdb").exists()
+    assert detect_missing_datasets(manifest, data_root=tmp_path) == []
+    for item in manifest:
+        profile = profile_file(tmp_path / item["source_file"])
+        assert profile["row_count"] == 2
+        assert "year" in profile["columns"]
+    (tmp_path / "soy_deforestation.parquet").unlink()
+    assert detect_missing_datasets(manifest, data_root=tmp_path) == ["soy_deforestation"]
 
 
 def test_profile_file_reports_schema_and_sample(tmp_path):
@@ -116,9 +119,7 @@ def test_question_routing_uses_soy_domain():
 
 
 def test_territorial_tables_built_from_spatial_and_facilities(tmp_path):
-    import duckdb
-
-    from src.soy.territorial import build_extra_tables
+    from src.soy.territorial import read_soy_facilities, read_spatial_metrics
 
     raw = tmp_path / "raw"
     raw.mkdir()
@@ -138,9 +139,11 @@ def test_territorial_tables_built_from_spatial_and_facilities(tmp_path):
         "1,BR-1,0,ACME (3),PROCESSING,HUB,,,NONE,MATO GROSSO,SORRISO,1,-12,-55,1000,50,X,SICARM\n",
         encoding="utf-8")
 
-    con = duckdb.connect()
-    summary = build_extra_tables(con, tmp_path)
-    assert summary["spatial_metrics"] == {"files": 2, "rows": 3, "warnings": []}
-    assert summary["facilities"]["rows"] == 1
-    assert con.execute("SELECT value FROM soy_spatial_metrics WHERE metric = 'soy_yield_t_per_ha'").fetchone()[0] is None
-    assert con.execute("SELECT company, start_activity_date FROM soy_facilities").fetchone() == ("ACME", None)
+    spatial, used, warnings = read_spatial_metrics(tmp_path)
+    assert (len(used), len(spatial), warnings) == (2, 3, [])
+    assert spatial.loc[spatial.metric == "soy_yield_t_per_ha", "value"].isna().all()
+    facilities, filename = read_soy_facilities(tmp_path)
+    assert filename == "Brazil_soy_facilities_map_v1.csv"
+    assert len(facilities) == 1
+    row = facilities.iloc[0]
+    assert row["company"] == "ACME" and pd.isna(row["start_activity_date"])

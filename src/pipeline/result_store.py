@@ -19,6 +19,7 @@ import pandas as pd
 
 from src.config import PROJECT_ROOT
 from src.dashboard.schemas import DatasetResult
+from src.database import BEEF_DATABASE
 
 DEFAULT_SESSIONS_DIR = PROJECT_ROOT / "outputs" / "sessions"
 DEFAULT_MAX_DATASETS = 20
@@ -109,7 +110,7 @@ class ResultStore:
                             df = df.head(self.max_rows).copy()
                         ds = DatasetResult(
                             dataset_id=did,
-                            database=str(entry.get("database") or "trase.duckdb"),
+                            database=str(entry.get("database") or BEEF_DATABASE),
                             source_label=str(entry.get("source_label") or "Trase"),
                             tool_name=str(entry.get("tool_name") or ""),
                             query_summary=str(entry.get("query_summary") or ""),

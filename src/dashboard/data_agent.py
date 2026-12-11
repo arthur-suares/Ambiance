@@ -1,9 +1,9 @@
-"""Agente de dados (2): executa consultas somente-leitura nos bancos DuckDB e devolve DataFrames.
+"""Agente de dados (2): executa consultas somente-leitura no PostgreSQL (schema trase) e devolve DataFrames.
 
 Reaproveita integralmente:
 - as consultas prontas de `src/queries.py` (carne bovina), `src/soy/queries.py` (soja) e `find_entity`;
-- `run_readonly_sql` de `src/database.py` (conexão `read_only=True`, `enable_external_access=False`,
-  `lock_configuration=True`, parser restrito a um único `SELECT`, timeout e `LIMIT`);
+- `run_readonly_sql` de `src/database.py` (transação READ ONLY com o papel `agro_ro`, um único
+  `SELECT` validado por `src/sql_guard.py`, timeout e `LIMIT`);
 - o dicionário de dados (`render_prompt`) e o esquema da soja (`schema_prompt`), com `cache_control`.
 
 Os previews enviados ao LLM no loop de ferramentas são truncados em `MAX_ROWS_TO_LLM` (60) linhas,
@@ -19,12 +19,12 @@ import pandas as pd
 
 from src import queries
 from src.agent import QUERY_FUNCS, SOY_RULES, SOY_TOOLS, SOY_UNAVAILABLE, TOOLS, ToolCall, tool_call_summary
-from src.config import DASHBOARD_EXTRA_PARAMS, DUCKDB_PATH, LLM_MODEL
+from src.config import DASHBOARD_EXTRA_PARAMS, LLM_MODEL
 from src.dashboard.data_base import common_base_line
 from src.dashboard.dimensions import DIMENSIONS, GLOSSARY_PROMPT, dimension_line
 from src.dashboard.schemas import DataAgentResult, DatasetResult, MAX_ROWS_TO_LLM, OrchestratorPlan, round_sig
 from src.data_dictionary import render_prompt
-from src.database import SqlError, run_readonly_sql
+from src.database import BEEF_DATABASE, SOY_DATABASE, SqlError, is_available, run_readonly_sql
 from src.rag import get_client
 from src.soy import queries as soy_queries
 
@@ -60,12 +60,14 @@ Em rankings de destino, mantenha BRAZIL só se a pergunta pedir o consumo domés
 (ano, entidade, valor). Não reclassifique a cada ano (o gráfico teria mais de N linhas), não classifique pela \
 soma de vários anos e não use LIMIT sobre linhas ano×entidade (sobrariam poucos anos). Se o valor for volume \
 "exportado" da soja, exclua BRAZIL e 'UNKNOWN' tanto na CTE do ranking quanto na série. Ex.: \
-`WITH top AS (SELECT municipality_of_production m FROM soy_supply_chain WHERE TRY_CAST(year AS INTEGER) = 2022 \
+`WITH top AS (SELECT municipality_of_production m FROM soy_supply_chain WHERE year = 2022 \
 AND municipality_of_production <> 'UNKNOWN' AND country_of_first_import <> 'BRAZIL' GROUP BY 1 \
-ORDER BY SUM(TRY_CAST(volume AS DOUBLE)) DESC LIMIT 10) SELECT TRY_CAST(year AS INTEGER) AS year, \
-municipality_of_production AS municipality, SUM(TRY_CAST(volume AS DOUBLE)) AS volume_tonnes \
+ORDER BY SUM(volume) DESC LIMIT 10) SELECT year, \
+municipality_of_production AS municipality, SUM(volume) AS volume_tonnes \
 FROM soy_supply_chain WHERE municipality_of_production IN (SELECT m FROM top) \
-AND country_of_first_import <> 'BRAZIL' GROUP BY ALL ORDER BY year`.
+AND country_of_first_import <> 'BRAZIL' GROUP BY year, municipality_of_production ORDER BY year`.
+- O SQL é PostgreSQL: liste as colunas no GROUP BY (não existe GROUP BY ALL) e não use TRY_CAST \
+(as colunas já são tipadas).
 - Para contar compradores use `importer_group` (grupos importadores); para vendedores, `exporter_group`.
 - Se o plano trouxer "DIMENSÃO PEDIDA", o recorte principal agrupa por essa coluna (veja o glossário).
 
@@ -95,8 +97,8 @@ def _df_preview(df: pd.DataFrame, truncated: bool = False) -> str:
 
 def _source_metadata(tool_name: str) -> tuple[str, str]:
     if tool_name == "run_soy_sql" or tool_name.startswith("soy_"):
-        return "soy.duckdb", "Trase — Cadeia da soja (soy.duckdb)"
-    return "trase.duckdb", "Trase — Cadeia da carne bovina (trase.duckdb)"
+        return SOY_DATABASE, "Trase — Cadeia da soja (PostgreSQL, schema trase)"
+    return BEEF_DATABASE, "Trase — Cadeia da carne bovina (PostgreSQL, schema trase)"
 
 
 class _DataSession:
@@ -115,8 +117,7 @@ class _DataSession:
         label, rows = "", None
         try:
             if name in ("run_sql", "run_soy_sql"):
-                connect = soy_queries.connect_readonly if name == "run_soy_sql" else None
-                df, truncated = run_readonly_sql(args["sql"], connect=connect)
+                df, truncated = run_readonly_sql(args["sql"])
                 rows = len(df)
                 purpose = str(args.get("purpose") or "").strip()
                 text = _df_preview(df, truncated)
@@ -208,15 +209,15 @@ somada entre anos."""
 
 
 def run_data_agent(question: str, plan: OrchestratorPlan, *, start_index: int = 1) -> DataAgentResult:
-    """Executa o loop de tool-use no DuckDB e devolve DataFrames rotulados [D1, D2...]."""
-    beef_ok = DUCKDB_PATH.exists()
+    """Executa o loop de tool-use no PostgreSQL e devolve DataFrames rotulados [D1, D2...]."""
+    beef_ok = is_available()
     soy_ok = soy_queries.is_available()
 
     beef_tools = [t for t in TOOLS if t["name"] != "search_laws"] if beef_ok else []
     tools = beef_tools + (SOY_TOOLS if soy_ok else [])
     if not tools:
         return DataAgentResult(
-            notes="Nenhum banco DuckDB encontrado (rode `build-db` ou `ingest-soy`)."
+            notes="Dados do Trase indisponíveis no PostgreSQL (rode `python -m src.cli build-db`)."
         )
 
     latest_beef = queries.latest_year() if beef_ok else "indisponível"

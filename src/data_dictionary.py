@@ -1,4 +1,4 @@
-"""Dicionário de dados do banco analítico (DuckDB).
+"""Dicionário de dados do schema trase no PostgreSQL (cadeia da carne bovina).
 
 Fonte única para três coisas:
 - o prompt do agente (render_prompt), que ensina o LLM a consultar as tabelas;
@@ -91,7 +91,6 @@ TABLES: list[tuple[str, str, str, list[tuple[str, str]]]] = [
          ("port_of_export", "Porto de exportação."),
          ("exporter", "Empresa exportadora. 'DOMESTIC PROCESSING AND CONSUMPTION' = consumo interno; 'UNKNOWN' = não identificado."),
          ("exporter_group", "Grupo econômico do exportador (ex.: JBS, MARFRIG, MINERVA). Prefira este para ranking de empresas."),
-         ("exporter_id", "Identificador do exportador (CNPJ parcial)."),
          ("importer", "Empresa importadora."),
          ("importer_group", "Grupo econômico do importador."),
          ("country_of_destination", "País de destino. 'BRAZIL' = consumo interno; 'UNKNOWN COUNTRY' = não identificado."),
@@ -207,9 +206,15 @@ CAVEATS = [
 ]
 
 
+SQL_DIALECT_NOTE = (
+    "SQL em dialeto PostgreSQL: liste as colunas no GROUP BY (não existe GROUP BY ALL), sem TRY_CAST "
+    "(as colunas já são tipadas), ILIKE para comparar sem caixa e strip_accents(texto) para ignorar acentos."
+)
+
+
 def render_prompt() -> str:
     """Versão compacta para o prompt do agente."""
-    out = ["# Banco DuckDB (somente leitura)\n"]
+    out = ["# Banco da carne bovina (PostgreSQL, schema trase, somente leitura)\n", SQL_DIALECT_NOTE, ""]
     for name, kind, desc, cols in TABLES:
         out.append(f"## {name} ({kind})\n{desc}")
         for col, cdesc in cols:
@@ -226,7 +231,7 @@ def render_prompt() -> str:
 def render_markdown() -> str:
     """Versão para docs/dicionario_dados.md."""
     out = [
-        "# Dicionário de dados — banco analítico (DuckDB)",
+        "# Dicionário de dados — schema trase (PostgreSQL)",
         "",
         "Gerado por `python -m src.cli dictionary` a partir de `src/data_dictionary.py`. "
         "Edite o arquivo Python, não este.",

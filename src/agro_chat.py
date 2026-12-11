@@ -1037,7 +1037,7 @@ def _build_thinking_steps(
     if not thought_items:
         notes: list[str] = []
         if tables:
-            notes.append(f"Cruzadas {len(tables)} tabela(s) quantitativas do PostgreSQL/DuckDB com checagem de unidade e período.")
+            notes.append(f"Cruzadas {len(tables)} tabela(s) quantitativas do PostgreSQL com checagem de unidade e período.")
         if temporal:
             notes.append("Avaliada tendência temporal considerando eventuais anos sem cobertura.")
         if law_sources:

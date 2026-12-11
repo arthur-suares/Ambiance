@@ -283,7 +283,7 @@ def run_config(items: list[dict], use_judge: bool) -> dict:
         "referencias": {"curta": "resposta_esperada (fatos-chave; usada no Context Recall)",
                         "longa": "resposta_referencia (estrutura do prompt do agente; ROUGE-L, BLEU e cosseno)"},
         "versoes": {"python": platform.python_version(), **{p: _version(p) for p in
-                    ("anthropic", "sacrebleu", "duckdb", "psycopg", "sentence-transformers", "pgvector")}},
+                    ("anthropic", "sacrebleu", "psycopg", "sentence-transformers", "pgvector")}},
     }
 
 

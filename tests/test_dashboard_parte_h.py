@@ -25,7 +25,7 @@ def _w(**kw):
 
 
 def _ds(df, sql="SELECT 1"):
-    return DatasetResult("D1", "soy.duckdb", "Trase — Soja", "run_soy_sql", sql, df)
+    return DatasetResult("D1", "trase.soy", "Trase — Soja", "run_soy_sql", sql, df)
 
 
 def _lab(hexcor):

@@ -5,7 +5,7 @@ Ferramentas:
 - consultas prontas de src/soy/queries.py (soja: rankings, série anual, exposição por bioma) e
   run_soy_sql (SELECT livre no banco da soja), disponíveis quando o banco da soja existe;
 - find_entity: confirma a grafia de municípios, empresas, países etc.;
-- run_sql: SELECT livre no DuckDB (somente leitura, sem acesso a arquivos);
+- run_sql: SELECT livre no PostgreSQL (schema trase, papel somente leitura);
 - search_laws: busca híbrida nas leis ambientais (pgvector), a mesma de src/rag.py.
 
 Cada resultado recebe um rótulo ([D1], [D2]... para dados, [L1], [L2]... para
@@ -26,7 +26,7 @@ from src import queries
 from src import result_meta as rm
 from src.config import LLM_EXTRA_PARAMS, LLM_MAX_TOKENS, LLM_MODEL
 from src.data_dictionary import render_prompt
-from src.database import SqlError, run_readonly_sql
+from src.database import BEEF_DATABASE, SOY_DATABASE, SqlError, run_readonly_sql
 from src.fts_query import extract_legal_subqueries, split_mixed_question
 from src.rag import get_client, retrieve_multi
 from src.soy import queries as soy_queries
@@ -82,9 +82,10 @@ Você é o assistente de dados de um sistema que monitora riscos ambientais nas 
 carne bovina e da soja brasileiras. Quem usa são gestores públicos, pesquisadores e analistas de \
 sustentabilidade. Você responde com base em três acervos:
 1. Dados do Trase da carne bovina (fluxos da cadeia, indicadores territoriais e estabelecimentos), \
-consultados pelas ferramentas sem prefixo soy_ e por run_sql (banco DuckDB da carne bovina).
-2. Dados do Trase da soja, consultados pelas ferramentas soy_* e por run_soy_sql (banco DuckDB \
-separado, da soja). Nunca use run_sql para soja nem run_soy_sql para carne bovina.
+consultados pelas ferramentas sem prefixo soy_ e por run_sql (tabelas sem prefixo soy_).
+2. Dados do Trase da soja, consultados pelas ferramentas soy_* e por run_soy_sql (tabelas soy_*). \
+As duas cadeias ficam no mesmo PostgreSQL (schema trase); use o dialeto PostgreSQL no SQL livre \
+(sem GROUP BY ALL nem TRY_CAST; strip_accents(texto) remove acentos). Nunca use run_sql para soja nem run_soy_sql para carne bovina.
 3. Leis ambientais brasileiras, consultadas pela ferramenta search_laws.
 
 Como trabalhar:
@@ -141,12 +142,12 @@ seriam necessários para verificar.
 
 SOY_UNAVAILABLE = """\
 # Banco da soja
-Indisponível nesta instalação (o banco ainda não foi gerado com python -m src.cli ingest-soy). \
+Indisponível nesta instalação (o schema trase ainda não foi carregado com python -m src.cli build-db). \
 Se a pergunta for sobre dados da soja, diga isso ao usuário; leis continuam disponíveis."""
 
 SOY_RULES = """\
 ## Regras de interpretação da soja
-- As colunas estão como VARCHAR: em run_soy_sql use TRY_CAST(col AS DOUBLE) / TRY_CAST(year AS INTEGER).
+- As colunas já são tipadas (year é inteiro; volume, fob e exposições são numéricos): não use TRY_CAST.
 - soy_deforestation_5_year_total_exposure (ha) é exposição ao desmatamento em janela de 5 anos: \
 não some entre anos (a mesma área aparece em até 5 anos). Compare anos lado a lado.
 - volume está em toneladas; fob em US$.
@@ -280,7 +281,7 @@ TOOLS = [
     },
     {
         "name": "run_sql",
-        "description": "Executa UMA consulta SELECT (DuckDB) nas tabelas e views documentadas. Somente leitura, "
+        "description": "Executa UMA consulta SELECT (PostgreSQL) nas tabelas e views documentadas. Somente leitura, "
                        f"até {MAX_ROWS_TO_LLM} linhas exibidas. Use para o que as consultas prontas não cobrem. "
                        "Agregue no SQL (GROUP BY, SUM) em vez de trazer linhas brutas.",
         "input_schema": {"type": "object", "required": ["sql"], "properties": {
@@ -395,7 +396,7 @@ SOY_TOOLS = [
     },
     {
         "name": "run_soy_sql",
-        "description": "Executa UMA consulta SELECT (DuckDB) no banco da SOJA, nas tabelas descritas na seção "
+        "description": "Executa UMA consulta SELECT (PostgreSQL) nas tabelas da SOJA (soy_*), descritas na seção "
                        f"do banco da soja. Somente leitura, até {MAX_ROWS_TO_LLM} linhas exibidas. Use para o que "
                        "as consultas soy_* não cobrem (ex.: FOB, portos, importadores, filtros por município).",
         "input_schema": {"type": "object", "required": ["sql"], "properties": {
@@ -661,8 +662,8 @@ def df_to_text(df: pd.DataFrame, truncated: bool = False, meta: dict | None = No
 
 def _dataset_source_meta(tool_name: str) -> tuple[str, str]:
     if tool_name == "run_soy_sql" or tool_name.startswith("soy_"):
-        return "soy.duckdb", "Trase — Cadeia da soja (soy.duckdb)"
-    return "trase.duckdb", "Trase — Cadeia da carne bovina (trase.duckdb)"
+        return SOY_DATABASE, "Trase — Cadeia da soja (PostgreSQL, schema trase)"
+    return BEEF_DATABASE, "Trase — Cadeia da carne bovina (PostgreSQL, schema trase)"
 
 
 class _Session:
@@ -739,8 +740,7 @@ class _Session:
             if name == "search_laws":
                 text, label = self._search_laws(args)
             elif name in ("run_sql", "run_soy_sql"):
-                connect = soy_queries.connect_readonly if name == "run_soy_sql" else None
-                df_captured, truncated = run_readonly_sql(args["sql"], connect=connect)
+                df_captured, truncated = run_readonly_sql(args["sql"])
                 self._record_regions(df_captured)
                 label, rows = self._next_label(), len(df_captured)
                 cadeia = soy_queries.SOY if name == "run_soy_sql" else queries.BEEF

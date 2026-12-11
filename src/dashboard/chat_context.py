@@ -15,6 +15,7 @@ from typing import Any
 import pandas as pd
 
 from src.dashboard.schemas import DashboardSpec, DatasetResult, WidgetSpec
+from src.database import BEEF_DATABASE, SOY_DATABASE
 
 _STOPWORDS = frozenset({
     "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas", "por", "para", "com", "sem",
@@ -212,7 +213,7 @@ def ensure_dados_charts_included(
 
     by_id = {d.dataset_id: d for d in datasets}
     existing_ids = {w.id for w in spec.widgets}
-    db_name = "soy.duckdb" if domain == "soy" else "trase.duckdb"
+    db_name = SOY_DATABASE if domain == "soy" else BEEF_DATABASE
     if datasets:
         db_name = datasets[0].database
 

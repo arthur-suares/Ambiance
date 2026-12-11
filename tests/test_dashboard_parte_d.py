@@ -21,7 +21,7 @@ PCT = pd.DataFrame({"uf": ["GO", "MT"], "zdc_pct": [40.0, 70.0]})
 
 
 def _ds(did, df):
-    return DatasetResult(did, "soy.duckdb", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
+    return DatasetResult(did, "trase.soy", "Trase — Soja", "run_soy_sql", "SELECT 1", df)
 
 
 def _page(widgets, datasets, **kw):

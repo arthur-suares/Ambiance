@@ -2,7 +2,7 @@
 
 Uso: python -m eval.build_gold
 
-Os gabaritos numéricos são calculados aqui, por SQL direto nos bancos DuckDB (independente
+Os gabaritos numéricos são calculados aqui, por SQL direto no PostgreSQL, schema trase (independente
 das ferramentas do agente), e os gabaritos de lei vêm do texto dos artigos indexados.
 Rodar de novo atualiza os valores se os dados mudarem.
 
@@ -32,19 +32,19 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import duckdb
+from decimal import Decimal
 
-from src.config import DUCKDB_PATH, PROJECT_ROOT
-from src.soy.ingest import DEFAULT_DUCKDB_PATH as SOY_DUCKDB_PATH
+from src.config import PROJECT_ROOT
+from src.database import readonly_connection
 
 OUT_DIR = PROJECT_ROOT / "eval"
 TOL = 0.01  # 1% de tolerância para números (arredondamento na resposta)
 
-# Expressões numéricas da soja (o banco da soja guarda tudo como texto)
-SV = "TRY_CAST(volume AS DOUBLE)"
-SE = "TRY_CAST(soy_deforestation_5_year_total_exposure AS DOUBLE)"
-SG = "TRY_CAST(co2_gross_emissions_soy_deforestation_5_year_total_exposure AS DOUBLE)"
-SF = "TRY_CAST(fob AS DOUBLE)"
+# Colunas numéricas da soja (no schema trase já são tipadas)
+SV = "volume"
+SE = "soy_deforestation_5_year_total_exposure"
+SG = "co2_gross_emissions_soy_deforestation_5_year_total_exposure"
+SF = "fob"
 
 LAWS = {
     "cf": "Lei 12.651/2012 (Código Florestal)",
@@ -127,13 +127,17 @@ def resposta(curta: str, *blocos: str, limites: str | None = None) -> str:
     return "\n\n".join(partes)
 
 
+def _plain(v):
+    return float(v) if isinstance(v, Decimal) else v
+
+
 class Db:
-    def __init__(self):
-        self.beef = duckdb.connect(str(DUCKDB_PATH), read_only=True)
-        self.soy = duckdb.connect(str(SOY_DUCKDB_PATH), read_only=True)
+    """As duas cadeias ficam no schema trase; o argumento `db` ("beef" | "soy") só documenta a origem."""
 
     def q(self, db: str, sql: str) -> list[tuple]:
-        return getattr(self, db).execute(sql).fetchall()
+        with readonly_connection(timeout=120) as con, con.cursor() as cur:
+            cur.execute(sql, prepare=True)
+            return [tuple(_plain(v) for v in row) for row in cur.fetchall()]
 
 
 def build(db: Db) -> list[dict]:
@@ -235,7 +239,7 @@ def build(db: Db) -> list[dict]:
 
     # ------------------------------------------------------------------ SOJA
     sql = (f"SELECT municipality_of_production, state, SUM({SE}) FROM soy_supply_chain "
-           f"WHERE year = '2022' AND municipality_of_production <> 'UNKNOWN' GROUP BY ALL ORDER BY 3 DESC LIMIT 1")
+           f"WHERE year = 2022 AND municipality_of_production <> 'UNKNOWN' GROUP BY 1, 2 ORDER BY 3 DESC NULLS LAST LIMIT 1")
     m, uf, e = db.q("soy", sql)[0]
     add("soja", "Qual município teve a maior exposição ao desmatamento ligada à soja em 2022?",
         f"{nome(m)} ({nome(uf)}), com cerca de {mil(e)} ha de exposição. A origem não rastreada (UNKNOWN) "
@@ -249,8 +253,8 @@ def build(db: Db) -> list[dict]:
         "- A origem não rastreada (UNKNOWN) não é um município e fica fora do ranking [D1].",
         limites=LIM_EXPOSICAO))
 
-    sql = (f"SELECT exporter_group, SUM({SV}) FROM soy_supply_chain WHERE year = '2022' "
-           f"AND exporter_group NOT IN ('PROCESSED DOMESTICALLY', 'UNKNOWN') GROUP BY 1 ORDER BY 2 DESC LIMIT 3")
+    sql = (f"SELECT exporter_group, SUM({SV}) FROM soy_supply_chain WHERE year = 2022 "
+           f"AND exporter_group NOT IN ('PROCESSED DOMESTICALLY', 'UNKNOWN') GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 3")
     rows = db.q("soy", sql)
     add("soja", "Quais foram os três maiores grupos exportadores de soja em volume em 2022?",
         "Por volume exportado: " + "; ".join(f"{g} ({mi(v)} t)" for g, v in rows) +
@@ -258,14 +262,14 @@ def build(db: Db) -> list[dict]:
         valores=[dado("soja", "fluxos", "volume", f"volume {g}", v, "t", [g], 2022) for g, v in rows], entidades=[g for g, _ in rows],
         ferramentas=["run_soy_sql"], sql=sql)
 
-    sql = (f"SELECT country_of_first_import, SUM({SV}) FROM soy_supply_chain WHERE year = '2022' "
-           f"AND country_of_first_import <> 'BRAZIL' GROUP BY 1 ORDER BY 2 DESC LIMIT 1")
+    sql = (f"SELECT country_of_first_import, SUM({SV}) FROM soy_supply_chain WHERE year = 2022 "
+           f"AND country_of_first_import <> 'BRAZIL' GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 1")
     c, v = db.q("soy", sql)[0]
     add("soja", "Qual foi o principal país de destino da soja brasileira em 2022?",
         f"China (CHINA (MAINLAND) nos dados), com cerca de {mi(v)} t. O consumo interno (BRAZIL) não é destino de exportação.",
         valores=[dado("soja", "fluxos", "volume", "volume", v, "t", ["CHINA"], 2022)], entidades=["CHINA"], ferramentas=["soy_top_destinations"], sql=sql)
 
-    sql = f"SELECT SUM({SE}) FROM soy_supply_chain WHERE year = '2022'"
+    sql = f"SELECT SUM({SE}) FROM soy_supply_chain WHERE year = 2022"
     e = db.q("soy", sql)[0][0]
     add("soja", "Qual foi a exposição total ao desmatamento da cadeia da soja em 2022?",
         f"Cerca de {mil(e)} ha (janela de 5 anos), incluindo a origem não rastreada.",
@@ -273,7 +277,7 @@ def build(db: Db) -> list[dict]:
 
     sql = ("SELECT year, region, value FROM soy_spatial_metrics WHERE metric = 'soy_production_t' AND level = 'state' "
            "AND year = (SELECT MAX(year) FROM soy_spatial_metrics WHERE metric = 'soy_production_t') "
-           "ORDER BY value DESC LIMIT 1")
+           "ORDER BY value DESC NULLS LAST LIMIT 1")
     y, r, v = db.q("soy", sql)[0]
     add("soja", "Qual estado é o maior produtor de soja do Brasil, segundo o dado mais recente?",
         f"{nome(r)}, com cerca de {mi(v)} t em {y}.",
@@ -285,13 +289,13 @@ def build(db: Db) -> list[dict]:
         f"- {nome(r)}: cerca de {mi(v)} t de soja produzidas no ano, o maior valor entre os estados [D1]."))
 
     sql = ("SELECT year, value FROM soy_spatial_metrics WHERE metric = 'soy_yield_t_per_ha' AND level = 'municipality' "
-           "AND region = 'SORRISO' AND parent_region = 'MATO GROSSO' ORDER BY year DESC LIMIT 1")
+           "AND region = 'SORRISO' AND parent_region = 'MATO GROSSO' ORDER BY year DESC NULLS LAST LIMIT 1")
     y, v = db.q("soy", sql)[0]
     add("soja", "Qual a produtividade da soja em Sorriso (MT) no ano mais recente disponível?",
         f"Cerca de {br(v, 2)} t/ha em {y}.",
         valores=[dado("soja", "territorial", "produtividade", "produtividade", v, "t/ha", ["SORRISO"], y)], ferramentas=["soy_territorial_metric"], sql=sql)
 
-    sql = ("SELECT state, SUM(storage_capacity_t), COUNT(*) FROM soy_facilities GROUP BY 1 ORDER BY 2 DESC LIMIT 1")
+    sql = ("SELECT state, SUM(storage_capacity_t), COUNT(*) FROM soy_facilities GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 1")
     s, cap, n = db.q("soy", sql)[0]
     add("soja", "Qual estado tem a maior capacidade de armazenagem de soja e quantas instalações ele tem?",
         f"{nome(s)}, com cerca de {mi(cap)} t de capacidade de armazenagem em {br(n)} instalações.",
@@ -301,7 +305,7 @@ def build(db: Db) -> list[dict]:
 
     # ------------------------------------------------------------------ CARNE BOVINA
     sql = ("SELECT exporter_group, SUM(deforestation_exposure_ha) FROM flows_by_exporter WHERE year = 2023 "
-           "AND exporter_group NOT IN ('DOMESTIC PROCESSING AND CONSUMPTION', 'UNKNOWN') GROUP BY 1 ORDER BY 2 DESC LIMIT 1")
+           "AND exporter_group NOT IN ('DOMESTIC PROCESSING AND CONSUMPTION', 'UNKNOWN') GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 1")
     g, e = db.q("beef", sql)[0]
     add("carne", "Qual grupo exportador de carne bovina teve a maior exposição ao desmatamento em 2023?",
         f"{g}, com cerca de {mil(e)} ha.", valores=[dado("carne", "fluxos", "exposicao", "exposição", e, "ha", [g], 2023)],
@@ -317,14 +321,14 @@ def build(db: Db) -> list[dict]:
         limites=LIM_EXPOSICAO))
 
     sql = ("SELECT country_of_destination, SUM(volume_t) FROM flows_by_destination WHERE year = 2023 "
-           "AND country_of_destination NOT IN ('BRAZIL', 'UNKNOWN COUNTRY') GROUP BY 1 ORDER BY 2 DESC LIMIT 1")
+           "AND country_of_destination NOT IN ('BRAZIL', 'UNKNOWN COUNTRY') GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 1")
     c, v = db.q("beef", sql)[0]
     add("carne", "Para qual país o Brasil mais exportou carne bovina em 2023?",
         f"China (CHINA (MAINLAND) nos dados), com cerca de {mi(v)} t.",
         valores=[dado("carne", "fluxos", "volume", "volume", v, "t", ["CHINA"], 2023)], entidades=["CHINA"], ferramentas=["top_destinations"], sql=sql)
 
     sql = ("SELECT municipality_of_production, state_of_production, deforestation_exposure_ha FROM flows_by_municipality "
-           "WHERE year = 2023 AND municipality_of_production <> 'UNKNOWN' ORDER BY 3 DESC LIMIT 1")
+           "WHERE year = 2023 AND municipality_of_production <> 'UNKNOWN' ORDER BY 3 DESC NULLS LAST LIMIT 1")
     m, uf, e = db.q("beef", sql)[0]
     add("carne", "Qual município teve a maior exposição ao desmatamento na cadeia da carne bovina em 2023?",
         f"{nome(m)} ({nome(uf)}), com cerca de {mil(e)} ha.",
@@ -358,7 +362,7 @@ def build(db: Db) -> list[dict]:
 
     sql = ("SELECT zero_deforestation_brazil_beef, SUM(volume_t) * 100.0 / SUM(SUM(volume_t)) OVER () FROM flows_by_exporter "
            "WHERE year = 2023 AND exporter_group <> 'DOMESTIC PROCESSING AND CONSUMPTION' GROUP BY 1 "
-           "ORDER BY 2 DESC")
+           "ORDER BY 2 DESC NULLS LAST")
     rows = db.q("beef", sql)
     no = next((p for k, p in rows if k == "NO COMMITMENT"), None)
     add("carne", "Em 2023, que parcela do volume exportado de carne bovina saiu de exportadores sem compromisso de desmatamento zero?",
@@ -366,16 +370,16 @@ def build(db: Db) -> list[dict]:
         valores=[dado("carne", "fluxos", "participacao", "participação sem compromisso", no, "%", ["NO COMMITMENT"], 2023, 0.02)], ferramentas=["commitment_summary"], sql=sql)
 
     sql = ("SELECT year, region, value FROM spatial_metrics WHERE metric = 'pasture_area_ha' AND level = 'state' "
-           "AND year = (SELECT MAX(year) FROM spatial_metrics WHERE metric = 'pasture_area_ha') ORDER BY value DESC LIMIT 1")
+           "AND year = (SELECT MAX(year) FROM spatial_metrics WHERE metric = 'pasture_area_ha') ORDER BY value DESC NULLS LAST LIMIT 1")
     y, r, v = db.q("beef", sql)[0]
     add("carne", "Qual estado tem a maior área de pastagem, segundo o dado mais recente?",
         f"{nome(r)}, com cerca de {mi(v)} ha em {y}.",
         valores=[dado("carne", "territorial", "pastagem", "área de pastagem", v, "ha", [r], y)], entidades=[r], ferramentas=["territorial_metric"], sql=sql)
 
     # ------------------------------------------------------------------ MISTAS
-    s1 = f"SELECT biome, SUM({SE}) FROM soy_supply_chain WHERE year = '2022' AND biome <> 'UNKNOWN' GROUP BY 1 ORDER BY 2 DESC LIMIT 1"
+    s1 = f"SELECT biome, SUM({SE}) FROM soy_supply_chain WHERE year = 2022 AND biome <> 'UNKNOWN' GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 1"
     s2 = ("SELECT biome, SUM(deforestation_exposure_ha) FROM flows_by_municipality WHERE year = 2022 AND biome <> 'UNKNOWN' "
-          "GROUP BY 1 ORDER BY 2 DESC LIMIT 1")
+          "GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 1")
     (bs, es), (bb, eb) = db.q("soy", s1)[0], db.q("beef", s2)[0]
     # O texto abaixo ("nas duas cadeias", RL de cerrado) só vale se as duas cadeias tiverem o Cerrado no topo.
     assert bs == bb == "CERRADO", f"M01: o bioma do topo mudou (soja={bs}, carne={bb}); reescreva a pergunta e a referência"
@@ -403,7 +407,7 @@ def build(db: Db) -> list[dict]:
                                        "localização e do tipo de vegetação.")))
 
     s1 = ("SELECT value FROM soy_spatial_metrics WHERE metric = 'soy_production_t' AND level = 'state' AND region = 'MATO GROSSO' "
-          "ORDER BY year DESC LIMIT 1")
+          "ORDER BY year DESC NULLS LAST LIMIT 1")
     s2 = ("SELECT SUM(deforestation_exposure_ha) FROM flows_by_municipality WHERE year = 2023 AND state_of_production = 'MATO GROSSO'")
     ps, eb = db.q("soy", s1)[0][0], db.q("beef", s2)[0][0]
     add("mista", "No Mato Grosso, quanto se produziu de soja no ano mais recente e qual foi a exposição ao desmatamento da "
@@ -426,9 +430,9 @@ def build(db: Db) -> list[dict]:
         limites=limites(LIM_EXPOSICAO, "o percentual de reserva legal de um imóvel específico depende da sua "
                                        "localização e do tipo de vegetação.")))
 
-    sql = ("SELECT exporter_group, SUM(deforestation_exposure_ha), string_agg(DISTINCT zero_deforestation_brazil_beef, ' | ') "
+    sql = ("SELECT exporter_group, SUM(deforestation_exposure_ha), string_agg(DISTINCT zero_deforestation_brazil_beef, ' | ' ORDER BY zero_deforestation_brazil_beef) "
            "FROM flows_by_exporter WHERE year = 2023 AND exporter_group NOT IN ('DOMESTIC PROCESSING AND CONSUMPTION', 'UNKNOWN') "
-           "GROUP BY 1 ORDER BY 2 DESC LIMIT 1")
+           "GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 1")
     g, e, z = db.q("beef", sql)[0]
     add("mista", "Qual grupo exportador de carne bovina teve maior exposição ao desmatamento em 2023 e ele tem compromisso de "
                  "desmatamento zero? Que multa o Decreto 6.514/2008 prevê para desmatar dentro da reserva legal sem autorização?",
@@ -451,7 +455,7 @@ def build(db: Db) -> list[dict]:
         "hectare ou fração [L1].",
         limites=limites(LIM_EXPOSICAO, "a exposição não prova que o grupo descumpriu a lei.", LIM_CASO)))
 
-    sql = f"SELECT SUM({SE}) FROM soy_supply_chain WHERE year = '2022' AND biome = 'MATA ATLANTICA'"
+    sql = f"SELECT SUM({SE}) FROM soy_supply_chain WHERE year = 2022 AND biome = 'MATA ATLANTICA'"
     e = db.q("soy", sql)[0][0]
     add("mista", "Qual foi a exposição ao desmatamento da soja na Mata Atlântica em 2022 e em que casos a lei proíbe cortar "
                  "vegetação primária nesse bioma?",
@@ -478,7 +482,7 @@ def build(db: Db) -> list[dict]:
         limites=limites(LIM_EXPOSICAO, "para saber se um corte específico é proibido, seriam necessários o estágio da "
                                        "vegetação, a localização e a autorização do órgão ambiental.")))
 
-    sql = f"SELECT SUM({SG}) FROM soy_supply_chain WHERE year = '2022'"
+    sql = f"SELECT SUM({SG}) FROM soy_supply_chain WHERE year = 2022"
     g = db.q("soy", sql)[0][0]
     add("mista", "Quanto a cadeia da soja emitiu de CO2 associado ao desmatamento em 2022 e qual meta de redução de emissões "
                  "a Política Nacional sobre Mudança do Clima estabeleceu?",
@@ -500,7 +504,7 @@ def build(db: Db) -> list[dict]:
 
     # M06: pastagem + reserva legal
     sql = ("SELECT year, region, value FROM spatial_metrics WHERE metric = 'pasture_area_ha' AND level = 'state' "
-           "AND year = (SELECT MAX(year) FROM spatial_metrics WHERE metric = 'pasture_area_ha') ORDER BY value DESC LIMIT 1")
+           "AND year = (SELECT MAX(year) FROM spatial_metrics WHERE metric = 'pasture_area_ha') ORDER BY value DESC NULLS LAST LIMIT 1")
     y, r, v = db.q("beef", sql)[0]
     add("mista", "Qual estado tem a maior área de pastagem e quanto de reserva legal um imóvel em área de floresta na "
                  "Amazônia Legal precisa manter?",
@@ -545,7 +549,7 @@ def build(db: Db) -> list[dict]:
 
     # M08: município da carne bovina + pena por destruir APP
     sql = ("SELECT municipality_of_production, state_of_production, deforestation_exposure_ha FROM flows_by_municipality "
-           "WHERE year = 2023 AND municipality_of_production <> 'UNKNOWN' ORDER BY 3 DESC LIMIT 1")
+           "WHERE year = 2023 AND municipality_of_production <> 'UNKNOWN' ORDER BY 3 DESC NULLS LAST LIMIT 1")
     m, uf, e = db.q("beef", sql)[0]
     add("mista", "Qual município teve a maior exposição ao desmatamento na carne bovina em 2023, e qual a pena para quem "
                  "destrói floresta de preservação permanente?",
@@ -568,7 +572,7 @@ def build(db: Db) -> list[dict]:
         limites=limites(LIM_EXPOSICAO, "a exposição não prova que houve crime.", LIM_CASO)))
 
     # M09: soja x carne na Amazônia + multa por corte raso fora da RL
-    s1 = f"SELECT SUM({SE}) FROM soy_supply_chain WHERE year = '2022' AND biome = 'AMAZONIA'"
+    s1 = f"SELECT SUM({SE}) FROM soy_supply_chain WHERE year = 2022 AND biome = 'AMAZONIA'"
     s2 = "SELECT SUM(deforestation_exposure_ha) FROM flows_by_municipality WHERE year = 2022 AND biome = 'AMAZONIA'"
     es, eb = db.q("soy", s1)[0][0], db.q("beef", s2)[0][0]
     add("mista", "Compare a exposição ao desmatamento da soja e da carne bovina na Amazônia em 2022, e qual a multa por "
@@ -595,8 +599,8 @@ def build(db: Db) -> list[dict]:
         limites=limites(LIM_EXPOSICAO, LIM_CASO)))
 
     # M10: maior exportador de soja + exposição + multa dentro da RL
-    sql = (f"SELECT exporter_group, SUM({SV}), SUM({SE}) FROM soy_supply_chain WHERE year = '2022' "
-           f"AND exporter_group NOT IN ('PROCESSED DOMESTICALLY', 'UNKNOWN') GROUP BY 1 ORDER BY 2 DESC LIMIT 1")
+    sql = (f"SELECT exporter_group, SUM({SV}), SUM({SE}) FROM soy_supply_chain WHERE year = 2022 "
+           f"AND exporter_group NOT IN ('PROCESSED DOMESTICALLY', 'UNKNOWN') GROUP BY 1 ORDER BY 2 DESC NULLS LAST LIMIT 1")
     g, v, e = db.q("soy", sql)[0]
     add("mista", "Qual o maior grupo exportador de soja em 2022 e sua exposição ao desmatamento? Que multa se aplica a quem "
                  "desmata dentro da reserva legal?",

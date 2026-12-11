@@ -1,4 +1,4 @@
-# Dicionário de dados — banco analítico (DuckDB)
+# Dicionário de dados — schema trase (PostgreSQL)
 
 Gerado por `python -m src.cli dictionary` a partir de `src/data_dictionary.py`. Edite o arquivo Python, não este.
 
@@ -19,7 +19,6 @@ Fluxos da cadeia da carne bovina do Trase (v2.2.2): um registro por combinação
 | `port_of_export` | Porto de exportação. |
 | `exporter` | Empresa exportadora. 'DOMESTIC PROCESSING AND CONSUMPTION' = consumo interno; 'UNKNOWN' = não identificado. |
 | `exporter_group` | Grupo econômico do exportador (ex.: JBS, MARFRIG, MINERVA). Prefira este para ranking de empresas. |
-| `exporter_id` | Identificador do exportador (CNPJ parcial). |
 | `importer` | Empresa importadora. |
 | `importer_group` | Grupo econômico do importador. |
 | `country_of_destination` | País de destino. 'BRAZIL' = consumo interno; 'UNKNOWN COUNTRY' = não identificado. |
@@ -148,7 +147,7 @@ Valores distintos de nomes (municípios, exportadores, países...) para resolver
 - Na supply_chain, exposição e emissões só existem de 2015 em diante; 2011-2014 aparecem como 0/NULL e significam 'sem dado', não 'zero desmatamento'. O ano de 2018 não existe na supply_chain (existe em spatial_metrics).
 - A partir de 2015, a soma da exposição de todos os fluxos de um ano é igual ao desmatamento atribuído à pecuária no Brasil naquele ano (spatial_metrics, metric='cattle_deforestation_ha', level='country').
 - Consumo interno: exporter = 'DOMESTIC PROCESSING AND CONSUMPTION' e country_of_destination = 'BRAZIL'. Para falar de exportação, exclua esses registros; para a cadeia inteira, mantenha.
-- Origem desconhecida: o consumo interno não é rastreado até o município e aparece como UMA linha por ano com municipality_of_production = 'UNKNOWN' (UF 'UNKNOWN STATE', bioma 'UNKNOWN'); parte da exportação também (em 2023, 26% do volume exportado). Essa origem concentra ~90% da exposição de cada ano (2023: 6,87 de 7,49 mi ha), então os municípios identificados cobrem só ~8%. Em rankings de municípios, UFs ou biomas a partir da supply_chain, exclua 'UNKNOWN' (as consultas prontas já excluem) e avise que o ranking cobre apenas a parte rastreada. Para o desmatamento total de uma região, use spatial_metrics.
+- Origem desconhecida: o consumo interno não é rastreado até o município e aparece como UMA linha por ano com municipality_of_production = 'UNKNOWN' (UF 'UNKNOWN STATE', bioma 'UNKNOWN'); parte da exportação também (em 2023, 26% do volume exportado). Essa origem concentra a maior parte da exposição de cada ano; para citar quanto, consulte os dados (a linha UNKNOWN aparece em deforestation_by_region), não estime. Em rankings de municípios a partir da supply_chain, exclua 'UNKNOWN' (top_municipalities já exclui) e avise que o ranking cobre apenas a parte rastreada. deforestation_by_region (bioma/UF) mostra a linha UNKNOWN sem posição no ranking: ela não é uma região. Para o desmatamento total de uma região, use spatial_metrics.
 - Métricas por tonelada e percentuais não podem ser somados nem tirada média simples entre regiões: recalcule a partir dos totais (ex.: SUM(exposição)/SUM(volume)) ou use o valor da região agregada.
 - Percentuais de spatial_metrics estão na escala 0-100.
 - Nomes em supply_chain e spatial_metrics estão em MAIÚSCULAS SEM ACENTO. Em facilities use state_norm/municipality_norm. Antes de filtrar por um nome dito pelo usuário, confirme a grafia com find_entity.

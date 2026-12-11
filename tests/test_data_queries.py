@@ -1,12 +1,11 @@
-"""Consultas prontas contra os bancos reais (pulados se os bancos não foram gerados)."""
+"""Consultas prontas contra o schema trase real (puladas se o PostgreSQL ou o schema não estiverem prontos)."""
 
 import pytest
 
-from src.config import DUCKDB_PATH
-from src.soy.ingest import DEFAULT_DUCKDB_PATH as SOY_DUCKDB_PATH
+from src.database import is_available, soy_available
 
-soy = pytest.mark.skipif(not SOY_DUCKDB_PATH.exists(), reason="banco da soja não gerado (ingest-soy)")
-beef = pytest.mark.skipif(not DUCKDB_PATH.exists(), reason="banco da carne bovina não gerado (build-db)")
+soy = pytest.mark.skipif(not soy_available(), reason="schema trase sem a soja (rode build-db)")
+beef = pytest.mark.skipif(not is_available(), reason="schema trase sem a carne bovina (rode build-db)")
 
 
 @soy

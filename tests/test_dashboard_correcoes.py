@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import re
 
-import duckdb
 import pandas as pd
 import pytest
 
@@ -34,7 +33,7 @@ def sessao_ranking(tmp_path) -> _Sessao:
     store = ResultStore(base_dir=tmp_path / "sessions")
     sid = "sessao_correcoes_01"
     store.put(sid, DatasetResult(
-        dataset_id="D1", database="soy.duckdb", source_label="Trase — Soja",
+        dataset_id="D1", database="trase.soy", source_label="Trase — Soja",
         tool_name="soy_top_municipalities", query_summary="soy_top_municipalities()",
         df=pd.DataFrame({"municipality": ["SORRISO", "SAPEZAL", "NOVA MUTUM"],
                          "exposure_ha": [5200.0, 4100.0, 3900.0]}),
@@ -131,26 +130,27 @@ def test_prompt_do_agente_de_dados_fixa_ranking_em_um_ano():
     assert "BRAZIL" in trecho and "UNKNOWN" in trecho
 
 
-def test_sql_de_exemplo_traz_os_10_de_2022_em_todos_os_anos_sem_brasil():
-    """Base sintética com colunas VARCHAR (como no soy.duckdb). Armadilhas montadas de propósito:
+def test_sql_de_exemplo_traz_os_10_de_2022_em_todos_os_anos_sem_brasil(pg_schema):
+    """Base sintética no PostgreSQL, com os tipos da view trase.soy_supply_chain. Armadilhas montadas de propósito:
     - M10 só fica no top 10 de 2022 se contar o destino BRAZIL;
     - M11 é o maior somando todos os anos, mas pequeno em 2022;
     - em 2004 o maior é M12, que não está no top de 2022."""
     linhas = []
     for ano in range(2004, 2023):
         for i in range(10):
-            linhas.append((str(ano), f"M{i}", "CHINA", str(1000 - i * 10)))
-        linhas.append((str(ano), "M10", "BRAZIL", "50000"))
-        linhas.append((str(ano), "M10", "CHINA", "1"))
-        linhas.append((str(ano), "M11", "CHINA", "1" if ano == 2022 else "90000"))
-        linhas.append((str(ano), "M12", "CHINA", "80000" if ano == 2004 else "2"))
-        linhas.append((str(ano), "UNKNOWN", "CHINA", "999999"))
-    con = duckdb.connect()
-    con.execute("CREATE TABLE soy_supply_chain (year VARCHAR, municipality_of_production VARCHAR, "
-                "country_of_first_import VARCHAR, volume VARCHAR)")
-    con.executemany("INSERT INTO soy_supply_chain VALUES (?, ?, ?, ?)", linhas)
+            linhas.append((ano, f"M{i}", "CHINA", 1000 - i * 10))
+        linhas.append((ano, "M10", "BRAZIL", 50000))
+        linhas.append((ano, "M10", "CHINA", 1))
+        linhas.append((ano, "M11", "CHINA", 1 if ano == 2022 else 90000))
+        linhas.append((ano, "M12", "CHINA", 80000 if ano == 2004 else 2))
+        linhas.append((ano, "UNKNOWN", "CHINA", 999999))
+    from src.database import run_readonly_sql
 
-    df = con.execute(_sql_de_exemplo_da_serie()).df()
+    pg_schema("CREATE TABLE soy_supply_chain (year INTEGER, municipality_of_production TEXT, "
+              "country_of_first_import TEXT, volume DOUBLE PRECISION)")
+    pg_schema("INSERT INTO soy_supply_chain VALUES (%s, %s, %s, %s)", linhas)
+
+    df, _ = run_readonly_sql(_sql_de_exemplo_da_serie())
 
     assert sorted(df["municipality"].unique()) == sorted(f"M{i}" for i in range(10))
     assert df.groupby("municipality")["year"].nunique().eq(19).all()

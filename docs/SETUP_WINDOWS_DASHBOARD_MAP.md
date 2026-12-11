@@ -51,9 +51,8 @@ fluxos Trase, DETER, SEEG e `gold.*`. Conferir no fim a tabela de contagens.
 mkdir data\raw\onda2 -Force
 curl.exe -L "https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?intrarregiao=municipio&qualidade=minima&formato=application/vnd.geo+json" -o data\raw\onda2\ibge_malha_municipios_br.geojson
 
-# bases DuckDB (necessárias para "Painel completo" e para o chat /chat)
+# schema trase no PostgreSQL (necessário para "Painel completo" e para o chat /chat)
 python -m src.cli build-db
-python -m src.cli ingest-soy
 ```
 `web/data/ufs.geojson` (limites dos estados) já vem no Git.
 
@@ -82,7 +81,7 @@ Esperado: 421 passed, 3 skipped.
 
 ## Pendências conhecidas
 - "Painel completo" ainda não foi testado ponta a ponta no navegador (endpoint `/api/dashboard` e testes ok).
-- O agente de dashboard usa DuckDB (Trase); números podem diferir da resposta (Postgres/MapBiomas/IBGE/SEEG).
+- O agente de dashboard usa o schema trase (fluxos do Trase); números podem diferir da resposta (Postgres/MapBiomas/IBGE/SEEG).
 - O texto da IA às vezes diz "o mapa foi ajustado" — ajustar o prompt em `src/agro_chat.py`.
 
 ## Arquivos principais

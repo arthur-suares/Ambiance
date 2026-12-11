@@ -21,6 +21,7 @@ from src.dashboard.schemas import (
     WidgetIssue,
     WidgetSpec,
 )
+from src.database import LEGACY_SOY_DATABASE, SOY_DATABASE
 from src.data_dictionary import METRICS, TABLES
 from src.soy.catalog import DEFAULT_SOY_MANIFEST
 from src.soy.territorial import SOY_METRICS
@@ -455,7 +456,7 @@ def validate_widget_methodological(
 
 
 def _is_soy_context(w: WidgetSpec, ds: DatasetResult) -> bool:
-    if ds.database == "soy.duckdb" or ds.tool_name.startswith("soy_") or ds.tool_name == "run_soy_sql":
+    if ds.database in (SOY_DATABASE, LEGACY_SOY_DATABASE) or ds.tool_name.startswith("soy_") or ds.tool_name == "run_soy_sql":
         return True
     haystack = f"{ds.source_label} {ds.query_summary} {w.source} {w.title}".lower()
     if "soja" in haystack or "soy" in haystack:

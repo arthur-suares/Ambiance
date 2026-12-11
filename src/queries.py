@@ -1,4 +1,4 @@
-"""Consultas prontas sobre o banco analítico.
+"""Consultas prontas da carne bovina no schema trase do PostgreSQL.
 
 Cada função devolve um DataFrame e é usada tanto pela CLI quanto pelo agente
 (src/agent.py), que as expõe ao LLM como ferramentas.
@@ -8,13 +8,16 @@ somados entre anos. Por isso os rankings sempre filtram um ano; sem ano, usam o
 mais recente.
 """
 
+import math
 from functools import lru_cache
+
+import pandas as pd
 
 from src import result_meta as rm
 from src.data_dictionary import (
     DOMESTIC_DESTINATION, DOMESTIC_EXPORTER, LEVELS, METRICS, UF_BY_ABBREV, UNKNOWN_MUNICIPALITY,
 )
-from src.database import get_connection
+from src.database import query_df
 
 BEEF = "carne bovina"
 UNITS = {
@@ -47,11 +50,7 @@ SPATIAL_METRIC_NAMES = {m[0] for m in METRICS.values()}
 
 
 def _run(sql: str, params: list | None = None):
-    con = get_connection()
-    try:
-        return con.execute(sql, params or []).df()
-    finally:
-        con.close()
+    return query_df(sql, params or None)
 
 
 @lru_cache(maxsize=1)
@@ -63,17 +62,17 @@ def latest_year() -> int:
 
 
 def _filters(year, biome=None, state=None, prefix="", include_unknown=False):
-    where, params = [f"{prefix}year = ?"], [year]
+    where, params = [f"{prefix}year = %s"], [year]
     if not include_unknown:
         # Consumo interno e parte da exportação não têm município de origem (UNKNOWN / BR-XXXXXXX)
         # e concentram ~90% da exposição; num ranking de municípios eles não são um município.
-        where.append(f"{prefix}municipality_of_production <> ?")
+        where.append(f"{prefix}municipality_of_production <> %s")
         params.append(UNKNOWN_MUNICIPALITY)
     if biome:
-        where.append(f"upper({prefix}biome) = upper(?)")
+        where.append(f"upper({prefix}biome) = upper(%s)")
         params.append(biome)
     if state:
-        where.append(f"upper({prefix}state_of_production) = upper(?)")
+        where.append(f"upper({prefix}state_of_production) = upper(%s)")
         params.append(_uf(state))
     return where, params
 
@@ -97,7 +96,7 @@ def top_municipalities(limit: int = 10, biome: str | None = None, year: int | No
         FROM flows_by_municipality
         WHERE {" AND ".join(where)}
         ORDER BY {order_by} DESC NULLS LAST
-        LIMIT ?
+        LIMIT %s
         """,
         params + [limit],
     )
@@ -126,9 +125,9 @@ def top_exporters(limit: int = 10, year: int | None = None, include_domestic: bo
     if year < 2015 and order_by in {"deforestation_exposure_ha", "exposure_ha_per_t"}:
         order_by = "volume_t"
     key = "exporter_group" if by_group else "exporter"
-    where, params = ["year = ?"], [year]
+    where, params = ["year = %s"], [year]
     if not include_domestic:
-        where.append("exporter <> ?")
+        where.append("exporter <> %s")
         params.append(DOMESTIC_EXPORTER)
     df = _run(
         f"""
@@ -139,12 +138,12 @@ def top_exporters(limit: int = 10, year: int | None = None, include_domestic: bo
                SUM(cattle_deforestation_5_year_total_exposure) / NULLIF(SUM(volume), 0) AS exposure_ha_per_t,
                COUNT(DISTINCT municipality_of_production) AS source_municipalities,
                COUNT(DISTINCT country_of_destination) AS destination_countries,
-               STRING_AGG(DISTINCT zero_deforestation_brazil_beef, ' | ') AS zdc_commitment
+               STRING_AGG(DISTINCT zero_deforestation_brazil_beef, ' | ' ORDER BY zero_deforestation_brazil_beef) AS zdc_commitment
         FROM supply_chain
         WHERE {" AND ".join(where)} AND {key} IS NOT NULL
         GROUP BY year, {key}
         ORDER BY {order_by} DESC NULLS LAST
-        LIMIT ?
+        LIMIT %s
         """,
         params + [limit],
     )
@@ -162,9 +161,9 @@ def top_exporters(limit: int = 10, year: int | None = None, include_domestic: bo
 def top_destinations(limit: int = 10, year: int | None = None, include_domestic: bool = False):
     """Países de destino por volume em um ano."""
     year = year or latest_year()
-    where, params = ["year = ?"], [year]
+    where, params = ["year = %s"], [year]
     if not include_domestic:
-        where.append("country_of_destination <> ?")
+        where.append("country_of_destination <> %s")
         params.append(DOMESTIC_DESTINATION)
     df = _run(
         f"""
@@ -174,7 +173,7 @@ def top_destinations(limit: int = 10, year: int | None = None, include_domestic:
         FROM flows_by_destination
         WHERE {" AND ".join(where)}
         ORDER BY volume_t DESC NULLS LAST
-        LIMIT ?
+        LIMIT %s
         """,
         params + [limit],
     )
@@ -193,7 +192,7 @@ def yearly_trend(biome: str | None = None, state: str | None = None,
     for col, val in (("biome", biome), ("state_of_production", _uf(state)),
                      ("municipality_of_production", municipality), ("exporter_group", exporter_group)):
         if val:
-            where.append(f"upper({col}) = upper(?)")
+            where.append(f"upper({col}) = upper(%s)")
             params.append(val)
     df = _run(
         f"""
@@ -241,8 +240,8 @@ def deforestation_by_region(level: str = "biome", year: int | None = None, regio
                SUM(volume) AS volume_t,
                SUM(co2_net_emissions_cattle_deforestation_5_year_total_exposure) AS co2_net_tco2e
         FROM supply_chain
-        WHERE year = ? AND {col} IS NOT NULL
-        GROUP BY ALL
+        WHERE year = %s AND {col} IS NOT NULL
+        GROUP BY year, {col}
         ORDER BY deforestation_exposure_ha DESC NULLS LAST
         """,
         [year],
@@ -271,7 +270,7 @@ def exposure_intensity_by_municipality(limit: int = 10, biome: str | None = None
     """Exposição por tonelada (ha/t) por município, ignorando municípios com pouco volume."""
     year = year or latest_year()
     where, params = _filters(year, biome)
-    where.append("volume_t >= ?")
+    where.append("volume_t >= %s")
     params.append(min_volume_t)
     df = _run(
         f"""
@@ -281,7 +280,7 @@ def exposure_intensity_by_municipality(limit: int = 10, biome: str | None = None
         FROM flows_by_municipality
         WHERE {" AND ".join(where)}
         ORDER BY exposure_ha_per_t DESC NULLS LAST
-        LIMIT ?
+        LIMIT %s
         """,
         params + [limit],
     )
@@ -297,9 +296,9 @@ def exposure_intensity_by_municipality(limit: int = 10, biome: str | None = None
 def commitment_summary(year: int | None = None, include_domestic: bool = False):
     """Volume e exposição por tipo de compromisso de desmatamento zero do exportador."""
     year = year or latest_year()
-    where, params = ["year = ?"], [year]
+    where, params = ["year = %s"], [year]
     if not include_domestic:
-        where.append("exporter <> ?")
+        where.append("exporter <> %s")
         params.append(DOMESTIC_EXPORTER)
     df = _run(
         f"""
@@ -332,26 +331,26 @@ def territorial_metric(metric: str, level: str = "state", year: int | None = Non
         raise ValueError(f"metric deve ser um de: {', '.join(sorted(SPATIAL_METRIC_NAMES))}")
     if level not in LEVELS:
         raise ValueError(f"level deve ser um de: {', '.join(LEVELS)}")
-    where, params = ["metric = ?", "level = ?"], [metric, level]
+    where, params = ["metric = %s", "level = %s"], [metric, level]
     if year:
-        where.append("year = ?")
+        where.append("year = %s")
         params.append(year)
     else:
-        where.append("year = (SELECT MAX(year) FROM spatial_metrics WHERE metric = ? AND level = ?)")
+        where.append("year = (SELECT MAX(year) FROM spatial_metrics WHERE metric = %s AND level = %s)")
         params += [metric, level]
     if region:
-        where.append("upper(region) = upper(?)")
+        where.append("upper(region) = upper(%s)")
         params.append(_uf(region) if level == "state" else region)
     if parent_region:
-        where.append("upper(parent_region) = upper(?)")
+        where.append("upper(parent_region) = upper(%s)")
         params.append(_uf(parent_region) if level == "municipality" else parent_region)
     df = _run(
         f"""
         SELECT year, level, region, parent_region, metric, value, unit
         FROM spatial_metrics
         WHERE {" AND ".join(where)}
-        ORDER BY value {"ASC" if ascending else "DESC"} NULLS LAST
-        LIMIT ?
+        ORDER BY value {"ASC" if ascending else "DESC"} NULLS LAST, region
+        LIMIT %s
         """,
         params + [limit],
     )
@@ -371,29 +370,78 @@ ENTITY_KINDS = (
 )
 
 
+ENTITY_CANDIDATES = 500
+
+
+def jaro_winkler(s1: str, s2: str) -> float:
+    """Similaridade Jaro-Winkler (variante do rapidfuzz/DuckDB: transposições em divisão inteira,
+    bônus de prefixo de até 4 letras só quando Jaro > 0,7)."""
+    if s1 == s2:
+        return 1.0
+    l1, l2 = len(s1), len(s2)
+    if not l1 or not l2:
+        return 0.0
+    window = max(max(l1, l2) // 2 - 1, 0)
+    used1, used2, matches = [False] * l1, [False] * l2, 0
+    for i, ch in enumerate(s1):
+        for j in range(max(0, i - window), min(i + window + 1, l2)):
+            if not used2[j] and s2[j] == ch:
+                used1[i] = used2[j] = True
+                matches += 1
+                break
+    if not matches:
+        return 0.0
+    transpositions = k = 0
+    for i in range(l1):
+        if used1[i]:
+            while not used2[k]:
+                k += 1
+            transpositions += s1[i] != s2[k]
+            k += 1
+    jaro = (matches / l1 + matches / l2 + (matches - transpositions // 2) / matches) / 3
+    if jaro <= 0.7:
+        return jaro
+    prefix = 0
+    for a, b in zip(s1[:4], s2[:4]):
+        if a != b:
+            break
+        prefix += 1
+    return jaro + prefix * 0.1 * (1 - jaro)
+
+
 def find_entity(text: str, kind: str | None = None, limit: int = 8):
-    """Valores reais mais parecidos com um nome digitado (tolera acento, caixa e erro de grafia)."""
+    """Valores reais mais parecidos com um nome digitado (tolera acento, caixa e erro de grafia).
+
+    Score = Jaro-Winkler + bônus: nome idêntico (+1) > texto como palavra inteira, ex. "CHINA (MAINLAND)"
+    (+0,5) > texto colado em outra palavra, ex. "CHINATEX" (+0,3). O Postgres pré-seleciona os
+    ENTITY_CANDIDATES mais parecidos por trigramas (pg_trgm) e o Jaro-Winkler é calculado só neles.
+    """
     if kind and kind not in ENTITY_KINDS:
         raise ValueError(f"kind deve ser um de: {', '.join(ENTITY_KINDS)}")
     where, params = ["TRUE"], []
     if kind:
-        where.append("kind = ?")
+        where.append("kind = %s")
         params.append(kind)
-    return _run(
+    cands = _run(
         f"""
-        WITH q AS (SELECT upper(strip_accents(trim(?))) AS t)
-        SELECT kind, value, context,
-               -- Bônus: nome idêntico (+1) > texto como palavra inteira, ex. "CHINA (MAINLAND)" (+0,5)
-               -- > texto colado em outra palavra, ex. "CHINATEX" (+0,3).
-               round(jaro_winkler_similarity(norm, q.t)
-                     + CASE WHEN norm = q.t THEN 1
-                            WHEN regexp_matches(norm, '(^|[^A-Z0-9])' || regexp_escape(q.t) || '([^A-Z0-9]|$)') THEN 0.5
-                            WHEN contains(norm, q.t) THEN 0.3
-                            ELSE 0 END, 3) AS score
-        FROM entity_index, q
-        WHERE {" AND ".join(where)}
-        ORDER BY score DESC
-        LIMIT ?
+        WITH q AS (SELECT upper(strip_accents(trim(%s))) AS t),
+             qe AS (SELECT t, regexp_replace(t, '([.^$*+?()\\[\\]{{}}|\\\\-])', '\\\\\\1', 'g') AS rx FROM q),
+             c AS (
+                SELECT kind, value, context, norm, qe.t,
+                       CASE WHEN norm = qe.t THEN 1
+                            WHEN norm ~ ('(^|[^A-Z0-9])' || qe.rx || '([^A-Z0-9]|$)') THEN 0.5
+                            WHEN strpos(norm, qe.t) > 0 THEN 0.3
+                            ELSE 0 END::double precision AS bonus
+                FROM entity_index, qe
+                WHERE {" AND ".join(where)})
+        SELECT * FROM c ORDER BY bonus + similarity(norm, t) DESC, value LIMIT %s
         """,
-        [text] + params + [limit],
+        [text] + params + [ENTITY_CANDIDATES],
     )
+    if cands.empty:
+        return pd.DataFrame(columns=["kind", "value", "context", "score"])
+    query = cands["t"].iloc[0]
+    cands["score"] = [math.floor((jaro_winkler(n, query) + b) * 1000 + 0.5) / 1000
+                      for n, b in zip(cands["norm"], cands["bonus"])]
+    top = cands.sort_values(["score", "value"], ascending=[False, True], kind="stable").head(limit)
+    return top[["kind", "value", "context", "score"]].reset_index(drop=True)
