@@ -1,0 +1,681 @@
+{
+ "mode": "agro",
+ "question": "agora me mostra no mapa o desmatamento em brasilia",
+ "history": [
+  "oi",
+  "ola",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa",
+  "o que e a amazonia legal"
+ ],
+ "response": {
+  "answer": "**Conclusão:** O mapa mostra o desmatamento anual de Brasília (DF), com o recorte restrito ao município de Brasília. Os dados disponíveis vão de 1987 a 2025, sempre em hectares, e a série completa aparece na Linha do Tempo e no Dashboard.\n\n- O Distrito Federal tem apenas um município (Brasília, código IBGE 5300108), então o mapa fica concentrado nele [D1].\n- O pico registrado foi em **1989, com ~8.838 ha desmatados**; nos anos mais recentes os valores caem para cerca de 2.000–4.000 ha [D1].\n- **Camada enviada ao mapa:** desmatamento anual (MapBiomas, em hectares), visão 3D, restrita a Brasília (DF).\n- **Fonte:** MapBiomas, consolidado na base pública da plataforma [D1].",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "agora me mostra no mapa o desmatamento em brasilia",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Desmatamento anual nos municípios do Distrito Federal",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "mapbiomas_desmatamento_ha"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Desmatamento anual nos municípios do Distrito Federal",
+     "columns": [
+      "ano",
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "mapbiomas_desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "ano": 1987,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 6927.374493245041
+      },
+      {
+       "ano": 1988,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 7595.651168417389
+      },
+      {
+       "ano": 1989,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 8837.81953067863
+      },
+      {
+       "ano": 1990,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 7639.67221136845
+      },
+      {
+       "ano": 1991,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 8055.62935826758
+      },
+      {
+       "ano": 1992,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 6017.231783027782
+      },
+      {
+       "ano": 1993,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 4384.21388850189
+      },
+      {
+       "ano": 1994,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 6668.068996189329
+      },
+      {
+       "ano": 1995,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 4272.253651428165
+      },
+      {
+       "ano": 1996,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 3629.3881177879707
+      },
+      {
+       "ano": 1997,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 4437.26296553681
+      },
+      {
+       "ano": 1998,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 4091.7564603121073
+      },
+      {
+       "ano": 1999,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 3556.1043189026836
+      },
+      {
+       "ano": 2000,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 5480.214095174299
+      },
+      {
+       "ano": 2001,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 4773.610151974711
+      },
+      {
+       "ano": 2002,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 3648.27613604156
+      },
+      {
+       "ano": 2003,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 3406.948896281777
+      },
+      {
+       "ano": 2004,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 4110.537863992579
+      },
+      {
+       "ano": 2005,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 2683.52918567794
+      },
+      {
+       "ano": 2006,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 2114.16950796309
+      },
+      {
+       "ano": 2007,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 2573.64940688305
+      },
+      {
+       "ano": 2008,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 2559.28122445559
+      },
+      {
+       "ano": 2009,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1666.7385779477609
+      },
+      {
+       "ano": 2010,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 2043.49720077578
+      },
+      {
+       "ano": 2011,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1974.6981264163896
+      },
+      {
+       "ano": 2012,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1759.54136287277
+      },
+      {
+       "ano": 2013,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1388.4340668218802
+      },
+      {
+       "ano": 2014,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1544.3009171752
+      },
+      {
+       "ano": 2015,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 2232.65525033021
+      },
+      {
+       "ano": 2016,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1707.6365817862702
+      },
+      {
+       "ano": 2017,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1835.58416390439
+      },
+      {
+       "ano": 2018,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1974.2165837950597
+      },
+      {
+       "ano": 2019,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1855.20213203073
+      },
+      {
+       "ano": 2020,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 2598.34766842303
+      },
+      {
+       "ano": 2021,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1712.653279248308
+      },
+      {
+       "ano": 2022,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1956.006239252315
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 2365.5899820558498
+      },
+      {
+       "ano": 2024,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 1623.4616542233202
+      },
+      {
+       "ano": 2025,
+       "codigo_municipio_ibge": "5300108",
+       "municipio": "Brasília",
+       "uf": "DF",
+       "mapbiomas_desmatamento_ha": 4496.495596185279
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 5976,
+  "output_tokens": 492,
+  "cache_read_tokens": 4608,
+  "cache_creation_tokens": 0,
+  "total_tokens": 11076,
+  "llm_calls": 2,
+  "llm_trace_id": "a64dd03936e6",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Desmatamento anual nos municípios do Distrito Federal",
+    "ok": true,
+    "rows": 39,
+    "seconds": 0.04,
+    "output": "SELECT ano, codigo_municipio_ibge, municipio, uf, mapbiomas_desmatamento_ha FROM gold.mv_territorio_municipal_ano WHERE uf = 'DF' AND mapbiomas_desmatamento_ha IS NOT NULL ORDER BY ano, municipio"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Desmatamento anual nos municípios do Distrito Federal",
+    "columns": [
+     "ano",
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "mapbiomas_desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "ano": 1987,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 6927.374493245041
+     },
+     {
+      "ano": 1988,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 7595.651168417389
+     },
+     {
+      "ano": 1989,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 8837.81953067863
+     },
+     {
+      "ano": 1990,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 7639.67221136845
+     },
+     {
+      "ano": 1991,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 8055.62935826758
+     },
+     {
+      "ano": 1992,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 6017.231783027782
+     },
+     {
+      "ano": 1993,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 4384.21388850189
+     },
+     {
+      "ano": 1994,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 6668.068996189329
+     },
+     {
+      "ano": 1995,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 4272.253651428165
+     },
+     {
+      "ano": 1996,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 3629.3881177879707
+     },
+     {
+      "ano": 1997,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 4437.26296553681
+     },
+     {
+      "ano": 1998,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 4091.7564603121073
+     },
+     {
+      "ano": 1999,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 3556.1043189026836
+     },
+     {
+      "ano": 2000,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 5480.214095174299
+     },
+     {
+      "ano": 2001,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 4773.610151974711
+     },
+     {
+      "ano": 2002,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 3648.27613604156
+     },
+     {
+      "ano": 2003,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 3406.948896281777
+     },
+     {
+      "ano": 2004,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 4110.537863992579
+     },
+     {
+      "ano": 2005,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 2683.52918567794
+     },
+     {
+      "ano": 2006,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 2114.16950796309
+     },
+     {
+      "ano": 2007,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 2573.64940688305
+     },
+     {
+      "ano": 2008,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 2559.28122445559
+     },
+     {
+      "ano": 2009,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1666.7385779477609
+     },
+     {
+      "ano": 2010,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 2043.49720077578
+     },
+     {
+      "ano": 2011,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1974.6981264163896
+     },
+     {
+      "ano": 2012,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1759.54136287277
+     },
+     {
+      "ano": 2013,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1388.4340668218802
+     },
+     {
+      "ano": 2014,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1544.3009171752
+     },
+     {
+      "ano": 2015,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 2232.65525033021
+     },
+     {
+      "ano": 2016,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1707.6365817862702
+     },
+     {
+      "ano": 2017,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1835.58416390439
+     },
+     {
+      "ano": 2018,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1974.2165837950597
+     },
+     {
+      "ano": 2019,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1855.20213203073
+     },
+     {
+      "ano": 2020,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 2598.34766842303
+     },
+     {
+      "ano": 2021,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1712.653279248308
+     },
+     {
+      "ano": 2022,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1956.006239252315
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 2365.5899820558498
+     },
+     {
+      "ano": 2024,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 1623.4616542233202
+     },
+     {
+      "ano": 2025,
+      "codigo_municipio_ibge": "5300108",
+      "municipio": "Brasília",
+      "uf": "DF",
+      "mapbiomas_desmatamento_ha": 4496.495596185279
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Desmatamento anual em Brasília (DF)",
+   "metric": "mapbiomas_desmatamento_ha",
+   "year": 2024,
+   "uf": "DF",
+   "municipality_code": "5300108",
+   "view_3d": true,
+   "highlight_codes": [
+    "5300108"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Desmatamento anual em Brasília (DF)",
+    "what_you_see": "Mapa interativo de DF (2024) com municípios coloridos pelo indicador escolhido e 1 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Desmatamento anual nos municípios do Distrito Federal",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Desmatamento anual nos municípios do Distrito Federal.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "agora me mostra no mapa o desmatamento em brasilia"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 4.2,
+  "estimated_cost_usd": 0.00062
+ }
+}

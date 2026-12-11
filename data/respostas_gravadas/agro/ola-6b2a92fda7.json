@@ -1,0 +1,33 @@
+{
+ "mode": "agro",
+ "question": "olá",
+ "history": [
+  "oi"
+ ],
+ "response": {
+  "answer": "Olá! Tudo bem? 👋\n\nVejo que você está com o mapa do **Pará (2025)** aberto, mostrando os **alertas de desmatamento do INPE (DETER)** em hexágonos 3D.\n\nPosso ajudar com:\n- **Território e desmatamento**: ranking de municípios, evolução ano a ano, comparação entre estados/biomas.\n- **Agro e exportação**: rebanho bovino, produção de soja, embarques (Comex) e fluxos comerciais.\n- **Emissões**: gases de efeito estufa por setor e município.\n- **Legislação ambiental**: Código Florestal, CAR, áreas de preservação, licenciamento.\n- **Relatórios**: dossiês em Markdown/PDF sobre municípios ou estados.\n\nO que você gostaria de explorar?",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 164,
+  "output_tokens": 195,
+  "cache_read_tokens": 4736,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5095,
+  "llm_calls": 1,
+  "llm_trace_id": "ef2b91f9816f",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 1.8,
+  "estimated_cost_usd": 0.000132
+ }
+}

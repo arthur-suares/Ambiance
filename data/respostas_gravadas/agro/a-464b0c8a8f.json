@@ -1,0 +1,31 @@
+{
+ "mode": "agro",
+ "question": "a",
+ "history": [],
+ "response": {
+  "answer": "Não entendi bem o seu pedido — a mensagem veio só com \"a\". Você poderia completar a pergunta?\n\nPosso ajudar, por exemplo, com:\n- um município, estado ou bioma específico (desmatamento, alertas de satélite, rebanho, soja);\n- exportações de soja ou carne bovina;\n- leis ambientais (Código Florestal, cadastro ambiental rural etc.);\n- ou um relatório/dossiê territorial.\n\nMe diga o que você quer saber e eu monto o mapa, os números e, se quiser, o relatório.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 505,
+  "output_tokens": 135,
+  "cache_read_tokens": 4352,
+  "cache_creation_tokens": 0,
+  "total_tokens": 4992,
+  "llm_calls": 1,
+  "llm_trace_id": "66e0b6bcb153",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 2.1,
+  "estimated_cost_usd": 0.000134
+ }
+}

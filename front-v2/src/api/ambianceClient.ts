@@ -375,6 +375,35 @@ export function detectAskMode(question: string): "laws" | "agro" {
   return LAW_TERMS.test(question) && !DATA_TERMS.test(question) ? "laws" : "agro";
 }
 
+/**
+ * Decide o modo pelo roteador do backend (src/ask_router.py, o mesmo da landing).
+ * "laws" -> base de leis; "answer" (conceito) e "map" (dados) -> agente agro.
+ * Se o roteador falhar ou demorar, usa a regra por palavras-chave (detectAskMode).
+ */
+export async function resolveAskMode(
+  question: string,
+  previousQuestion?: string,
+  signal?: AbortSignal,
+): Promise<"laws" | "agro"> {
+  try {
+    const res = await jsonFetch<{ route?: string }>(
+      "/api/ask/route",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal,
+        body: JSON.stringify({ question, previous_question: previousQuestion || undefined }),
+      },
+      8000,
+    );
+    if (res?.route === "laws") return "laws";
+    if (res?.route === "answer" || res?.route === "map") return "agro";
+  } catch {
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  }
+  return detectAskMode(question);
+}
+
 // A landing processa a pergunta antes do mergulho e deixa a resposta aqui (web/js/landing-ask.js).
 const PREFETCH_KEY = "ambiance:prefetch";
 const PREFETCH_MAX_AGE_MS = 5 * 60 * 1000;
@@ -394,10 +423,12 @@ function takePrefetchedAnswer(question: string, history?: unknown[]): AskPipelin
   }
 }
 
-export function askPipeline(
+export async function askPipeline(
   body: {
     question: string;
     mode?: "laws" | "agro";
+    /** Texto usado para decidir o modo quando `mode` não vem (sem anexos). Padrão: `question`. */
+    routeText?: string;
     thinking?: boolean;
     history?: Array<{ question: string; answer: string }>;
     view_context?: Record<string, unknown>;
@@ -405,8 +436,10 @@ export function askPipeline(
   signal?: AbortSignal,
 ): Promise<AskPipelineResponse> {
   const prefetched = body.thinking ? null : takePrefetchedAnswer(body.question, body.history);
-  if (prefetched) return Promise.resolve(prefetched);
-  const mode = body.mode ?? detectAskMode(body.question);
+  if (prefetched) return prefetched;
+  const mode =
+    body.mode ??
+    (await resolveAskMode(body.routeText ?? body.question, body.history?.at(-1)?.question, signal));
   return jsonFetch<AskPipelineResponse>(
     "/api/ask",
     {

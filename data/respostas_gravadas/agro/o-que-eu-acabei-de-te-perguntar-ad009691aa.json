@@ -1,0 +1,36 @@
+{
+ "mode": "agro",
+ "question": "o que eu acabei de te perguntar?",
+ "history": [
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmatamento no acre",
+  "me mostre o mapa de producao da carne bovina no acre"
+ ],
+ "response": {
+  "answer": "Você não me perguntou nada ainda — esta é a sua primeira mensagem. O contexto que aparece ao lado (Acre, 2025, rebanho bovino, frigoríficos/abatedouros) é só o estado atual do mapa no Canvas, não uma pergunta.\n\nQuer que eu analise esse recorte (rebanho bovino do Acre em 2025 e as instalações da cadeia bovina) ou prefere perguntar outra coisa?",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 85,
+  "output_tokens": 105,
+  "cache_read_tokens": 4864,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5054,
+  "llm_calls": 1,
+  "llm_trace_id": "a0cca0d5ac3b",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 1.9,
+  "estimated_cost_usd": 0.000103
+ }
+}

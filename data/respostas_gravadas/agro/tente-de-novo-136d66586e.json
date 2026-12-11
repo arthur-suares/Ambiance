@@ -1,0 +1,36 @@
+{
+ "mode": "agro",
+ "question": "tente de novo",
+ "history": [
+  "o que e a amazonia legal",
+  "agora me mostra no mapa o desmatamento em brasilia",
+  "agora me mostra no mapa qual o estado que tem o maior desmatamento no brasil",
+  "agora me mostre o desmatamento no acre"
+ ],
+ "response": {
+  "answer": "Não tenho o contexto da pergunta anterior na conversa. Pode me dizer o que você quer consultar — por exemplo: desmatamento em um município, alertas de satélite, rebanho bovino, exportações de soja/carne, ou um relatório territorial? Assim eu refaço a consulta certa.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 265,
+  "output_tokens": 74,
+  "cache_read_tokens": 4608,
+  "cache_creation_tokens": 0,
+  "total_tokens": 4947,
+  "llm_calls": 1,
+  "llm_trace_id": "6c1c9241e89d",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 1.8,
+  "estimated_cost_usd": 0.000104
+ }
+}

@@ -118,12 +118,54 @@ button {
   will-change: opacity, transform, clip-path;
 }
 
+/* Plano -> Globo: dobra suavemente o mapa plano em silhueta esférica e abre pausadamente no globo 3D */
+.map-canvas.is-to-globe-folding {
+  transform: scale(0.88) perspective(1200px) rotateX(4deg);
+  clip-path: circle(45% at 50% 50%);
+  opacity: 0.72;
+  transition:
+    transform 480ms cubic-bezier(0.37, 0, 0.22, 1),
+    clip-path 480ms cubic-bezier(0.37, 0, 0.22, 1),
+    opacity 460ms ease-in-out;
+}
+
+.map-canvas.is-to-globe-settling {
+  transform: scale(1);
+  clip-path: circle(120% at 50% 50%);
+  opacity: 1;
+  transition:
+    transform 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 680ms ease-out;
+}
+
+/* Globo -> Plano: desdobra suavemente para o mapa plano */
+.map-canvas.is-to-flat-folding {
+  transform: scale(0.95);
+  opacity: 0.45;
+  transition:
+    transform 300ms cubic-bezier(0.37, 0, 0.22, 1),
+    opacity 300ms ease-in-out;
+}
+
+.map-canvas.is-to-flat-settling {
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 480ms ease-out;
+}
+
 .map-starfield-wrap {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 1;
   transition: opacity 780ms ease-in-out;
+}
+
+.map-starfield-wrap.is-hidden {
+  opacity: 0;
 }
 
 /* Landmark 1: Left Rail */
@@ -3290,6 +3332,13 @@ button {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* Logo abaixo do cabeçalho "Legenda", que já tem a sua linha divisória: sem uma segunda linha. */
+.legend-drag-head + .legend-subblock {
+  margin-top: 0;
+  padding-top: 2px;
+  border-top: 0;
 }
 
 .legend-sub-title {
@@ -8544,6 +8593,31 @@ button {
   height: 100%;
   display: block;
   pointer-events: none;
+}
+
+/* Globo <-> Plano com os países voando (projectionMorph): o mapa some enquanto as peças voam
+   e volta por baixo delas quando pousam. */
+.map-canvas.is-morph-flying {
+  opacity: 0;
+  transition: opacity 140ms linear;
+}
+
+.map-canvas.is-morph-revealing {
+  opacity: 1;
+  transition: opacity 360ms ease-out;
+}
+
+.map-morph-canvas {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+.map-morph-canvas.is-active {
+  display: block;
+  /* Segura cliques e arrastos enquanto as peças voam (a posição final já foi calculada). */
+  pointer-events: auto;
 }
 
 /* Painel Meu Histórico */

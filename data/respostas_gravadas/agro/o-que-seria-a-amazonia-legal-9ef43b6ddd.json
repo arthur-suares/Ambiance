@@ -1,0 +1,33 @@
+{
+ "mode": "agro",
+ "question": "O que seria a amazonia legal ?",
+ "history": [
+  "o que e a amazonia legal"
+ ],
+ "response": {
+  "answer": "A **Amazônia Legal** é uma área de cerca de 5 milhões de km² que abrange nove estados brasileiros — Acre, Amapá, Amazonas, Mato Grosso, Pará, Rondônia, Roraima e Tocantins (mais parte do Maranhão, a oeste do meridiano 44°). Ela foi criada por lei para fins de planejamento e política ambiental, servindo de referência para regras como a reserva legal de 80% em áreas de floresta e o monitoramento de desmatamento por satélite do INPE.\n\nQuer que eu mostre no mapa os municípios da Amazônia Legal com alertas de desmatamento ou emissões?",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4877,
+  "output_tokens": 157,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5034,
+  "llm_calls": 1,
+  "llm_trace_id": "7135eeb1e3c5",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 2.7,
+  "estimated_cost_usd": 0.000385
+ }
+}

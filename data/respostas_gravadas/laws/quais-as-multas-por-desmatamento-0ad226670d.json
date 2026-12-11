@@ -1,0 +1,100 @@
+{
+ "mode": "laws",
+ "question": "quais as multas por desmatamento ?",
+ "history": [],
+ "response": {
+  "answer": "As multas administrativas por desmatamento variam conforme a área atingida e o tipo de vegetação. O Decreto nº 6.514/2008 prevê multa de R$ 1.000 por hectare ou fração para desmatamento a corte raso fora da reserva legal sem autorização (art. 52 [1]) e R$ 5.000 por hectare ou fração para destruição de vegetação em reserva legal ou servidão florestal sem autorização (art. 51 [5]). Para vegetação de especial preservação, a multa é de R$ 6.000 por hectare ou fração, acrescida de R$ 1.000 se em Mata Atlântica em estágio médio ou avançado (art. 49 [2]), ou R$ 5.000 por hectare, com acréscimo de R$ 500 em estágio inicial de regeneração da Mata Atlântica (art. 50 [4]). Além disso, comercializar produto de área desmatada irregularmente em unidade de conservação gera multa de R$ 500 por quilograma ou unidade (art. 54-A [3]).",
+  "thinking": false,
+  "thinking_steps": [],
+  "stop_reason": "end_turn",
+  "input_tokens": 2376,
+  "output_tokens": 256,
+  "seconds": 13.6,
+  "domain": "law",
+  "context": "<documentos>\n<documento indice=\"1\" lei=\"Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\" artigo=\"52\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm\">\nDecreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 52. Desmatar, a corte raso, florestas ou demais formações nativas, fora da reserva legal, sem autorização da autoridade competente:\nMulta de R$ 1.000,00 (mil reais) por hectare ou fração. (Redação dada pelo Decreto nº 6.686, de 2008).\n</documento>\n<documento indice=\"2\" lei=\"Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\" artigo=\"49\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm\">\nDecreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 49. Destruir ou danificar florestas ou qualquer tipo de vegetação nativa, objeto de especial preservação, não passíveis de autorização para exploração ou supressão: (Redação dada pelo Decreto nº 6.686, de 2008).\nMulta de R$ 6.000,00 (seis mil reis) por hectare ou fração.\nParágrafo único. A multa será acrescida de R$ 1.000,00 (mil reais) por hectare ou fração quando a situação prevista no caput se der em detrimento de vegetação primária ou secundária no estágio avançado ou médio de regeneração do bioma Mata Atlântica.\n</documento>\n<documento indice=\"3\" lei=\"Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\" artigo=\"54-A\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm\">\nDecreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 54-A. Adquirir, intermediar, transportar ou comercializar produto ou subproduto de origem animal ou vegetal produzido sobre área objeto de desmatamento irregular, localizada no interior de unidade de conservação, após a sua criação: (Incluído pelo Decreto nº 11.080, de 2022)\nMulta de R$ 500,00 (quinhentos reais) por quilograma ou unidade. (Incluído pelo Decreto nº 11.080, de 2022)\n</documento>\n<documento indice=\"4\" lei=\"Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\" artigo=\"50\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm\">\nDecreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 50. Destruir ou danificar florestas ou qualquer tipo de vegetação nativa ou de espécies nativas plantadas, objeto de especial preservação, sem autorização ou licença da autoridade ambiental competente:\nMulta de R$ 5.000,00 (cinco mil reais) por hectare ou fração.\n§ 1o A multa será acrescida de R$ 500,00 (quinhentos reais) por hectare ou fração quando a situação prevista no caput se der em detrimento de vegetação secundária no estágio inicial de regeneração do bioma Mata Atlântica.\n§ 2o Para os fins dispostos no art. 49 e no caput deste artigo, são consideradas de especial preservação as florestas e demais formas de vegetação nativa que tenham regime jurídico próprio e especial de conservação ou preservação definido pela legislação.\n</documento>\n<documento indice=\"5\" lei=\"Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\" artigo=\"51\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm\">\nDecreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 51. Destruir, desmatar, danificar ou explorar floresta ou qualquer tipo de vegetação nativa ou de espécies nativas plantadas, em área de reserva legal ou servidão florestal, de domínio público ou privado, sem autorização prévia do órgão ambiental competente ou em desacordo com a concedida: (Redação dada pelo Decreto nº 6.686, de 2008).\nMulta de R$ 5.000,00 (cinco mil reais) por hectare ou fração.\n</documento>\n<documento indice=\"6\" lei=\"Lei nº 9.605/1998 – Lei de Crimes Ambientais\" artigo=\"50-A\" fonte=\"https://www.planalto.gov.br/ccivil_03/leis/l9605.htm\">\nLei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 50-A. Desmatar, explorar economicamente ou degradar floresta, plantada ou nativa, em terras de domínio público ou devolutas, sem autorização do órgão competente: (Incluído pela Lei nº 11.284, de 2006)\nPena - reclusão de 2 (dois) a 4 (quatro) anos e multa. (Incluído pela Lei nº 11.284, de 2006)\n§ 1o Não é crime a conduta praticada quando necessária à subsistência imediata pessoal do agente ou de sua família. (Incluído pela Lei nº 11.284, de 2006)\n§ 2o Se a área explorada for superior a 1.000 ha (mil hectares), a pena será aumentada de 1 (um) ano por milhar de hectare. (Incluído pela Lei nº 11.284, de 2006)\n</documento>\n</documentos>",
+  "available_views": [
+   {
+    "key": "laws",
+    "label": "Trechos da Lei (6)",
+    "summary": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "what_you_see": "6 trecho(s) da legislação ambiental federal citados na resposta (Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente).",
+    "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "52",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 52. Desmatar, a corte raso, florestas ou demais formações nativas, fora da reserva legal, sem autorização da autoridade competente:\nMulta de R$ 1.000,00 (mil reais) por hectare ou fração. (Redação dada pelo Decreto nº 6.686, de 2008).",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.016701134930643128,
+    "semantic_rank": 1,
+    "keyword_rank": 5,
+    "label": "L1"
+   },
+   {
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "49",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 49. Destruir ou danificar florestas ou qualquer tipo de vegetação nativa, objeto de especial preservação, não passíveis de autorização para exploração ou supressão: (Redação dada pelo Decreto nº 6.686, de 2008).\nMulta de R$ 6.000,00 (seis mil reis) por hectare ou fração.\nParágrafo único. A multa será acrescida de R$ 1.000,00",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.016129032258064516,
+    "semantic_rank": 2,
+    "keyword_rank": null,
+    "label": "L2"
+   },
+   {
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "54-A",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 54-A. Adquirir, intermediar, transportar ou comercializar produto ou subproduto de origem animal ou vegetal produzido sobre área objeto de desmatamento irregular, localizada no interior de unidade de conservação, após a sua criação: (Incluído pelo Decreto nº 11.080, de 2022)\nMulta de R$ 500,00 (quinhentos reais) por quilogra",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.0159280303030303,
+    "semantic_rank": 4,
+    "keyword_rank": 6,
+    "label": "L3"
+   },
+   {
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "50",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 50. Destruir ou danificar florestas ou qualquer tipo de vegetação nativa ou de espécies nativas plantadas, objeto de especial preservação, sem autorização ou licença da autoridade ambiental competente:\nMulta de R$ 5.000,00 (cinco mil reais) por hectare ou fração.\n§ 1o A multa será acrescida de R$ 500,00 (quinhentos reais) po",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.015873015873015872,
+    "semantic_rank": 3,
+    "keyword_rank": null,
+    "label": "L4"
+   },
+   {
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "51",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 51. Destruir, desmatar, danificar ou explorar floresta ou qualquer tipo de vegetação nativa ou de espécies nativas plantadas, em área de reserva legal ou servidão florestal, de domínio público ou privado, sem autorização prévia do órgão ambiental competente ou em desacordo com a concedida: (Redação dada pelo Decreto nº 6.686",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.015702075702075702,
+    "semantic_rank": 5,
+    "keyword_rank": 3,
+    "label": "L5"
+   },
+   {
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "50-A",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 50-A. Desmatar, explorar economicamente ou degradar floresta, plantada ou nativa, em terras de domínio público ou devolutas, sem autorização do órgão competente: (Incluído pela Lei nº 11.284, de 2006)\nPena - reclusão de 2 (dois) a 4 (quatro) anos e multa. (Incluído pela Lei nº 11.284, de 2006)\n§ 1o Não é crime a conduta praticada quando necessária à subsistência imediata pessoal do agente ou de sua família. (Incluído pela Lei nº 11.284, de 2006)\n§ 2o Se a área",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.015464015151515152,
+    "semantic_rank": 6,
+    "keyword_rank": 4,
+    "label": "L6"
+   }
+  ],
+  "estimated_cost_usd": 0.000238
+ }
+}

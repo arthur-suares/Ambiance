@@ -1,0 +1,35 @@
+{
+ "mode": "agro",
+ "question": "o que é a amazonia legal ?",
+ "history": [
+  "oi",
+  "ola",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa"
+ ],
+ "response": {
+  "answer": "A Amazônia Legal é um recorte administrativo brasileiro — não um bioma — que reúne 9 estados (Acre, Amapá, Amazonas, Mato Grosso, Pará, Rondônia, Roraima, Tocantins e parte do Maranhão), criado para orientar políticas de desenvolvimento e proteção ambiental na região. Ela abrange áreas de floresta, Cerrado e campos naturais, e serve de base para instrumentos como o Código Florestal e o monitoramento de desmatamento. Quer que eu mostre no mapa a cobertura e o desmatamento desse território?\n\nPosso também buscar a legislação federal específica (por exemplo, o Código Florestal) se você quiser os detalhes legais.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4877,
+  "output_tokens": 170,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5047,
+  "llm_calls": 1,
+  "llm_trace_id": "e71834ed5879",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 2.1,
+  "estimated_cost_usd": 0.000389
+ }
+}

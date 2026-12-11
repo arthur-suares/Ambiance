@@ -423,7 +423,10 @@ def serve_landing() -> Response:
 def serve_globo_index() -> Response:
     index = GLOBE_ROOT / "index.html"
     if index.is_file():
-        return Response(content=index.read_bytes(), media_type="text/html; charset=utf-8")
+        # Sem cache: a cada build os assets mudam de nome, e um index.html antigo no navegador
+        # continuaria carregando o bundle anterior.
+        return Response(content=index.read_bytes(), media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-cache"})
     return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
 
 
@@ -923,6 +926,27 @@ def _run_agent_response(
     return _json_response(200, payload, extra_headers=extra_headers)
 
 
+@app.post("/api/ask/route", tags=["Chat & Dashboards"])
+def api_ask_route(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Response:
+    """Decide, antes da transição da landing, se a pergunta vai para leis, resposta em texto ou mapa."""
+    csrf_err = _csrf_error_response(request)
+    if csrf_err is not None:
+        return csrf_err
+    try:
+        body = json.loads(raw_body or b"{}")
+    except (ValueError, TypeError):
+        return _json_response(400, {"error": "JSON inválido."})
+    question = str(body.get("question") or "").strip() if isinstance(body, dict) else ""
+    if not question:
+        return _json_response(400, {"error": "Pergunta vazia."})
+    from src.ask_router import route_question
+
+    previous = body.get("previous_question")
+    return _json_response(
+        200, route_question(question[:600], previous if isinstance(previous, str) else None)
+    )
+
+
 @app.post("/api/ask", tags=["Chat & Dashboards"])
 def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Response:
     csrf_err = _csrf_error_response(request)
@@ -1147,7 +1171,13 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
             return _run_agent_response(question, k, start, domain, token_hash=token_hash, extra_headers=cookie_headers)
 
         law_domain = domain if domain in ("law", "beef", "soy", "mixed") else "law"
-        result = answer(question, k=k, domain=law_domain, thinking=thinking)
+        result = answer(
+            question,
+            k=k,
+            domain=law_domain,
+            thinking=thinking,
+            history=body.get("history") if isinstance(body.get("history"), list) else None,
+        )
         elapsed = time.perf_counter() - start
 
         formatted_sources = [_law_source(source, label=f"L{i}") for i, source in enumerate(result.sources, 1)]

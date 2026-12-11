@@ -1,0 +1,204 @@
+{
+ "mode": "agro",
+ "question": "Mostre para mim o desmtamento no acre",
+ "history": [
+  "tente de novo",
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmatamento no acre",
+  "mostre para mim o desmatamento no acre"
+ ],
+ "response": {
+  "answer": "O Acre teve desmatamento de cerca de 32 mil hectares em 2025 (último ano completo), depois de picos de 119 mil ha em 2022 e 103 mil ha em 2021 — queda de aproximadamente 73% em três anos. Em 2026 ainda não há dado consolidado. Fonte: MapBiomas [D1].\n\nEnviei ao mapa a camada de desmatamento anual por município no Acre (MapBiomas), e a série 2017–2025 está na Linha do Tempo e no Dashboard.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Mostre para mim o desmtamento no acre",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Série anual de desmatamento no Acre",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "desmatamento_ha"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Série anual de desmatamento no Acre",
+     "columns": [
+      "ano",
+      "desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2026,
+       "desmatamento_ha": null
+      },
+      {
+       "ano": 2025,
+       "desmatamento_ha": 31980.489458077176
+      },
+      {
+       "ano": 2024,
+       "desmatamento_ha": 50272.96809963384
+      },
+      {
+       "ano": 2023,
+       "desmatamento_ha": 56384.22589726293
+      },
+      {
+       "ano": 2022,
+       "desmatamento_ha": 119434.70605196599
+      },
+      {
+       "ano": 2021,
+       "desmatamento_ha": 102990.33649066805
+      },
+      {
+       "ano": 2020,
+       "desmatamento_ha": 85159.57822047926
+      },
+      {
+       "ano": 2019,
+       "desmatamento_ha": 91030.47083624505
+      },
+      {
+       "ano": 2018,
+       "desmatamento_ha": 49322.62714562901
+      },
+      {
+       "ano": 2017,
+       "desmatamento_ha": 42978.67636128116
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 10224,
+  "output_tokens": 345,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 10569,
+  "llm_calls": 2,
+  "llm_trace_id": "f5fe37fb2191",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Série anual de desmatamento no Acre",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.04,
+    "output": "SELECT ano, SUM(mapbiomas_desmatamento_ha) AS desmatamento_ha FROM gold.mv_territorio_municipal_ano WHERE uf='AC' GROUP BY ano ORDER BY ano DESC LIMIT 10"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Série anual de desmatamento no Acre",
+    "columns": [
+     "ano",
+     "desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2026,
+      "desmatamento_ha": null
+     },
+     {
+      "ano": 2025,
+      "desmatamento_ha": 31980.489458077176
+     },
+     {
+      "ano": 2024,
+      "desmatamento_ha": 50272.96809963384
+     },
+     {
+      "ano": 2023,
+      "desmatamento_ha": 56384.22589726293
+     },
+     {
+      "ano": 2022,
+      "desmatamento_ha": 119434.70605196599
+     },
+     {
+      "ano": 2021,
+      "desmatamento_ha": 102990.33649066805
+     },
+     {
+      "ano": 2020,
+      "desmatamento_ha": 85159.57822047926
+     },
+     {
+      "ano": 2019,
+      "desmatamento_ha": 91030.47083624505
+     },
+     {
+      "ano": 2018,
+      "desmatamento_ha": 49322.62714562901
+     },
+     {
+      "ano": 2017,
+      "desmatamento_ha": 42978.67636128116
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Desmatamento anual no Acre (MapBiomas)",
+   "metric": "mapbiomas_desmatamento_ha",
+   "year": 2023,
+   "uf": "AC"
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Desmatamento anual no Acre (MapBiomas)",
+    "what_you_see": "Mapa interativo de AC (2023) com municípios coloridos pelo indicador escolhido.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Série anual de desmatamento no Acre",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Série anual de desmatamento no Acre.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Mostre para mim o desmtamento no acre"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 3.8,
+  "estimated_cost_usd": 0.000813
+ }
+}

@@ -1,0 +1,307 @@
+{
+ "mode": "agro",
+ "question": "Mostre os alertas de desmatamento no Pará em hexágonos 3D em 2025",
+ "history": [
+  "o que e a amazonia legal",
+  "o que seria a amazonia legal"
+ ],
+ "response": {
+  "answer": "Mapa atualizado: alertas de desmatamento (INPE) no Pará em 2025, em hexágonos 3D. Fonte: [D1].\n\n**Maiores áreas alertadas em 2025 (km²):**\n1. Prainha – 471,3\n2. Santarém – 262,8\n3. São Félix do Xingu – 243,0\n4. Uruará – 219,6\n5. Portel – 212,8\n6. Almeirim – 189,2\n7. Altamira – 186,2\n8. Itaituba – 174,1\n9. Jacareacanga – 167,0\n10. Moju – 159,9\n\nTodos em bioma Amazônia. Alerta de satélite indica indício de supressão recente, não prova de ilegalidade individual.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Mostre os alertas de desmatamento no Pará em hexágonos 3D em 2025",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Top 10 municípios do Pará com maior área de alertas de desmatamento em 2025",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "km²",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "area_alertada_km2"
+     ],
+     "color": null,
+     "sort_by": "area_alertada_km2",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Top 10 municípios do Pará com maior área de alertas de desmatamento em 2025",
+     "columns": [
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "bioma",
+      "area_alertada_km2",
+      "alertas"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "1506005",
+       "municipio": "Prainha",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 471.3,
+       "alertas": 325
+      },
+      {
+       "codigo_municipio_ibge": "1506807",
+       "municipio": "Santarem",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 262.8,
+       "alertas": 235
+      },
+      {
+       "codigo_municipio_ibge": "1507300",
+       "municipio": "Sao Felix do Xingu",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 243.0,
+       "alertas": 526
+      },
+      {
+       "codigo_municipio_ibge": "1508159",
+       "municipio": "Uruara",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 219.6,
+       "alertas": 313
+      },
+      {
+       "codigo_municipio_ibge": "1505809",
+       "municipio": "Portel",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 212.8,
+       "alertas": 325
+      },
+      {
+       "codigo_municipio_ibge": "1500503",
+       "municipio": "Almeirim",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 189.2,
+       "alertas": 230
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 186.2,
+       "alertas": 451
+      },
+      {
+       "codigo_municipio_ibge": "1503606",
+       "municipio": "Itaituba",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 174.1,
+       "alertas": 458
+      },
+      {
+       "codigo_municipio_ibge": "1503754",
+       "municipio": "Jacareacanga",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 167.0,
+       "alertas": 308
+      },
+      {
+       "codigo_municipio_ibge": "1504703",
+       "municipio": "Moju",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "area_alertada_km2": 159.9,
+       "alertas": 364
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 10487,
+  "output_tokens": 575,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 11062,
+  "llm_calls": 2,
+  "llm_trace_id": "b338b0ed608e",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Top 10 municípios do Pará com maior área de alertas de desmatamento em 2025",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.08,
+    "output": "SELECT codigo_municipio_ibge, municipio, uf, bioma, ROUND(SUM(area_mun_km2)::numeric,1) AS area_alertada_km2, COUNT(*) AS alertas FROM agro.fato_inpe_deter WHERE uf = 'PA' AND ano = 2025 GROUP BY codigo_municipio_ibge, municipio, uf, bioma ORDER BY area_alertada_km2 DESC LIMIT 10"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Top 10 municípios do Pará com maior área de alertas de desmatamento em 2025",
+    "columns": [
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "bioma",
+     "area_alertada_km2",
+     "alertas"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "1506005",
+      "municipio": "Prainha",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 471.3,
+      "alertas": 325
+     },
+     {
+      "codigo_municipio_ibge": "1506807",
+      "municipio": "Santarem",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 262.8,
+      "alertas": 235
+     },
+     {
+      "codigo_municipio_ibge": "1507300",
+      "municipio": "Sao Felix do Xingu",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 243.0,
+      "alertas": 526
+     },
+     {
+      "codigo_municipio_ibge": "1508159",
+      "municipio": "Uruara",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 219.6,
+      "alertas": 313
+     },
+     {
+      "codigo_municipio_ibge": "1505809",
+      "municipio": "Portel",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 212.8,
+      "alertas": 325
+     },
+     {
+      "codigo_municipio_ibge": "1500503",
+      "municipio": "Almeirim",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 189.2,
+      "alertas": 230
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 186.2,
+      "alertas": 451
+     },
+     {
+      "codigo_municipio_ibge": "1503606",
+      "municipio": "Itaituba",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 174.1,
+      "alertas": 458
+     },
+     {
+      "codigo_municipio_ibge": "1503754",
+      "municipio": "Jacareacanga",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 167.0,
+      "alertas": 308
+     },
+     {
+      "codigo_municipio_ibge": "1504703",
+      "municipio": "Moju",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "area_alertada_km2": 159.9,
+      "alertas": 364
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Alertas de desmatamento no Pará em 2025",
+   "metric": "inpe_deter_area_km2",
+   "year": 2025,
+   "uf": "PA",
+   "show_deter": true,
+   "deter_year": 2025,
+   "deter_mode": "hex",
+   "view_3d": true,
+   "highlight_codes": [
+    "1506005",
+    "1506807",
+    "1507300",
+    "1508159",
+    "1505809",
+    "1500503",
+    "1500602",
+    "1503606",
+    "1503754",
+    "1504703"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Alertas de desmatamento no Pará em 2025",
+    "what_you_see": "Mapa interativo de PA (2025) com municípios coloridos pelo indicador escolhido, alertas recentes de desmatamento por satélite (colunas em 3D) e 10 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Top 10 municípios do Pará com maior área de alertas de desmatamento em 2025",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Top 10 municípios do Pará com maior área de alertas de desmatamento em 2025.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Mostre os alertas de desmatamento no Pará em hexágonos 3D em 2025"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 4.3,
+  "estimated_cost_usd": 0.000895
+ }
+}

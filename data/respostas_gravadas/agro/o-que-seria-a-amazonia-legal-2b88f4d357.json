@@ -1,0 +1,31 @@
+{
+ "mode": "agro",
+ "question": "O que seria a amazonia legal ?",
+ "history": [],
+ "response": {
+  "answer": "A Amazônia Legal é uma área de cerca de 5 milhões de km² que abrange nove estados brasileiros (Acre, Amapá, Amazonas, Mato Grosso, Pará, Rondônia, Roraima, Tocantins e parte do Maranhão), criada para orientar políticas públicas de desenvolvimento e proteção ambiental na região. Ela não se confunde com o bioma Amazônia: inclui também trechos de Cerrado e áreas de transição.\n\nSua delimitação foi estabelecida originalmente pela Lei 1.806/1953 e é hoje referenciada por normas como o Código Florestal (Lei 12.651/2012), que aplica regras específicas de reserva legal e uso do solo nessa área.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 128,
+  "output_tokens": 168,
+  "cache_read_tokens": 4736,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5032,
+  "llm_calls": 1,
+  "llm_trace_id": "a91158b8238f",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 1.6,
+  "estimated_cost_usd": 0.000122
+ }
+}
