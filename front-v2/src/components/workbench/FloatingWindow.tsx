@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import {
   Clock3,
   BarChart3,
@@ -22,6 +22,7 @@ import { EvolutionModule } from "../modules/EvolutionModule";
 import { DashboardModule } from "../modules/DashboardModule";
 import { NoteModule } from "../modules/NoteModule";
 import { BobMiniIcon, deriveBobState } from "../ui/ai-agent-mascot";
+import { genieMinimize, genieRestore, prewarmSnapshot } from "./genie";
 
 interface FloatingWindowProps {
   win: WorkspaceWindow;
@@ -58,6 +59,34 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
     startY: number;
     startRect: WindowRect;
   } | null>(null);
+
+  // Efeito gênio: ao minimizar a janela é sugada até a bandeja; ao restaurar sai dela.
+  const cardRef = useRef<HTMLElement | null>(null);
+  const minimizingRef = useRef(false);
+
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    const stop = el ? genieRestore(win.id, el) : null;
+    return () => stop?.();
+    // Só na montagem: é quando a janela volta da bandeja.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const minimizeWithGenie = () => {
+    const el = cardRef.current;
+    if (minimizingRef.current) return;
+    if (!el) {
+      toggleMinimize(win.id);
+      return;
+    }
+    minimizingRef.current = true;
+    void genieMinimize(win.id, el, win.type === "chat" ? "chat" : "orb", () => toggleMinimize(win.id));
+  };
+
+  // A foto da janela começa quando o mouse chega no botão, para o clique já ter ela pronta.
+  const prewarmGenie = () => {
+    if (cardRef.current) prewarmSnapshot(win.id, cardRef.current);
+  };
 
   const Icon = TYPE_ICON[win.type];
   const bobState = win.type === "chat" ? deriveBobState(win) : null;
@@ -180,6 +209,7 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
 
   return (
     <section
+      ref={cardRef}
       className={`floating-card ${win.pinned ? "is-pinned" : ""} ${win.maximized ? "is-maximized" : ""} ${isDragging ? "is-dragging" : ""}`}
       style={
         win.maximized
@@ -314,7 +344,9 @@ export const FloatingWindow: React.FC<FloatingWindowProps> = ({ win }) => {
           <button
             type="button"
             className="card-action-btn"
-            onClick={() => toggleMinimize(win.id)}
+            onClick={minimizeWithGenie}
+            onPointerEnter={prewarmGenie}
+            onFocus={prewarmGenie}
             aria-label={`Minimizar ${win.title}`}
             title="Minimizar para bandeja"
           >

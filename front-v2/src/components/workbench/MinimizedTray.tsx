@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Clock3, BarChart3, StickyNote, X } from "lucide-react";
 import { useWorkspace } from "../../state/useWorkspaceStore";
 import { BobMiniIcon, FrogMascot, deriveBobState } from "../ui/ai-agent-mascot";
+import { markRestoreOrigin } from "./genie";
 
 const ICONS = {
   note: StickyNote,
@@ -28,6 +29,13 @@ export const MinimizedTray: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [hasRecentCompletion, minimized]);
 
+  // Guarda de onde a janela sai, para a animação de restaurar partir do item clicado.
+  const restore = (id: string, e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    markRestoreOrigin(id, { left: r.left, top: r.top, width: r.width, height: r.height });
+    toggleMinimize(id);
+  };
+
   if (minimized.length === 0) return null;
 
   return (
@@ -48,11 +56,11 @@ export const MinimizedTray: React.FC = () => {
                     : `Restaurar ${w.title}`;
 
           return (
-            <div key={w.id} className={`bob-tray-item ${isUnread ? "is-unread" : ""}`}>
+            <div key={w.id} className={`bob-tray-item ${isUnread ? "is-unread" : ""}`} data-tray-id={w.id}>
               <button
                 type="button"
                 className="bob-tray-btn"
-                onClick={() => toggleMinimize(w.id)}
+                onClick={(e) => restore(w.id, e)}
                 title={statusTitle}
                 aria-label={statusTitle}
               >
@@ -89,11 +97,11 @@ export const MinimizedTray: React.FC = () => {
 
         const Icon = ICONS[w.type] ?? BobMiniIcon;
         return (
-          <div key={w.id} className="tray-orb">
+          <div key={w.id} className="tray-orb" data-tray-id={w.id}>
             <button
               type="button"
               className="tray-orb-btn"
-              onClick={() => toggleMinimize(w.id)}
+              onClick={(e) => restore(w.id, e)}
               title={`Restaurar ${w.title}`}
               aria-label={`Restaurar ${w.title}`}
             >
