@@ -173,7 +173,10 @@ def test_animacoes_terminam_com_os_numeros_dos_dados_e_sem_erro(preview_html):
         assert [f for f in finais if f] [:len(esperados)] == [e.strip() for e in esperados] or \
             all(e.strip() in finais for e in esperados)
         assert "13,9 mi t" in finais  # o mesmo número do DataFrame (volume de 2022)
-        assert page.evaluate("[...document.querySelectorAll('.card, .kpi')].every(c => c.classList.contains('is-in'))")
+        # Cartões dentro de uma seção recolhida só animam quando ela é aberta.
+        assert page.evaluate("[...document.querySelectorAll('.card, .kpi')]"
+                             ".filter(c => !c.closest('details:not([open])'))"
+                             ".every(c => c.classList.contains('is-in'))")
         assert erros == [], erros
         CAPTURAS.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(CAPTURAS / "claro_desktop.png"), full_page=True)

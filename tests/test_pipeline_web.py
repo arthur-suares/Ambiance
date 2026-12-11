@@ -34,30 +34,20 @@ class _FakeSocket:
 
 
 def _http_call(method: str, path: str, body: dict | bytes | None = None) -> tuple[int, dict[str, str], bytes]:
+    from fastapi.testclient import TestClient
+
+    headers: dict[str, str] = {"Host": "127.0.0.1"}
     if isinstance(body, dict):
         payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        headers = f"Host: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {len(payload)}\r\n"
+        headers["Content-Type"] = "application/json"
     elif isinstance(body, bytes):
         payload = body
-        headers = f"Host: 127.0.0.1\r\nContent-Length: {len(payload)}\r\n"
     else:
         payload = b""
-        headers = "Host: 127.0.0.1\r\n"
 
-    raw_req = f"{method} {path} HTTP/1.1\r\n{headers}\r\n".encode("utf-8") + payload
-    sock = _FakeSocket(raw_req)
-    web_mod.Handler(sock, ("127.0.0.1", 54321), SimpleNamespace())
-
-    raw_resp = sock._wfile.getvalue()
-    head_bytes, _, resp_body = raw_req_split = raw_resp.partition(b"\r\n\r\n")
-    lines = head_bytes.decode("iso-8859-1").split("\r\n")
-    status = int(lines[0].split()[1])
-    resp_headers: dict[str, str] = {}
-    for ln in lines[1:]:
-        if ":" in ln:
-            k, v = ln.split(":", 1)
-            resp_headers[k.strip().lower()] = v.strip()
-    return status, resp_headers, resp_body
+    client = TestClient(web_mod.app, raise_server_exceptions=False)
+    resp = client.request(method, path, content=payload, headers=headers)
+    return resp.status_code, {k.lower(): v for k, v in resp.headers.items()}, resp.content
 
 
 @pytest.mark.parametrize(
@@ -163,13 +153,104 @@ def test_r7_api_chat_validates_session_id_and_preserves_legacy_api_ask(monkeypat
     assert ask_data["answer"] == "Resposta legada /api/ask."
 
 
-def test_index_html_uses_api_chat_session_storage_and_dashboard_iframe():
-    # A página do pipeline de dashboards fica em /chat ("/" é o chat com mapa e gráficos).
-    st, headers, body = _http_call("GET", "/chat")
+def test_legacy_pages_are_gone_and_landing_stays():
+    # Só ficam a landing (/) e o front-v2 compilado (/globo/); as páginas antigas foram removidas.
+    for path in ("/chat", "/studio", "/explorar", "/monitor", "/metodologia", "/mapa"):
+        st, _headers, _body = _http_call("GET", path)
+        assert st == 404, path
+    st, headers, body = _http_call("GET", "/")
     assert st == 200
     assert "text/html" in headers.get("content-type", "")
-    html_txt = body.decode("utf-8")
-    assert '"/api/chat"' in html_txt
-    assert "sessionStorage" in html_txt
-    assert "Abrir painel" in html_txt
-    assert "<iframe" in html_txt
+    assert "/globo/" in body.decode("utf-8")
+
+
+def test_ask_serves_slaughter_ranking_without_provider_key(monkeypatch):
+    monkeypatch.setattr(web_mod, "OPENROUTER_API_KEY", "")
+    monkeypatch.setattr("src.slaughter_ranking._read_ranking", lambda year, limit: [
+        {"ano": year, "uf": "GO", "estado": "Goiás", "carcacas_kg": 43000, "ufs_com_dados": 1},
+    ])
+    status, _, body = _http_call("POST", "/api/ask", {
+        "mode": "agro", "question": "Ranking de abate bovino em 2025",
+    })
+    payload = json.loads(body)
+    assert status == 200
+    assert payload["map_spec"]["state_ranking"]["evidence_label"] == "D1"
+    assert payload["tables"][0]["rows"][0]["carcacas_t"] == 43
+    assert "43 t" in payload["answer"]
+    assert payload["llm_calls"] == 0
+
+
+def test_recent_fires_api_validates_scope_and_serves_live_data(monkeypatch):
+    calls = []
+    from src import recent_fires
+    read = recent_fires.get_recent_fires
+
+    def get_fires(hours, uf, code):
+        if hours not in recent_fires.WINDOWS:
+            return read(hours, uf, code)
+        calls.append((hours, uf, code))
+        return {"hours": hours, "uf": uf, "code": code, "points": []}
+
+    monkeypatch.setattr(recent_fires, "get_recent_fires", get_fires)
+    status, _, body = _http_call("GET", "/api/agro/focos-recentes?hours=1&uf=mt&code=5103403")
+    assert status == 200
+    assert json.loads(body)["points"] == []
+    assert calls == [(1, "MT", "5103403")]
+    status, _, _ = _http_call("GET", "/api/agro/focos-recentes?hours=25")
+    assert status == 400
+
+
+def test_resolve_dashboard_path_respects_ambiance_output_dir(monkeypatch, tmp_path):
+    iso_dir = (tmp_path / "iso_out").resolve()
+    dash_dir = iso_dir / "dashboards"
+    dash_dir.mkdir(parents=True)
+    html_file = dash_dir / "20261209_teste.html"
+    html_file.write_text("<html><body>OK</body></html>", encoding="utf-8")
+
+    monkeypatch.setenv("AMBIANCE_OUTPUT_DIR", str(iso_dir))
+    resolved = web_mod.resolve_dashboard_path("/dashboards/20261209_teste.html")
+    assert resolved == html_file
+
+
+def test_ask_replay_enriches_recorded_ranking_with_dashboard_chart(monkeypatch):
+    monkeypatch.setenv("ASK_REPLAY", "only")
+    monkeypatch.setattr(web_mod, "OPENROUTER_API_KEY", "")
+    status, _, body = _http_call(
+        "POST",
+        "/api/ask",
+        {"question": "Quais os 10 municípios com maior rebanho bovino em 2023?", "mode": "agro"},
+    )
+    assert status == 200
+    payload = json.loads(body)
+    assert len(payload["tables"]) >= 1
+    assert len(payload["tables"][0]["rows"]) == 10
+    widgets = (payload.get("dashboard") or {}).get("widgets") or []
+    assert any(w.get("kind") == "bar" and w.get("x") == "municipio" for w in widgets)
+
+
+def test_ask_agro_extracts_markdown_table_when_tables_empty(monkeypatch):
+    from src import agro_chat
+
+    usage = SimpleNamespace(input_tokens=10, output_tokens=5)
+    resp = SimpleNamespace(
+        content=[SimpleNamespace(
+            type="text",
+            text=(
+                "Resumo:\n\n"
+                "| Município | UF | Area (ha) |\n"
+                "|---|---|---|\n"
+                "| Sorriso | MT | 553.000 |\n"
+                "| Sapezal | MT | 380.000 |\n"
+            ),
+        )],
+        usage=usage,
+        stop_reason="end_turn",
+    )
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: resp))
+    client.with_options = lambda **_kw: client
+    monkeypatch.setattr("src.rag.get_client", lambda: client)
+
+    result = agro_chat.ask_agro("Compare Sorriso e Sapezal")
+    assert len(result["tables"]) == 1
+    assert result["tables"][0]["rows"][0]["Area (ha)"] == 553000
+    assert any(w["kind"] == "bar" for w in result["dashboard"]["widgets"])

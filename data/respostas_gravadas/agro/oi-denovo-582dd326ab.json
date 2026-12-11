@@ -1,0 +1,29 @@
+{
+ "mode": "agro",
+ "question": "oi. denovo",
+ "history": [],
+ "response": {
+  "answer": "Oi! Estou aqui de novo. 🙂\n\nMe diga o que você quer ver agora — por exemplo:\n- **Território**: municípios, bioma, estado ou um código do IBGE específico.\n- **Tema**: desmatamento, alertas de satélite do INPE, emissões, rebanho bovino, soja, exportações, frigoríficos/silos.\n- **Período**: um ano ou uma evolução (com play/animação).\n- **Leis**: Código Florestal, cadastro ambiental rural, licenciamento etc.\n\nÉ só dizer em linguagem natural que eu monto o mapa, a linha do tempo e o dashboard no Canvas ao lado.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4873,
+  "output_tokens": 152,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5025,
+  "llm_calls": 1,
+  "llm_trace_id": "33fced092b5c",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 1.7
+ }
+}

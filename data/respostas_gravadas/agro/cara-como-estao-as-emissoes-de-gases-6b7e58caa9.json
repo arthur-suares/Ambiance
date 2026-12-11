@@ -1,0 +1,508 @@
+{
+ "mode": "agro",
+ "question": "cara, como estao as emissoes de gases ?",
+ "history": [],
+ "response": {
+  "answer": "No conjunto de municípios monitorados, as emissões vêm caindo: o total passou de ~2,56 bilhões de tCO2e em 2022 para ~1,90 bilhão em 2025. A queda é puxada pela mudança de uso da terra (de ~1,51 bi para ~814 mi tCO2e), enquanto a agropecuária ficou praticamente estável (~618 mi em 2022 → ~626 mi tCO2e em 2025).\n\nEm 2025, os estados que mais emitem pelo agro são Mato Grosso (~88 mi tCO2e), Minas Gerais (~60 mi), Goiás (~59 mi) e Pará (~55 mi).\n\nEnviei ao mapa as emissões agropecuárias por município em 2025, com fonte SEEG (sistema de estimativas de emissões) [D1][D3].",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "cara, como estao as emissoes de gases ?",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Série anual de emissões totais, agropecuárias e de mudança de uso da terra",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "tCO₂e",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "emissao_total_tco2e",
+      "emissao_agro_tco2e",
+      "emissao_mudanca_uso_terra_tco2e"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D3",
+     "kind": "bar",
+     "title": "Top estados por emissões agropecuárias em 2025",
+     "subtitle": "",
+     "dataset_id": "D3",
+     "unit": "tCO₂e",
+     "source": "PostgreSQL · base consultada no Ambiance [D3]",
+     "span": 2,
+     "x": "uf",
+     "y": [
+      "emissao_agro_tco2e"
+     ],
+     "color": null,
+     "sort_by": "emissao_agro_tco2e",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Série anual de emissões totais, agropecuárias e de mudança de uso da terra",
+     "columns": [
+      "ano",
+      "emissao_total_tco2e",
+      "emissao_agro_tco2e",
+      "emissao_mudanca_uso_terra_tco2e"
+     ],
+     "rows": [
+      {
+       "ano": 2019,
+       "emissao_total_tco2e": 2297760118.7084026,
+       "emissao_agro_tco2e": 562876318.5996007,
+       "emissao_mudanca_uso_terra_tco2e": 1290758718.289794
+      },
+      {
+       "ano": 2020,
+       "emissao_total_tco2e": 2265220094.1047964,
+       "emissao_agro_tco2e": 576435311.1696993,
+       "emissao_mudanca_uso_terra_tco2e": 1257819274.5051095
+      },
+      {
+       "ano": 2021,
+       "emissao_total_tco2e": 2500515986.798407,
+       "emissao_agro_tco2e": 597734276.1023992,
+       "emissao_mudanca_uso_terra_tco2e": 1423672645.5718973
+      },
+      {
+       "ano": 2022,
+       "emissao_total_tco2e": 2555215374.4088063,
+       "emissao_agro_tco2e": 617987382.4043015,
+       "emissao_mudanca_uso_terra_tco2e": 1505161896.4628026
+      },
+      {
+       "ano": 2023,
+       "emissao_total_tco2e": 2356851427.4169016,
+       "emissao_agro_tco2e": 631294618.7092992,
+       "emissao_mudanca_uso_terra_tco2e": 1279552132.8191009
+      },
+      {
+       "ano": 2024,
+       "emissao_total_tco2e": 2038260943.3773968,
+       "emissao_agro_tco2e": 626711952.4957997,
+       "emissao_mudanca_uso_terra_tco2e": 956796128.8654987
+      },
+      {
+       "ano": 2025,
+       "emissao_total_tco2e": 1900499279.203093,
+       "emissao_agro_tco2e": 626251311.974502,
+       "emissao_mudanca_uso_terra_tco2e": 814269170.5670007
+      },
+      {
+       "ano": 2026,
+       "emissao_total_tco2e": null,
+       "emissao_agro_tco2e": null,
+       "emissao_mudanca_uso_terra_tco2e": null
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Top estados por emissões agropecuárias no ano mais recente",
+     "columns": [
+      "uf",
+      "ano",
+      "emissao_agro_tco2e"
+     ],
+     "rows": [
+      {
+       "uf": "SP",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "GO",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "AM",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "PA",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "AP",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "TO",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "MT",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "PR",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "PI",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      },
+      {
+       "uf": "RR",
+       "ano": 2026,
+       "emissao_agro_tco2e": null
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D3",
+     "purpose": "Top estados por emissões agropecuárias em 2025",
+     "columns": [
+      "uf",
+      "emissao_agro_tco2e",
+      "emissao_total_tco2e"
+     ],
+     "rows": [
+      {
+       "uf": "MT",
+       "emissao_agro_tco2e": 88406303.3824,
+       "emissao_total_tco2e": 213563452.4898001
+      },
+      {
+       "uf": "MG",
+       "emissao_agro_tco2e": 59527611.72609999,
+       "emissao_total_tco2e": 150051915.49919993
+      },
+      {
+       "uf": "GO",
+       "emissao_agro_tco2e": 59168169.5562,
+       "emissao_total_tco2e": 97476699.06680001
+      },
+      {
+       "uf": "PA",
+       "emissao_agro_tco2e": 55059397.69519997,
+       "emissao_total_tco2e": 244992530.07999998
+      },
+      {
+       "uf": "RS",
+       "emissao_agro_tco2e": 46280557.1551,
+       "emissao_total_tco2e": 90389833.52959996
+      },
+      {
+       "uf": "MS",
+       "emissao_agro_tco2e": 44629596.44100002,
+       "emissao_total_tco2e": 88663170.6044
+      },
+      {
+       "uf": "RO",
+       "emissao_agro_tco2e": 34475838.96000001,
+       "emissao_total_tco2e": 65092319.81350001
+      },
+      {
+       "uf": "SP",
+       "emissao_agro_tco2e": 34247846.5007,
+       "emissao_total_tco2e": 142038847.6829999
+      },
+      {
+       "uf": "BA",
+       "emissao_agro_tco2e": 34113412.020299986,
+       "emissao_total_tco2e": 94390817.62340003
+      },
+      {
+       "uf": "PR",
+       "emissao_agro_tco2e": 32785769.545000006,
+       "emissao_total_tco2e": 74659802.1163
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 11364,
+  "output_tokens": 812,
+  "cache_read_tokens": 5376,
+  "cache_creation_tokens": 0,
+  "total_tokens": 17552,
+  "llm_calls": 3,
+  "llm_trace_id": "cde1232a5a5d",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Série anual de emissões totais, agropecuárias e de mudança de uso da terra",
+    "ok": true,
+    "rows": 8,
+    "seconds": 0.03,
+    "output": "SELECT ano, SUM(seeg_emissao_total_tco2e) AS emissao_total_tco2e, SUM(seeg_emissao_agro_tco2e) AS emissao_agro_tco2e, SUM(seeg_emissao_mut_tco2e) AS emissao_mudanca_uso_terra_tco2e FROM gold.mv_territorio_municipal_ano WHERE ano >= 2019 GROUP BY ano ORDER BY ano;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Top estados por emissões agropecuárias no ano mais recente",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.01,
+    "output": "SELECT uf, ano, SUM(seeg_emissao_agro_tco2e) AS emissao_agro_tco2e FROM gold.mv_territorio_municipal_ano WHERE ano = (SELECT MAX(ano) FROM gold.mv_territorio_municipal_ano) GROUP BY uf, ano ORDER BY emissao_agro_tco2e DESC LIMIT 10;"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Top estados por emissões agropecuárias em 2025",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.02,
+    "output": "SELECT uf, SUM(seeg_emissao_agro_tco2e) AS emissao_agro_tco2e, SUM(seeg_emissao_total_tco2e) AS emissao_total_tco2e FROM gold.mv_territorio_municipal_ano WHERE ano = 2025 GROUP BY uf ORDER BY emissao_agro_tco2e DESC LIMIT 10;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Série anual de emissões totais, agropecuárias e de mudança de uso da terra",
+    "columns": [
+     "ano",
+     "emissao_total_tco2e",
+     "emissao_agro_tco2e",
+     "emissao_mudanca_uso_terra_tco2e"
+    ],
+    "rows": [
+     {
+      "ano": 2019,
+      "emissao_total_tco2e": 2297760118.7084026,
+      "emissao_agro_tco2e": 562876318.5996007,
+      "emissao_mudanca_uso_terra_tco2e": 1290758718.289794
+     },
+     {
+      "ano": 2020,
+      "emissao_total_tco2e": 2265220094.1047964,
+      "emissao_agro_tco2e": 576435311.1696993,
+      "emissao_mudanca_uso_terra_tco2e": 1257819274.5051095
+     },
+     {
+      "ano": 2021,
+      "emissao_total_tco2e": 2500515986.798407,
+      "emissao_agro_tco2e": 597734276.1023992,
+      "emissao_mudanca_uso_terra_tco2e": 1423672645.5718973
+     },
+     {
+      "ano": 2022,
+      "emissao_total_tco2e": 2555215374.4088063,
+      "emissao_agro_tco2e": 617987382.4043015,
+      "emissao_mudanca_uso_terra_tco2e": 1505161896.4628026
+     },
+     {
+      "ano": 2023,
+      "emissao_total_tco2e": 2356851427.4169016,
+      "emissao_agro_tco2e": 631294618.7092992,
+      "emissao_mudanca_uso_terra_tco2e": 1279552132.8191009
+     },
+     {
+      "ano": 2024,
+      "emissao_total_tco2e": 2038260943.3773968,
+      "emissao_agro_tco2e": 626711952.4957997,
+      "emissao_mudanca_uso_terra_tco2e": 956796128.8654987
+     },
+     {
+      "ano": 2025,
+      "emissao_total_tco2e": 1900499279.203093,
+      "emissao_agro_tco2e": 626251311.974502,
+      "emissao_mudanca_uso_terra_tco2e": 814269170.5670007
+     },
+     {
+      "ano": 2026,
+      "emissao_total_tco2e": null,
+      "emissao_agro_tco2e": null,
+      "emissao_mudanca_uso_terra_tco2e": null
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Top estados por emissões agropecuárias no ano mais recente",
+    "columns": [
+     "uf",
+     "ano",
+     "emissao_agro_tco2e"
+    ],
+    "rows": [
+     {
+      "uf": "SP",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "GO",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "AM",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "PA",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "AP",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "TO",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "MT",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "PR",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "PI",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     },
+     {
+      "uf": "RR",
+      "ano": 2026,
+      "emissao_agro_tco2e": null
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D3",
+    "purpose": "Top estados por emissões agropecuárias em 2025",
+    "columns": [
+     "uf",
+     "emissao_agro_tco2e",
+     "emissao_total_tco2e"
+    ],
+    "rows": [
+     {
+      "uf": "MT",
+      "emissao_agro_tco2e": 88406303.3824,
+      "emissao_total_tco2e": 213563452.4898001
+     },
+     {
+      "uf": "MG",
+      "emissao_agro_tco2e": 59527611.72609999,
+      "emissao_total_tco2e": 150051915.49919993
+     },
+     {
+      "uf": "GO",
+      "emissao_agro_tco2e": 59168169.5562,
+      "emissao_total_tco2e": 97476699.06680001
+     },
+     {
+      "uf": "PA",
+      "emissao_agro_tco2e": 55059397.69519997,
+      "emissao_total_tco2e": 244992530.07999998
+     },
+     {
+      "uf": "RS",
+      "emissao_agro_tco2e": 46280557.1551,
+      "emissao_total_tco2e": 90389833.52959996
+     },
+     {
+      "uf": "MS",
+      "emissao_agro_tco2e": 44629596.44100002,
+      "emissao_total_tco2e": 88663170.6044
+     },
+     {
+      "uf": "RO",
+      "emissao_agro_tco2e": 34475838.96000001,
+      "emissao_total_tco2e": 65092319.81350001
+     },
+     {
+      "uf": "SP",
+      "emissao_agro_tco2e": 34247846.5007,
+      "emissao_total_tco2e": 142038847.6829999
+     },
+     {
+      "uf": "BA",
+      "emissao_agro_tco2e": 34113412.020299986,
+      "emissao_total_tco2e": 94390817.62340003
+     },
+     {
+      "uf": "PR",
+      "emissao_agro_tco2e": 32785769.545000006,
+      "emissao_total_tco2e": 74659802.1163
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Emissões da agropecuária por município (2025)",
+   "metric": "seeg_emissao_agro_tco2e",
+   "year": 2025
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Emissões da agropecuária por município (2025)",
+    "what_you_see": "Mapa interativo de Brasil (2025) com municípios coloridos pelo indicador escolhido.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (3)",
+    "summary": "Série anual de emissões totais, agropecuárias e de mudança de uso da terra; Top estados por emissões agropecuárias no ano mais recente",
+    "what_you_see": "3 tabela(s) com os números exatos usados na resposta: Série anual de emissões totais, agropecuárias e de mudança de uso da terra; Top estados por emissões agropecuárias no ano mais recente.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "cara, como estao as emissoes de gases ?"
+   }
+  ],
+  "sources": [],
+  "seconds": 6.9
+ }
+}

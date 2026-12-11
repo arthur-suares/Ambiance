@@ -1,0 +1,492 @@
+{
+ "mode": "agro",
+ "question": "Mostre no mapa a exposição da soja ao desmatamento nos municípios de Mato Grosso em 2022.",
+ "history": [],
+ "response": {
+  "answer": "Em Mato Grosso, 98 municípios têm registro de soja com exposição ao desmatamento em 2022, somando cerca de 64,6 mil hectares de área exposta, quase 28 milhões de toneladas de soja e aproximadamente 14,9 milhões de toneladas de gases de efeito estufa (medidos em equivalentes de dióxido de carbono) [D2]. Esse número representa a área de desmatamento associada, em uma janela móvel de cinco anos, à produção de soja que passou por esses municípios — é um indicador de risco e de histórico da paisagem, e não uma prova de irregularidade de nenhum produtor específico.\n\nOs destaques ficam com Feliz Natal (cerca de 11,4 mil hectares expostos), Santa Carmem (6,8 mil), Nova Maringá (5,3 mil), Nova Ubiratã (4,1 mil) e Querência (4,0 mil) [D1]. Os municípios do topo da lista estão no bioma Amazônia, enquanto os seguintes — Paranatinga, Nova Mutum, Ribeirão Cascalheira, Água Boa e Nobres — estão no Cerrado, mostrando que a pressão sobre a vegetação nativa acompanha tanto a fronteira amazônica quanto áreas já mais consolidadas do cerrado mato-grossense [D1].\n\nVale uma ressalva importante: parte dos fluxos de soja não tem município de origem rastreado (a chamada parcela sem origem identificada), então os totais por município são um recorte do que foi efetivamente rastreado, e não o universo completo das exportações. Além disso, a exposição é calculada em janela de cinco anos e não deve ser somada entre anos diferentes.\n\nNo mapa, os municípios aparecem destacados conforme a área exposta, com tamanho e cor proporcionais ao valor — os maiores pontos concentram-se no norte e no médio-norte do estado, na transição entre a floresta amazônica e o cerrado.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Mostre no mapa a exposição da soja ao desmatamento nos municípios de Mato Grosso em 2022.",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Municípios de Mato Grosso com maior exposição da soja ao desmatamento em 2022 (janela móvel de 5 anos)",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "t",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "trase_soja_volume_t"
+     ],
+     "color": null,
+     "sort_by": "trase_soja_volume_t",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Municípios de Mato Grosso com maior exposição da soja ao desmatamento em 2022 (janela móvel de 5 anos)",
+     "columns": [
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "bioma_predominante",
+      "trase_soja_volume_t",
+      "trase_soja_exposicao_5a_ha",
+      "trase_soja_emissoes_liq_tco2e",
+      "ibge_soja_producao_t"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "5103700",
+       "municipio": "Feliz Natal",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "trase_soja_volume_t": 455084.13911136065,
+       "trase_soja_exposicao_5a_ha": 11399.3508125405,
+       "trase_soja_emissoes_liq_tco2e": 2913282.5385231785,
+       "ibge_soja_producao_t": 482220.0
+      },
+      {
+       "codigo_municipio_ibge": "5107248",
+       "municipio": "Santa Carmem",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "trase_soja_volume_t": 414974.9861220129,
+       "trase_soja_exposicao_5a_ha": 6837.930279668007,
+       "trase_soja_emissoes_liq_tco2e": 1972659.6507187448,
+       "ibge_soja_producao_t": 415800.0
+      },
+      {
+       "codigo_municipio_ibge": "5108907",
+       "municipio": "Nova Maringá",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "trase_soja_volume_t": 582966.8560335111,
+       "trase_soja_exposicao_5a_ha": 5259.719555271022,
+       "trase_soja_emissoes_liq_tco2e": 1914971.3944206832,
+       "ibge_soja_producao_t": 585000.0
+      },
+      {
+       "codigo_municipio_ibge": "5106240",
+       "municipio": "Nova Ubiratã",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "trase_soja_volume_t": 1183284.775984714,
+       "trase_soja_exposicao_5a_ha": 4108.348106892082,
+       "trase_soja_emissoes_liq_tco2e": 907628.2923854286,
+       "ibge_soja_producao_t": 1357200.0
+      },
+      {
+       "codigo_municipio_ibge": "5107065",
+       "municipio": "Querência",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "trase_soja_volume_t": 1203446.4026215205,
+       "trase_soja_exposicao_5a_ha": 3987.9137182697514,
+       "trase_soja_emissoes_liq_tco2e": 717602.5718296265,
+       "ibge_soja_producao_t": 1260000.0
+      },
+      {
+       "codigo_municipio_ibge": "5106307",
+       "municipio": "Paranatinga",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "trase_soja_volume_t": 934730.3469383613,
+       "trase_soja_exposicao_5a_ha": 3324.1379832006965,
+       "trase_soja_emissoes_liq_tco2e": 443390.66516178806,
+       "ibge_soja_producao_t": 936000.0
+      },
+      {
+       "codigo_municipio_ibge": "5106224",
+       "municipio": "Nova Mutum",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "trase_soja_volume_t": 1275091.6450619234,
+       "trase_soja_exposicao_5a_ha": 2870.449340245447,
+       "trase_soja_emissoes_liq_tco2e": 818051.3498673579,
+       "ibge_soja_producao_t": 1276752.0
+      },
+      {
+       "codigo_municipio_ibge": "5107180",
+       "municipio": "Ribeirão Cascalheira",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "trase_soja_volume_t": 309093.152191303,
+       "trase_soja_exposicao_5a_ha": 2544.3686239468598,
+       "trase_soja_emissoes_liq_tco2e": 708242.734297401,
+       "ibge_soja_producao_t": 309120.0
+      },
+      {
+       "codigo_municipio_ibge": "5100201",
+       "municipio": "Água Boa",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "trase_soja_volume_t": 641805.115323999,
+       "trase_soja_exposicao_5a_ha": 2082.630920297939,
+       "trase_soja_emissoes_liq_tco2e": 283810.0616872904,
+       "ibge_soja_producao_t": 688622.0
+      },
+      {
+       "codigo_municipio_ibge": "5105903",
+       "municipio": "Nobres",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "trase_soja_volume_t": 167310.21569156734,
+       "trase_soja_exposicao_5a_ha": 1583.1890332783971,
+       "trase_soja_emissoes_liq_tco2e": 144602.15335569152,
+       "ibge_soja_producao_t": 168865.0
+      },
+      {
+       "codigo_municipio_ibge": "5106422",
+       "municipio": "Peixoto de Azevedo",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "trase_soja_volume_t": 151387.12482287103,
+       "trase_soja_exposicao_5a_ha": 1498.868629295117,
+       "trase_soja_emissoes_liq_tco2e": 411330.72525803174,
+       "ibge_soja_producao_t": 151800.0
+      },
+      {
+       "codigo_municipio_ibge": "5107701",
+       "municipio": "Rosário Oeste",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "trase_soja_volume_t": 112219.81578822802,
+       "trase_soja_exposicao_5a_ha": 1487.8429768803796,
+       "trase_soja_emissoes_liq_tco2e": 124838.87647007588,
+       "ibge_soja_producao_t": 114775.0
+      },
+      {
+       "codigo_municipio_ibge": "5103502",
+       "municipio": "Diamantino",
+       "uf": "MT",
+       "bioma_predominante": "Cerrado",
+       "trase_soja_volume_t": 1285170.1454527378,
+       "trase_soja_exposicao_5a_ha": 1319.0805787981938,
+       "trase_soja_emissoes_liq_tco2e": 215409.85318750443,
+       "ibge_soja_producao_t": 1286747.0
+      },
+      {
+       "codigo_municipio_ibge": "5107305",
+       "municipio": "São José do Rio Claro",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "trase_soja_volume_t": 434628.6862835527,
+       "trase_soja_exposicao_5a_ha": 954.1712606862549,
+       "trase_soja_emissoes_liq_tco2e": 184354.4138765358,
+       "ibge_soja_producao_t": 435600.0
+      },
+      {
+       "codigo_municipio_ibge": "5108006",
+       "municipio": "Tapurah",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "trase_soja_volume_t": 593102.0958020665,
+       "trase_soja_exposicao_5a_ha": 945.9348044676972,
+       "trase_soja_emissoes_liq_tco2e": 197455.11938217777,
+       "ibge_soja_producao_t": 594000.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Totais estaduais de exposição, volume e emissões da soja em Mato Grosso em 2022",
+     "columns": [
+      "municipios_com_dado",
+      "exposicao_total_ha",
+      "volume_soja_t",
+      "emissoes_liquidas_tco2e"
+     ],
+     "rows": [
+      {
+       "municipios_com_dado": 98,
+       "exposicao_total_ha": 64606.10885884911,
+       "volume_soja_t": 27993270.52962418,
+       "emissoes_liquidas_tco2e": 14916781.710754698
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 13597,
+  "output_tokens": 2021,
+  "cache_read_tokens": 11968,
+  "cache_creation_tokens": 0,
+  "total_tokens": 27586,
+  "llm_calls": 5,
+  "llm_trace_id": "f022f4e192c1",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Municípios de Mato Grosso com maior exposição da soja ao desmatamento em 2022 (janela móvel de 5 anos)",
+    "ok": true,
+    "rows": 15,
+    "seconds": 0.04,
+    "output": "SELECT codigo_municipio_ibge, municipio, uf, bioma_predominante, trase_soja_volume_t, trase_soja_exposicao_5a_ha, trase_soja_emissoes_liq_tco2e, ibge_soja_producao_t FROM gold.mv_territorio_municipal_ano WHERE ano = 2022 AND uf = 'MT' AND trase_soja_exposicao_5a_ha IS NOT NULL ORDER BY trase_soja_exposicao_5a_ha DESC LIMIT 15"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Totais estaduais de exposição, volume e emissões da soja em Mato Grosso em 2022",
+    "ok": true,
+    "rows": 1,
+    "seconds": 0.01,
+    "output": "SELECT COUNT(*) AS municipios_com_dado, SUM(trase_soja_exposicao_5a_ha) AS exposicao_total_ha, SUM(trase_soja_volume_t) AS volume_soja_t, SUM(trase_soja_emissoes_liq_tco2e) AS emissoes_liquidas_tco2e FROM gold.mv_territorio_municipal_ano WHERE ano = 2022 AND uf = 'MT' AND trase_soja_exposicao_5a_ha IS NOT NULL"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Municípios de Mato Grosso com maior exposição da soja ao desmatamento em 2022 (janela móvel de 5 anos)",
+    "columns": [
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "bioma_predominante",
+     "trase_soja_volume_t",
+     "trase_soja_exposicao_5a_ha",
+     "trase_soja_emissoes_liq_tco2e",
+     "ibge_soja_producao_t"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "5103700",
+      "municipio": "Feliz Natal",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "trase_soja_volume_t": 455084.13911136065,
+      "trase_soja_exposicao_5a_ha": 11399.3508125405,
+      "trase_soja_emissoes_liq_tco2e": 2913282.5385231785,
+      "ibge_soja_producao_t": 482220.0
+     },
+     {
+      "codigo_municipio_ibge": "5107248",
+      "municipio": "Santa Carmem",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "trase_soja_volume_t": 414974.9861220129,
+      "trase_soja_exposicao_5a_ha": 6837.930279668007,
+      "trase_soja_emissoes_liq_tco2e": 1972659.6507187448,
+      "ibge_soja_producao_t": 415800.0
+     },
+     {
+      "codigo_municipio_ibge": "5108907",
+      "municipio": "Nova Maringá",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "trase_soja_volume_t": 582966.8560335111,
+      "trase_soja_exposicao_5a_ha": 5259.719555271022,
+      "trase_soja_emissoes_liq_tco2e": 1914971.3944206832,
+      "ibge_soja_producao_t": 585000.0
+     },
+     {
+      "codigo_municipio_ibge": "5106240",
+      "municipio": "Nova Ubiratã",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "trase_soja_volume_t": 1183284.775984714,
+      "trase_soja_exposicao_5a_ha": 4108.348106892082,
+      "trase_soja_emissoes_liq_tco2e": 907628.2923854286,
+      "ibge_soja_producao_t": 1357200.0
+     },
+     {
+      "codigo_municipio_ibge": "5107065",
+      "municipio": "Querência",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "trase_soja_volume_t": 1203446.4026215205,
+      "trase_soja_exposicao_5a_ha": 3987.9137182697514,
+      "trase_soja_emissoes_liq_tco2e": 717602.5718296265,
+      "ibge_soja_producao_t": 1260000.0
+     },
+     {
+      "codigo_municipio_ibge": "5106307",
+      "municipio": "Paranatinga",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "trase_soja_volume_t": 934730.3469383613,
+      "trase_soja_exposicao_5a_ha": 3324.1379832006965,
+      "trase_soja_emissoes_liq_tco2e": 443390.66516178806,
+      "ibge_soja_producao_t": 936000.0
+     },
+     {
+      "codigo_municipio_ibge": "5106224",
+      "municipio": "Nova Mutum",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "trase_soja_volume_t": 1275091.6450619234,
+      "trase_soja_exposicao_5a_ha": 2870.449340245447,
+      "trase_soja_emissoes_liq_tco2e": 818051.3498673579,
+      "ibge_soja_producao_t": 1276752.0
+     },
+     {
+      "codigo_municipio_ibge": "5107180",
+      "municipio": "Ribeirão Cascalheira",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "trase_soja_volume_t": 309093.152191303,
+      "trase_soja_exposicao_5a_ha": 2544.3686239468598,
+      "trase_soja_emissoes_liq_tco2e": 708242.734297401,
+      "ibge_soja_producao_t": 309120.0
+     },
+     {
+      "codigo_municipio_ibge": "5100201",
+      "municipio": "Água Boa",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "trase_soja_volume_t": 641805.115323999,
+      "trase_soja_exposicao_5a_ha": 2082.630920297939,
+      "trase_soja_emissoes_liq_tco2e": 283810.0616872904,
+      "ibge_soja_producao_t": 688622.0
+     },
+     {
+      "codigo_municipio_ibge": "5105903",
+      "municipio": "Nobres",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "trase_soja_volume_t": 167310.21569156734,
+      "trase_soja_exposicao_5a_ha": 1583.1890332783971,
+      "trase_soja_emissoes_liq_tco2e": 144602.15335569152,
+      "ibge_soja_producao_t": 168865.0
+     },
+     {
+      "codigo_municipio_ibge": "5106422",
+      "municipio": "Peixoto de Azevedo",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "trase_soja_volume_t": 151387.12482287103,
+      "trase_soja_exposicao_5a_ha": 1498.868629295117,
+      "trase_soja_emissoes_liq_tco2e": 411330.72525803174,
+      "ibge_soja_producao_t": 151800.0
+     },
+     {
+      "codigo_municipio_ibge": "5107701",
+      "municipio": "Rosário Oeste",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "trase_soja_volume_t": 112219.81578822802,
+      "trase_soja_exposicao_5a_ha": 1487.8429768803796,
+      "trase_soja_emissoes_liq_tco2e": 124838.87647007588,
+      "ibge_soja_producao_t": 114775.0
+     },
+     {
+      "codigo_municipio_ibge": "5103502",
+      "municipio": "Diamantino",
+      "uf": "MT",
+      "bioma_predominante": "Cerrado",
+      "trase_soja_volume_t": 1285170.1454527378,
+      "trase_soja_exposicao_5a_ha": 1319.0805787981938,
+      "trase_soja_emissoes_liq_tco2e": 215409.85318750443,
+      "ibge_soja_producao_t": 1286747.0
+     },
+     {
+      "codigo_municipio_ibge": "5107305",
+      "municipio": "São José do Rio Claro",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "trase_soja_volume_t": 434628.6862835527,
+      "trase_soja_exposicao_5a_ha": 954.1712606862549,
+      "trase_soja_emissoes_liq_tco2e": 184354.4138765358,
+      "ibge_soja_producao_t": 435600.0
+     },
+     {
+      "codigo_municipio_ibge": "5108006",
+      "municipio": "Tapurah",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "trase_soja_volume_t": 593102.0958020665,
+      "trase_soja_exposicao_5a_ha": 945.9348044676972,
+      "trase_soja_emissoes_liq_tco2e": 197455.11938217777,
+      "ibge_soja_producao_t": 594000.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Totais estaduais de exposição, volume e emissões da soja em Mato Grosso em 2022",
+    "columns": [
+     "municipios_com_dado",
+     "exposicao_total_ha",
+     "volume_soja_t",
+     "emissoes_liquidas_tco2e"
+    ],
+    "rows": [
+     {
+      "municipios_com_dado": 98,
+      "exposicao_total_ha": 64606.10885884911,
+      "volume_soja_t": 27993270.52962418,
+      "emissoes_liquidas_tco2e": 14916781.710754698
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Exposição da soja ao desmatamento em Mato Grosso (2022)",
+   "year": 2022,
+   "uf": "MT",
+   "highlight_codes": [
+    "5103700",
+    "5107248",
+    "5108907",
+    "5106240",
+    "5107065",
+    "5106307",
+    "5106224",
+    "5107180",
+    "5100201",
+    "5105903",
+    "5106422",
+    "5107701",
+    "5103502",
+    "5107305",
+    "5108006"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Exposição da soja ao desmatamento em Mato Grosso (2022)",
+    "what_you_see": "Mapa interativo de MT (2022) com municípios coloridos pelo indicador escolhido e 15 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (2)",
+    "summary": "Municípios de Mato Grosso com maior exposição da soja ao desmatamento em 2022 (janela móvel de 5 anos); Totais estaduais de exposição, volume e emissões da soja em Mato Grosso em 2022",
+    "what_you_see": "2 tabela(s) com os números exatos usados na resposta: Municípios de Mato Grosso com maior exposição da soja ao desmatamento em 2022 (janela móvel de 5 anos); Totais estaduais de exposição, volume e emissões da soja em Mato Grosso em 2022.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Mostre no mapa a exposição da soja ao desmatamento nos municípios de Mato Grosso em 2022."
+   }
+  ],
+  "sources": [],
+  "seconds": 14.4
+ }
+}

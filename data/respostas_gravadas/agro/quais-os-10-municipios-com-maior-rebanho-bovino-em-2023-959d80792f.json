@@ -1,0 +1,298 @@
+{
+ "mode": "agro",
+ "question": "Quais os 10 municípios com maior rebanho bovino em 2023?",
+ "history": [],
+ "response": {
+  "answer": "**Conclusão:** Em 2023, os dez municípios com maior rebanho bovino do país concentram-se em apenas quatro estados — Pará (5), Mato Grosso (3), Rondônia (1) e Mato Grosso do Sul (1) — e quase todos estão em áreas de Amazônia e Pantanal. São Félix do Xingu (PA) lidera com cerca de 2,45 milhões de cabeças, seguido de Corumbá (MS), com 2,15 milhões [D1].\n\n| # | Município | UF | Região | Bioma predominante | Rebanho (cabeças) |\n|---|---|---|---|---|---|\n| 1 | São Félix do Xingu | PA | Norte | Amazônia | 2.452.095 |\n| 2 | Corumbá | MS | Centro-Oeste | Pantanal | 2.150.382 |\n| 3 | Porto Velho | RO | Norte | Amazônia | 1.772.153 |\n| 4 | Cáceres | MT | Centro-Oeste | Pantanal | 1.399.931 |\n| 5 | Marabá | PA | Norte | Amazônia | 1.305.000 |\n| 6 | Novo Repartimento | PA | Norte | Amazônia | 1.275.779 |\n| 7 | Vila Bela da Santíssima Trindade | MT | Centro-Oeste | Amazônia | 1.134.427 |\n| 8 | Altamira | PA | Norte | Amazônia | 1.079.168 |\n| 9 | Nova Mamoré | RO | Norte | Amazônia | 1.042.736 |\n| 10 | Juara | MT | Centro-Oeste | Amazônia | 963.851 |\n\n**Sobre o indicador:** o número usado é o **tamanho do rebanho** (quantidade de cabeças existentes no município), medido pelo IBGE em 2023 [D1]. Ele **não** representa volume de carne produzida nem de animais abatidos: o peso de carcaças no local de abate e o volume comercializado são medidas diferentes e, quando necessárias, devem ser consultadas em fontes específicas.\n\n**No mapa:** o Canvas mostra o rebanho bovino por município em 2023, com a camada de frigoríficos e abatedouros ativada para comparar onde está o rebanho e onde está a capacidade de abate. Os dez municípios acima são os destacados.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Quais os 10 municípios com maior rebanho bovino em 2023?",
+   "scope": "",
+   "widgets": [],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Top 10 municípios por rebanho bovino em 2023",
+     "columns": [
+      "ano",
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "regiao",
+      "bioma_predominante",
+      "ibge_bovinos_rebanho_cab"
+     ],
+     "rows": [
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "1507300",
+       "municipio": "São Félix do Xingu",
+       "uf": "PA",
+       "regiao": "Norte",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 2452095
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "5003207",
+       "municipio": "Corumbá",
+       "uf": "MS",
+       "regiao": "Centro-Oeste",
+       "bioma_predominante": "Pantanal",
+       "ibge_bovinos_rebanho_cab": 2150382
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "1100205",
+       "municipio": "Porto Velho",
+       "uf": "RO",
+       "regiao": "Norte",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1772153
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "5102504",
+       "municipio": "Cáceres",
+       "uf": "MT",
+       "regiao": "Centro-Oeste",
+       "bioma_predominante": "Pantanal",
+       "ibge_bovinos_rebanho_cab": 1399931
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "1504208",
+       "municipio": "Marabá",
+       "uf": "PA",
+       "regiao": "Norte",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1305000
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "1505064",
+       "municipio": "Novo Repartimento",
+       "uf": "PA",
+       "regiao": "Norte",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1275779
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "5105507",
+       "municipio": "Vila Bela da Santíssima Trindade",
+       "uf": "MT",
+       "regiao": "Centro-Oeste",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1134427
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "regiao": "Norte",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1079168
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "1100338",
+       "municipio": "Nova Mamoré",
+       "uf": "RO",
+       "regiao": "Norte",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1042736
+      },
+      {
+       "ano": 2023,
+       "codigo_municipio_ibge": "5105101",
+       "municipio": "Juara",
+       "uf": "MT",
+       "regiao": "Centro-Oeste",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 963851
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 5350,
+  "output_tokens": 929,
+  "cache_read_tokens": 3584,
+  "cache_creation_tokens": 0,
+  "total_tokens": 9863,
+  "llm_calls": 2,
+  "llm_trace_id": "2a1dc9d6824f",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Top 10 municípios por rebanho bovino em 2023",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.05,
+    "output": "SELECT ano, codigo_municipio_ibge, municipio, uf, regiao, bioma_predominante, ibge_bovinos_rebanho_cab\nFROM gold.mv_territorio_municipal_ano\nWHERE ano = 2023 AND ibge_bovinos_rebanho_cab IS NOT NULL\nORDER BY ibge_bovinos_rebanho_cab DESC\nLIMIT 10;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Top 10 municípios por rebanho bovino em 2023",
+    "columns": [
+     "ano",
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "regiao",
+     "bioma_predominante",
+     "ibge_bovinos_rebanho_cab"
+    ],
+    "rows": [
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "1507300",
+      "municipio": "São Félix do Xingu",
+      "uf": "PA",
+      "regiao": "Norte",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 2452095
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "5003207",
+      "municipio": "Corumbá",
+      "uf": "MS",
+      "regiao": "Centro-Oeste",
+      "bioma_predominante": "Pantanal",
+      "ibge_bovinos_rebanho_cab": 2150382
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "1100205",
+      "municipio": "Porto Velho",
+      "uf": "RO",
+      "regiao": "Norte",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1772153
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "5102504",
+      "municipio": "Cáceres",
+      "uf": "MT",
+      "regiao": "Centro-Oeste",
+      "bioma_predominante": "Pantanal",
+      "ibge_bovinos_rebanho_cab": 1399931
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "1504208",
+      "municipio": "Marabá",
+      "uf": "PA",
+      "regiao": "Norte",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1305000
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "1505064",
+      "municipio": "Novo Repartimento",
+      "uf": "PA",
+      "regiao": "Norte",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1275779
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "5105507",
+      "municipio": "Vila Bela da Santíssima Trindade",
+      "uf": "MT",
+      "regiao": "Centro-Oeste",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1134427
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "regiao": "Norte",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1079168
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "1100338",
+      "municipio": "Nova Mamoré",
+      "uf": "RO",
+      "regiao": "Norte",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1042736
+     },
+     {
+      "ano": 2023,
+      "codigo_municipio_ibge": "5105101",
+      "municipio": "Juara",
+      "uf": "MT",
+      "regiao": "Centro-Oeste",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 963851
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Rebanho bovino por município (2023)",
+   "metric": "ibge_bovinos_rebanho_cab",
+   "year": 2023,
+   "show_facilities": true,
+   "facilities_chain": "bovinos",
+   "basemap": "dark",
+   "highlight_codes": [
+    "1507300",
+    "5003207",
+    "1100205",
+    "5102504",
+    "1504208",
+    "1505064",
+    "5105507",
+    "1500602",
+    "1100338",
+    "5105101"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Rebanho bovino por município (2023)",
+    "what_you_see": "Mapa interativo de Brasil (2023) com municípios coloridos pelo indicador escolhido, localização de frigoríficos e armazéns e 10 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Top 10 municípios por rebanho bovino em 2023",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Top 10 municípios por rebanho bovino em 2023.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Quais os 10 municípios com maior rebanho bovino em 2023?"
+   }
+  ],
+  "sources": [],
+  "seconds": 5.3
+ }
+}

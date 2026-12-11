@@ -1,0 +1,97 @@
+{
+ "mode": "laws",
+ "question": "O que é reserva legal segundo o Código Florestal?",
+ "history": [],
+ "response": {
+  "answer": "## Definição legal\n\nSegundo o art. 3º, III, do Código Florestal (Lei nº 12.651/2012), Reserva Legal é a **área localizada no interior de uma propriedade ou posse rural, delimitada nos termos do art. 12**, com as seguintes funções [3]:\n\n- assegurar o uso econômico de modo sustentável dos recursos naturais do imóvel rural;\n- auxiliar a conservação e a reabilitação dos processos ecológicos;\n- promover a conservação da biodiversidade;\n- abrigar e proteger a fauna silvestre e a flora nativa [3].\n\n## Como deve ser conservada\n\nA Reserva Legal deve ser conservada **com cobertura de vegetação nativa** pelo proprietário, possuidor ou ocupante a qualquer título, pessoa física ou jurídica, de direito público ou privado (art. 17) [1].\n\nA lei admite **exploração econômica** da Reserva Legal, mas apenas mediante **manejo sustentável previamente aprovado** pelo órgão competente do Sisnama, nas modalidades do art. 20 (art. 17, § 1º) [1]. Para pequena propriedade ou posse rural familiar, devem existir procedimentos simplificados de aprovação desses planos de manejo (art. 17, § 2º) [1].\n\n\"Manejo sustentável\", por sua vez, é definido como a administração da vegetação natural para obter benefícios econômicos, sociais e ambientais, respeitando os mecanismos de sustentação do ecossistema e podendo envolver múltiplas espécies e produtos (art. 3º, VII) [4].\n\n## Áreas desmatadas irregularmente\n\nSe a Reserva Legal foi desmatada irregularmente após 22 de julho de 2008, é obrigatória a **suspensão imediata das atividades** na área (art. 17, § 3º) [1]. Nesses casos, sem prejuízo de sanções administrativas, cíveis e penais, deve ser iniciado o processo de **recomposição da Reserva Legal em até 2 anos** contados da publicação da lei, com conclusão nos prazos estabelecidos pelo Programa de Regularização Ambiental (PRA) (art. 17, § 4º) [1].\n\n## O que os trechos não trazem\n\nA definição remete ao **art. 12**, que estabelece os percentuais de Reserva Legal por bioma e as regras de delimitação — esse artigo **não está entre os trechos fornecidos**, portanto não posso informar aqui os percentuais exigidos. Também não constam os critérios de localização e as regras de recomposição detalhadas (arts. 12 a 16 e 20).\n\nVale notar que saber a definição legal não permite concluir se um imóvel específico está regular: isso exige dados como o CAR, o passivo ou excedente de vegetação nativa e eventuais autorizações ou embargos, que não estão nos trechos.",
+  "stop_reason": "end_turn",
+  "input_tokens": 2650,
+  "output_tokens": 859,
+  "seconds": 16.5,
+  "domain": "law",
+  "context": "<documentos>\n<documento indice=\"1\" lei=\"Lei nº 12.651/2012 – Código Florestal\" artigo=\"17\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm\">\nLei nº 12.651/2012 – Código Florestal\nCAPÍTULO IV – DA ÁREA DE RESERVA LEGAL > SEÇÃO II – DO REGIME DE PROTEÇÃO DA RESERVA LEGAL\nArt. 17. A Reserva Legal deve ser conservada com cobertura de vegetação nativa pelo proprietário do imóvel rural, possuidor ou ocupante a qualquer título, pessoa física ou jurídica, de direito público ou privado.\n§ 1º Admite-se a exploração econômica da Reserva Legal mediante manejo sustentável, previamente aprovado pelo órgão competente do Sisnama, de acordo com as modalidades previstas no art. 20.\n§ 2º Para fins de manejo de Reserva Legal na pequena propriedade ou posse rural familiar, os órgãos integrantes do Sisnama deverão estabelecer procedimentos simplificados de elaboração, análise e aprovação de tais planos de manejo.\n§ 3º É obrigatória a suspensão imediata das atividades em área de Reserva Legal desmatada irregularmente após 22 de julho de 2008. (Redação dada pela Lei nº 12.727, de 2012). (Vide ADC Nº 42) (Vide ADIN Nº 4.902) (Vide ADIN Nº 4.903)\n§ 4º Sem prejuízo das sanções administrativas, cíveis e penais cabíveis, deverá ser iniciado, nas áreas de que trata o § 3º deste artigo, o processo de recomposição da Reserva Legal em até 2 (dois) anos contados a partir da data da publicação desta Lei, devendo tal processo ser concluído nos prazos estabelecidos pelo Programa de Regularização Ambiental - PRA, de que trata o art. 59. (Incluído pela Lei nº 12.727, de 2012).\n</documento>\n<documento indice=\"2\" lei=\"Lei nº 12.651/2012 – Código Florestal\" artigo=\"3\" parte=\"1/17\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm\">\nLei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nI - Amazônia Legal: os Estados do Acre, Pará, Amazonas, Roraima, Rondônia, Amapá e Mato Grosso e as regiões situadas ao norte do paralelo 13º S, dos Estados de Tocantins e Goiás, e ao oeste do meridiano de 44º W, do Estado do Maranhão;\nII - Área de Preservação Permanente - APP: área protegida, coberta ou não por vegetação nativa, com a função ambiental de preservar os recursos hídricos, a paisagem, a estabilidade geológica e a biodiversidade, facilitar o fluxo gênico de fauna e flora, proteger o solo e assegurar o bem-estar das populações humanas;\n</documento>\n<documento indice=\"3\" lei=\"Lei nº 12.651/2012 – Código Florestal\" artigo=\"3\" parte=\"2/17\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm\">\nLei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nIII - Reserva Legal: área localizada no interior de uma propriedade ou posse rural, delimitada nos termos do art. 12, com a função de assegurar o uso econômico de modo sustentável dos recursos naturais do imóvel rural, auxiliar a conservação e a reabilitação dos processos ecológicos e promover a conservação da biodiversidade, bem como o abrigo e a proteção de fauna silvestre e da flora nativa;\nIV - área rural consolidada: área de imóvel rural com ocupação antrópica preexistente a 22 de julho de 2008, com edificações, benfeitorias ou atividades agrossilvipastoris, admitida, neste último caso, a adoção do regime de pousio;\nV - pequena propriedade ou posse rural familiar: aquela explorada mediante o trabalho pessoal do agricultor familiar e empreendedor familiar rural, incluindo os assentamentos e projetos de reforma agrária, e que atenda ao disposto no art. 3º da Lei nº 11.326, de 24 de julho de 2006;\n</documento>\n<documento indice=\"4\" lei=\"Lei nº 12.651/2012 – Código Florestal\" artigo=\"3\" parte=\"3/17\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm\">\nLei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nVI - uso alternativo do solo: substituição de vegetação nativa e formações sucessoras por outras coberturas do solo, como atividades agropecuárias, industriais, de geração e transmissão de energia, de mineração e de transporte, assentamentos urbanos ou outras formas de ocupação humana;\nVII - manejo sustentável: administração da vegetação natural para a obtenção de benefícios econômicos, sociais e ambientais, respeitando-se os mecanismos de sustentação do ecossistema objeto do manejo e considerando-se, cumulativa ou alternativamente, a utilização de múltiplas espécies madeireiras ou não, de múltiplos produtos e subprodutos da flora, bem como a utilização de outros bens e serviços;\nVIII - utilidade pública: (Vide ADIN Nº 4.903)\na) as atividades de segurança nacional e proteção sanitária;\n</documento>\n<documento indice=\"5\" lei=\"Lei nº 12.651/2012 – Código Florestal\" artigo=\"3\" parte=\"4/17\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm\">\nLei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nb) as obras de infraestrutura destinadas às concessões e aos serviços públicos de transporte, sistema viário, inclusive aquele necessário aos parcelamentos de solo urbano aprovados pelos Municípios, saneamento, energia, telecomunicações, radiodifusão, bem como mineração, exceto, neste último caso, a extração de areia, argila, saibro e cascalho; (Vide ADC Nº 42) (Vide ADIN Nº 4.903)\nc) atividades e obras de defesa civil;\nd) atividades que comprovadamente proporcionem melhorias na proteção das funções ambientais referidas no inciso II deste artigo;\ne) outras atividades similares devidamente caracterizadas e motivadas em procedimento administrativo próprio, quando inexistir alternativa técnica e locacional ao empreendimento proposto, definidas em ato do Chefe do Poder Executivo federal;\nIX - interesse social: (Vide ADIN Nº 4.903)\n</documento>\n<documento indice=\"6\" lei=\"Lei nº 12.651/2012 – Código Florestal\" artigo=\"3\" parte=\"5/17\" fonte=\"https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm\">\nLei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\na) as atividades imprescindíveis à proteção da integridade da vegetação nativa, tais como prevenção, combate e controle do fogo, controle da erosão, erradicação de invasoras e proteção de plantios com espécies nativas;\nb) a exploração agroflorestal sustentável praticada na pequena propriedade ou posse rural familiar ou por povos e comunidades tradicionais, desde que não descaracterize a cobertura vegetal existente e não prejudique a função ambiental da área;\nc) a implantação de infraestrutura pública destinada a esportes, lazer e atividades educacionais e culturais ao ar livre em áreas urbanas e rurais consolidadas, observadas as condições estabelecidas nesta Lei;\nd) a regularização fundiária de assentamentos humanos ocupados predominantemente por população de baixa renda em áreas urbanas consolidadas, observadas as condições estabelecidas na Lei nº 11.977, de 7 de julho de 2009;\n</documento>\n</documentos>",
+  "available_views": [
+   {
+    "key": "laws",
+    "label": "Trechos da Lei (6)",
+    "summary": "Lei nº 12.651/2012 – Código Florestal",
+    "what_you_see": "6 trecho(s) da legislação ambiental federal citados na resposta (Lei nº 12.651/2012 – Código Florestal).",
+    "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "17",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO IV – DA ÁREA DE RESERVA LEGAL > SEÇÃO II – DO REGIME DE PROTEÇÃO DA RESERVA LEGAL\nArt. 17. A Reserva Legal deve ser conservada com cobertura de vegetação nativa pelo proprietário do imóvel rural, possuidor ou ocupante a qualquer título, pessoa física ou jurídica, de direito público ou privado.\n§ 1º Admite-se a exploração econômica da Reserva Legal mediante manejo sustentável, previamente aprovado pelo órgão competente do Sisnama, de acordo com as modalidades previstas no art. 20.\n§ 2º Para fins de manejo de Reserva Legal na pequena propriedade ou ",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.016436724565756823,
+    "semantic_rank": 2,
+    "keyword_rank": 5,
+    "label": "L1"
+   },
+   {
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 1,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nI - Amazônia Legal: os Estados do Acre, Pará, Amazonas, Roraima, Rondônia, Amapá e Mato Grosso e as regiões situadas ao norte do paralelo 13º S, dos Estados de Tocantins e Goiás, e ao oeste do meridiano de 44º W, do Estado do Maranhão;\nII - Área de Preservação Permanente - APP: área protegida, coberta ou não por vegetação nativa, com a função ambiental de preservar os recursos hídricos, a paisagem, a estabilidade geológica e a biodiversidade, facilitar o fluxo gênico de faun",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.01639344262295082,
+    "semantic_rank": null,
+    "keyword_rank": null,
+    "label": "L2"
+   },
+   {
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 2,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nIII - Reserva Legal: área localizada no interior de uma propriedade ou posse rural, delimitada nos termos do art. 12, com a função de assegurar o uso econômico de modo sustentável dos recursos naturais do imóvel rural, auxiliar a conservação e a reabilitação dos processos ecológicos e promover a conservação da biodiversidade, bem como o abrigo e a proteção de fauna silvestre e da flora nativa;\nIV - área rural consolidada: área de imóvel rural com ocupação antrópica preexiste",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.01639344262295082,
+    "semantic_rank": 1,
+    "keyword_rank": null,
+    "label": "L3"
+   },
+   {
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 3,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nVI - uso alternativo do solo: substituição de vegetação nativa e formações sucessoras por outras coberturas do solo, como atividades agropecuárias, industriais, de geração e transmissão de energia, de mineração e de transporte, assentamentos urbanos ou outras formas de ocupação humana;\nVII - manejo sustentável: administração da vegetação natural para a obtenção de benefícios econômicos, sociais e ambientais, respeitando-se os mecanismos de sustentação do ecossistema objeto d",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.01639344262295082,
+    "semantic_rank": null,
+    "keyword_rank": null,
+    "label": "L4"
+   },
+   {
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 4,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nb) as obras de infraestrutura destinadas às concessões e aos serviços públicos de transporte, sistema viário, inclusive aquele necessário aos parcelamentos de solo urbano aprovados pelos Municípios, saneamento, energia, telecomunicações, radiodifusão, bem como mineração, exceto, neste último caso, a extração de areia, argila, saibro e cascalho; (Vide ADC Nº 42) (Vide ADIN Nº 4.903)\nc) atividades e obras de defesa civil;\nd) atividades que comprovadamente proporcionem melhoria",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.01639344262295082,
+    "semantic_rank": null,
+    "keyword_rank": null,
+    "label": "L5"
+   },
+   {
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 5,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\na) as atividades imprescindíveis à proteção da integridade da vegetação nativa, tais como prevenção, combate e controle do fogo, controle da erosão, erradicação de invasoras e proteção de plantios com espécies nativas;\nb) a exploração agroflorestal sustentável praticada na pequena propriedade ou posse rural familiar ou por povos e comunidades tradicionais, desde que não descaracterize a cobertura vegetal existente e não prejudique a função ambiental da área;\nc) a implantação",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.01639344262295082,
+    "semantic_rank": null,
+    "keyword_rank": null,
+    "label": "L6"
+   }
+  ]
+ }
+}

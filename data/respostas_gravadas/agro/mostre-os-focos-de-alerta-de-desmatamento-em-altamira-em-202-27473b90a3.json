@@ -1,0 +1,403 @@
+{
+ "mode": "agro",
+ "question": "Mostre os focos de alerta de desmatamento em Altamira em 2024 como pontos no mapa.",
+ "history": [],
+ "response": {
+  "answer": "Em Altamira (PA), os alertas de desmatamento detectados por satélite do INPE em 2024 somam **4.319 focos de alerta**, cobrindo cerca de **3.051 km²** — praticamente todos no bioma Amazônia. O mapa ao lado mostra esses alertas como **pontos**, concentrados na porção sul e sudoeste do município. [D1]\n\n**Como o ano se distribuiu** (fonte: alertas de satélite do INPE/DETER, 2024) [D1]\n\n| Mês | Focos | Área (km²) |\n|---|---|---|\n| Janeiro | 4 | 0,6 |\n| Fevereiro | 26 | 5,5 |\n| Março | 23 | 9,4 |\n| Abril | 12 | 2,8 |\n| Maio | 104 | 24,9 |\n| Junho | 93 | 33,7 |\n| Julho | 155 | 75,6 |\n| Agosto | 736 | 360,9 |\n| Setembro | 1.781 | 1.544,0 |\n| Outubro | 1.050 | 806,4 |\n| Novembro | 295 | 175,4 |\n| Dezembro | 40 | 12,0 |\n\nO padrão é o típico da estação seca: os alertas explodem entre **agosto e outubro**, que concentram quase todo o total do ano (83% dos focos e 89% da área). Setembro é o pico isolado, com 1.781 focos e mais de 1.500 km² — mais da metade de tudo que foi alertado no ano.\n\n**Duas ressalvas importantes para interpretar bem esses números:**\n\n1. **Alerta não é prova de ilegalidade.** Um alerta indica que o satélite detectou sinal de remoção de vegetação numa área — pode incluir corte autorizado, fogo em pastagem já existente ou até detecção parcial por nuvens. A verificação caso a caso depende de fiscalização e do cadastro ambiental rural (registro obrigatório das propriedades).\n2. **Isso mede área alertada, não emissões.** A quantidade de gases de efeito estufa liberada é um indicador diferente, calculado com outras metodologias; não dá para converter diretamente quilômetros de alerta em toneladas de carbono.\n\nSe quiser, posso **refinar o recorte** para um único mês (por exemplo, só setembro de 2024), **trocar a visualização para hexágonos em 3D** para ver a intensidade por célula, **acrescentar os frigoríficos** da região, ou **comparar Altamira com outros municípios** do Pará no mesmo período.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Mostre os focos de alerta de desmatamento em Altamira em 2024 como pontos no mapa.",
+   "scope": "",
+   "widgets": [],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Contar e somar alertas de desmatamento (INPE DETER) em Altamira/PA por mês em 2024",
+     "columns": [
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "bioma",
+      "ano",
+      "mes",
+      "n_alertas",
+      "area_km2",
+      "lat",
+      "lon"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 1,
+       "n_alertas": 4,
+       "area_km2": 0.56,
+       "lat": -5.1493,
+       "lon": -52.892
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 2,
+       "n_alertas": 26,
+       "area_km2": 5.49,
+       "lat": -6.4443,
+       "lon": -54.4924
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 3,
+       "n_alertas": 23,
+       "area_km2": 9.44,
+       "lat": -5.7419,
+       "lon": -54.4232
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 4,
+       "n_alertas": 12,
+       "area_km2": 2.8,
+       "lat": -7.0447,
+       "lon": -54.5004
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 5,
+       "n_alertas": 104,
+       "area_km2": 24.92,
+       "lat": -7.4621,
+       "lon": -54.6931
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 6,
+       "n_alertas": 93,
+       "area_km2": 33.69,
+       "lat": -6.6465,
+       "lon": -54.1962
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 7,
+       "n_alertas": 155,
+       "area_km2": 75.55,
+       "lat": -6.1197,
+       "lon": -53.9274
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 8,
+       "n_alertas": 736,
+       "area_km2": 360.9,
+       "lat": -7.609,
+       "lon": -54.5768
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 9,
+       "n_alertas": 1781,
+       "area_km2": 1543.98,
+       "lat": -7.7262,
+       "lon": -54.5865
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 10,
+       "n_alertas": 1050,
+       "area_km2": 806.39,
+       "lat": -7.2262,
+       "lon": -54.167
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 11,
+       "n_alertas": 295,
+       "area_km2": 175.42,
+       "lat": -7.2578,
+       "lon": -54.2314
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma": "AMAZONIA",
+       "ano": 2024,
+       "mes": 12,
+       "n_alertas": 40,
+       "area_km2": 11.98,
+       "lat": -6.9025,
+       "lon": -53.9612
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 5261,
+  "output_tokens": 1318,
+  "cache_read_tokens": 4096,
+  "cache_creation_tokens": 0,
+  "total_tokens": 10675,
+  "llm_calls": 2,
+  "llm_trace_id": "18992c8c35a5",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Contar e somar alertas de desmatamento (INPE DETER) em Altamira/PA por mês em 2024",
+    "ok": true,
+    "rows": 12,
+    "seconds": 0.07,
+    "output": "SELECT codigo_municipio_ibge, municipio, uf, bioma, ano, mes, count(*) AS n_alertas, round(sum(area_mun_km2)::numeric, 2) AS area_km2, round(avg(lat)::numeric, 4) AS lat, round(avg(lon)::numeric, 4) AS lon FROM agro.fato_inpe_deter WHERE codigo_municipio_ibge = '1500602' AND ano = 2024 GROUP BY 1,2,3,4,5,6 ORDER BY mes;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Contar e somar alertas de desmatamento (INPE DETER) em Altamira/PA por mês em 2024",
+    "columns": [
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "bioma",
+     "ano",
+     "mes",
+     "n_alertas",
+     "area_km2",
+     "lat",
+     "lon"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 1,
+      "n_alertas": 4,
+      "area_km2": 0.56,
+      "lat": -5.1493,
+      "lon": -52.892
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 2,
+      "n_alertas": 26,
+      "area_km2": 5.49,
+      "lat": -6.4443,
+      "lon": -54.4924
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 3,
+      "n_alertas": 23,
+      "area_km2": 9.44,
+      "lat": -5.7419,
+      "lon": -54.4232
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 4,
+      "n_alertas": 12,
+      "area_km2": 2.8,
+      "lat": -7.0447,
+      "lon": -54.5004
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 5,
+      "n_alertas": 104,
+      "area_km2": 24.92,
+      "lat": -7.4621,
+      "lon": -54.6931
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 6,
+      "n_alertas": 93,
+      "area_km2": 33.69,
+      "lat": -6.6465,
+      "lon": -54.1962
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 7,
+      "n_alertas": 155,
+      "area_km2": 75.55,
+      "lat": -6.1197,
+      "lon": -53.9274
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 8,
+      "n_alertas": 736,
+      "area_km2": 360.9,
+      "lat": -7.609,
+      "lon": -54.5768
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 9,
+      "n_alertas": 1781,
+      "area_km2": 1543.98,
+      "lat": -7.7262,
+      "lon": -54.5865
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 10,
+      "n_alertas": 1050,
+      "area_km2": 806.39,
+      "lat": -7.2262,
+      "lon": -54.167
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 11,
+      "n_alertas": 295,
+      "area_km2": 175.42,
+      "lat": -7.2578,
+      "lon": -54.2314
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma": "AMAZONIA",
+      "ano": 2024,
+      "mes": 12,
+      "n_alertas": 40,
+      "area_km2": 11.98,
+      "lat": -6.9025,
+      "lon": -53.9612
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Alertas de desmatamento (satélite INPE) em Altamira/PA — 2024, em pontos",
+   "metric": "inpe_deter_area_km2",
+   "year": 2024,
+   "show_deter": true,
+   "deter_year": 2024,
+   "deter_mode": "points",
+   "highlight_codes": [
+    "1500602"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Alertas de desmatamento (satélite INPE) em Altamira/PA — 2024, em pontos",
+    "what_you_see": "Mapa interativo de Brasil (2024) com municípios coloridos pelo indicador escolhido, alertas recentes de desmatamento por satélite (pontos no mapa) e 1 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Contar e somar alertas de desmatamento (INPE DETER) em Altamira/PA por mês em 2024",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Contar e somar alertas de desmatamento (INPE DETER) em Altamira/PA por mês em 2024.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Mostre os focos de alerta de desmatamento em Altamira em 2024 como pontos no mapa."
+   }
+  ],
+  "sources": [],
+  "seconds": 8.4
+ }
+}

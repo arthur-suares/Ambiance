@@ -1,0 +1,29 @@
+{
+ "mode": "agro",
+ "question": "Me responda vagabundo",
+ "history": [],
+ "response": {
+  "answer": "Não posso responder dessa forma — se quiser, faço a análise que precisar. Me diga o que você quer saber: algum município, cadeia (soja ou bovinos), período ou tema (desmatamento, emissões, exportações, legislação)? Aí eu consulto os dados e monto o mapa ou o relatório.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 267,
+  "output_tokens": 77,
+  "cache_read_tokens": 4608,
+  "cache_creation_tokens": 0,
+  "total_tokens": 4952,
+  "llm_calls": 1,
+  "llm_trace_id": "c8dcb5dfc531",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "seconds": 2.0
+ }
+}

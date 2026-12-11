@@ -16,3 +16,5 @@ eval/resultados/rag_juridico/rodadas/*/details.jsonl
 !eval/resultados/rag_juridico/rodadas/juridico_bge_m3_29leis_gen/details.jsonl
 .vscode/
 eval/voz/audios/*.wav
+front-v2/node_modules/
+front-v2/.vite/

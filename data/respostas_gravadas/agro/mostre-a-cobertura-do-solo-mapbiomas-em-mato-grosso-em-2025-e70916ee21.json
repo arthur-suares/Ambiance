@@ -1,0 +1,588 @@
+{
+ "mode": "agro",
+ "question": "Mostre a cobertura do solo MapBiomas em Mato Grosso em 2025: floresta, pastagem e soja.",
+ "history": [],
+ "response": {
+  "answer": "Em Mato Grosso, o mapeamento anual de cobertura e uso da terra mostra que, em 2025, a maior parte do território seguia coberta por vegetação florestal: cerca de 47,5 milhões de hectares. As áreas de pastagem somavam aproximadamente 18,7 milhões de hectares e as de soja, 11,4 milhões de hectares [D1]. Somando pastagens, lavouras e demais usos agropecuários, chega-se a cerca de 34,2 milhões de hectares — o que ajuda a entender que a pecuária ocupa bem mais espaço no estado do que a soja, embora a soja avance ano a ano (em 2021 eram cerca de 10,1 milhões de hectares, contra 11,4 milhões em 2025) [D1].\n\nOlhando município por município, os maiores blocos de soja estão em Sorriso (cerca de 553 mil hectares), Nova Mutum (427 mil hectares) e Querência (407 mil hectares). As pastagens mais extensas aparecem em Juara (598 mil hectares), Colniza (573 mil hectares) e Cáceres (528 mil hectares). Já as maiores áreas de floresta remanescente estão em Juína (cerca de 2,2 milhões de hectares), Colniza (2,15 milhões) e Aripuanã (1,99 milhões de hectares) — todas em municípios do bioma Amazônia [D3].\n\nVale um alerta de leitura: floresta, pastagem e soja são classes de uso do solo medidas por satélite e não se somam diretamente, porque uma mesma área pode ter histórico de conversão. Além disso, o ano de 2026 já aparece na base, mas ainda sem valores consolidados, por isso o retrato mais recente confiável é o de 2025 [D1]. Os números são recortes municipais agregados, úteis para orientar políticas e estudos, mas não substituem verificação em campo.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Mostre a cobertura do solo MapBiomas em Mato Grosso em 2025: floresta, pastagem e soja.",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Totais anuais de floresta, pastagem e soja por ano em Mato Grosso (MapBiomas) para confirmar o ano mais recente disponível.",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "floresta_ha",
+      "pastagem_ha",
+      "soja_ha",
+      "agropecuaria_ha"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D3",
+     "kind": "bar",
+     "title": "Municípios de Mato Grosso com maior área de soja, pastagem e floresta em 2025 (MapBiomas), em hectares.",
+     "subtitle": "",
+     "dataset_id": "D3",
+     "unit": "ha",
+     "source": "PostgreSQL · base consultada no Ambiance [D3]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "pastagem_ha"
+     ],
+     "color": null,
+     "sort_by": "pastagem_ha",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Totais anuais de floresta, pastagem e soja por ano em Mato Grosso (MapBiomas) para confirmar o ano mais recente disponível.",
+     "columns": [
+      "ano",
+      "municipios",
+      "floresta_ha",
+      "pastagem_ha",
+      "soja_ha",
+      "agropecuaria_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2026,
+       "municipios": 127,
+       "floresta_ha": null,
+       "pastagem_ha": null,
+       "soja_ha": null,
+       "agropecuaria_ha": null
+      },
+      {
+       "ano": 2025,
+       "municipios": 142,
+       "floresta_ha": 47504773.0,
+       "pastagem_ha": 18668591.0,
+       "soja_ha": 11350677.0,
+       "agropecuaria_ha": 34210634.0
+      },
+      {
+       "ano": 2024,
+       "municipios": 142,
+       "floresta_ha": 47886484.0,
+       "pastagem_ha": 18779349.0,
+       "soja_ha": 10916018.0,
+       "agropecuaria_ha": 33782158.0
+      },
+      {
+       "ano": 2023,
+       "municipios": 142,
+       "floresta_ha": 48055651.0,
+       "pastagem_ha": 18905786.0,
+       "soja_ha": 10707065.0,
+       "agropecuaria_ha": 33584030.0
+      },
+      {
+       "ano": 2022,
+       "municipios": 142,
+       "floresta_ha": 48424275.0,
+       "pastagem_ha": 18917305.0,
+       "soja_ha": 10552324.0,
+       "agropecuaria_ha": 33153836.0
+      },
+      {
+       "ano": 2021,
+       "municipios": 142,
+       "floresta_ha": 48826698.0,
+       "pastagem_ha": 18904405.0,
+       "soja_ha": 10082832.0,
+       "agropecuaria_ha": 32691628.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D3",
+     "purpose": "Municípios de Mato Grosso com maior área de soja, pastagem e floresta em 2025 (MapBiomas), em hectares.",
+     "columns": [
+      "destaque",
+      "municipio",
+      "codigo_municipio_ibge",
+      "bioma_predominante",
+      "hectares",
+      "pastagem_ha",
+      "floresta_ha"
+     ],
+     "rows": [
+      {
+       "destaque": "Maior area de soja",
+       "municipio": "Sorriso",
+       "codigo_municipio_ibge": "5107925",
+       "bioma_predominante": "Cerrado",
+       "hectares": 552634.0,
+       "pastagem_ha": 12185.0,
+       "floresta_ha": 230487.0
+      },
+      {
+       "destaque": "Maior area de soja",
+       "municipio": "Nova Mutum",
+       "codigo_municipio_ibge": "5106224",
+       "bioma_predominante": "Cerrado",
+       "hectares": 427008.0,
+       "pastagem_ha": 32753.0,
+       "floresta_ha": 421236.0
+      },
+      {
+       "destaque": "Maior area de soja",
+       "municipio": "Querência",
+       "codigo_municipio_ibge": "5107065",
+       "bioma_predominante": "Amazônia",
+       "hectares": 406638.0,
+       "pastagem_ha": 41856.0,
+       "floresta_ha": 1180184.0
+      },
+      {
+       "destaque": "Maior area de soja",
+       "municipio": "Diamantino",
+       "codigo_municipio_ibge": "5103502",
+       "bioma_predominante": "Cerrado",
+       "hectares": 390291.0,
+       "pastagem_ha": 59372.0,
+       "floresta_ha": 319954.0
+      },
+      {
+       "destaque": "Maior area de soja",
+       "municipio": "Sapezal",
+       "codigo_municipio_ibge": "5107875",
+       "bioma_predominante": "Cerrado",
+       "hectares": 389283.0,
+       "pastagem_ha": 55278.0,
+       "floresta_ha": 816565.0
+      },
+      {
+       "destaque": "Maior area de pastagem",
+       "municipio": "Juara",
+       "codigo_municipio_ibge": "5105101",
+       "bioma_predominante": "Amazônia",
+       "hectares": 598143.0,
+       "pastagem_ha": 598143.0,
+       "floresta_ha": 1443093.0
+      },
+      {
+       "destaque": "Maior area de pastagem",
+       "municipio": "Colniza",
+       "codigo_municipio_ibge": "5103254",
+       "bioma_predominante": "Amazônia",
+       "hectares": 573225.0,
+       "pastagem_ha": 573225.0,
+       "floresta_ha": 2152608.0
+      },
+      {
+       "destaque": "Maior area de pastagem",
+       "municipio": "Cáceres",
+       "codigo_municipio_ibge": "5102504",
+       "bioma_predominante": "Pantanal",
+       "hectares": 527621.0,
+       "pastagem_ha": 527621.0,
+       "floresta_ha": 887990.0
+      },
+      {
+       "destaque": "Maior area de pastagem",
+       "municipio": "Vila Bela da Santíssima Trindade",
+       "codigo_municipio_ibge": "5105507",
+       "bioma_predominante": "Amazônia",
+       "hectares": 454582.0,
+       "pastagem_ha": 454582.0,
+       "floresta_ha": 317886.0
+      },
+      {
+       "destaque": "Maior area de pastagem",
+       "municipio": "Aripuanã",
+       "codigo_municipio_ibge": "5101407",
+       "bioma_predominante": "Amazônia",
+       "hectares": 421551.0,
+       "pastagem_ha": 421551.0,
+       "floresta_ha": 1992941.0
+      },
+      {
+       "destaque": "Maior area de floresta",
+       "municipio": "Juína",
+       "codigo_municipio_ibge": "5105150",
+       "bioma_predominante": "Amazônia",
+       "hectares": 2196671.0,
+       "pastagem_ha": 366867.0,
+       "floresta_ha": 2196671.0
+      },
+      {
+       "destaque": "Maior area de floresta",
+       "municipio": "Colniza",
+       "codigo_municipio_ibge": "5103254",
+       "bioma_predominante": "Amazônia",
+       "hectares": 2152608.0,
+       "pastagem_ha": 573225.0,
+       "floresta_ha": 2152608.0
+      },
+      {
+       "destaque": "Maior area de floresta",
+       "municipio": "Aripuanã",
+       "codigo_municipio_ibge": "5101407",
+       "bioma_predominante": "Amazônia",
+       "hectares": 1992941.0,
+       "pastagem_ha": 421551.0,
+       "floresta_ha": 1992941.0
+      },
+      {
+       "destaque": "Maior area de floresta",
+       "municipio": "Apiacás",
+       "codigo_municipio_ibge": "5100805",
+       "bioma_predominante": "Amazônia",
+       "hectares": 1778696.0,
+       "pastagem_ha": 221841.0,
+       "floresta_ha": 1778696.0
+      },
+      {
+       "destaque": "Maior area de floresta",
+       "municipio": "Comodoro",
+       "codigo_municipio_ibge": "5103304",
+       "bioma_predominante": "Cerrado",
+       "hectares": 1758339.0,
+       "pastagem_ha": 188619.0,
+       "floresta_ha": 1758339.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 13606,
+  "output_tokens": 3556,
+  "cache_read_tokens": 11776,
+  "cache_creation_tokens": 0,
+  "total_tokens": 28938,
+  "llm_calls": 5,
+  "llm_trace_id": "09af84886d8a",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Totais anuais de floresta, pastagem e soja por ano em Mato Grosso (MapBiomas) para confirmar o ano mais recente disponível.",
+    "ok": true,
+    "rows": 6,
+    "seconds": 0.07,
+    "output": "SELECT ano,\n       count(*) AS municipios,\n       round(sum(mapbiomas_floresta_ha)::numeric, 0) AS floresta_ha,\n       round(sum(mapbiomas_pastagem_ha)::numeric, 0) AS pastagem_ha,\n       round(sum(mapbiomas_soja_ha)::numeric, 0) AS soja_ha,\n       round(sum(mapbiomas_agropecuaria_ha)::numeric, 0) AS agropecuaria_ha\nFROM gold.mv_territorio_municipal_ano\nWHERE uf = 'MT'\nGROUP BY ano\nORDER BY ano DESC\nLIMIT 6;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Municípios de Mato Grosso com maior área de soja, pastagem e floresta em 2025 (MapBiomas), em hectares.",
+    "ok": false,
+    "rows": 0,
+    "seconds": 0.02,
+    "output": "WITH mt AS (\n  SELECT sum(area_km2) AS area_mt_km2 FROM agro.dim_municipios WHERE uf = 'MT'\n), base AS (\n  SELECT codigo_municipio_ibge, municipio, bioma_predominante,\n         mapbiomas_floresta_ha, mapbiomas_pastagem_ha, mapbiomas_soja_ha\n  FROM gold.mv_territorio_municipal_ano\n  WHERE uf = 'MT' AND ano = 2025\n)\nSELECT 'Maiores areas de soja' AS destaque, municipio, codigo_municipio_ibge, bioma_predominante,\n       round(mapbiomas_soja_ha::numeric, 0) AS hectares\nFROM base ORDER BY mapbiomas_soja_ha DESC NULLS LAST LIMIT 5\nUNION ALL\nSELECT 'Maiores areas de pastagem', municipio, codigo_municipio_ibge, bioma_predominante,\n       round(mapbiomas_pastagem_ha::numeric, 0)\nFROM base ORDER BY mapbiomas_pastagem_ha DESC NULLS LAST LIMIT 5\nUNION ALL\nSELECT 'Maiores areas de floresta', municipio, codigo_municipio_ibge, bioma_predominante,\n       round(mapbiomas_floresta_ha::numeric, 0)\nFROM base ORDER BY mapbiomas_floresta_ha DESC NULLS LAST LIMIT 5;\nErro: syntax error at or near \"UNION\"\nLINE 12: UNION ALL\n         ^"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Municípios de Mato Grosso com maior área de soja, pastagem e floresta em 2025 (MapBiomas), em hectares.",
+    "ok": true,
+    "rows": 15,
+    "seconds": 0.04,
+    "output": "WITH base AS (\n  SELECT codigo_municipio_ibge, municipio, bioma_predominante,\n         mapbiomas_floresta_ha AS floresta, mapbiomas_pastagem_ha AS pastagem, mapbiomas_soja_ha AS soja\n  FROM gold.mv_territorio_municipal_ano\n  WHERE uf = 'MT' AND ano = 2025\n)\n(SELECT 'Maior area de soja' AS destaque, municipio, codigo_municipio_ibge, bioma_predominante,\n        round(soja::numeric, 0) AS hectares, round(pastagem::numeric,0) AS pastagem_ha, round(floresta::numeric,0) AS floresta_ha\n FROM base ORDER BY soja DESC NULLS LAST LIMIT 5)\nUNION ALL\n(SELECT 'Maior area de pastagem', municipio, codigo_municipio_ibge, bioma_predominante,\n        round(pastagem::numeric, 0), round(pastagem::numeric,0), round(floresta::numeric,0)\n FROM base ORDER BY pastagem DESC NULLS LAST LIMIT 5)\nUNION ALL\n(SELECT 'Maior area de floresta', municipio, codigo_municipio_ibge, bioma_predominante,\n        round(floresta::numeric, 0), round(pastagem::numeric,0), round(floresta::numeric,0)\n FROM base ORDER BY floresta DESC NULLS LAST LIMIT 5);"
+   },
+   {
+    "label": "D4",
+    "name": "query_agro_sql",
+    "summary": "Participação de floresta, pastagem e soja na área total de Mato Grosso em 2025, em hectares e porcentagem (MapBiomas).",
+    "ok": false,
+    "rows": 0,
+    "seconds": 0.04,
+    "output": "WITH a AS (\n  SELECT sum(area_km2) AS area_km2 FROM agro.dim_municipios WHERE uf = 'MT'\n), t AS (\n  SELECT sum(mapbiomas_floresta_ha) AS floresta,\n         sum(mapbiomas_pastagem_ha) AS pastagem,\n         sum(mapbiomas_soja_ha) AS soja,\n         sum(mapbiomas_agropecuaria_ha) AS agro,\n         sum(mapbiomas_desmatamento_ha) AS desmat\n  FROM gold.mv_territorio_municipal_ano WHERE uf = 'MT' AND ano = 2025\n)\nSELECT round(a.area_km2::numeric, 0) AS area_mt_km2,\n       round((a.area_km2 * 100)::numeric, 0) AS area_mt_ha,\n       round(t.floresta::numeric, 0) AS floresta_ha,\n       round(100 * t.floresta / (a.area_km2 * 100), 1) AS floresta_pct,\n       round(t.pastagem::numeric, 0) AS pastagem_ha,\n       round(100 * t.pastagem / (a.area_km2 * 100), 1) AS pastagem_pct,\n       round(t.soja::numeric, 0) AS soja_ha,\n       round(100 * t.soja / (a.area_km2 * 100), 1) AS soja_pct,\n       round(t.agro::numeric, 0) AS agropecuaria_ha,\n       round(100 * t.agro / (a.area_km2 * 100), 1) AS agropecuaria_pct\nFROM a, t;\nErro: function round(double precision, integer) does not exist\nLINE 14:        round(100 * t.floresta / (a.area_km2 * 100), 1) AS fl...\n                ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts."
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Totais anuais de floresta, pastagem e soja por ano em Mato Grosso (MapBiomas) para confirmar o ano mais recente disponível.",
+    "columns": [
+     "ano",
+     "municipios",
+     "floresta_ha",
+     "pastagem_ha",
+     "soja_ha",
+     "agropecuaria_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2026,
+      "municipios": 127,
+      "floresta_ha": null,
+      "pastagem_ha": null,
+      "soja_ha": null,
+      "agropecuaria_ha": null
+     },
+     {
+      "ano": 2025,
+      "municipios": 142,
+      "floresta_ha": 47504773.0,
+      "pastagem_ha": 18668591.0,
+      "soja_ha": 11350677.0,
+      "agropecuaria_ha": 34210634.0
+     },
+     {
+      "ano": 2024,
+      "municipios": 142,
+      "floresta_ha": 47886484.0,
+      "pastagem_ha": 18779349.0,
+      "soja_ha": 10916018.0,
+      "agropecuaria_ha": 33782158.0
+     },
+     {
+      "ano": 2023,
+      "municipios": 142,
+      "floresta_ha": 48055651.0,
+      "pastagem_ha": 18905786.0,
+      "soja_ha": 10707065.0,
+      "agropecuaria_ha": 33584030.0
+     },
+     {
+      "ano": 2022,
+      "municipios": 142,
+      "floresta_ha": 48424275.0,
+      "pastagem_ha": 18917305.0,
+      "soja_ha": 10552324.0,
+      "agropecuaria_ha": 33153836.0
+     },
+     {
+      "ano": 2021,
+      "municipios": 142,
+      "floresta_ha": 48826698.0,
+      "pastagem_ha": 18904405.0,
+      "soja_ha": 10082832.0,
+      "agropecuaria_ha": 32691628.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D3",
+    "purpose": "Municípios de Mato Grosso com maior área de soja, pastagem e floresta em 2025 (MapBiomas), em hectares.",
+    "columns": [
+     "destaque",
+     "municipio",
+     "codigo_municipio_ibge",
+     "bioma_predominante",
+     "hectares",
+     "pastagem_ha",
+     "floresta_ha"
+    ],
+    "rows": [
+     {
+      "destaque": "Maior area de soja",
+      "municipio": "Sorriso",
+      "codigo_municipio_ibge": "5107925",
+      "bioma_predominante": "Cerrado",
+      "hectares": 552634.0,
+      "pastagem_ha": 12185.0,
+      "floresta_ha": 230487.0
+     },
+     {
+      "destaque": "Maior area de soja",
+      "municipio": "Nova Mutum",
+      "codigo_municipio_ibge": "5106224",
+      "bioma_predominante": "Cerrado",
+      "hectares": 427008.0,
+      "pastagem_ha": 32753.0,
+      "floresta_ha": 421236.0
+     },
+     {
+      "destaque": "Maior area de soja",
+      "municipio": "Querência",
+      "codigo_municipio_ibge": "5107065",
+      "bioma_predominante": "Amazônia",
+      "hectares": 406638.0,
+      "pastagem_ha": 41856.0,
+      "floresta_ha": 1180184.0
+     },
+     {
+      "destaque": "Maior area de soja",
+      "municipio": "Diamantino",
+      "codigo_municipio_ibge": "5103502",
+      "bioma_predominante": "Cerrado",
+      "hectares": 390291.0,
+      "pastagem_ha": 59372.0,
+      "floresta_ha": 319954.0
+     },
+     {
+      "destaque": "Maior area de soja",
+      "municipio": "Sapezal",
+      "codigo_municipio_ibge": "5107875",
+      "bioma_predominante": "Cerrado",
+      "hectares": 389283.0,
+      "pastagem_ha": 55278.0,
+      "floresta_ha": 816565.0
+     },
+     {
+      "destaque": "Maior area de pastagem",
+      "municipio": "Juara",
+      "codigo_municipio_ibge": "5105101",
+      "bioma_predominante": "Amazônia",
+      "hectares": 598143.0,
+      "pastagem_ha": 598143.0,
+      "floresta_ha": 1443093.0
+     },
+     {
+      "destaque": "Maior area de pastagem",
+      "municipio": "Colniza",
+      "codigo_municipio_ibge": "5103254",
+      "bioma_predominante": "Amazônia",
+      "hectares": 573225.0,
+      "pastagem_ha": 573225.0,
+      "floresta_ha": 2152608.0
+     },
+     {
+      "destaque": "Maior area de pastagem",
+      "municipio": "Cáceres",
+      "codigo_municipio_ibge": "5102504",
+      "bioma_predominante": "Pantanal",
+      "hectares": 527621.0,
+      "pastagem_ha": 527621.0,
+      "floresta_ha": 887990.0
+     },
+     {
+      "destaque": "Maior area de pastagem",
+      "municipio": "Vila Bela da Santíssima Trindade",
+      "codigo_municipio_ibge": "5105507",
+      "bioma_predominante": "Amazônia",
+      "hectares": 454582.0,
+      "pastagem_ha": 454582.0,
+      "floresta_ha": 317886.0
+     },
+     {
+      "destaque": "Maior area de pastagem",
+      "municipio": "Aripuanã",
+      "codigo_municipio_ibge": "5101407",
+      "bioma_predominante": "Amazônia",
+      "hectares": 421551.0,
+      "pastagem_ha": 421551.0,
+      "floresta_ha": 1992941.0
+     },
+     {
+      "destaque": "Maior area de floresta",
+      "municipio": "Juína",
+      "codigo_municipio_ibge": "5105150",
+      "bioma_predominante": "Amazônia",
+      "hectares": 2196671.0,
+      "pastagem_ha": 366867.0,
+      "floresta_ha": 2196671.0
+     },
+     {
+      "destaque": "Maior area de floresta",
+      "municipio": "Colniza",
+      "codigo_municipio_ibge": "5103254",
+      "bioma_predominante": "Amazônia",
+      "hectares": 2152608.0,
+      "pastagem_ha": 573225.0,
+      "floresta_ha": 2152608.0
+     },
+     {
+      "destaque": "Maior area de floresta",
+      "municipio": "Aripuanã",
+      "codigo_municipio_ibge": "5101407",
+      "bioma_predominante": "Amazônia",
+      "hectares": 1992941.0,
+      "pastagem_ha": 421551.0,
+      "floresta_ha": 1992941.0
+     },
+     {
+      "destaque": "Maior area de floresta",
+      "municipio": "Apiacás",
+      "codigo_municipio_ibge": "5100805",
+      "bioma_predominante": "Amazônia",
+      "hectares": 1778696.0,
+      "pastagem_ha": 221841.0,
+      "floresta_ha": 1778696.0
+     },
+     {
+      "destaque": "Maior area de floresta",
+      "municipio": "Comodoro",
+      "codigo_municipio_ibge": "5103304",
+      "bioma_predominante": "Cerrado",
+      "hectares": 1758339.0,
+      "pastagem_ha": 188619.0,
+      "floresta_ha": 1758339.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Cobertura e uso da terra em Mato Grosso (2025): floresta, pastagem e soja",
+   "uf": "MT",
+   "basemap": "terrain",
+   "mapbiomas_mode": true,
+   "mapbiomas_year": 2025,
+   "mapbiomas_classes": [
+    3,
+    15,
+    39
+   ],
+   "highlight_codes": [
+    "5107925",
+    "5107065",
+    "5106224",
+    "5105101",
+    "5103254",
+    "5105150",
+    "5101407",
+    "5105507"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Cobertura e uso da terra em Mato Grosso (2025): floresta, pastagem e soja",
+    "what_you_see": "Mapa dos municípios mostrando a cobertura do solo (florestas, pastagens, lavouras e água) em MT no ano de 2025.",
+    "what_you_receive": "Filtro por tipo de vegetação ou uso rural, comparação ano a ano (1985 a 2025) e resumo ao clicar em cada município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (2)",
+    "summary": "Totais anuais de floresta, pastagem e soja por ano em Mato Grosso (MapBiomas) para confirmar o ano mais recente disponível.; Municípios de Mato Grosso com maior área de soja, pastagem e floresta em 2025 (MapBiomas), em hectares.",
+    "what_you_see": "2 tabela(s) com os números exatos usados na resposta: Totais anuais de floresta, pastagem e soja por ano em Mato Grosso (MapBiomas) para confirmar o ano mais recente disponível.; Municípios de Mato Grosso com maior área de soja, pastagem e floresta em 2025 (MapBiomas), em hectares..",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Mostre a cobertura do solo MapBiomas em Mato Grosso em 2025: floresta, pastagem e soja."
+   }
+  ],
+  "sources": [],
+  "seconds": 15.9
+ }
+}

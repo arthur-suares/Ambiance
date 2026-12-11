@@ -1,0 +1,5141 @@
+{
+ "mode": "agro",
+ "question": "Onde ficam os frigoríficos de bovinos no Pará? Mostre no mapa.",
+ "history": [],
+ "response": {
+  "answer": "No Pará, os frigoríficos e abatedouros de bovinos estão espalhados por 36 municípios, com concentrações diferentes conforme o tipo de inspeção: os que podem exportar ficam principalmente no sul e sudeste do estado, enquanto os de inspeção estadual se agrupam no nordeste paraense, perto de Belém e Castanhal. No mapa, os pontos marcam cada estabelecimento e os municípios aparecem destacados conforme o número de unidades [D3][D4].\n\nOs maiores agrupamentos são Castanhal (6 estabelecimentos, sendo 2 com inspeção federal), Itaituba e Brasil Novo (4 cada), e com 3 unidades cada: Xinguara, Altamira, Belém, Breu Branco, Canaã dos Carajás, Jacundá, Marabá, Redenção, Rondon do Pará, Santa Izabel do Pará, São Félix do Xingu, Tomé-Açu e Uruará [D3]. Ao todo, o cadastro reúne cerca de 100 registros de plantas de abate, que correspondem a pouco mais de 30 empresas distintas — muitas aparecem repetidas por terem mais de um número de registro ou variação no nome [D2].\n\nJá os frigoríficos com inspeção federal, ou seja, habilitados a vender carne para outros países, são 22 unidades. Eles se concentram no arco sul-sudeste: Santana do Araguaia, Redenção (2), Tucumã, Marabá, Santa Maria das Barreiras, São Geraldo do Araguaia, Rio Maria, Canaã dos Carajás e Xinguara (3). Há também unidades em Castanhal (2), Belterra, Paragominas, Novo Progresso, Eldorado do Carajás, Santarém e Rondon do Pará [D4]. Grandes grupos empresariais aparecem com mais de uma planta no estado.\n\nPara dar contexto de escala, o Pará tinha cerca de 25,6 milhões de cabeças de bovinos em 2025, distribuídas em 144 municípios [D5]. Uma ressalva importante: o cadastro mistura estabelecimentos de tipos variados (abate, laticínios, pescado, ovos) em alguns municípios, e os valores de capacidade registrados usam unidades inconsistentes, o que impede comparar porte entre plantas. Por isso, a leitura mais segura do mapa é de **onde** estão as unidades e **quantas** há em cada lugar, e não de qual é a maior.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Onde ficam os frigoríficos de bovinos no Pará? Mostre no mapa.",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Contar frigoríficos e abatedouros de bovinos por município no Pará",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "Unidade conforme coluna",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "uf",
+     "y": [
+      "qtd_instalacoes"
+     ],
+     "color": null,
+     "sort_by": "qtd_instalacoes",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    },
+    {
+     "id": "result-chart-D2",
+     "kind": "bar",
+     "title": "Listar frigoríficos de bovinos no Pará com tipo de inspeção e capacidade",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "Unidade conforme coluna",
+     "source": "PostgreSQL · base consultada no Ambiance [D2]",
+     "span": 2,
+     "x": "uf",
+     "y": [
+      "numero_inspecao"
+     ],
+     "color": null,
+     "sort_by": "numero_inspecao",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    },
+    {
+     "id": "result-chart-D3",
+     "kind": "bar",
+     "title": "Frigoríficos/abatedouros de bovinos no Pará por município, com nome do município e contagem de estabelecimentos únicos",
+     "subtitle": "",
+     "dataset_id": "D3",
+     "unit": "Unidade conforme coluna",
+     "source": "PostgreSQL · base consultada no Ambiance [D3]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "estabelecimentos"
+     ],
+     "color": null,
+     "sort_by": "estabelecimentos",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Contar frigoríficos e abatedouros de bovinos por município no Pará",
+     "columns": [
+      "codigo_municipio_ibge",
+      "uf",
+      "qtd_instalacoes",
+      "tipos",
+      "capacidade_soma"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "qtd_instalacoes": 53,
+       "tipos": "Abatedouro frigorífico; Entreposto benef. De prod. De abelhas e derivados; Unidade de benef. De pescado e prod. De pescado; Unidade de benef. De prod. Não comestíveis; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de ovos e derivados; Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": 42406.0
+      },
+      {
+       "codigo_municipio_ibge": "1506500",
+       "uf": "PA",
+       "qtd_instalacoes": 31,
+       "tipos": "Abatedouro frigorífico; Granja avicola; Granja avícola; Unidade de benef. De carne e prod. Cárneos; Unidade de beneficiamento de carne e produtos cárneos",
+       "capacidade_soma": 1660560.0
+      },
+      {
+       "codigo_municipio_ibge": "1504208",
+       "uf": "PA",
+       "qtd_instalacoes": 23,
+       "tipos": "Abatedouro frigorífico; Unidade de benef. De prod. Não comestíveis; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": 162980.0
+      },
+      {
+       "codigo_municipio_ibge": "1501725",
+       "uf": "PA",
+       "qtd_instalacoes": 20,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 11300.0
+      },
+      {
+       "codigo_municipio_ibge": "1502400",
+       "uf": "PA",
+       "qtd_instalacoes": 20,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 12410.0
+      },
+      {
+       "codigo_municipio_ibge": "1505536",
+       "uf": "PA",
+       "qtd_instalacoes": 19,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de produtos de abelhas",
+       "capacidade_soma": 750.0
+      },
+      {
+       "codigo_municipio_ibge": "1503606",
+       "uf": "PA",
+       "qtd_instalacoes": 19,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1150.0
+      },
+      {
+       "codigo_municipio_ibge": "1503804",
+       "uf": "PA",
+       "qtd_instalacoes": 18,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 5000.0
+      },
+      {
+       "codigo_municipio_ibge": "1507300",
+       "uf": "PA",
+       "qtd_instalacoes": 16,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 11580.0
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "qtd_instalacoes": 14,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 5800.0
+      },
+      {
+       "codigo_municipio_ibge": "1501709",
+       "uf": "PA",
+       "qtd_instalacoes": 13,
+       "tipos": "Abatedouro frigorífico; Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": 405.0
+      },
+      {
+       "codigo_municipio_ibge": "1506807",
+       "uf": "PA",
+       "qtd_instalacoes": 13,
+       "tipos": "Abatedouro frigorífico; Granja avícola; Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 26140.0
+      },
+      {
+       "codigo_municipio_ibge": "1508001",
+       "uf": "PA",
+       "qtd_instalacoes": 13,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de produtos de abelhas",
+       "capacidade_soma": 250.0
+      },
+      {
+       "codigo_municipio_ibge": "1508159",
+       "uf": "PA",
+       "qtd_instalacoes": 13,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 2800.0
+      },
+      {
+       "codigo_municipio_ibge": "1506187",
+       "uf": "PA",
+       "qtd_instalacoes": 12,
+       "tipos": "Abatedouro frigorífico",
+       "capacidade_soma": 40.0
+      },
+      {
+       "codigo_municipio_ibge": "1508407",
+       "uf": "PA",
+       "qtd_instalacoes": 10,
+       "tipos": "Abatedouro frigorífico; Unidade de benef. De prod. Não comestíveis; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 9240.0
+      },
+      {
+       "codigo_municipio_ibge": "1506138",
+       "uf": "PA",
+       "qtd_instalacoes": 10,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 170.0
+      },
+      {
+       "codigo_municipio_ibge": "1508084",
+       "uf": "PA",
+       "qtd_instalacoes": 9,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 16580.0
+      },
+      {
+       "codigo_municipio_ibge": "1502954",
+       "uf": "PA",
+       "qtd_instalacoes": 8,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 2000.0
+      },
+      {
+       "codigo_municipio_ibge": "1501501",
+       "uf": "PA",
+       "qtd_instalacoes": 8,
+       "tipos": "Abatedouro frigorífico; Unidade de benef. De prod. Não comestíveis; Unidade de beneficiamento de carne e produtos cárneos",
+       "capacidade_soma": 52500.0
+      },
+      {
+       "codigo_municipio_ibge": "1501782",
+       "uf": "PA",
+       "qtd_instalacoes": 8,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1600.0
+      },
+      {
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "qtd_instalacoes": 8,
+       "tipos": "Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 12000.0
+      },
+      {
+       "codigo_municipio_ibge": "1508209",
+       "uf": "PA",
+       "qtd_instalacoes": 7,
+       "tipos": "Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": 7300.0
+      },
+      {
+       "codigo_municipio_ibge": "1502152",
+       "uf": "PA",
+       "qtd_instalacoes": 7,
+       "tipos": "Abatedouro frigorífico",
+       "capacidade_soma": 70.0
+      },
+      {
+       "codigo_municipio_ibge": "1506708",
+       "uf": "PA",
+       "qtd_instalacoes": 6,
+       "tipos": "Abatedouro frigorífico",
+       "capacidade_soma": 80.0
+      },
+      {
+       "codigo_municipio_ibge": "1501303",
+       "uf": "PA",
+       "qtd_instalacoes": 6,
+       "tipos": "Abatedouro frigorífico",
+       "capacidade_soma": 360.0
+      },
+      {
+       "codigo_municipio_ibge": "1502301",
+       "uf": "PA",
+       "qtd_instalacoes": 6,
+       "tipos": "Abatedouro frigorífico",
+       "capacidade_soma": 100.0
+      },
+      {
+       "codigo_municipio_ibge": "1504059",
+       "uf": "PA",
+       "qtd_instalacoes": 6,
+       "tipos": "Abatedouro frigorífico",
+       "capacidade_soma": 450.0
+      },
+      {
+       "codigo_municipio_ibge": "1508308",
+       "uf": "PA",
+       "qtd_instalacoes": 6,
+       "tipos": "Abatedouro frigorífico",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1507904",
+       "uf": "PA",
+       "qtd_instalacoes": 5,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 3415.0
+      },
+      {
+       "codigo_municipio_ibge": "1505437",
+       "uf": "PA",
+       "qtd_instalacoes": 4,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 125000.0
+      },
+      {
+       "codigo_municipio_ibge": "1507458",
+       "uf": "PA",
+       "qtd_instalacoes": 4,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 35080.0
+      },
+      {
+       "codigo_municipio_ibge": "1502939",
+       "uf": "PA",
+       "qtd_instalacoes": 4,
+       "tipos": "Abatedouro frigorífico; Granja avícola; Unidade de beneficiamento de produtos de abelhas",
+       "capacidade_soma": 18161.0
+      },
+      {
+       "codigo_municipio_ibge": "1502764",
+       "uf": "PA",
+       "qtd_instalacoes": 4,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1507755",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 50000.0
+      },
+      {
+       "codigo_municipio_ibge": "1503457",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 16225.0
+      },
+      {
+       "codigo_municipio_ibge": "1507003",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Granja avícola; Unidade de benef. De prod. Não comestíveis",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1504976",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 11000.0
+      },
+      {
+       "codigo_municipio_ibge": "1501451",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Abatedouro frigorífico; Granja avícola",
+       "capacidade_soma": 7666.6
+      },
+      {
+       "codigo_municipio_ibge": "1506583",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 2080.0
+      },
+      {
+       "codigo_municipio_ibge": "1502707",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1150.0
+      },
+      {
+       "codigo_municipio_ibge": "1503093",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1970.0
+      },
+      {
+       "codigo_municipio_ibge": "1505502",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1230.0
+      },
+      {
+       "codigo_municipio_ibge": "1508100",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": 25150.0
+      },
+      {
+       "codigo_municipio_ibge": "1500958",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Granja avícola; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1500.0
+      },
+      {
+       "codigo_municipio_ibge": "1504307",
+       "uf": "PA",
+       "qtd_instalacoes": 3,
+       "tipos": "Granja avícola; Unidade de beneficiamento de ovos e derivados",
+       "capacidade_soma": 30005.0
+      },
+      {
+       "codigo_municipio_ibge": "1500131",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 15000.0
+      },
+      {
+       "codigo_municipio_ibge": "1504422",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 950.0
+      },
+      {
+       "codigo_municipio_ibge": "1505064",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Fabrica de laticinios; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 50000.0
+      },
+      {
+       "codigo_municipio_ibge": "1505106",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": 5.0
+      },
+      {
+       "codigo_municipio_ibge": "1505650",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 4900.0
+      },
+      {
+       "codigo_municipio_ibge": "1506161",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Abatedouro frigorífico; Fabrica de laticinios",
+       "capacidade_soma": 80.0
+      },
+      {
+       "codigo_municipio_ibge": "1501576",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1000.0
+      },
+      {
+       "codigo_municipio_ibge": "1507102",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Unidade de beneficiamento de pescado e produtos de pescado; Unidade de beneficiamento de produtos de abelhas",
+       "capacidade_soma": 10000.0
+      },
+      {
+       "codigo_municipio_ibge": "1507151",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 60000.0
+      },
+      {
+       "codigo_municipio_ibge": "1500347",
+       "uf": "PA",
+       "qtd_instalacoes": 2,
+       "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 50080.0
+      },
+      {
+       "codigo_municipio_ibge": "1502905",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de benef. De pescado e prod. De pescado",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1501907",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1506195",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1506203",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1506302",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de benef. De pescado e prod. De pescado",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1506351",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de produtos de abelhas",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1500859",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": null
+      },
+      {
+       "codigo_municipio_ibge": "1505031",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Abatedouro frigorífico",
+       "capacidade_soma": 40.0
+      },
+      {
+       "codigo_municipio_ibge": "1503408",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de carne e produtos cárneos",
+       "capacidade_soma": 40000.0
+      },
+      {
+       "codigo_municipio_ibge": "1505007",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 80.0
+      },
+      {
+       "codigo_municipio_ibge": "1504901",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 50.0
+      },
+      {
+       "codigo_municipio_ibge": "1503101",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": 150.0
+      },
+      {
+       "codigo_municipio_ibge": "1503705",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1500.0
+      },
+      {
+       "codigo_municipio_ibge": "1501253",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 10000.0
+      },
+      {
+       "codigo_municipio_ibge": "1504752",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1000.0
+      },
+      {
+       "codigo_municipio_ibge": "1507474",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de produtos de abelhas",
+       "capacidade_soma": 11.0
+      },
+      {
+       "codigo_municipio_ibge": "1507508",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 90000.0
+      },
+      {
+       "codigo_municipio_ibge": "1507607",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 150.0
+      },
+      {
+       "codigo_municipio_ibge": "1504406",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 10.0
+      },
+      {
+       "codigo_municipio_ibge": "1502772",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 150.0
+      },
+      {
+       "codigo_municipio_ibge": "1507953",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 150.0
+      },
+      {
+       "codigo_municipio_ibge": "1500206",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 150.0
+      },
+      {
+       "codigo_municipio_ibge": "1508050",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1000.0
+      },
+      {
+       "codigo_municipio_ibge": "1505494",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 15000.0
+      },
+      {
+       "codigo_municipio_ibge": "1505486",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 1000.0
+      },
+      {
+       "codigo_municipio_ibge": "1505635",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 10000.0
+      },
+      {
+       "codigo_municipio_ibge": "1500909",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "capacidade_soma": 150.0
+      },
+      {
+       "codigo_municipio_ibge": "1505700",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Unidade de beneficiamento de leite e derivados",
+       "capacidade_soma": 200.0
+      },
+      {
+       "codigo_municipio_ibge": "1505403",
+       "uf": "PA",
+       "qtd_instalacoes": 1,
+       "tipos": "Entreposto benef. De prod. De abelhas e derivados",
+       "capacidade_soma": null
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Listar frigoríficos de bovinos no Pará com tipo de inspeção e capacidade",
+     "columns": [
+      "empresa",
+      "cnpj",
+      "tipo",
+      "nivel_inspecao",
+      "numero_inspecao",
+      "capacidade_valor",
+      "codigo_municipio_ibge",
+      "uf",
+      "lat",
+      "lon"
+     ],
+     "rows": [
+      {
+       "empresa": "J. Avelino Comércio E Indústria Eireli - Me",
+       "cnpj": "26243794000108",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "48",
+       "capacidade_valor": 15000.0,
+       "codigo_municipio_ibge": "1500131",
+       "uf": "PA",
+       "lat": -3.69602,
+       "lon": -43.57511
+      },
+      {
+       "empresa": "Montanhes Laticinio Comercio E Industria Ltda- Me",
+       "cnpj": "07081945000124",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "48",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500131",
+       "uf": "PA",
+       "lat": -4.96895,
+       "lon": -48.42264
+      },
+      {
+       "empresa": "Fiore Di Bufala Criacao De Bufalinos Ltda",
+       "cnpj": "24016225000102",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "211",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1500206",
+       "uf": "PA",
+       "lat": -1.54873,
+       "lon": -48.30196
+      },
+      {
+       "empresa": "Frigol S.a.",
+       "cnpj": "68067446001068",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2583",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1500347",
+       "uf": "PA",
+       "lat": -6.81054,
+       "lon": -50.5286
+      },
+      {
+       "empresa": "Queijo Leite Indústria E Comércio De Alimentos Ltda",
+       "cnpj": "28441844000197",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "15",
+       "capacidade_valor": 50000.0,
+       "codigo_municipio_ibge": "1500347",
+       "uf": "PA",
+       "lat": -6.80337,
+       "lon": -50.48626
+      },
+      {
+       "empresa": "F. Das Chagas Lopes - Me",
+       "cnpj": "13773863000143",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "70",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.1996,
+       "lon": -52.21651
+      },
+      {
+       "empresa": "Frigorifico Altamira Ltda",
+       "cnpj": "02044870000198",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": 350.0,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.20869,
+       "lon": -52.20955
+      },
+      {
+       "empresa": "Frigorifico Altamira Ltda",
+       "cnpj": "02044870000198",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.20868,
+       "lon": -52.20956
+      },
+      {
+       "empresa": "Frigorifico Altamira Ltda",
+       "cnpj": "02044870000198",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.20868,
+       "lon": -52.20956
+      },
+      {
+       "empresa": "Frigorifico Altamira Ltda",
+       "cnpj": "02044870000198",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.20868,
+       "lon": -52.20956
+      },
+      {
+       "empresa": "Frigorifico Altamira Ltda",
+       "cnpj": "02044870000198",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.20868,
+       "lon": -52.20956
+      },
+      {
+       "empresa": "Frigorifico Altamira Ltda",
+       "cnpj": "02044870000198",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.20868,
+       "lon": -52.20956
+      },
+      {
+       "empresa": "Frigorifico Valencio Ltda",
+       "cnpj": "08915713000430",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.13306,
+       "lon": -52.17517
+      },
+      {
+       "empresa": "Frigorifico Valencio Ltda",
+       "cnpj": "08915713000430",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.13306,
+       "lon": -52.17517
+      },
+      {
+       "empresa": "Frigorifico Valencio Ltda",
+       "cnpj": "08915713000430",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.13306,
+       "lon": -52.17517
+      },
+      {
+       "empresa": "Frigorifico Valencio Ltda",
+       "cnpj": "08915713000430",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.13306,
+       "lon": -52.17517
+      },
+      {
+       "empresa": "Frigorifico Valencio Ltda",
+       "cnpj": "08915713000430",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.13306,
+       "lon": -52.17517
+      },
+      {
+       "empresa": "Frigorífico Valêncio Ltda",
+       "cnpj": "08915713000430",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "10",
+       "capacidade_valor": 450.0,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.13306,
+       "lon": -52.17517
+      },
+      {
+       "empresa": "Laticínios São Francisco Ltda - Me",
+       "cnpj": "10703391000164",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "14",
+       "capacidade_valor": 5000.0,
+       "codigo_municipio_ibge": "1500602",
+       "uf": "PA",
+       "lat": -3.18462,
+       "lon": -52.21042
+      },
+      {
+       "empresa": "Frigorifico Santa Cruz Ltda",
+       "cnpj": "04422772000172",
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "42",
+       "capacidade_valor": 11000.0,
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "lat": -1.33674,
+       "lon": -48.39848
+      },
+      {
+       "empresa": "Frigorífico Santa Cruz Ltda",
+       "cnpj": "04422772003864",
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "42",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "lat": -3.30752,
+       "lon": -52.53923
+      },
+      {
+       "empresa": "Ideal Indústria E Comércio De Alimentos Ltda - Me -Torresmo",
+       "cnpj": "07548733000295",
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "13",
+       "capacidade_valor": 1000.0,
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "lat": -1.38663,
+       "lon": -48.40795
+      },
+      {
+       "empresa": "King Fish Exportação E Importação De Peixes Ltda",
+       "cnpj": "21308806000111",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "4119",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "lat": -1.32256,
+       "lon": -48.41372
+      },
+      {
+       "empresa": "M.a Pereira Da Silva Ltda",
+       "cnpj": "02210472000102",
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "120",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "lat": -1.33591,
+       "lon": -48.37496
+      },
+      {
+       "empresa": "M P Comercio E Industria De Alimentos Ltda",
+       "cnpj": "41689883000176",
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "67",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "lat": -1.37126,
+       "lon": -48.37828
+      },
+      {
+       "empresa": "Ng Wai Man Comercio Industria E Exportacao Eireli",
+       "cnpj": "10292619000170",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "4239",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "lat": -1.32766,
+       "lon": -48.39911
+      },
+      {
+       "empresa": "Sales & Martha Industria Eireli Epp",
+       "cnpj": "15743677000197",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "52",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500800",
+       "uf": "PA",
+       "lat": -1.33923,
+       "lon": -48.42785
+      },
+      {
+       "empresa": "Puro Leite Fabricação De Laticinio Ltda.",
+       "cnpj": "26522626000151",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "121",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500859",
+       "uf": "PA",
+       "lat": -2.27331,
+       "lon": -55.47804
+      },
+      {
+       "empresa": "Laura Comercio Atacadista De Pescados Ltda",
+       "cnpj": "34702549000140",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "201",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1500909",
+       "uf": "PA",
+       "lat": -1.02114,
+       "lon": -46.63417
+      },
+      {
+       "empresa": "Agropecuária João E Maria Ltda",
+       "cnpj": "60833708000155",
+       "tipo": "Granja avícola",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "119",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500958",
+       "uf": "PA",
+       "lat": -2.01437,
+       "lon": -47.67139
+      },
+      {
+       "empresa": "Unknown",
+       "cnpj": "47298944487",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "207",
+       "capacidade_valor": 1500.0,
+       "codigo_municipio_ibge": "1500958",
+       "uf": "PA",
+       "lat": -2.1349,
+       "lon": -47.56074
+      },
+      {
+       "empresa": "Zacarias Pereira De Almeida Neto",
+       "cnpj": "56037163553",
+       "tipo": "Granja avícola",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "119",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1500958",
+       "uf": "PA",
+       "lat": -2.23113400422596,
+       "lon": -47.7263316752871
+      },
+      {
+       "empresa": "Donizete Souza Costa & Cia Ltda",
+       "cnpj": "20595506000106",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "37",
+       "capacidade_valor": 10000.0,
+       "codigo_municipio_ibge": "1501253",
+       "uf": "PA",
+       "lat": -7.35244,
+       "lon": -50.40782
+      },
+      {
+       "empresa": "Matadouro E Frigorífico Marajoara Eireli-Me",
+       "cnpj": "09403639000192",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "26",
+       "capacidade_valor": 360.0,
+       "codigo_municipio_ibge": "1501303",
+       "uf": "PA",
+       "lat": -1.60339,
+       "lon": -48.59412
+      },
+      {
+       "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+       "cnpj": "09403639000192",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "26",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501303",
+       "uf": "PA",
+       "lat": -1.60339,
+       "lon": -48.59412
+      },
+      {
+       "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+       "cnpj": "09403639000192",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "26",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501303",
+       "uf": "PA",
+       "lat": -1.60339,
+       "lon": -48.59412
+      },
+      {
+       "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+       "cnpj": "09403639000192",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "26",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501303",
+       "uf": "PA",
+       "lat": -1.60339,
+       "lon": -48.59412
+      },
+      {
+       "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+       "cnpj": "09403639000192",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "26",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501303",
+       "uf": "PA",
+       "lat": -1.60339,
+       "lon": -48.59412
+      },
+      {
+       "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+       "cnpj": "09403639000192",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "26",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501303",
+       "uf": "PA",
+       "lat": -1.60339,
+       "lon": -48.59412
+      },
+      {
+       "empresa": "Adalniro Da Silva Moura",
+       "cnpj": "16848909000134",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "18",
+       "capacidade_valor": 2000.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.25114,
+       "lon": -48.4551
+      },
+      {
+       "empresa": "Amazonas Industrias Alimenticias S A Amasa",
+       "cnpj": "05574041000105",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2242",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.35636,
+       "lon": -48.47743
+      },
+      {
+       "empresa": "Amazonia Industria E Comercio De Pescado Ltda",
+       "cnpj": "02280145000119",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "37",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.46336,
+       "lon": -48.489
+      },
+      {
+       "empresa": "Amazon Norte Industria E Comercio De Pescados Ltda",
+       "cnpj": "24811647000161",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "198",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.35636,
+       "lon": -48.47743
+      },
+      {
+       "empresa": "Antonio Adriano Junior 75504618304",
+       "cnpj": "20395088000103",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "208",
+       "capacidade_valor": 4500.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.27165,
+       "lon": -48.44463
+      },
+      {
+       "empresa": "Benedita Barbosa De Vasconcellos",
+       "cnpj": "05387527000134",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "57",
+       "capacidade_valor": 100.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.28877,
+       "lon": -48.46488
+      },
+      {
+       "empresa": "Braspeixe Indústria E Comercio De Pescados Eireli",
+       "cnpj": "17284588000155",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "100",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.26799,
+       "lon": -48.4725
+      },
+      {
+       "empresa": "Caljevyz Captura Com. Exportacao De Pescados Ltda-Me",
+       "cnpj": "09023670000106",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "50",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.36779,
+       "lon": -48.4364
+      },
+      {
+       "empresa": "C G R Pescados Ltda",
+       "cnpj": "50349649000190",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "80",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.30294,
+       "lon": -48.4533
+      },
+      {
+       "empresa": "Cms Braga Comércio E Exportação Ltda",
+       "cnpj": "25336197000327",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "5138",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.46699,
+       "lon": -48.49699
+      },
+      {
+       "empresa": "C Norte Pescados Ltda",
+       "cnpj": "17073053000135",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2141",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.29475,
+       "lon": -48.47453
+      },
+      {
+       "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+       "cnpj": "04906129000114",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "9",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.32767,
+       "lon": -48.48152
+      },
+      {
+       "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+       "cnpj": "04906129000114",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "9",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.32767,
+       "lon": -48.48152
+      },
+      {
+       "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+       "cnpj": "04906129000114",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "9",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.32767,
+       "lon": -48.48152
+      },
+      {
+       "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+       "cnpj": "04906129000114",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "9",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.32767,
+       "lon": -48.48152
+      },
+      {
+       "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+       "cnpj": "04906129000114",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "9",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.32767,
+       "lon": -48.48152
+      },
+      {
+       "empresa": "Cooperativa Da Industria Pecuária Do Pará Ltda",
+       "cnpj": "04906129000203",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "9",
+       "capacidade_valor": 400.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.37085,
+       "lon": -48.47848
+      },
+      {
+       "empresa": "Cooperativa Da Indústria Pecuária Do Pará Ltda",
+       "cnpj": "04906129000114",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "9",
+       "capacidade_valor": 500.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.32767,
+       "lon": -48.48152
+      },
+      {
+       "empresa": "E M Comercio De Pescados E Frutos Do Mar Ltda",
+       "cnpj": "11506537000144",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "108",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -3.73272,
+       "lon": -38.52701
+      },
+      {
+       "empresa": "F. G. Morais Comércio De Pescados Eireli",
+       "cnpj": "36176029000176",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "87",
+       "capacidade_valor": 4000.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.34101,
+       "lon": -48.47441
+      },
+      {
+       "empresa": "Fish Mar Industria, Comercio & Exportacao De Pescados Ltda",
+       "cnpj": "12684651000127",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "3337",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.30686,
+       "lon": -48.48842
+      },
+      {
+       "empresa": "Fitobel Industrias Reunidas Ltda Me",
+       "cnpj": "83354381000134",
+       "tipo": "Entreposto benef. De prod. De abelhas e derivados",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "1342",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.30172,
+       "lon": -48.4516
+      },
+      {
+       "empresa": "Fresh Alimentos Ltda",
+       "cnpj": "07882299000285",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "50",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.36779,
+       "lon": -48.4364
+      },
+      {
+       "empresa": "Frigorífico Goiás Belém Ltda",
+       "cnpj": "46708969000112",
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "247",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.44425,
+       "lon": -48.47119
+      },
+      {
+       "empresa": "Icoaraci Pescados E Exportação Ltda",
+       "cnpj": "05923634000210",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "116",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.30344,
+       "lon": -48.48919
+      },
+      {
+       "empresa": "Irmãos Braga Exportadora Ltda",
+       "cnpj": "04735296000140",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "1373",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.468,
+       "lon": -48.49683
+      },
+      {
+       "empresa": "J O G De Souza",
+       "cnpj": "33822457000130",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "203",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.46491,
+       "lon": -48.4642
+      },
+      {
+       "empresa": "Lider Comercio E Industria Ltda.",
+       "cnpj": "05054671001554",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "12",
+       "capacidade_valor": 11106.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.35407,
+       "lon": -48.45349
+      },
+      {
+       "empresa": "Lima & Ferreira Comercial De Pescados Ltda",
+       "cnpj": "12375821000191",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "80",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.28865,
+       "lon": -48.46509
+      },
+      {
+       "empresa": "Lúcia Maria Bastos Andrade Erichsen 16659406204",
+       "cnpj": "34416752000150",
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "194",
+       "capacidade_valor": 300.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.45401,
+       "lon": -48.47546
+      },
+      {
+       "empresa": "Marforte Ltda",
+       "cnpj": "37945404000168",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "239",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.45996,
+       "lon": -48.48485
+      },
+      {
+       "empresa": "M.j. Novaes De Lima & Cia Ltda",
+       "cnpj": "04333952000188",
+       "tipo": "Unidade de benef. De prod. Não comestíveis",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "24",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.28374,
+       "lon": -48.45549
+      },
+      {
+       "empresa": "Natural Fish Indústria E Comércio De Pescados E Frutos Do Mar",
+       "cnpj": "08824175000125",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "50",
+       "capacidade_valor": 4000.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.36779,
+       "lon": -48.4364
+      },
+      {
+       "empresa": "Novo Rumo Alimentos Ltda",
+       "cnpj": "43051826000192",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "50",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.36779,
+       "lon": -48.4364
+      },
+      {
+       "empresa": "Open Sea Fish E Atacado De Produtos Alimenticios Eireli",
+       "cnpj": "42479008000122",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "50",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.35727,
+       "lon": -48.4051
+      },
+      {
+       "empresa": "Oriental Importação E Exportação Ltda",
+       "cnpj": "83299347000104",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "3806",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.33316,
+       "lon": -48.48034
+      },
+      {
+       "empresa": "Outeiro Industria E Comercio De Pescados Ltda -Epp",
+       "cnpj": "19280812000166",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "83",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.27308,
+       "lon": -48.44842
+      },
+      {
+       "empresa": "Para Fish Industria E Comercio Limitada",
+       "cnpj": "56082614000114",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "83",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.27308,
+       "lon": -48.44842
+      },
+      {
+       "empresa": "Paula Carolina Vasconcelos Guedes",
+       "cnpj": "22328401000108",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "180",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.30666,
+       "lon": -48.47368
+      },
+      {
+       "empresa": "Prbm Comércio De Alimentos E Pescado Ltda",
+       "cnpj": "41886993000128",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "18",
+       "capacidade_valor": 1500.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.26762,
+       "lon": -48.43954
+      },
+      {
+       "empresa": "R B M Comercio De Alimentos E Pescados Eireli",
+       "cnpj": "31008052000138",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "93",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.26885,
+       "lon": -48.46114
+      },
+      {
+       "empresa": "R.c.s Comercio E Exportação De Pescados Eireli",
+       "cnpj": "37339137000185",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "80",
+       "capacidade_valor": 1000.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.30294,
+       "lon": -48.4533
+      },
+      {
+       "empresa": "Repar Reciclagem Industrial De Residuos De Animais Ltda - Epp",
+       "cnpj": "07382924000149",
+       "tipo": "Unidade de benef. De prod. Não comestíveis",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "4514",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.29982,
+       "lon": -48.45342
+      },
+      {
+       "empresa": "R P M Comércio De Alimentos E Pescados Eireli",
+       "cnpj": "34506110000141",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "246",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.25517,
+       "lon": -48.45093
+      },
+      {
+       "empresa": "Scp Comercio Importacao E Exportacao De Alimentos Ltda",
+       "cnpj": "13019167000146",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "3439",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.41865,
+       "lon": -48.47587
+      },
+      {
+       "empresa": "Sergio B De C Silva Eireli",
+       "cnpj": "32623321000139",
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "209",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.12941,
+       "lon": -48.43127
+      },
+      {
+       "empresa": "Srj Comércio De Alimentos Ltda",
+       "cnpj": "07848540000179",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "87",
+       "capacidade_valor": 2500.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.34101,
+       "lon": -48.47441
+      },
+      {
+       "empresa": "Tapana Exportadora Ltda",
+       "cnpj": "04862260000127",
+       "tipo": "Unidade de benef. De pescado e prod. De pescado",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2810",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.33935,
+       "lon": -48.46829
+      },
+      {
+       "empresa": "Unknown",
+       "cnpj": "19713586000160",
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "233",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.46178,
+       "lon": -48.45993
+      },
+      {
+       "empresa": "Unknown",
+       "cnpj": "23547046000120",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "230",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.31239,
+       "lon": -48.47381
+      },
+      {
+       "empresa": "Unknown",
+       "cnpj": "19023885000172",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "180",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.28924,
+       "lon": -48.4648
+      },
+      {
+       "empresa": "Watanabe Comércio De Produtos Alimentícios Eireli",
+       "cnpj": "11369086000140",
+       "tipo": "Unidade de beneficiamento de ovos e derivados",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "39",
+       "capacidade_valor": 9000.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.45807,
+       "lon": -48.48141
+      },
+      {
+       "empresa": "W R Da Luz",
+       "cnpj": "07270323000144",
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "55",
+       "capacidade_valor": 150.0,
+       "codigo_municipio_ibge": "1501402",
+       "uf": "PA",
+       "lat": -1.47058,
+       "lon": -48.5009
+      },
+      {
+       "empresa": "Tapajos Alimentos Ltda",
+       "cnpj": "06153245000305",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "3553",
+       "capacidade_valor": 3000.0,
+       "codigo_municipio_ibge": "1501451",
+       "uf": "PA",
+       "lat": -2.63739,
+       "lon": -54.9358
+      },
+      {
+       "empresa": "Unknown",
+       "cnpj": "69998787220",
+       "tipo": "Granja avícola",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "97",
+       "capacidade_valor": 2333.3,
+       "codigo_municipio_ibge": "1501451",
+       "uf": "PA",
+       "lat": -3.0983,
+       "lon": -54.92857
+      },
+      {
+       "empresa": "Unknown",
+       "cnpj": "69998787220",
+       "tipo": "Granja avícola",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "97",
+       "capacidade_valor": 2333.3,
+       "codigo_municipio_ibge": "1501451",
+       "uf": "PA",
+       "lat": -3.0983,
+       "lon": -54.92857
+      },
+      {
+       "empresa": "Abatedouro Solon Ltda",
+       "cnpj": "03707118000142",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "22",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501501",
+       "uf": "PA",
+       "lat": -1.3565,
+       "lon": -48.26765
+      },
+      {
+       "empresa": "Abatedouro Solon Ltda",
+       "cnpj": "03707118000142",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "22",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501501",
+       "uf": "PA",
+       "lat": -1.3565,
+       "lon": -48.26765
+      },
+      {
+       "empresa": "Abatedouro Solon Ltda",
+       "cnpj": "03707118000142",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "22",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501501",
+       "uf": "PA",
+       "lat": -1.3565,
+       "lon": -48.26765
+      },
+      {
+       "empresa": "Abatedouro Solon Ltda",
+       "cnpj": "03707118000142",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "22",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1501501",
+       "uf": "PA",
+       "lat": -1.3565,
+       "lon": -48.26765
+      },
+      {
+       "empresa": "Abatedouro Solon Ltda",
+       "cnpj": "03707118000142",
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "numero_inspecao": "22",
+       "capacidade_valor": 50000.0,
+       "codigo_municipio_ibge": "1501501",
+       "uf": "PA",
+       "lat": -1.3565,
+       "lon": -48.26765
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": true
+    },
+    {
+     "label": "D3",
+     "purpose": "Frigoríficos/abatedouros de bovinos no Pará por município, com nome do município e contagem de estabelecimentos únicos",
+     "columns": [
+      "codigo_municipio_ibge",
+      "municipio",
+      "regiao",
+      "estabelecimentos",
+      "com_inspecao_federal",
+      "com_inspecao_estadual",
+      "empresas"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "1502400",
+       "municipio": "Castanhal",
+       "regiao": "Norte",
+       "estabelecimentos": 6,
+       "com_inspecao_federal": 2,
+       "com_inspecao_estadual": 4,
+       "empresas": "Ativo Alimentos Exportadora E Importadora Ltda | Casfrisa Frigorífico Industrial De Castanhal Ltda | Casfrisa Frigorifico Industrial De Castanhal Ltda-Me | Matadouro E Marchanteria Planalto Ltda | Matadouro E Marchanteria Planalto Ltda - Epp | Mercurio Alimentos S/A"
+      },
+      {
+       "codigo_municipio_ibge": "1503606",
+       "municipio": "Itaituba",
+       "regiao": "Norte",
+       "estabelecimentos": 4,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 4,
+       "empresas": "J. Altevi Do Prado Epp | J Altevi Prado Da Silva Epp | J J Selzler Ltda | R. Ferreira Cano Eireli"
+      },
+      {
+       "codigo_municipio_ibge": "1501725",
+       "municipio": "Brasil Novo",
+       "regiao": "Norte",
+       "estabelecimentos": 4,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 4,
+       "empresas": "Fribom Frigorifico Ltda | Frigorifico Santa Cruz Ltda | Frigorífico Santa Cruz Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1508407",
+       "municipio": "Xinguara",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 3,
+       "com_inspecao_estadual": 0,
+       "empresas": "Frigorifico Valencio Ltda | Fts - Frigorifico Tavares Da Silva Ltda | Mercurio Alimentos S/A"
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 3,
+       "empresas": "Frigorifico Altamira Ltda | Frigorifico Valencio Ltda | Frigorífico Valêncio Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1501402",
+       "municipio": "Belém",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 3,
+       "empresas": "Cooperativa Da Industria Pecuaria Do Para Ltda | Cooperativa Da Industria Pecuária Do Pará Ltda | Cooperativa Da Indústria Pecuária Do Pará Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1501782",
+       "municipio": "Breu Branco",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 3,
+       "empresas": "Frigorifico Alianca Ltda | Jafrig Frigorifico Ltda | Matadouro Frigorifico Alianca Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1502152",
+       "municipio": "Canaã dos Carajás",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 2,
+       "empresas": "Frigorifico Rio Maria Ltda | Matadouro Bela Vista Eireli | Matadouro Bela Vista Eireli-Me"
+      },
+      {
+       "codigo_municipio_ibge": "1503804",
+       "municipio": "Jacundá",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 3,
+       "empresas": "Frigorífico Boi Norte Ltda | Jafrig Frigorifico Ltda | Unibrax Investimentos E Participacoes S/A"
+      },
+      {
+       "codigo_municipio_ibge": "1504208",
+       "municipio": "Marabá",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 2,
+       "empresas": "Jbs S/A | J. M. Soares Junior & Companhia Ltda - Epp | J.m. Soares Junior E Cia Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1506138",
+       "municipio": "Redenção",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 2,
+       "com_inspecao_estadual": 1,
+       "empresas": "Abatedouro De Bovinos Sampaio Ltda | Jbs S/A | Marchanteria Real"
+      },
+      {
+       "codigo_municipio_ibge": "1506187",
+       "municipio": "Rondon do Pará",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 2,
+       "empresas": "Frigorifico Nogueira Ltda | Frigorifico Tropical Ltda | Ramax Rondon Do Para Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1506500",
+       "municipio": "Santa Izabel do Pará",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 3,
+       "empresas": "Amazonia Industria E Comercio De Produtos Alimenticios Ltda | Santa Isabel Alimentos Ltda | Santa Izabel Alimentos Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1507300",
+       "municipio": "São Félix do Xingu",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 2,
+       "empresas": "Abatedouro De Bovinos Sampaio Ltda | Frigol S.a. | I. G De Paula - Eireli Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1508001",
+       "municipio": "Tomé-Açu",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 3,
+       "empresas": "Frigorífico Água Branca | Matadouro E Frigorifico Agua Branca | Matadouro Frigorífico Pará Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1508159",
+       "municipio": "Uruará",
+       "regiao": "Norte",
+       "estabelecimentos": 3,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 3,
+       "empresas": "Comércio Tapajós Ltda | Frigorífico Tapajós Ltda | Matadouro Sita Ltda - Me"
+      },
+      {
+       "codigo_municipio_ibge": "1501303",
+       "municipio": "Barcarena",
+       "regiao": "Norte",
+       "estabelecimentos": 2,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 2,
+       "empresas": "Matadouro E Frigorífico Marajoara Eireli-Me | Matadouro Frigorifico Marajoara Eireli-Me"
+      },
+      {
+       "codigo_municipio_ibge": "1505536",
+       "municipio": "Parauapebas",
+       "regiao": "Norte",
+       "estabelecimentos": 2,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 2,
+       "empresas": "L&M Comércio De Suínos Ltda | R. Barcelos Ribeiro Me"
+      },
+      {
+       "codigo_municipio_ibge": "1501709",
+       "municipio": "Bragança",
+       "regiao": "Norte",
+       "estabelecimentos": 2,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 2,
+       "empresas": "Frigorifico Amazonia Alimentos Ltda | Matadouro Amazonia Ltda - Me"
+      },
+      {
+       "codigo_municipio_ibge": "1502301",
+       "municipio": "Capitão Poço",
+       "regiao": "Norte",
+       "estabelecimentos": 2,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 2,
+       "empresas": "Frigorífico Ouro Verde Ltda | Frigorífico Ouro Verde Ltda - Me"
+      },
+      {
+       "codigo_municipio_ibge": "1505502",
+       "municipio": "Paragominas",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Frigorifico Fortefrigo Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1502954",
+       "municipio": "Eldorado do Carajás",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "America Foods Importacao E Exportacao Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1507458",
+       "municipio": "São Geraldo do Araguaia",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Masterboi Ltda."
+      },
+      {
+       "codigo_municipio_ibge": "1506161",
+       "municipio": "Rio Maria",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Frigorífico Rio Maria Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1508308",
+       "municipio": "Viseu",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 1,
+       "empresas": "Fakenews Empreendimentos"
+      },
+      {
+       "codigo_municipio_ibge": "1508084",
+       "municipio": "Tucumã",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Jbs S/A"
+      },
+      {
+       "codigo_municipio_ibge": "1503093",
+       "municipio": "Goianésia do Pará",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 1,
+       "empresas": "Frigorifico Boi Norte Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1501501",
+       "municipio": "Benevides",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 1,
+       "empresas": "Abatedouro Solon Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1506583",
+       "municipio": "Santa Maria das Barreiras",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Jbs S/A"
+      },
+      {
+       "codigo_municipio_ibge": "1506708",
+       "municipio": "Santana do Araguaia",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Jbs S/A"
+      },
+      {
+       "codigo_municipio_ibge": "1506807",
+       "municipio": "Santarém",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "M B De Carvalho Soares"
+      },
+      {
+       "codigo_municipio_ibge": "1501451",
+       "municipio": "Belterra",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Tapajos Alimentos Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1502939",
+       "municipio": "Dom Eliseu",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 1,
+       "empresas": "Frigorifico Nogueira Ltda"
+      },
+      {
+       "codigo_municipio_ibge": "1504059",
+       "municipio": "Mãe do Rio",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 0,
+       "com_inspecao_estadual": 1,
+       "empresas": "A J C Freires"
+      },
+      {
+       "codigo_municipio_ibge": "1500347",
+       "municipio": "Água Azul do Norte",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Frigol S.a."
+      },
+      {
+       "codigo_municipio_ibge": "1505031",
+       "municipio": "Novo Progresso",
+       "regiao": "Norte",
+       "estabelecimentos": 1,
+       "com_inspecao_federal": 1,
+       "com_inspecao_estadual": 0,
+       "empresas": "Frigomarca Ltda"
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D4",
+     "purpose": "Listar frigoríficos de bovinos com inspeção federal (exportação) no Pará, único por CNPJ",
+     "columns": [
+      "empresa",
+      "cnpj",
+      "nivel_inspecao",
+      "numero_inspecao",
+      "capacidade_valor",
+      "codigo_municipio_ibge",
+      "municipio",
+      "lat",
+      "lon"
+     ],
+     "rows": [
+      {
+       "empresa": "Jbs S/A",
+       "cnpj": "02916265013652",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "1110",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1506708",
+       "municipio": "Santana do Araguaia",
+       "lat": -9.22912,
+       "lon": -50.51356
+      },
+      {
+       "empresa": "Jbs S/A",
+       "cnpj": "02916265013733",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "807",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1506138",
+       "municipio": "Redenção",
+       "lat": -8.04898,
+       "lon": -50.02431
+      },
+      {
+       "empresa": "Jbs S/A",
+       "cnpj": "02916265013814",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2350",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1508084",
+       "municipio": "Tucumã",
+       "lat": -6.74442,
+       "lon": -51.15659
+      },
+      {
+       "empresa": "Jbs S/A",
+       "cnpj": "02916265014110",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "457",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1504208",
+       "municipio": "Marabá",
+       "lat": -5.32196,
+       "lon": -49.08384
+      },
+      {
+       "empresa": "Jbs S/A",
+       "cnpj": "02916265039023",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "5616",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1506583",
+       "municipio": "Santa Maria das Barreiras",
+       "lat": -8.59254,
+       "lon": -50.43211
+      },
+      {
+       "empresa": "Masterboi Ltda.",
+       "cnpj": "03721769000944",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2437",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1507458",
+       "municipio": "São Geraldo do Araguaia",
+       "lat": -6.37806,
+       "lon": -48.76698
+      },
+      {
+       "empresa": "Frigorífico Rio Maria Ltda",
+       "cnpj": "04749233000142",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "112",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1506161",
+       "municipio": "Rio Maria",
+       "lat": -7.41771,
+       "lon": -50.03901
+      },
+      {
+       "empresa": "Frigorifico Rio Maria Ltda",
+       "cnpj": "04749233000223",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "101",
+       "capacidade_valor": 40.0,
+       "codigo_municipio_ibge": "1502152",
+       "municipio": "Canaã dos Carajás",
+       "lat": -6.53008,
+       "lon": -49.85173
+      },
+      {
+       "empresa": "Ativo Alimentos Exportadora E Importadora Ltda",
+       "cnpj": "06128996000100",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2801",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1502400",
+       "municipio": "Castanhal",
+       "lat": -1.2956,
+       "lon": -47.90853
+      },
+      {
+       "empresa": "Tapajos Alimentos Ltda",
+       "cnpj": "06153245000305",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "3553",
+       "capacidade_valor": 3000.0,
+       "codigo_municipio_ibge": "1501451",
+       "municipio": "Belterra",
+       "lat": -2.63739,
+       "lon": -54.9358
+      },
+      {
+       "empresa": "Frigorifico Valencio Ltda",
+       "cnpj": "08915713000197",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "1891",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1508407",
+       "municipio": "Xinguara",
+       "lat": -7.10426,
+       "lon": -49.93691
+      },
+      {
+       "empresa": "Abatedouro De Bovinos Sampaio Ltda",
+       "cnpj": "09248966000117",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2258",
+       "capacidade_valor": 40.0,
+       "codigo_municipio_ibge": "1506138",
+       "municipio": "Redenção",
+       "lat": -8.0347,
+       "lon": -50.10638
+      },
+      {
+       "empresa": "Frigorifico Fortefrigo Ltda",
+       "cnpj": "10748137000182",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "372",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1505502",
+       "municipio": "Paragominas",
+       "lat": -2.98906,
+       "lon": -47.355
+      },
+      {
+       "empresa": "Frigomarca Ltda",
+       "cnpj": "11610856000286",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "4686",
+       "capacidade_valor": 40.0,
+       "codigo_municipio_ibge": "1505031",
+       "municipio": "Novo Progresso",
+       "lat": -6.76919,
+       "lon": -55.47597
+      },
+      {
+       "empresa": "America Foods Importacao E Exportacao Ltda",
+       "cnpj": "11782389000352",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "7339",
+       "capacidade_valor": null,
+       "codigo_municipio_ibge": "1502954",
+       "municipio": "Eldorado do Carajás",
+       "lat": -6.11597,
+       "lon": -49.28414
+      },
+      {
+       "empresa": "Mercurio Alimentos S/A",
+       "cnpj": "11831785000241",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "4554",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1502400",
+       "municipio": "Castanhal",
+       "lat": -1.2956,
+       "lon": -47.90853
+      },
+      {
+       "empresa": "Mercurio Alimentos S/A",
+       "cnpj": "11831785000322",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "4413",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1508407",
+       "municipio": "Xinguara",
+       "lat": -7.105,
+       "lon": -49.94592
+      },
+      {
+       "empresa": "Fts - Frigorifico Tavares Da Silva Ltda",
+       "cnpj": "25264597000374",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "4398",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1508407",
+       "municipio": "Xinguara",
+       "lat": -7.105,
+       "lon": -49.94592
+      },
+      {
+       "empresa": "M B De Carvalho Soares",
+       "cnpj": "40274289000151",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "1367",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1506807",
+       "municipio": "Santarém",
+       "lat": -2.45188,
+       "lon": -54.70756
+      },
+      {
+       "empresa": "Ramax Rondon Do Para Ltda",
+       "cnpj": "59982325000160",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2927",
+       "capacidade_valor": 40.0,
+       "codigo_municipio_ibge": "1506187",
+       "municipio": "Rondon do Pará",
+       "lat": -4.77435,
+       "lon": -48.07911
+      },
+      {
+       "empresa": "Frigol S.a.",
+       "cnpj": "68067446001068",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "2583",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1500347",
+       "municipio": "Água Azul do Norte",
+       "lat": -6.81054,
+       "lon": -50.5286
+      },
+      {
+       "empresa": "Frigol S.a.",
+       "cnpj": "68067446001572",
+       "nivel_inspecao": "SIF",
+       "numero_inspecao": "4150",
+       "capacidade_valor": 80.0,
+       "codigo_municipio_ibge": "1507300",
+       "municipio": "São Félix do Xingu",
+       "lat": -6.64143,
+       "lon": -51.97841
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D5",
+     "purpose": "Verificar anos disponíveis de rebanho bovino e total no Pará para o mapa de contexto",
+     "columns": [
+      "ano",
+      "municipios",
+      "rebanho_cab"
+     ],
+     "rows": [
+      {
+       "ano": 2025,
+       "municipios": 144,
+       "rebanho_cab": 25559452.0
+      },
+      {
+       "ano": 2024,
+       "municipios": 144,
+       "rebanho_cab": 25557665.0
+      },
+      {
+       "ano": 2023,
+       "municipios": 144,
+       "rebanho_cab": 25040621.0
+      },
+      {
+       "ano": 2022,
+       "municipios": 144,
+       "rebanho_cab": 24791060.0
+      },
+      {
+       "ano": 2021,
+       "municipios": 144,
+       "rebanho_cab": 23921005.0
+      },
+      {
+       "ano": 2020,
+       "municipios": 144,
+       "rebanho_cab": 22432348.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 11761,
+  "output_tokens": 3168,
+  "cache_read_tokens": 27008,
+  "cache_creation_tokens": 0,
+  "total_tokens": 41937,
+  "llm_calls": 5,
+  "llm_trace_id": "3756295209d8",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Contar frigoríficos e abatedouros de bovinos por município no Pará",
+    "ok": true,
+    "rows": 85,
+    "seconds": 0.03,
+    "output": "SELECT codigo_municipio_ibge, uf, count(*) AS qtd_instalacoes, string_agg(DISTINCT tipo, '; ') AS tipos, sum(capacidade_valor) AS capacidade_soma FROM agro.dim_instalacoes WHERE cadeia = 'bovinos' AND uf = 'PA' GROUP BY 1,2 ORDER BY qtd_instalacoes DESC;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Listar frigoríficos de bovinos no Pará com tipo de inspeção e capacidade",
+    "ok": true,
+    "rows": 100,
+    "seconds": 0.04,
+    "output": "SELECT empresa, cnpj, tipo, nivel_inspecao, numero_inspecao, capacidade_valor, codigo_municipio_ibge, uf, lat, lon FROM agro.dim_instalacoes WHERE cadeia = 'bovinos' AND uf = 'PA' ORDER BY codigo_municipio_ibge, empresa;"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Frigoríficos/abatedouros de bovinos no Pará por município, com nome do município e contagem de estabelecimentos únicos",
+    "ok": true,
+    "rows": 36,
+    "seconds": 0.04,
+    "output": "WITH base AS (\n  SELECT DISTINCT cnpj, empresa, nivel_inspecao, codigo_municipio_ibge, uf\n  FROM agro.dim_instalacoes\n  WHERE cadeia = 'bovinos' AND uf = 'PA' AND tipo ILIKE '%abatedouro%'\n)\nSELECT b.codigo_municipio_ibge, m.municipio, m.regiao,\n       count(*) AS estabelecimentos,\n       count(*) FILTER (WHERE b.nivel_inspecao ILIKE 'SIF%') AS com_inspecao_federal,\n       count(*) FILTER (WHERE b.nivel_inspecao ILIKE 'SIE%') AS com_inspecao_estadual,\n       string_agg(DISTINCT b.empresa, ' | ' ORDER BY b.empresa) AS empresas\nFROM base b\nLEFT JOIN agro.dim_municipios m ON m.codigo_municipio_ibge = b.codigo_municipio_ibge\nGROUP BY 1,2,3\nORDER BY estabelecimentos DESC;"
+   },
+   {
+    "label": "D4",
+    "name": "query_agro_sql",
+    "summary": "Listar frigoríficos de bovinos com inspeção federal (exportação) no Pará, único por CNPJ",
+    "ok": true,
+    "rows": 22,
+    "seconds": 0.03,
+    "output": "SELECT DISTINCT ON (i.cnpj, i.codigo_municipio_ibge)\n       i.empresa, i.cnpj, i.nivel_inspecao, i.numero_inspecao, i.capacidade_valor,\n       i.codigo_municipio_ibge, m.municipio, i.lat, i.lon\nFROM agro.dim_instalacoes i\nLEFT JOIN agro.dim_municipios m ON m.codigo_municipio_ibge = i.codigo_municipio_ibge\nWHERE i.cadeia = 'bovinos' AND i.uf = 'PA' AND i.tipo ILIKE '%abatedouro%'\n  AND i.nivel_inspecao ILIKE 'SIF%'\nORDER BY i.cnpj, i.codigo_municipio_ibge, i.capacidade_valor DESC NULLS LAST;"
+   },
+   {
+    "label": "D5",
+    "name": "query_agro_sql",
+    "summary": "Verificar anos disponíveis de rebanho bovino e total no Pará para o mapa de contexto",
+    "ok": true,
+    "rows": 6,
+    "seconds": 0.05,
+    "output": "SELECT ano, count(*) AS municipios, sum(ibge_bovinos_rebanho_cab) AS rebanho_cab\nFROM gold.mv_territorio_municipal_ano\nWHERE uf = 'PA' AND ibge_bovinos_rebanho_cab IS NOT NULL\nGROUP BY ano ORDER BY ano DESC LIMIT 6;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Contar frigoríficos e abatedouros de bovinos por município no Pará",
+    "columns": [
+     "codigo_municipio_ibge",
+     "uf",
+     "qtd_instalacoes",
+     "tipos",
+     "capacidade_soma"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "qtd_instalacoes": 53,
+      "tipos": "Abatedouro frigorífico; Entreposto benef. De prod. De abelhas e derivados; Unidade de benef. De pescado e prod. De pescado; Unidade de benef. De prod. Não comestíveis; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de ovos e derivados; Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": 42406.0
+     },
+     {
+      "codigo_municipio_ibge": "1506500",
+      "uf": "PA",
+      "qtd_instalacoes": 31,
+      "tipos": "Abatedouro frigorífico; Granja avicola; Granja avícola; Unidade de benef. De carne e prod. Cárneos; Unidade de beneficiamento de carne e produtos cárneos",
+      "capacidade_soma": 1660560.0
+     },
+     {
+      "codigo_municipio_ibge": "1504208",
+      "uf": "PA",
+      "qtd_instalacoes": 23,
+      "tipos": "Abatedouro frigorífico; Unidade de benef. De prod. Não comestíveis; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": 162980.0
+     },
+     {
+      "codigo_municipio_ibge": "1501725",
+      "uf": "PA",
+      "qtd_instalacoes": 20,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 11300.0
+     },
+     {
+      "codigo_municipio_ibge": "1502400",
+      "uf": "PA",
+      "qtd_instalacoes": 20,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 12410.0
+     },
+     {
+      "codigo_municipio_ibge": "1505536",
+      "uf": "PA",
+      "qtd_instalacoes": 19,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de produtos de abelhas",
+      "capacidade_soma": 750.0
+     },
+     {
+      "codigo_municipio_ibge": "1503606",
+      "uf": "PA",
+      "qtd_instalacoes": 19,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1150.0
+     },
+     {
+      "codigo_municipio_ibge": "1503804",
+      "uf": "PA",
+      "qtd_instalacoes": 18,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 5000.0
+     },
+     {
+      "codigo_municipio_ibge": "1507300",
+      "uf": "PA",
+      "qtd_instalacoes": 16,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 11580.0
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "qtd_instalacoes": 14,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 5800.0
+     },
+     {
+      "codigo_municipio_ibge": "1501709",
+      "uf": "PA",
+      "qtd_instalacoes": 13,
+      "tipos": "Abatedouro frigorífico; Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": 405.0
+     },
+     {
+      "codigo_municipio_ibge": "1506807",
+      "uf": "PA",
+      "qtd_instalacoes": 13,
+      "tipos": "Abatedouro frigorífico; Granja avícola; Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 26140.0
+     },
+     {
+      "codigo_municipio_ibge": "1508001",
+      "uf": "PA",
+      "qtd_instalacoes": 13,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de produtos de abelhas",
+      "capacidade_soma": 250.0
+     },
+     {
+      "codigo_municipio_ibge": "1508159",
+      "uf": "PA",
+      "qtd_instalacoes": 13,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 2800.0
+     },
+     {
+      "codigo_municipio_ibge": "1506187",
+      "uf": "PA",
+      "qtd_instalacoes": 12,
+      "tipos": "Abatedouro frigorífico",
+      "capacidade_soma": 40.0
+     },
+     {
+      "codigo_municipio_ibge": "1508407",
+      "uf": "PA",
+      "qtd_instalacoes": 10,
+      "tipos": "Abatedouro frigorífico; Unidade de benef. De prod. Não comestíveis; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 9240.0
+     },
+     {
+      "codigo_municipio_ibge": "1506138",
+      "uf": "PA",
+      "qtd_instalacoes": 10,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 170.0
+     },
+     {
+      "codigo_municipio_ibge": "1508084",
+      "uf": "PA",
+      "qtd_instalacoes": 9,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 16580.0
+     },
+     {
+      "codigo_municipio_ibge": "1502954",
+      "uf": "PA",
+      "qtd_instalacoes": 8,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 2000.0
+     },
+     {
+      "codigo_municipio_ibge": "1501501",
+      "uf": "PA",
+      "qtd_instalacoes": 8,
+      "tipos": "Abatedouro frigorífico; Unidade de benef. De prod. Não comestíveis; Unidade de beneficiamento de carne e produtos cárneos",
+      "capacidade_soma": 52500.0
+     },
+     {
+      "codigo_municipio_ibge": "1501782",
+      "uf": "PA",
+      "qtd_instalacoes": 8,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1600.0
+     },
+     {
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "qtd_instalacoes": 8,
+      "tipos": "Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 12000.0
+     },
+     {
+      "codigo_municipio_ibge": "1508209",
+      "uf": "PA",
+      "qtd_instalacoes": 7,
+      "tipos": "Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": 7300.0
+     },
+     {
+      "codigo_municipio_ibge": "1502152",
+      "uf": "PA",
+      "qtd_instalacoes": 7,
+      "tipos": "Abatedouro frigorífico",
+      "capacidade_soma": 70.0
+     },
+     {
+      "codigo_municipio_ibge": "1506708",
+      "uf": "PA",
+      "qtd_instalacoes": 6,
+      "tipos": "Abatedouro frigorífico",
+      "capacidade_soma": 80.0
+     },
+     {
+      "codigo_municipio_ibge": "1501303",
+      "uf": "PA",
+      "qtd_instalacoes": 6,
+      "tipos": "Abatedouro frigorífico",
+      "capacidade_soma": 360.0
+     },
+     {
+      "codigo_municipio_ibge": "1502301",
+      "uf": "PA",
+      "qtd_instalacoes": 6,
+      "tipos": "Abatedouro frigorífico",
+      "capacidade_soma": 100.0
+     },
+     {
+      "codigo_municipio_ibge": "1504059",
+      "uf": "PA",
+      "qtd_instalacoes": 6,
+      "tipos": "Abatedouro frigorífico",
+      "capacidade_soma": 450.0
+     },
+     {
+      "codigo_municipio_ibge": "1508308",
+      "uf": "PA",
+      "qtd_instalacoes": 6,
+      "tipos": "Abatedouro frigorífico",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1507904",
+      "uf": "PA",
+      "qtd_instalacoes": 5,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 3415.0
+     },
+     {
+      "codigo_municipio_ibge": "1505437",
+      "uf": "PA",
+      "qtd_instalacoes": 4,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 125000.0
+     },
+     {
+      "codigo_municipio_ibge": "1507458",
+      "uf": "PA",
+      "qtd_instalacoes": 4,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 35080.0
+     },
+     {
+      "codigo_municipio_ibge": "1502939",
+      "uf": "PA",
+      "qtd_instalacoes": 4,
+      "tipos": "Abatedouro frigorífico; Granja avícola; Unidade de beneficiamento de produtos de abelhas",
+      "capacidade_soma": 18161.0
+     },
+     {
+      "codigo_municipio_ibge": "1502764",
+      "uf": "PA",
+      "qtd_instalacoes": 4,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1507755",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 50000.0
+     },
+     {
+      "codigo_municipio_ibge": "1503457",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 16225.0
+     },
+     {
+      "codigo_municipio_ibge": "1507003",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Granja avícola; Unidade de benef. De prod. Não comestíveis",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1504976",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 11000.0
+     },
+     {
+      "codigo_municipio_ibge": "1501451",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Abatedouro frigorífico; Granja avícola",
+      "capacidade_soma": 7666.6
+     },
+     {
+      "codigo_municipio_ibge": "1506583",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 2080.0
+     },
+     {
+      "codigo_municipio_ibge": "1502707",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1150.0
+     },
+     {
+      "codigo_municipio_ibge": "1503093",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1970.0
+     },
+     {
+      "codigo_municipio_ibge": "1505502",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1230.0
+     },
+     {
+      "codigo_municipio_ibge": "1508100",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Unidade de beneficiamento de leite e derivados; Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": 25150.0
+     },
+     {
+      "codigo_municipio_ibge": "1500958",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Granja avícola; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1500.0
+     },
+     {
+      "codigo_municipio_ibge": "1504307",
+      "uf": "PA",
+      "qtd_instalacoes": 3,
+      "tipos": "Granja avícola; Unidade de beneficiamento de ovos e derivados",
+      "capacidade_soma": 30005.0
+     },
+     {
+      "codigo_municipio_ibge": "1500131",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 15000.0
+     },
+     {
+      "codigo_municipio_ibge": "1504422",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Unidade de beneficiamento de carne e produtos cárneos; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 950.0
+     },
+     {
+      "codigo_municipio_ibge": "1505064",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Fabrica de laticinios; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 50000.0
+     },
+     {
+      "codigo_municipio_ibge": "1505106",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Unidade de benef. De pescado e prod. De pescado; Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": 5.0
+     },
+     {
+      "codigo_municipio_ibge": "1505650",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 4900.0
+     },
+     {
+      "codigo_municipio_ibge": "1506161",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Abatedouro frigorífico; Fabrica de laticinios",
+      "capacidade_soma": 80.0
+     },
+     {
+      "codigo_municipio_ibge": "1501576",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1000.0
+     },
+     {
+      "codigo_municipio_ibge": "1507102",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Unidade de beneficiamento de pescado e produtos de pescado; Unidade de beneficiamento de produtos de abelhas",
+      "capacidade_soma": 10000.0
+     },
+     {
+      "codigo_municipio_ibge": "1507151",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 60000.0
+     },
+     {
+      "codigo_municipio_ibge": "1500347",
+      "uf": "PA",
+      "qtd_instalacoes": 2,
+      "tipos": "Abatedouro frigorífico; Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 50080.0
+     },
+     {
+      "codigo_municipio_ibge": "1502905",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de benef. De pescado e prod. De pescado",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1501907",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1506195",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1506203",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1506302",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de benef. De pescado e prod. De pescado",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1506351",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de produtos de abelhas",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1500859",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": null
+     },
+     {
+      "codigo_municipio_ibge": "1505031",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Abatedouro frigorífico",
+      "capacidade_soma": 40.0
+     },
+     {
+      "codigo_municipio_ibge": "1503408",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de carne e produtos cárneos",
+      "capacidade_soma": 40000.0
+     },
+     {
+      "codigo_municipio_ibge": "1505007",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 80.0
+     },
+     {
+      "codigo_municipio_ibge": "1504901",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 50.0
+     },
+     {
+      "codigo_municipio_ibge": "1503101",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": 150.0
+     },
+     {
+      "codigo_municipio_ibge": "1503705",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1500.0
+     },
+     {
+      "codigo_municipio_ibge": "1501253",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 10000.0
+     },
+     {
+      "codigo_municipio_ibge": "1504752",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1000.0
+     },
+     {
+      "codigo_municipio_ibge": "1507474",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de produtos de abelhas",
+      "capacidade_soma": 11.0
+     },
+     {
+      "codigo_municipio_ibge": "1507508",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 90000.0
+     },
+     {
+      "codigo_municipio_ibge": "1507607",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 150.0
+     },
+     {
+      "codigo_municipio_ibge": "1504406",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 10.0
+     },
+     {
+      "codigo_municipio_ibge": "1502772",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 150.0
+     },
+     {
+      "codigo_municipio_ibge": "1507953",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 150.0
+     },
+     {
+      "codigo_municipio_ibge": "1500206",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 150.0
+     },
+     {
+      "codigo_municipio_ibge": "1508050",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1000.0
+     },
+     {
+      "codigo_municipio_ibge": "1505494",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 15000.0
+     },
+     {
+      "codigo_municipio_ibge": "1505486",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 1000.0
+     },
+     {
+      "codigo_municipio_ibge": "1505635",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 10000.0
+     },
+     {
+      "codigo_municipio_ibge": "1500909",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "capacidade_soma": 150.0
+     },
+     {
+      "codigo_municipio_ibge": "1505700",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Unidade de beneficiamento de leite e derivados",
+      "capacidade_soma": 200.0
+     },
+     {
+      "codigo_municipio_ibge": "1505403",
+      "uf": "PA",
+      "qtd_instalacoes": 1,
+      "tipos": "Entreposto benef. De prod. De abelhas e derivados",
+      "capacidade_soma": null
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Listar frigoríficos de bovinos no Pará com tipo de inspeção e capacidade",
+    "columns": [
+     "empresa",
+     "cnpj",
+     "tipo",
+     "nivel_inspecao",
+     "numero_inspecao",
+     "capacidade_valor",
+     "codigo_municipio_ibge",
+     "uf",
+     "lat",
+     "lon"
+    ],
+    "rows": [
+     {
+      "empresa": "J. Avelino Comércio E Indústria Eireli - Me",
+      "cnpj": "26243794000108",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "48",
+      "capacidade_valor": 15000.0,
+      "codigo_municipio_ibge": "1500131",
+      "uf": "PA",
+      "lat": -3.69602,
+      "lon": -43.57511
+     },
+     {
+      "empresa": "Montanhes Laticinio Comercio E Industria Ltda- Me",
+      "cnpj": "07081945000124",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "48",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500131",
+      "uf": "PA",
+      "lat": -4.96895,
+      "lon": -48.42264
+     },
+     {
+      "empresa": "Fiore Di Bufala Criacao De Bufalinos Ltda",
+      "cnpj": "24016225000102",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "211",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1500206",
+      "uf": "PA",
+      "lat": -1.54873,
+      "lon": -48.30196
+     },
+     {
+      "empresa": "Frigol S.a.",
+      "cnpj": "68067446001068",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2583",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1500347",
+      "uf": "PA",
+      "lat": -6.81054,
+      "lon": -50.5286
+     },
+     {
+      "empresa": "Queijo Leite Indústria E Comércio De Alimentos Ltda",
+      "cnpj": "28441844000197",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "15",
+      "capacidade_valor": 50000.0,
+      "codigo_municipio_ibge": "1500347",
+      "uf": "PA",
+      "lat": -6.80337,
+      "lon": -50.48626
+     },
+     {
+      "empresa": "F. Das Chagas Lopes - Me",
+      "cnpj": "13773863000143",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "70",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.1996,
+      "lon": -52.21651
+     },
+     {
+      "empresa": "Frigorifico Altamira Ltda",
+      "cnpj": "02044870000198",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": 350.0,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.20869,
+      "lon": -52.20955
+     },
+     {
+      "empresa": "Frigorifico Altamira Ltda",
+      "cnpj": "02044870000198",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.20868,
+      "lon": -52.20956
+     },
+     {
+      "empresa": "Frigorifico Altamira Ltda",
+      "cnpj": "02044870000198",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.20868,
+      "lon": -52.20956
+     },
+     {
+      "empresa": "Frigorifico Altamira Ltda",
+      "cnpj": "02044870000198",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.20868,
+      "lon": -52.20956
+     },
+     {
+      "empresa": "Frigorifico Altamira Ltda",
+      "cnpj": "02044870000198",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.20868,
+      "lon": -52.20956
+     },
+     {
+      "empresa": "Frigorifico Altamira Ltda",
+      "cnpj": "02044870000198",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.20868,
+      "lon": -52.20956
+     },
+     {
+      "empresa": "Frigorifico Valencio Ltda",
+      "cnpj": "08915713000430",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.13306,
+      "lon": -52.17517
+     },
+     {
+      "empresa": "Frigorifico Valencio Ltda",
+      "cnpj": "08915713000430",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.13306,
+      "lon": -52.17517
+     },
+     {
+      "empresa": "Frigorifico Valencio Ltda",
+      "cnpj": "08915713000430",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.13306,
+      "lon": -52.17517
+     },
+     {
+      "empresa": "Frigorifico Valencio Ltda",
+      "cnpj": "08915713000430",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.13306,
+      "lon": -52.17517
+     },
+     {
+      "empresa": "Frigorifico Valencio Ltda",
+      "cnpj": "08915713000430",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.13306,
+      "lon": -52.17517
+     },
+     {
+      "empresa": "Frigorífico Valêncio Ltda",
+      "cnpj": "08915713000430",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "10",
+      "capacidade_valor": 450.0,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.13306,
+      "lon": -52.17517
+     },
+     {
+      "empresa": "Laticínios São Francisco Ltda - Me",
+      "cnpj": "10703391000164",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "14",
+      "capacidade_valor": 5000.0,
+      "codigo_municipio_ibge": "1500602",
+      "uf": "PA",
+      "lat": -3.18462,
+      "lon": -52.21042
+     },
+     {
+      "empresa": "Frigorifico Santa Cruz Ltda",
+      "cnpj": "04422772000172",
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "42",
+      "capacidade_valor": 11000.0,
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "lat": -1.33674,
+      "lon": -48.39848
+     },
+     {
+      "empresa": "Frigorífico Santa Cruz Ltda",
+      "cnpj": "04422772003864",
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "42",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "lat": -3.30752,
+      "lon": -52.53923
+     },
+     {
+      "empresa": "Ideal Indústria E Comércio De Alimentos Ltda - Me -Torresmo",
+      "cnpj": "07548733000295",
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "13",
+      "capacidade_valor": 1000.0,
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "lat": -1.38663,
+      "lon": -48.40795
+     },
+     {
+      "empresa": "King Fish Exportação E Importação De Peixes Ltda",
+      "cnpj": "21308806000111",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "4119",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "lat": -1.32256,
+      "lon": -48.41372
+     },
+     {
+      "empresa": "M.a Pereira Da Silva Ltda",
+      "cnpj": "02210472000102",
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "120",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "lat": -1.33591,
+      "lon": -48.37496
+     },
+     {
+      "empresa": "M P Comercio E Industria De Alimentos Ltda",
+      "cnpj": "41689883000176",
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "67",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "lat": -1.37126,
+      "lon": -48.37828
+     },
+     {
+      "empresa": "Ng Wai Man Comercio Industria E Exportacao Eireli",
+      "cnpj": "10292619000170",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "4239",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "lat": -1.32766,
+      "lon": -48.39911
+     },
+     {
+      "empresa": "Sales & Martha Industria Eireli Epp",
+      "cnpj": "15743677000197",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "52",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500800",
+      "uf": "PA",
+      "lat": -1.33923,
+      "lon": -48.42785
+     },
+     {
+      "empresa": "Puro Leite Fabricação De Laticinio Ltda.",
+      "cnpj": "26522626000151",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "121",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500859",
+      "uf": "PA",
+      "lat": -2.27331,
+      "lon": -55.47804
+     },
+     {
+      "empresa": "Laura Comercio Atacadista De Pescados Ltda",
+      "cnpj": "34702549000140",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "201",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1500909",
+      "uf": "PA",
+      "lat": -1.02114,
+      "lon": -46.63417
+     },
+     {
+      "empresa": "Agropecuária João E Maria Ltda",
+      "cnpj": "60833708000155",
+      "tipo": "Granja avícola",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "119",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500958",
+      "uf": "PA",
+      "lat": -2.01437,
+      "lon": -47.67139
+     },
+     {
+      "empresa": "Unknown",
+      "cnpj": "47298944487",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "207",
+      "capacidade_valor": 1500.0,
+      "codigo_municipio_ibge": "1500958",
+      "uf": "PA",
+      "lat": -2.1349,
+      "lon": -47.56074
+     },
+     {
+      "empresa": "Zacarias Pereira De Almeida Neto",
+      "cnpj": "56037163553",
+      "tipo": "Granja avícola",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "119",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1500958",
+      "uf": "PA",
+      "lat": -2.23113400422596,
+      "lon": -47.7263316752871
+     },
+     {
+      "empresa": "Donizete Souza Costa & Cia Ltda",
+      "cnpj": "20595506000106",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "37",
+      "capacidade_valor": 10000.0,
+      "codigo_municipio_ibge": "1501253",
+      "uf": "PA",
+      "lat": -7.35244,
+      "lon": -50.40782
+     },
+     {
+      "empresa": "Matadouro E Frigorífico Marajoara Eireli-Me",
+      "cnpj": "09403639000192",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "26",
+      "capacidade_valor": 360.0,
+      "codigo_municipio_ibge": "1501303",
+      "uf": "PA",
+      "lat": -1.60339,
+      "lon": -48.59412
+     },
+     {
+      "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+      "cnpj": "09403639000192",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "26",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501303",
+      "uf": "PA",
+      "lat": -1.60339,
+      "lon": -48.59412
+     },
+     {
+      "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+      "cnpj": "09403639000192",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "26",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501303",
+      "uf": "PA",
+      "lat": -1.60339,
+      "lon": -48.59412
+     },
+     {
+      "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+      "cnpj": "09403639000192",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "26",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501303",
+      "uf": "PA",
+      "lat": -1.60339,
+      "lon": -48.59412
+     },
+     {
+      "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+      "cnpj": "09403639000192",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "26",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501303",
+      "uf": "PA",
+      "lat": -1.60339,
+      "lon": -48.59412
+     },
+     {
+      "empresa": "Matadouro Frigorifico Marajoara Eireli-Me",
+      "cnpj": "09403639000192",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "26",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501303",
+      "uf": "PA",
+      "lat": -1.60339,
+      "lon": -48.59412
+     },
+     {
+      "empresa": "Adalniro Da Silva Moura",
+      "cnpj": "16848909000134",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "18",
+      "capacidade_valor": 2000.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.25114,
+      "lon": -48.4551
+     },
+     {
+      "empresa": "Amazonas Industrias Alimenticias S A Amasa",
+      "cnpj": "05574041000105",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2242",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.35636,
+      "lon": -48.47743
+     },
+     {
+      "empresa": "Amazonia Industria E Comercio De Pescado Ltda",
+      "cnpj": "02280145000119",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "37",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.46336,
+      "lon": -48.489
+     },
+     {
+      "empresa": "Amazon Norte Industria E Comercio De Pescados Ltda",
+      "cnpj": "24811647000161",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "198",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.35636,
+      "lon": -48.47743
+     },
+     {
+      "empresa": "Antonio Adriano Junior 75504618304",
+      "cnpj": "20395088000103",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "208",
+      "capacidade_valor": 4500.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.27165,
+      "lon": -48.44463
+     },
+     {
+      "empresa": "Benedita Barbosa De Vasconcellos",
+      "cnpj": "05387527000134",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "57",
+      "capacidade_valor": 100.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.28877,
+      "lon": -48.46488
+     },
+     {
+      "empresa": "Braspeixe Indústria E Comercio De Pescados Eireli",
+      "cnpj": "17284588000155",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "100",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.26799,
+      "lon": -48.4725
+     },
+     {
+      "empresa": "Caljevyz Captura Com. Exportacao De Pescados Ltda-Me",
+      "cnpj": "09023670000106",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "50",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.36779,
+      "lon": -48.4364
+     },
+     {
+      "empresa": "C G R Pescados Ltda",
+      "cnpj": "50349649000190",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "80",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.30294,
+      "lon": -48.4533
+     },
+     {
+      "empresa": "Cms Braga Comércio E Exportação Ltda",
+      "cnpj": "25336197000327",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "5138",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.46699,
+      "lon": -48.49699
+     },
+     {
+      "empresa": "C Norte Pescados Ltda",
+      "cnpj": "17073053000135",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2141",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.29475,
+      "lon": -48.47453
+     },
+     {
+      "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+      "cnpj": "04906129000114",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "9",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.32767,
+      "lon": -48.48152
+     },
+     {
+      "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+      "cnpj": "04906129000114",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "9",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.32767,
+      "lon": -48.48152
+     },
+     {
+      "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+      "cnpj": "04906129000114",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "9",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.32767,
+      "lon": -48.48152
+     },
+     {
+      "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+      "cnpj": "04906129000114",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "9",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.32767,
+      "lon": -48.48152
+     },
+     {
+      "empresa": "Cooperativa Da Industria Pecuaria Do Para Ltda",
+      "cnpj": "04906129000114",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "9",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.32767,
+      "lon": -48.48152
+     },
+     {
+      "empresa": "Cooperativa Da Industria Pecuária Do Pará Ltda",
+      "cnpj": "04906129000203",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "9",
+      "capacidade_valor": 400.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.37085,
+      "lon": -48.47848
+     },
+     {
+      "empresa": "Cooperativa Da Indústria Pecuária Do Pará Ltda",
+      "cnpj": "04906129000114",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "9",
+      "capacidade_valor": 500.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.32767,
+      "lon": -48.48152
+     },
+     {
+      "empresa": "E M Comercio De Pescados E Frutos Do Mar Ltda",
+      "cnpj": "11506537000144",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "108",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -3.73272,
+      "lon": -38.52701
+     },
+     {
+      "empresa": "F. G. Morais Comércio De Pescados Eireli",
+      "cnpj": "36176029000176",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "87",
+      "capacidade_valor": 4000.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.34101,
+      "lon": -48.47441
+     },
+     {
+      "empresa": "Fish Mar Industria, Comercio & Exportacao De Pescados Ltda",
+      "cnpj": "12684651000127",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "3337",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.30686,
+      "lon": -48.48842
+     },
+     {
+      "empresa": "Fitobel Industrias Reunidas Ltda Me",
+      "cnpj": "83354381000134",
+      "tipo": "Entreposto benef. De prod. De abelhas e derivados",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "1342",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.30172,
+      "lon": -48.4516
+     },
+     {
+      "empresa": "Fresh Alimentos Ltda",
+      "cnpj": "07882299000285",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "50",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.36779,
+      "lon": -48.4364
+     },
+     {
+      "empresa": "Frigorífico Goiás Belém Ltda",
+      "cnpj": "46708969000112",
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "247",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.44425,
+      "lon": -48.47119
+     },
+     {
+      "empresa": "Icoaraci Pescados E Exportação Ltda",
+      "cnpj": "05923634000210",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "116",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.30344,
+      "lon": -48.48919
+     },
+     {
+      "empresa": "Irmãos Braga Exportadora Ltda",
+      "cnpj": "04735296000140",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "1373",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.468,
+      "lon": -48.49683
+     },
+     {
+      "empresa": "J O G De Souza",
+      "cnpj": "33822457000130",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "203",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.46491,
+      "lon": -48.4642
+     },
+     {
+      "empresa": "Lider Comercio E Industria Ltda.",
+      "cnpj": "05054671001554",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "12",
+      "capacidade_valor": 11106.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.35407,
+      "lon": -48.45349
+     },
+     {
+      "empresa": "Lima & Ferreira Comercial De Pescados Ltda",
+      "cnpj": "12375821000191",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "80",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.28865,
+      "lon": -48.46509
+     },
+     {
+      "empresa": "Lúcia Maria Bastos Andrade Erichsen 16659406204",
+      "cnpj": "34416752000150",
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "194",
+      "capacidade_valor": 300.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.45401,
+      "lon": -48.47546
+     },
+     {
+      "empresa": "Marforte Ltda",
+      "cnpj": "37945404000168",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "239",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.45996,
+      "lon": -48.48485
+     },
+     {
+      "empresa": "M.j. Novaes De Lima & Cia Ltda",
+      "cnpj": "04333952000188",
+      "tipo": "Unidade de benef. De prod. Não comestíveis",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "24",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.28374,
+      "lon": -48.45549
+     },
+     {
+      "empresa": "Natural Fish Indústria E Comércio De Pescados E Frutos Do Mar",
+      "cnpj": "08824175000125",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "50",
+      "capacidade_valor": 4000.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.36779,
+      "lon": -48.4364
+     },
+     {
+      "empresa": "Novo Rumo Alimentos Ltda",
+      "cnpj": "43051826000192",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "50",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.36779,
+      "lon": -48.4364
+     },
+     {
+      "empresa": "Open Sea Fish E Atacado De Produtos Alimenticios Eireli",
+      "cnpj": "42479008000122",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "50",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.35727,
+      "lon": -48.4051
+     },
+     {
+      "empresa": "Oriental Importação E Exportação Ltda",
+      "cnpj": "83299347000104",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "3806",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.33316,
+      "lon": -48.48034
+     },
+     {
+      "empresa": "Outeiro Industria E Comercio De Pescados Ltda -Epp",
+      "cnpj": "19280812000166",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "83",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.27308,
+      "lon": -48.44842
+     },
+     {
+      "empresa": "Para Fish Industria E Comercio Limitada",
+      "cnpj": "56082614000114",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "83",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.27308,
+      "lon": -48.44842
+     },
+     {
+      "empresa": "Paula Carolina Vasconcelos Guedes",
+      "cnpj": "22328401000108",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "180",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.30666,
+      "lon": -48.47368
+     },
+     {
+      "empresa": "Prbm Comércio De Alimentos E Pescado Ltda",
+      "cnpj": "41886993000128",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "18",
+      "capacidade_valor": 1500.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.26762,
+      "lon": -48.43954
+     },
+     {
+      "empresa": "R B M Comercio De Alimentos E Pescados Eireli",
+      "cnpj": "31008052000138",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "93",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.26885,
+      "lon": -48.46114
+     },
+     {
+      "empresa": "R.c.s Comercio E Exportação De Pescados Eireli",
+      "cnpj": "37339137000185",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "80",
+      "capacidade_valor": 1000.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.30294,
+      "lon": -48.4533
+     },
+     {
+      "empresa": "Repar Reciclagem Industrial De Residuos De Animais Ltda - Epp",
+      "cnpj": "07382924000149",
+      "tipo": "Unidade de benef. De prod. Não comestíveis",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "4514",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.29982,
+      "lon": -48.45342
+     },
+     {
+      "empresa": "R P M Comércio De Alimentos E Pescados Eireli",
+      "cnpj": "34506110000141",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "246",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.25517,
+      "lon": -48.45093
+     },
+     {
+      "empresa": "Scp Comercio Importacao E Exportacao De Alimentos Ltda",
+      "cnpj": "13019167000146",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "3439",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.41865,
+      "lon": -48.47587
+     },
+     {
+      "empresa": "Sergio B De C Silva Eireli",
+      "cnpj": "32623321000139",
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "209",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.12941,
+      "lon": -48.43127
+     },
+     {
+      "empresa": "Srj Comércio De Alimentos Ltda",
+      "cnpj": "07848540000179",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "87",
+      "capacidade_valor": 2500.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.34101,
+      "lon": -48.47441
+     },
+     {
+      "empresa": "Tapana Exportadora Ltda",
+      "cnpj": "04862260000127",
+      "tipo": "Unidade de benef. De pescado e prod. De pescado",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2810",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.33935,
+      "lon": -48.46829
+     },
+     {
+      "empresa": "Unknown",
+      "cnpj": "19713586000160",
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "233",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.46178,
+      "lon": -48.45993
+     },
+     {
+      "empresa": "Unknown",
+      "cnpj": "23547046000120",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "230",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.31239,
+      "lon": -48.47381
+     },
+     {
+      "empresa": "Unknown",
+      "cnpj": "19023885000172",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "180",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.28924,
+      "lon": -48.4648
+     },
+     {
+      "empresa": "Watanabe Comércio De Produtos Alimentícios Eireli",
+      "cnpj": "11369086000140",
+      "tipo": "Unidade de beneficiamento de ovos e derivados",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "39",
+      "capacidade_valor": 9000.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.45807,
+      "lon": -48.48141
+     },
+     {
+      "empresa": "W R Da Luz",
+      "cnpj": "07270323000144",
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "55",
+      "capacidade_valor": 150.0,
+      "codigo_municipio_ibge": "1501402",
+      "uf": "PA",
+      "lat": -1.47058,
+      "lon": -48.5009
+     },
+     {
+      "empresa": "Tapajos Alimentos Ltda",
+      "cnpj": "06153245000305",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "3553",
+      "capacidade_valor": 3000.0,
+      "codigo_municipio_ibge": "1501451",
+      "uf": "PA",
+      "lat": -2.63739,
+      "lon": -54.9358
+     },
+     {
+      "empresa": "Unknown",
+      "cnpj": "69998787220",
+      "tipo": "Granja avícola",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "97",
+      "capacidade_valor": 2333.3,
+      "codigo_municipio_ibge": "1501451",
+      "uf": "PA",
+      "lat": -3.0983,
+      "lon": -54.92857
+     },
+     {
+      "empresa": "Unknown",
+      "cnpj": "69998787220",
+      "tipo": "Granja avícola",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "97",
+      "capacidade_valor": 2333.3,
+      "codigo_municipio_ibge": "1501451",
+      "uf": "PA",
+      "lat": -3.0983,
+      "lon": -54.92857
+     },
+     {
+      "empresa": "Abatedouro Solon Ltda",
+      "cnpj": "03707118000142",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "22",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501501",
+      "uf": "PA",
+      "lat": -1.3565,
+      "lon": -48.26765
+     },
+     {
+      "empresa": "Abatedouro Solon Ltda",
+      "cnpj": "03707118000142",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "22",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501501",
+      "uf": "PA",
+      "lat": -1.3565,
+      "lon": -48.26765
+     },
+     {
+      "empresa": "Abatedouro Solon Ltda",
+      "cnpj": "03707118000142",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "22",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501501",
+      "uf": "PA",
+      "lat": -1.3565,
+      "lon": -48.26765
+     },
+     {
+      "empresa": "Abatedouro Solon Ltda",
+      "cnpj": "03707118000142",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "22",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1501501",
+      "uf": "PA",
+      "lat": -1.3565,
+      "lon": -48.26765
+     },
+     {
+      "empresa": "Abatedouro Solon Ltda",
+      "cnpj": "03707118000142",
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "numero_inspecao": "22",
+      "capacidade_valor": 50000.0,
+      "codigo_municipio_ibge": "1501501",
+      "uf": "PA",
+      "lat": -1.3565,
+      "lon": -48.26765
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": true
+   },
+   {
+    "label": "D3",
+    "purpose": "Frigoríficos/abatedouros de bovinos no Pará por município, com nome do município e contagem de estabelecimentos únicos",
+    "columns": [
+     "codigo_municipio_ibge",
+     "municipio",
+     "regiao",
+     "estabelecimentos",
+     "com_inspecao_federal",
+     "com_inspecao_estadual",
+     "empresas"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "1502400",
+      "municipio": "Castanhal",
+      "regiao": "Norte",
+      "estabelecimentos": 6,
+      "com_inspecao_federal": 2,
+      "com_inspecao_estadual": 4,
+      "empresas": "Ativo Alimentos Exportadora E Importadora Ltda | Casfrisa Frigorífico Industrial De Castanhal Ltda | Casfrisa Frigorifico Industrial De Castanhal Ltda-Me | Matadouro E Marchanteria Planalto Ltda | Matadouro E Marchanteria Planalto Ltda - Epp | Mercurio Alimentos S/A"
+     },
+     {
+      "codigo_municipio_ibge": "1503606",
+      "municipio": "Itaituba",
+      "regiao": "Norte",
+      "estabelecimentos": 4,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 4,
+      "empresas": "J. Altevi Do Prado Epp | J Altevi Prado Da Silva Epp | J J Selzler Ltda | R. Ferreira Cano Eireli"
+     },
+     {
+      "codigo_municipio_ibge": "1501725",
+      "municipio": "Brasil Novo",
+      "regiao": "Norte",
+      "estabelecimentos": 4,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 4,
+      "empresas": "Fribom Frigorifico Ltda | Frigorifico Santa Cruz Ltda | Frigorífico Santa Cruz Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1508407",
+      "municipio": "Xinguara",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 3,
+      "com_inspecao_estadual": 0,
+      "empresas": "Frigorifico Valencio Ltda | Fts - Frigorifico Tavares Da Silva Ltda | Mercurio Alimentos S/A"
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 3,
+      "empresas": "Frigorifico Altamira Ltda | Frigorifico Valencio Ltda | Frigorífico Valêncio Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1501402",
+      "municipio": "Belém",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 3,
+      "empresas": "Cooperativa Da Industria Pecuaria Do Para Ltda | Cooperativa Da Industria Pecuária Do Pará Ltda | Cooperativa Da Indústria Pecuária Do Pará Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1501782",
+      "municipio": "Breu Branco",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 3,
+      "empresas": "Frigorifico Alianca Ltda | Jafrig Frigorifico Ltda | Matadouro Frigorifico Alianca Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1502152",
+      "municipio": "Canaã dos Carajás",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 2,
+      "empresas": "Frigorifico Rio Maria Ltda | Matadouro Bela Vista Eireli | Matadouro Bela Vista Eireli-Me"
+     },
+     {
+      "codigo_municipio_ibge": "1503804",
+      "municipio": "Jacundá",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 3,
+      "empresas": "Frigorífico Boi Norte Ltda | Jafrig Frigorifico Ltda | Unibrax Investimentos E Participacoes S/A"
+     },
+     {
+      "codigo_municipio_ibge": "1504208",
+      "municipio": "Marabá",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 2,
+      "empresas": "Jbs S/A | J. M. Soares Junior & Companhia Ltda - Epp | J.m. Soares Junior E Cia Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1506138",
+      "municipio": "Redenção",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 2,
+      "com_inspecao_estadual": 1,
+      "empresas": "Abatedouro De Bovinos Sampaio Ltda | Jbs S/A | Marchanteria Real"
+     },
+     {
+      "codigo_municipio_ibge": "1506187",
+      "municipio": "Rondon do Pará",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 2,
+      "empresas": "Frigorifico Nogueira Ltda | Frigorifico Tropical Ltda | Ramax Rondon Do Para Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1506500",
+      "municipio": "Santa Izabel do Pará",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 3,
+      "empresas": "Amazonia Industria E Comercio De Produtos Alimenticios Ltda | Santa Isabel Alimentos Ltda | Santa Izabel Alimentos Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1507300",
+      "municipio": "São Félix do Xingu",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 2,
+      "empresas": "Abatedouro De Bovinos Sampaio Ltda | Frigol S.a. | I. G De Paula - Eireli Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1508001",
+      "municipio": "Tomé-Açu",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 3,
+      "empresas": "Frigorífico Água Branca | Matadouro E Frigorifico Agua Branca | Matadouro Frigorífico Pará Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1508159",
+      "municipio": "Uruará",
+      "regiao": "Norte",
+      "estabelecimentos": 3,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 3,
+      "empresas": "Comércio Tapajós Ltda | Frigorífico Tapajós Ltda | Matadouro Sita Ltda - Me"
+     },
+     {
+      "codigo_municipio_ibge": "1501303",
+      "municipio": "Barcarena",
+      "regiao": "Norte",
+      "estabelecimentos": 2,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 2,
+      "empresas": "Matadouro E Frigorífico Marajoara Eireli-Me | Matadouro Frigorifico Marajoara Eireli-Me"
+     },
+     {
+      "codigo_municipio_ibge": "1505536",
+      "municipio": "Parauapebas",
+      "regiao": "Norte",
+      "estabelecimentos": 2,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 2,
+      "empresas": "L&M Comércio De Suínos Ltda | R. Barcelos Ribeiro Me"
+     },
+     {
+      "codigo_municipio_ibge": "1501709",
+      "municipio": "Bragança",
+      "regiao": "Norte",
+      "estabelecimentos": 2,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 2,
+      "empresas": "Frigorifico Amazonia Alimentos Ltda | Matadouro Amazonia Ltda - Me"
+     },
+     {
+      "codigo_municipio_ibge": "1502301",
+      "municipio": "Capitão Poço",
+      "regiao": "Norte",
+      "estabelecimentos": 2,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 2,
+      "empresas": "Frigorífico Ouro Verde Ltda | Frigorífico Ouro Verde Ltda - Me"
+     },
+     {
+      "codigo_municipio_ibge": "1505502",
+      "municipio": "Paragominas",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Frigorifico Fortefrigo Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1502954",
+      "municipio": "Eldorado do Carajás",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "America Foods Importacao E Exportacao Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1507458",
+      "municipio": "São Geraldo do Araguaia",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Masterboi Ltda."
+     },
+     {
+      "codigo_municipio_ibge": "1506161",
+      "municipio": "Rio Maria",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Frigorífico Rio Maria Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1508308",
+      "municipio": "Viseu",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 1,
+      "empresas": "Fakenews Empreendimentos"
+     },
+     {
+      "codigo_municipio_ibge": "1508084",
+      "municipio": "Tucumã",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Jbs S/A"
+     },
+     {
+      "codigo_municipio_ibge": "1503093",
+      "municipio": "Goianésia do Pará",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 1,
+      "empresas": "Frigorifico Boi Norte Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1501501",
+      "municipio": "Benevides",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 1,
+      "empresas": "Abatedouro Solon Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1506583",
+      "municipio": "Santa Maria das Barreiras",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Jbs S/A"
+     },
+     {
+      "codigo_municipio_ibge": "1506708",
+      "municipio": "Santana do Araguaia",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Jbs S/A"
+     },
+     {
+      "codigo_municipio_ibge": "1506807",
+      "municipio": "Santarém",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "M B De Carvalho Soares"
+     },
+     {
+      "codigo_municipio_ibge": "1501451",
+      "municipio": "Belterra",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Tapajos Alimentos Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1502939",
+      "municipio": "Dom Eliseu",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 1,
+      "empresas": "Frigorifico Nogueira Ltda"
+     },
+     {
+      "codigo_municipio_ibge": "1504059",
+      "municipio": "Mãe do Rio",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 0,
+      "com_inspecao_estadual": 1,
+      "empresas": "A J C Freires"
+     },
+     {
+      "codigo_municipio_ibge": "1500347",
+      "municipio": "Água Azul do Norte",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Frigol S.a."
+     },
+     {
+      "codigo_municipio_ibge": "1505031",
+      "municipio": "Novo Progresso",
+      "regiao": "Norte",
+      "estabelecimentos": 1,
+      "com_inspecao_federal": 1,
+      "com_inspecao_estadual": 0,
+      "empresas": "Frigomarca Ltda"
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D4",
+    "purpose": "Listar frigoríficos de bovinos com inspeção federal (exportação) no Pará, único por CNPJ",
+    "columns": [
+     "empresa",
+     "cnpj",
+     "nivel_inspecao",
+     "numero_inspecao",
+     "capacidade_valor",
+     "codigo_municipio_ibge",
+     "municipio",
+     "lat",
+     "lon"
+    ],
+    "rows": [
+     {
+      "empresa": "Jbs S/A",
+      "cnpj": "02916265013652",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "1110",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1506708",
+      "municipio": "Santana do Araguaia",
+      "lat": -9.22912,
+      "lon": -50.51356
+     },
+     {
+      "empresa": "Jbs S/A",
+      "cnpj": "02916265013733",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "807",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1506138",
+      "municipio": "Redenção",
+      "lat": -8.04898,
+      "lon": -50.02431
+     },
+     {
+      "empresa": "Jbs S/A",
+      "cnpj": "02916265013814",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2350",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1508084",
+      "municipio": "Tucumã",
+      "lat": -6.74442,
+      "lon": -51.15659
+     },
+     {
+      "empresa": "Jbs S/A",
+      "cnpj": "02916265014110",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "457",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1504208",
+      "municipio": "Marabá",
+      "lat": -5.32196,
+      "lon": -49.08384
+     },
+     {
+      "empresa": "Jbs S/A",
+      "cnpj": "02916265039023",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "5616",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1506583",
+      "municipio": "Santa Maria das Barreiras",
+      "lat": -8.59254,
+      "lon": -50.43211
+     },
+     {
+      "empresa": "Masterboi Ltda.",
+      "cnpj": "03721769000944",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2437",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1507458",
+      "municipio": "São Geraldo do Araguaia",
+      "lat": -6.37806,
+      "lon": -48.76698
+     },
+     {
+      "empresa": "Frigorífico Rio Maria Ltda",
+      "cnpj": "04749233000142",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "112",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1506161",
+      "municipio": "Rio Maria",
+      "lat": -7.41771,
+      "lon": -50.03901
+     },
+     {
+      "empresa": "Frigorifico Rio Maria Ltda",
+      "cnpj": "04749233000223",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "101",
+      "capacidade_valor": 40.0,
+      "codigo_municipio_ibge": "1502152",
+      "municipio": "Canaã dos Carajás",
+      "lat": -6.53008,
+      "lon": -49.85173
+     },
+     {
+      "empresa": "Ativo Alimentos Exportadora E Importadora Ltda",
+      "cnpj": "06128996000100",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2801",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1502400",
+      "municipio": "Castanhal",
+      "lat": -1.2956,
+      "lon": -47.90853
+     },
+     {
+      "empresa": "Tapajos Alimentos Ltda",
+      "cnpj": "06153245000305",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "3553",
+      "capacidade_valor": 3000.0,
+      "codigo_municipio_ibge": "1501451",
+      "municipio": "Belterra",
+      "lat": -2.63739,
+      "lon": -54.9358
+     },
+     {
+      "empresa": "Frigorifico Valencio Ltda",
+      "cnpj": "08915713000197",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "1891",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1508407",
+      "municipio": "Xinguara",
+      "lat": -7.10426,
+      "lon": -49.93691
+     },
+     {
+      "empresa": "Abatedouro De Bovinos Sampaio Ltda",
+      "cnpj": "09248966000117",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2258",
+      "capacidade_valor": 40.0,
+      "codigo_municipio_ibge": "1506138",
+      "municipio": "Redenção",
+      "lat": -8.0347,
+      "lon": -50.10638
+     },
+     {
+      "empresa": "Frigorifico Fortefrigo Ltda",
+      "cnpj": "10748137000182",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "372",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1505502",
+      "municipio": "Paragominas",
+      "lat": -2.98906,
+      "lon": -47.355
+     },
+     {
+      "empresa": "Frigomarca Ltda",
+      "cnpj": "11610856000286",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "4686",
+      "capacidade_valor": 40.0,
+      "codigo_municipio_ibge": "1505031",
+      "municipio": "Novo Progresso",
+      "lat": -6.76919,
+      "lon": -55.47597
+     },
+     {
+      "empresa": "America Foods Importacao E Exportacao Ltda",
+      "cnpj": "11782389000352",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "7339",
+      "capacidade_valor": null,
+      "codigo_municipio_ibge": "1502954",
+      "municipio": "Eldorado do Carajás",
+      "lat": -6.11597,
+      "lon": -49.28414
+     },
+     {
+      "empresa": "Mercurio Alimentos S/A",
+      "cnpj": "11831785000241",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "4554",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1502400",
+      "municipio": "Castanhal",
+      "lat": -1.2956,
+      "lon": -47.90853
+     },
+     {
+      "empresa": "Mercurio Alimentos S/A",
+      "cnpj": "11831785000322",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "4413",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1508407",
+      "municipio": "Xinguara",
+      "lat": -7.105,
+      "lon": -49.94592
+     },
+     {
+      "empresa": "Fts - Frigorifico Tavares Da Silva Ltda",
+      "cnpj": "25264597000374",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "4398",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1508407",
+      "municipio": "Xinguara",
+      "lat": -7.105,
+      "lon": -49.94592
+     },
+     {
+      "empresa": "M B De Carvalho Soares",
+      "cnpj": "40274289000151",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "1367",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1506807",
+      "municipio": "Santarém",
+      "lat": -2.45188,
+      "lon": -54.70756
+     },
+     {
+      "empresa": "Ramax Rondon Do Para Ltda",
+      "cnpj": "59982325000160",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2927",
+      "capacidade_valor": 40.0,
+      "codigo_municipio_ibge": "1506187",
+      "municipio": "Rondon do Pará",
+      "lat": -4.77435,
+      "lon": -48.07911
+     },
+     {
+      "empresa": "Frigol S.a.",
+      "cnpj": "68067446001068",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "2583",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1500347",
+      "municipio": "Água Azul do Norte",
+      "lat": -6.81054,
+      "lon": -50.5286
+     },
+     {
+      "empresa": "Frigol S.a.",
+      "cnpj": "68067446001572",
+      "nivel_inspecao": "SIF",
+      "numero_inspecao": "4150",
+      "capacidade_valor": 80.0,
+      "codigo_municipio_ibge": "1507300",
+      "municipio": "São Félix do Xingu",
+      "lat": -6.64143,
+      "lon": -51.97841
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D5",
+    "purpose": "Verificar anos disponíveis de rebanho bovino e total no Pará para o mapa de contexto",
+    "columns": [
+     "ano",
+     "municipios",
+     "rebanho_cab"
+    ],
+    "rows": [
+     {
+      "ano": 2025,
+      "municipios": 144,
+      "rebanho_cab": 25559452.0
+     },
+     {
+      "ano": 2024,
+      "municipios": 144,
+      "rebanho_cab": 25557665.0
+     },
+     {
+      "ano": 2023,
+      "municipios": 144,
+      "rebanho_cab": 25040621.0
+     },
+     {
+      "ano": 2022,
+      "municipios": 144,
+      "rebanho_cab": 24791060.0
+     },
+     {
+      "ano": 2021,
+      "municipios": 144,
+      "rebanho_cab": 23921005.0
+     },
+     {
+      "ano": 2020,
+      "municipios": 144,
+      "rebanho_cab": 22432348.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Frigoríficos de bovinos no Pará e tamanho do rebanho por município",
+   "metric": "ibge_bovinos_rebanho_cab",
+   "year": 2024,
+   "uf": "PA",
+   "show_facilities": true,
+   "facilities_chain": "bovinos",
+   "highlight_codes": [
+    "1502400",
+    "1504208",
+    "1506138",
+    "1508084",
+    "1508407",
+    "1507300",
+    "1502152",
+    "1506161",
+    "1507458",
+    "1506708",
+    "1506583",
+    "1505502",
+    "1505031",
+    "1501451",
+    "1506807",
+    "1506187",
+    "1502954",
+    "1501725",
+    "1500602",
+    "1503606"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Frigoríficos de bovinos no Pará e tamanho do rebanho por município",
+    "what_you_see": "Mapa interativo de PA (2024) com municípios coloridos pelo indicador escolhido, localização de frigoríficos e armazéns e 20 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (5)",
+    "summary": "Contar frigoríficos e abatedouros de bovinos por município no Pará; Listar frigoríficos de bovinos no Pará com tipo de inspeção e capacidade",
+    "what_you_see": "5 tabela(s) com os números exatos usados na resposta: Contar frigoríficos e abatedouros de bovinos por município no Pará; Listar frigoríficos de bovinos no Pará com tipo de inspeção e capacidade.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Onde ficam os frigoríficos de bovinos no Pará? Mostre no mapa."
+   }
+  ],
+  "sources": [],
+  "seconds": 17.9
+ }
+}

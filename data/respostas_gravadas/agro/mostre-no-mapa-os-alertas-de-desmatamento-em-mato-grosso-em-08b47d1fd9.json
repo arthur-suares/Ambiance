@@ -1,0 +1,150 @@
+{
+ "mode": "agro",
+ "question": "Mostre no mapa os alertas de desmatamento em Mato Grosso em 2025 em hexágonos 3D.",
+ "history": [],
+ "response": {
+  "answer": "**Conclusão:** o Mato Grosso registrou **6.829 alertas de desmatamento** em 2025, somando cerca de **5.821 km²** de área sinalizada. A maior parte está na Amazônia mato-grossense (5.290 alertas, 4.975 km²), seguida do Cerrado (1.115 alertas, 475 km²) e do Pantanal (424 alertas, 371 km²) [D1]. O mapa ao lado mostra esses avisos de satélite em **hexágonos 3D** — quanto mais alto e mais claro o hexágono, maior a área sinalizada no local.\n\n**O que está no mapa**\n- Recorte: estado de Mato Grosso (MT), ano de 2025.\n- Camada: alertas de desmatamento do sistema de monitoramento por satélite do INPE (DETER), agregados em hexágonos com relevo 3D.\n- Base de fundo escura para dar contraste aos hexágonos.\n\n**Como ler os números**\n\n| Bioma | Alertas | Área sinalizada (km²) |\n|---|---|---|\n| Amazônia | 5.290 | 4.974,5 |\n| Cerrado | 1.115 | 475,1 |\n| Pantanal | 424 | 371,3 |\n| **Total** | **6.829** | **5.820,8** |\n\nFonte: `agro.fato_inpe_deter`, base atualizada até 23/11/2026 [D1]. Cabe lembrar que um alerta de satélite é um **indício de supressão de vegetação detectada**, não uma prova de ilegalidade — a confirmação depende de vistoria em campo e do cruzamento com o cadastro ambiental rural e autorizações de supressão.\n\nQuer que eu refine a visualização? Posso, por exemplo: mostrar só os pontos individuais em vez de hexágonos, filtrar por um município específico (como Colniza, Alta Floresta ou Sinop), exibir a evolução mensal dos alertas ao longo de 2025 ou cruzar com os frigoríficos e armazéns licenciados da região.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Mostre no mapa os alertas de desmatamento em Mato Grosso em 2025 em hexágonos 3D.",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Total de alertas de desmatamento e área em km² no Mato Grosso em 2025, por bioma",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "registros",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "bioma",
+     "y": [
+      "alertas"
+     ],
+     "color": null,
+     "sort_by": "alertas",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Total de alertas de desmatamento e área em km² no Mato Grosso em 2025, por bioma",
+     "columns": [
+      "bioma",
+      "alertas",
+      "area_km2"
+     ],
+     "rows": [
+      {
+       "bioma": "AMAZONIA",
+       "alertas": 5290,
+       "area_km2": 4974.51
+      },
+      {
+       "bioma": "CERRADO",
+       "alertas": 1115,
+       "area_km2": 475.08
+      },
+      {
+       "bioma": "PANTANAL",
+       "alertas": 424,
+       "area_km2": 371.25
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 8845,
+  "output_tokens": 1179,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 10024,
+  "llm_calls": 2,
+  "llm_trace_id": "70b62a78159f",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Total de alertas de desmatamento e área em km² no Mato Grosso em 2025, por bioma",
+    "ok": true,
+    "rows": 3,
+    "seconds": 0.17,
+    "output": "SELECT bioma, count(*) AS alertas, round(sum(area_mun_km2)::numeric, 2) AS area_km2 FROM agro.fato_inpe_deter WHERE ano = 2025 AND uf = 'MT' GROUP BY bioma ORDER BY area_km2 DESC"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Total de alertas de desmatamento e área em km² no Mato Grosso em 2025, por bioma",
+    "columns": [
+     "bioma",
+     "alertas",
+     "area_km2"
+    ],
+    "rows": [
+     {
+      "bioma": "AMAZONIA",
+      "alertas": 5290,
+      "area_km2": 4974.51
+     },
+     {
+      "bioma": "CERRADO",
+      "alertas": 1115,
+      "area_km2": 475.08
+     },
+     {
+      "bioma": "PANTANAL",
+      "alertas": 424,
+      "area_km2": 371.25
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Alertas de desmatamento em Mato Grosso (2025) — hexágonos 3D",
+   "uf": "MT",
+   "show_deter": true,
+   "deter_year": 2025,
+   "deter_mode": "hex",
+   "view_3d": true,
+   "basemap": "dark"
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Alertas de desmatamento em Mato Grosso (2025) — hexágonos 3D",
+    "what_you_see": "Mapa interativo de MT (2025) com municípios coloridos pelo indicador escolhido, alertas recentes de desmatamento por satélite (colunas em 3D).",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Total de alertas de desmatamento e área em km² no Mato Grosso em 2025, por bioma",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Total de alertas de desmatamento e área em km² no Mato Grosso em 2025, por bioma.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Mostre no mapa os alertas de desmatamento em Mato Grosso em 2025 em hexágonos 3D."
+   }
+  ],
+  "sources": [],
+  "seconds": 6.5
+ }
+}

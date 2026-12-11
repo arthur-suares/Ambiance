@@ -127,19 +127,6 @@ def _network_response(endpoint, query):
 
 def handle_map_get(handler: BaseHTTPRequestHandler) -> bool:
     path = urlsplit(handler.path)
-    assets = {
-        "/mapa": ("network.html", "text/html; charset=utf-8"),
-        "/mapa/": ("network.html", "text/html; charset=utf-8"),
-        "/mapa/fluxo": ("map.html", "text/html; charset=utf-8"),
-        "/mapa/network.css": ("network.css", "text/css; charset=utf-8"),
-        "/mapa/network.js": ("network.js", "text/javascript; charset=utf-8"),
-        "/mapa/map.css": ("map.css", "text/css; charset=utf-8"),
-        "/mapa/map.js": ("map.js", "text/javascript; charset=utf-8"),
-    }
-    if path.path in assets:
-        name, content_type = assets[path.path]
-        handler._send(200, content_type, (WEB_ROOT / name).read_bytes())
-        return True
     network_endpoints = ("/api/map/network", "/api/map/edge")
     if path.path not in ("/api/map/flows", "/api/map/route", *network_endpoints):
         return False

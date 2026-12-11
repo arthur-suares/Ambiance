@@ -1,0 +1,864 @@
+{
+ "mode": "agro",
+ "question": "Para onde vai a soja exportada de Primavera do Leste e qual a exposição ao desmatamento?",
+ "history": [
+  "mostre os focos de alerta de desmatamento em altamira em 2024 como pontos no mapa",
+  "mostre os focos de alerta de desmatamento em altamira em 2024 como pontos no mapa",
+  "para onde vai a soja exportada de sorriso e qual a exposicao ao desmatamento",
+  "para onde vai a soja exportada de sorriso e qual a exposicao ao desmatamento"
+ ],
+ "response": {
+  "answer": "Em 2022, a soja de Primavera do Leste (MT) foi quase toda para a China (cerca de 800 mil t, ~78% do volume) e saiu pelos portos de Santos, Barcarenha e São Luís; a exposição ao desmatamento associada no ano foi pequena e decrescente (289 ha em 2022, contra 2.729 ha em 2013), com ~54 mil tCO2e de emissões líquidas [D1][D2].\n\n**Principais destinos (2022, ano mais recente da base):**\n| Destino | Volume (t) | Valor (US$ FOB) | Exposição (ha) |\n|---|---|---|---|\n| China | 799.203 | 467,0 mi | 222,0 |\n| Países Baixos | 28.199 | 16,3 mi | 7,8 |\n| Taiwan | 23.210 | 13,6 mi | 6,4 |\n| Irã | 18.302 | 10,7 mi | 5,1 |\n| Turquia | 17.907 | 10,3 mi | 5,0 |\n\n- Total exportado: **1.040.991 t** e **US$ 607,2 milhões**; exposição total **289,2 ha**; emissões líquidas **~54,0 mil tCO2e** [D2].\n- Portos: **Santos** (maior parte), **Barcarena** e **São Luís**, com o polo logístico de origem em Primavera do Leste [D1].\n- A exposição caiu 89% desde 2013 (2.729 ha → 289 ha), sugerindo melhora na rastreabilidade/área de origem [D2].\n- Atenção: parte dos fluxos da Trase não tem município rastreado (parcela \"sem origem identificada\"), então os volumes por destino são um piso.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Para onde vai a soja exportada de Primavera do Leste e qual a exposição ao desmatamento?",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Destinos e portos da soja exportada de Primavera do Leste no ano mais recente, com exposição ao desmatamento",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "t",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "pais_destino",
+     "y": [
+      "volume_t"
+     ],
+     "color": null,
+     "sort_by": "volume_t",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    },
+    {
+     "id": "result-chart-D2",
+     "kind": "line",
+     "title": "Série anual de volume, valor e exposição ao desmatamento da soja de Primavera do Leste",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "t",
+     "source": "PostgreSQL · base consultada no Ambiance [D2]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "volume_t"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Destinos e portos da soja exportada de Primavera do Leste no ano mais recente, com exposição ao desmatamento",
+     "columns": [
+      "ano",
+      "pais_destino",
+      "porto_exportacao",
+      "hub_logistico",
+      "volume_t",
+      "valor_usd",
+      "exposicao_ha",
+      "emissoes_tco2e"
+     ],
+     "rows": [
+      {
+       "ano": 2022,
+       "pais_destino": "CHINA (MAINLAND)",
+       "porto_exportacao": "SANTOS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 517061.48559420963,
+       "valor_usd": 303530619.710884,
+       "exposicao_ha": 143.63382042123507,
+       "emissoes_tco2e": 26801.010437336467
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "CHINA (MAINLAND)",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 194873.1248603943,
+       "valor_usd": 112568873.7266305,
+       "exposicao_ha": 54.13354543113466,
+       "emissoes_tco2e": 10100.91990768558
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "CHINA (MAINLAND)",
+       "porto_exportacao": "SAO LUIS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 87268.31944860911,
+       "valor_usd": 50910137.986782596,
+       "exposicao_ha": 24.242150060232195,
+       "emissoes_tco2e": 4523.406220635512
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "NETHERLANDS",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 28198.54994089,
+       "valor_usd": 16288952.15719,
+       "exposicao_ha": 7.833237576556,
+       "emissoes_tco2e": 1461.6242987340001
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "TAIWAN",
+       "porto_exportacao": "SANTOS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 23209.9814581922,
+       "valor_usd": 13624956.1256364,
+       "exposicao_ha": 6.4474697915545995,
+       "emissoes_tco2e": 1203.05026121992
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "IRAN",
+       "porto_exportacao": "SANTOS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 18302.289616824,
+       "valor_usd": 10743993.63381,
+       "exposicao_ha": 5.0841686208687005,
+       "emissoes_tco2e": 948.6683280684
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "TURKEY",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 17907.4610421197,
+       "valor_usd": 10344282.8366471,
+       "exposicao_ha": 4.9744897177294,
+       "emissoes_tco2e": 928.2030545063399
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "THAILAND",
+       "porto_exportacao": "SANTOS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 16153.16256877,
+       "valor_usd": 9482391.517046,
+       "exposicao_ha": 4.487165484727,
+       "emissoes_tco2e": 837.2719505573
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "ALGERIA",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 16075.145367662,
+       "valor_usd": 9285841.802586999,
+       "exposicao_ha": 4.4654931904861,
+       "emissoes_tco2e": 833.2280604599
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "VIETNAM",
+       "porto_exportacao": "SANTOS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 14141.316394843801,
+       "valor_usd": 8301377.3959996,
+       "exposicao_ha": 3.9282974194905003,
+       "emissoes_tco2e": 732.99129572674
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "BANGLADESH",
+       "porto_exportacao": "SANTOS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 9691.591898044,
+       "valor_usd": 5689255.488472,
+       "exposicao_ha": 2.692214386612,
+       "emissoes_tco2e": 502.34732783270005
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "RUSSIAN FEDERATION",
+       "porto_exportacao": "SANTANA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 9287.53751613,
+       "valor_usd": 4888732.30038,
+       "exposicao_ha": 2.57997265879,
+       "emissoes_tco2e": 481.403850107
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "PAKISTAN",
+       "porto_exportacao": "SANTOS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 8677.465308361,
+       "valor_usd": 5093932.725497,
+       "exposicao_ha": 2.410501513913,
+       "emissoes_tco2e": 449.78178568400006
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "THAILAND",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 8260.34109981,
+       "valor_usd": 4771603.54907,
+       "exposicao_ha": 2.29462913639,
+       "emissoes_tco2e": 428.16085552699997
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "MEXICO",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 7512.433445051,
+       "valor_usd": 4339573.10667,
+       "exposicao_ha": 2.0868688665399997,
+       "emissoes_tco2e": 389.3943230738
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "SPAIN",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 7231.576078655001,
+       "valor_usd": 4177335.253516,
+       "exposicao_ha": 2.0088498733335,
+       "emissoes_tco2e": 374.8365549591
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "RUSSIAN FEDERATION",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 7122.083290792,
+       "valor_usd": 4114086.5124739995,
+       "exposicao_ha": 1.9784340178420001,
+       "emissoes_tco2e": 369.1611808852
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "JAPAN",
+       "porto_exportacao": "SANTOS",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 6271.469302751001,
+       "valor_usd": 3681540.8167029996,
+       "exposicao_ha": 1.7421430926605,
+       "emissoes_tco2e": 325.07103879010003
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "PORTUGAL",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 5974.76158287,
+       "valor_usd": 3451333.69546,
+       "exposicao_ha": 1.659721050907,
+       "emissoes_tco2e": 309.691694323
+      },
+      {
+       "ano": 2022,
+       "pais_destino": "SAUDI ARABIA",
+       "porto_exportacao": "BARCARENA",
+       "hub_logistico": "PRIMAVERA DO LESTE",
+       "volume_t": 5143.06065678,
+       "valor_usd": 2970899.892207,
+       "exposicao_ha": 1.428683959978,
+       "emissoes_tco2e": 266.58187891069997
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Série anual de volume, valor e exposição ao desmatamento da soja de Primavera do Leste",
+     "columns": [
+      "ano",
+      "volume_t",
+      "valor_usd",
+      "exposicao_ha",
+      "emissoes_tco2e"
+     ],
+     "rows": [
+      {
+       "ano": 2004,
+       "volume_t": 736721.001940522,
+       "valor_usd": 230228850.245331,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2005,
+       "volume_t": 684545.9310810673,
+       "valor_usd": 162233447.58108288,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2006,
+       "volume_t": 550430.000626,
+       "valor_usd": 22630598.0,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2007,
+       "volume_t": 620200.0026956229,
+       "valor_usd": 116097683.3711007,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2008,
+       "volume_t": 656181.6332593751,
+       "valor_usd": 210342768.73693153,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2009,
+       "volume_t": 655036.2120604052,
+       "valor_usd": 261940519.64098355,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2010,
+       "volume_t": 702982.8973106099,
+       "valor_usd": 193770459.38918397,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2011,
+       "volume_t": 752838.4523038531,
+       "valor_usd": 255533302.2532791,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2012,
+       "volume_t": 742791.4222415938,
+       "valor_usd": 392972147.2362344,
+       "exposicao_ha": null,
+       "emissoes_tco2e": null
+      },
+      {
+       "ano": 2013,
+       "volume_t": 752168.8576786771,
+       "valor_usd": 400345612.3586088,
+       "exposicao_ha": 2729.1006218300317,
+       "emissoes_tco2e": 383349.95596384583
+      },
+      {
+       "ano": 2014,
+       "volume_t": 783635.0068057677,
+       "valor_usd": 389095863.81994104,
+       "exposicao_ha": 1621.7983234921826,
+       "emissoes_tco2e": 226830.10873977508
+      },
+      {
+       "ano": 2015,
+       "volume_t": 806229.1308147468,
+       "valor_usd": 283073178.68175,
+       "exposicao_ha": 1719.6487649414535,
+       "emissoes_tco2e": 239093.13379794074
+      },
+      {
+       "ano": 2016,
+       "volume_t": 737648.8511565576,
+       "valor_usd": 221968863.0312858,
+       "exposicao_ha": 816.9310208946429,
+       "emissoes_tco2e": 124717.77354734358
+      },
+      {
+       "ano": 2017,
+       "volume_t": 829166.4058645793,
+       "valor_usd": 302703901.10357636,
+       "exposicao_ha": 1139.3446482357735,
+       "emissoes_tco2e": 159063.83919962106
+      },
+      {
+       "ano": 2018,
+       "volume_t": 890259.487833801,
+       "valor_usd": 251038529.48482898,
+       "exposicao_ha": 520.7035685324452,
+       "emissoes_tco2e": 94455.2434693104
+      },
+      {
+       "ano": 2019,
+       "volume_t": 800016.4770312036,
+       "valor_usd": 236221195.20166376,
+       "exposicao_ha": 515.8370447560126,
+       "emissoes_tco2e": 100550.92870645408
+      },
+      {
+       "ano": 2020,
+       "volume_t": 859686.6395354228,
+       "valor_usd": 293384725.0153883,
+       "exposicao_ha": 486.04063716139206,
+       "emissoes_tco2e": 85440.6649251992
+      },
+      {
+       "ano": 2021,
+       "volume_t": 937973.4553128442,
+       "valor_usd": 442403187.90112406,
+       "exposicao_ha": 363.8473593153473,
+       "emissoes_tco2e": 73055.50192015084
+      },
+      {
+       "ano": 2022,
+       "volume_t": 1040990.5530842441,
+       "valor_usd": 607245818.6849283,
+       "exposicao_ha": 289.1753772571987,
+       "emissoes_tco2e": 53957.99040477422
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 2735,
+  "output_tokens": 1039,
+  "cache_read_tokens": 17056,
+  "cache_creation_tokens": 0,
+  "total_tokens": 20830,
+  "llm_calls": 3,
+  "llm_trace_id": "abfa15cd3a1d",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Destinos e portos da soja exportada de Primavera do Leste no ano mais recente, com exposição ao desmatamento",
+    "ok": true,
+    "rows": 20,
+    "seconds": 0.02,
+    "output": "SELECT ano, pais_destino, porto_exportacao, hub_logistico, SUM(volume_t) AS volume_t, SUM(valor_usd) AS valor_usd, SUM(exposicao_desmatamento_ha) AS exposicao_ha, SUM(emissoes_liquidas_tco2e) AS emissoes_tco2e FROM gold.mv_rede_fluxos WHERE produto = 'soja' AND codigo_municipio_ibge = '5107040' AND ano = (SELECT MAX(ano) FROM gold.mv_rede_fluxos WHERE produto='soja' AND codigo_municipio_ibge='5107040') GROUP BY 1,2,3,4 ORDER BY volume_t DESC LIMIT 20"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Série anual de volume, valor e exposição ao desmatamento da soja de Primavera do Leste",
+    "ok": true,
+    "rows": 19,
+    "seconds": 0.01,
+    "output": "SELECT ano, SUM(volume_t) AS volume_t, SUM(valor_usd) AS valor_usd, SUM(exposicao_desmatamento_ha) AS exposicao_ha, SUM(emissoes_liquidas_tco2e) AS emissoes_tco2e FROM gold.mv_rede_fluxos WHERE produto='soja' AND codigo_municipio_ibge='5107040' GROUP BY ano ORDER BY ano"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Destinos e portos da soja exportada de Primavera do Leste no ano mais recente, com exposição ao desmatamento",
+    "columns": [
+     "ano",
+     "pais_destino",
+     "porto_exportacao",
+     "hub_logistico",
+     "volume_t",
+     "valor_usd",
+     "exposicao_ha",
+     "emissoes_tco2e"
+    ],
+    "rows": [
+     {
+      "ano": 2022,
+      "pais_destino": "CHINA (MAINLAND)",
+      "porto_exportacao": "SANTOS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 517061.48559420963,
+      "valor_usd": 303530619.710884,
+      "exposicao_ha": 143.63382042123507,
+      "emissoes_tco2e": 26801.010437336467
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "CHINA (MAINLAND)",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 194873.1248603943,
+      "valor_usd": 112568873.7266305,
+      "exposicao_ha": 54.13354543113466,
+      "emissoes_tco2e": 10100.91990768558
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "CHINA (MAINLAND)",
+      "porto_exportacao": "SAO LUIS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 87268.31944860911,
+      "valor_usd": 50910137.986782596,
+      "exposicao_ha": 24.242150060232195,
+      "emissoes_tco2e": 4523.406220635512
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "NETHERLANDS",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 28198.54994089,
+      "valor_usd": 16288952.15719,
+      "exposicao_ha": 7.833237576556,
+      "emissoes_tco2e": 1461.6242987340001
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "TAIWAN",
+      "porto_exportacao": "SANTOS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 23209.9814581922,
+      "valor_usd": 13624956.1256364,
+      "exposicao_ha": 6.4474697915545995,
+      "emissoes_tco2e": 1203.05026121992
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "IRAN",
+      "porto_exportacao": "SANTOS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 18302.289616824,
+      "valor_usd": 10743993.63381,
+      "exposicao_ha": 5.0841686208687005,
+      "emissoes_tco2e": 948.6683280684
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "TURKEY",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 17907.4610421197,
+      "valor_usd": 10344282.8366471,
+      "exposicao_ha": 4.9744897177294,
+      "emissoes_tco2e": 928.2030545063399
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "THAILAND",
+      "porto_exportacao": "SANTOS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 16153.16256877,
+      "valor_usd": 9482391.517046,
+      "exposicao_ha": 4.487165484727,
+      "emissoes_tco2e": 837.2719505573
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "ALGERIA",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 16075.145367662,
+      "valor_usd": 9285841.802586999,
+      "exposicao_ha": 4.4654931904861,
+      "emissoes_tco2e": 833.2280604599
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "VIETNAM",
+      "porto_exportacao": "SANTOS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 14141.316394843801,
+      "valor_usd": 8301377.3959996,
+      "exposicao_ha": 3.9282974194905003,
+      "emissoes_tco2e": 732.99129572674
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "BANGLADESH",
+      "porto_exportacao": "SANTOS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 9691.591898044,
+      "valor_usd": 5689255.488472,
+      "exposicao_ha": 2.692214386612,
+      "emissoes_tco2e": 502.34732783270005
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "RUSSIAN FEDERATION",
+      "porto_exportacao": "SANTANA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 9287.53751613,
+      "valor_usd": 4888732.30038,
+      "exposicao_ha": 2.57997265879,
+      "emissoes_tco2e": 481.403850107
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "PAKISTAN",
+      "porto_exportacao": "SANTOS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 8677.465308361,
+      "valor_usd": 5093932.725497,
+      "exposicao_ha": 2.410501513913,
+      "emissoes_tco2e": 449.78178568400006
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "THAILAND",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 8260.34109981,
+      "valor_usd": 4771603.54907,
+      "exposicao_ha": 2.29462913639,
+      "emissoes_tco2e": 428.16085552699997
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "MEXICO",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 7512.433445051,
+      "valor_usd": 4339573.10667,
+      "exposicao_ha": 2.0868688665399997,
+      "emissoes_tco2e": 389.3943230738
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "SPAIN",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 7231.576078655001,
+      "valor_usd": 4177335.253516,
+      "exposicao_ha": 2.0088498733335,
+      "emissoes_tco2e": 374.8365549591
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "RUSSIAN FEDERATION",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 7122.083290792,
+      "valor_usd": 4114086.5124739995,
+      "exposicao_ha": 1.9784340178420001,
+      "emissoes_tco2e": 369.1611808852
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "JAPAN",
+      "porto_exportacao": "SANTOS",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 6271.469302751001,
+      "valor_usd": 3681540.8167029996,
+      "exposicao_ha": 1.7421430926605,
+      "emissoes_tco2e": 325.07103879010003
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "PORTUGAL",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 5974.76158287,
+      "valor_usd": 3451333.69546,
+      "exposicao_ha": 1.659721050907,
+      "emissoes_tco2e": 309.691694323
+     },
+     {
+      "ano": 2022,
+      "pais_destino": "SAUDI ARABIA",
+      "porto_exportacao": "BARCARENA",
+      "hub_logistico": "PRIMAVERA DO LESTE",
+      "volume_t": 5143.06065678,
+      "valor_usd": 2970899.892207,
+      "exposicao_ha": 1.428683959978,
+      "emissoes_tco2e": 266.58187891069997
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Série anual de volume, valor e exposição ao desmatamento da soja de Primavera do Leste",
+    "columns": [
+     "ano",
+     "volume_t",
+     "valor_usd",
+     "exposicao_ha",
+     "emissoes_tco2e"
+    ],
+    "rows": [
+     {
+      "ano": 2004,
+      "volume_t": 736721.001940522,
+      "valor_usd": 230228850.245331,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2005,
+      "volume_t": 684545.9310810673,
+      "valor_usd": 162233447.58108288,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2006,
+      "volume_t": 550430.000626,
+      "valor_usd": 22630598.0,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2007,
+      "volume_t": 620200.0026956229,
+      "valor_usd": 116097683.3711007,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2008,
+      "volume_t": 656181.6332593751,
+      "valor_usd": 210342768.73693153,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2009,
+      "volume_t": 655036.2120604052,
+      "valor_usd": 261940519.64098355,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2010,
+      "volume_t": 702982.8973106099,
+      "valor_usd": 193770459.38918397,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2011,
+      "volume_t": 752838.4523038531,
+      "valor_usd": 255533302.2532791,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2012,
+      "volume_t": 742791.4222415938,
+      "valor_usd": 392972147.2362344,
+      "exposicao_ha": null,
+      "emissoes_tco2e": null
+     },
+     {
+      "ano": 2013,
+      "volume_t": 752168.8576786771,
+      "valor_usd": 400345612.3586088,
+      "exposicao_ha": 2729.1006218300317,
+      "emissoes_tco2e": 383349.95596384583
+     },
+     {
+      "ano": 2014,
+      "volume_t": 783635.0068057677,
+      "valor_usd": 389095863.81994104,
+      "exposicao_ha": 1621.7983234921826,
+      "emissoes_tco2e": 226830.10873977508
+     },
+     {
+      "ano": 2015,
+      "volume_t": 806229.1308147468,
+      "valor_usd": 283073178.68175,
+      "exposicao_ha": 1719.6487649414535,
+      "emissoes_tco2e": 239093.13379794074
+     },
+     {
+      "ano": 2016,
+      "volume_t": 737648.8511565576,
+      "valor_usd": 221968863.0312858,
+      "exposicao_ha": 816.9310208946429,
+      "emissoes_tco2e": 124717.77354734358
+     },
+     {
+      "ano": 2017,
+      "volume_t": 829166.4058645793,
+      "valor_usd": 302703901.10357636,
+      "exposicao_ha": 1139.3446482357735,
+      "emissoes_tco2e": 159063.83919962106
+     },
+     {
+      "ano": 2018,
+      "volume_t": 890259.487833801,
+      "valor_usd": 251038529.48482898,
+      "exposicao_ha": 520.7035685324452,
+      "emissoes_tco2e": 94455.2434693104
+     },
+     {
+      "ano": 2019,
+      "volume_t": 800016.4770312036,
+      "valor_usd": 236221195.20166376,
+      "exposicao_ha": 515.8370447560126,
+      "emissoes_tco2e": 100550.92870645408
+     },
+     {
+      "ano": 2020,
+      "volume_t": 859686.6395354228,
+      "valor_usd": 293384725.0153883,
+      "exposicao_ha": 486.04063716139206,
+      "emissoes_tco2e": 85440.6649251992
+     },
+     {
+      "ano": 2021,
+      "volume_t": 937973.4553128442,
+      "valor_usd": 442403187.90112406,
+      "exposicao_ha": 363.8473593153473,
+      "emissoes_tco2e": 73055.50192015084
+     },
+     {
+      "ano": 2022,
+      "volume_t": 1040990.5530842441,
+      "valor_usd": 607245818.6849283,
+      "exposicao_ha": 289.1753772571987,
+      "emissoes_tco2e": 53957.99040477422
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Soja de Primavera do Leste (MT): fluxos de exportação e exposição ao desmatamento",
+   "metric": "trase_soja_volume_t",
+   "year": 2022,
+   "municipality_code": "5107040",
+   "highlight_codes": [
+    "5107040"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Soja de Primavera do Leste (MT): fluxos de exportação e exposição ao desmatamento",
+    "what_you_see": "Mapa interativo de Brasil (2022) com municípios coloridos pelo indicador escolhido e 1 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (2)",
+    "summary": "Destinos e portos da soja exportada de Primavera do Leste no ano mais recente, com exposição ao desmatamento; Série anual de volume, valor e exposição ao desmatamento da soja de Primavera do Leste",
+    "what_you_see": "2 tabela(s) com os números exatos usados na resposta: Destinos e portos da soja exportada de Primavera do Leste no ano mais recente, com exposição ao desmatamento; Série anual de volume, valor e exposição ao desmatamento da soja de Primavera do Leste.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Para onde vai a soja exportada de Primavera do Leste e qual a exposição ao desmatamento?"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 7.3,
+  "estimated_cost_usd": 0.000721
+ }
+}

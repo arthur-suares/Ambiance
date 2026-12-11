@@ -11,6 +11,12 @@ EXTRA_METRICS = {
 }
 METRICS = {**CHOROPLETH_METRICS, **EXTRA_METRICS}
 DETER_GRID = 0.25
+# Num município, células de 0,25° (~28 km) viram uma ou duas manchas; ~2 km mostra onde os alertas se concentram.
+DETER_GRID_MUNICIPALITY = 0.02
+
+
+def _deter_grid(code):
+    return DETER_GRID_MUNICIPALITY if code else DETER_GRID
 
 
 def _time_scope(request, metric):
@@ -62,6 +68,7 @@ def _territory(request):
 
 def _deter(periods, scope, metric):
     uf, bioma, code, _ = scope
+    grid = _deter_grid(code)
     monthly = len(periods[0]) == 7
     group = "to_char(view_date, 'YYYY-MM')" if monthly else "ano::text"
     filters = ["lat IS NOT NULL", "lon IS NOT NULL"]
@@ -78,8 +85,8 @@ def _deter(periods, scope, metric):
         """, params[2:])
         coverage = cur.fetchone()
         cur.execute(f"""
-            SELECT {group} AS period, floor(lon / {DETER_GRID}) AS x,
-                   floor(lat / {DETER_GRID}) AS y, COUNT(*) AS count,
+            SELECT {group} AS period, floor(lon / {grid}) AS x,
+                   floor(lat / {grid}) AS y, COUNT(*) AS count,
                    SUM(area_mun_km2) AS area
             FROM agro.fato_inpe_deter
             WHERE {group} BETWEEN %s AND %s AND {' AND '.join(filters)}
@@ -91,7 +98,7 @@ def _deter(periods, scope, metric):
     for row in rows:
         frame = result.setdefault(row["period"], {"cells": [], "records": 0})
         frame["records"] += row["count"]
-        frame["cells"].append({"position": [(row["x"] + 0.5) * DETER_GRID, (row["y"] + 0.5) * DETER_GRID],
+        frame["cells"].append({"position": [(row["x"] + 0.5) * grid, (row["y"] + 0.5) * grid],
                                "value": row[weight]})
     for frame in result.values():
         values = [cell["value"] for cell in frame["cells"] if cell["value"] is not None]
@@ -208,6 +215,6 @@ def get_temporal(request):
         "scope": " · ".join(filter(None, [focus["name"] if focus else "", bioma])) or "Brasil",
         "uf": uf, "code": code, "bioma": bioma, "classes": classes, "focus": focus, "grain": grain, "mode": mode,
         "frames": frames, "facts": _facts(frames), "max": scale,
-        "freshness": freshness, "grid_degrees": DETER_GRID if mode == "cells" else None,
+        "freshness": freshness, "grid_degrees": _deter_grid(code) if mode == "cells" else None,
         "method_url": "/metodologia#" + metric,
     }

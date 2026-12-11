@@ -163,7 +163,7 @@ def main():
     # Comandos que leem o DuckDB da carne bovina: confere uma vez, aqui, se o banco precisa ser
     # (re)gerado. O "serve" faz o mesmo em src/web.py. Durante as consultas o banco nunca é
     # reconstruído. Os comandos soy-* usam o banco próprio da soja (gerado por ingest-soy).
-    no_duckdb = {"build-db", "reload", "dictionary", "init-vector-db", "vector-stats", "ingest-laws", "search",
+    no_duckdb = {"serve", "build-db", "reload", "dictionary", "init-vector-db", "vector-stats", "ingest-laws", "search",
                  "soy-profile", "ingest-soy", "soy-top-municipalities", "soy-top-exporters",
                  "soy-top-destinations", "soy-trend", "soy-exposure", "dashboard"}
     if args.command not in no_duckdb and (args.command != "ask" or use_agent):
@@ -302,7 +302,7 @@ def main():
         print(f"\n(tokens: {result.input_tokens} entrada, {result.output_tokens} saída)")
     elif args.command == "serve":
         from src.web import serve
-        serve(args.port)
+        serve(args.port, preload=False)
     elif args.command == "dashboard":
         import webbrowser
         from src.config import DUCKDB_PATH

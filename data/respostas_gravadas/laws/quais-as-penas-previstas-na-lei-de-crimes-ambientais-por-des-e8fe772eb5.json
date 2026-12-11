@@ -1,0 +1,97 @@
+{
+ "mode": "laws",
+ "question": "Quais as penas previstas na Lei de Crimes Ambientais por destruir floresta em área de preservação permanente?",
+ "history": [],
+ "response": {
+  "answer": "## Pena principal: destruir ou danificar floresta de preservação permanente\n\nO art. 38 da Lei nº 9.605/1998 (Lei de Crimes Ambientais) prevê para quem \"destruir ou danificar floresta considerada de preservação permanente, mesmo que em formação, ou utilizá-la com infringência das normas de proteção\":\n\n- **Detenção de 1 a 3 anos, ou multa, ou ambas as penas cumulativamente** [1].\n- Se o crime for **culposo** (sem intenção), a pena é **reduzida à metade** [1].\n\n## Pena relacionada: cortar árvores em APP sem permissão\n\nO art. 39 da mesma lei trata especificamente de \"cortar árvores em floresta considerada de preservação permanente, sem permissão da autoridade competente\" [3]. A pena é a mesma faixa:\n\n- **Detenção de 1 a 3 anos, ou multa, ou ambas cumulativamente** [3].\n\nA diferença entre os dois está no verbo e na conduta: o art. 38 alcança destruir, danificar ou usar a área em desacordo com as normas de proteção [1]; o art. 39 alcança o corte de árvores sem autorização [3]. Ambos são crimes contra a flora, na mesma seção da lei.\n\n## Outros dispositivos que aparecem nos trechos, mas não são o caso central\n\nVale distinguir para evitar confusão, porque os trechos trazem artigos com penas diferentes:\n\n- **Art. 50** — destruir ou danificar florestas nativas ou plantadas, ou vegetação fixadora de dunas e protetora de mangues, \"objeto de especial preservação\": detenção de **3 meses a 1 ano, e multa** [5]. É uma pena menor, e o trecho não afirma que se aplique a APP.\n- **Art. 38-A** — destruir ou danificar vegetação primária ou secundária em estágio avançado ou médio do **Bioma Mata Atlântica**: detenção de **1 a 3 anos, ou multa, ou ambas**, reduzida à metade se culposo [4].\n- **Art. 40** — dano direto ou indireto a **Unidades de Conservação** e às áreas do art. 27 do Decreto nº 99.274/1990: reclusão de **1 a 5 anos**, com agravante se afetar espécies ameaçadas em UC de proteção integral, e pena reduzida à metade se culposo [2].\n- **Art. 44** — extrair pedra, areia, cal ou minerais de florestas de domínio público ou de preservação permanente sem prévia autorização: detenção de **6 meses a 1 ano, e multa** [6].\n\n## O que os trechos não respondem\n\nOs documentos fornecidos **não definem o que é \"floresta considerada de preservação permanente\"** — isso vem do Código Florestal (Lei nº 12.651/2012), que não está entre os trechos. Também não trazem regras de dosimetria, circunstâncias agravantes/atenuantes gerais, nem a diferença entre responsabilidade penal e administrativa.\n\nPor fim, não é possível, com esses trechos, afirmar que um imóvel, empresa ou cadeia específica cometeu o crime. Isso exigiria dados do imóvel (CAR, autorização de supressão, embargos, localização em APP ou UC) que não estão disponíveis aqui. Indicadores de exposição ao desmatamento, como os do Trase, são estimativas associadas à cadeia, não prova de irregularidade.",
+  "stop_reason": "end_turn",
+  "input_tokens": 15,
+  "output_tokens": 1117,
+  "seconds": 7.2,
+  "domain": "law",
+  "context": "<documentos>\n<documento indice=\"1\" lei=\"Lei nº 9.605/1998 – Lei de Crimes Ambientais\" artigo=\"38\" fonte=\"https://www.planalto.gov.br/ccivil_03/leis/l9605.htm\">\nLei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 38. Destruir ou danificar floresta considerada de preservação permanente, mesmo que em formação, ou utilizá-la com infringência das normas de proteção:\nPena - detenção, de um a três anos, ou multa, ou ambas as penas cumulativamente.\nParágrafo único. Se o crime for culposo, a pena será reduzida à metade.\n</documento>\n<documento indice=\"2\" lei=\"Lei nº 9.605/1998 – Lei de Crimes Ambientais\" artigo=\"40\" fonte=\"https://www.planalto.gov.br/ccivil_03/leis/l9605.htm\">\nLei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 40. Causar dano direto ou indireto às Unidades de Conservação e às áreas de que trata o art. 27 do Decreto nº 99.274, de 6 de junho de 1990, independentemente de sua localização:\nPena - reclusão, de um a cinco anos.\n§ 1o Entende-se por Unidades de Conservação de Proteção Integral as Estações Ecológicas, as Reservas Biológicas, os Parques Nacionais, os Monumentos Naturais e os Refúgios de Vida Silvestre. (Redação dada pela Lei nº 9.985, de 2000)\n§ 2o A ocorrência de dano afetando espécies ameaçadas de extinção no interior das Unidades de Conservação de Proteção Integral será considerada circunstância agravante para a fixação da pena. (Redação dada pela Lei nº 9.985, de 2000)\n§ 3º Se o crime for culposo, a pena será reduzida à metade.\n</documento>\n<documento indice=\"3\" lei=\"Lei nº 9.605/1998 – Lei de Crimes Ambientais\" artigo=\"39\" fonte=\"https://www.planalto.gov.br/ccivil_03/leis/l9605.htm\">\nLei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 39. Cortar árvores em floresta considerada de preservação permanente, sem permissão da autoridade competente:\nPena - detenção, de um a três anos, ou multa, ou ambas as penas cumulativamente.\n</documento>\n<documento indice=\"4\" lei=\"Lei nº 9.605/1998 – Lei de Crimes Ambientais\" artigo=\"38-A\" fonte=\"https://www.planalto.gov.br/ccivil_03/leis/l9605.htm\">\nLei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 38-A. Destruir ou danificar vegetação primária ou secundária, em estágio avançado ou médio de regeneração, do Bioma Mata Atlântica, ou utilizá-la com infringência das normas de proteção: (Incluído pela Lei nº 11.428, de 2006).\nPena - detenção, de 1 (um) a 3 (três) anos, ou multa, ou ambas as penas cumulativamente. (Incluído pela Lei nº 11.428, de 2006).\nParágrafo único. Se o crime for culposo, a pena será reduzida à metade. (Incluído pela Lei nº 11.428, de 2006).\n</documento>\n<documento indice=\"5\" lei=\"Lei nº 9.605/1998 – Lei de Crimes Ambientais\" artigo=\"50\" fonte=\"https://www.planalto.gov.br/ccivil_03/leis/l9605.htm\">\nLei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 50. Destruir ou danificar florestas nativas ou plantadas ou vegetação fixadora de dunas, protetora de mangues, objeto de especial preservação:\nPena - detenção, de três meses a um ano, e multa.\n</documento>\n<documento indice=\"6\" lei=\"Lei nº 9.605/1998 – Lei de Crimes Ambientais\" artigo=\"44\" fonte=\"https://www.planalto.gov.br/ccivil_03/leis/l9605.htm\">\nLei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 44. Extrair de florestas de domínio público ou consideradas de preservação permanente, sem prévia autorização, pedra, areia, cal ou qualquer espécie de minerais:\nPena - detenção, de seis meses a um ano, e multa.\n</documento>\n</documentos>",
+  "available_views": [
+   {
+    "key": "laws",
+    "label": "Trechos da Lei (6)",
+    "summary": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "what_you_see": "6 trecho(s) da legislação ambiental federal citados na resposta (Lei nº 9.605/1998 – Lei de Crimes Ambientais).",
+    "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial."
+   }
+  ],
+  "sources": [
+   {
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "38",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 38. Destruir ou danificar floresta considerada de preservação permanente, mesmo que em formação, ou utilizá-la com infringência das normas de proteção:\nPena - detenção, de um a três anos, ou multa, ou ambas as penas cumulativamente.\nParágrafo único. Se o crime for culposo, a pena será reduzida à metade.",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.016721311475409836,
+    "semantic_rank": 1,
+    "keyword_rank": 1,
+    "label": "L1"
+   },
+   {
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "40",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 40. Causar dano direto ou indireto às Unidades de Conservação e às áreas de que trata o art. 27 do Decreto nº 99.274, de 6 de junho de 1990, independentemente de sua localização:\nPena - reclusão, de um a cinco anos.\n§ 1o Entende-se por Unidades de Conservação de Proteção Integral as Estações Ecológicas, as Reservas Biológicas, os Parques Nacionais, os Monumentos Naturais e os Refúgios de Vida Silvestre. (Redação dada pela Lei nº 9.985, de 2000)\n§ 2o A ocorrênc",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.016129032258064516,
+    "semantic_rank": 2,
+    "keyword_rank": null,
+    "label": "L2"
+   },
+   {
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "39",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 39. Cortar árvores em floresta considerada de preservação permanente, sem permissão da autoridade competente:\nPena - detenção, de um a três anos, ou multa, ou ambas as penas cumulativamente.",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.015942460317460317,
+    "semantic_rank": 4,
+    "keyword_rank": 3,
+    "label": "L3"
+   },
+   {
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "38-A",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 38-A. Destruir ou danificar vegetação primária ou secundária, em estágio avançado ou médio de regeneração, do Bioma Mata Atlântica, ou utilizá-la com infringência das normas de proteção: (Incluído pela Lei nº 11.428, de 2006).\nPena - detenção, de 1 (um) a 3 (três) anos, ou multa, ou ambas as penas cumulativamente. (Incluído pela Lei nº 11.428, de 2006).\nParágrafo único. Se o crime for culposo, a pena será reduzida à metade. (Incluído pela Lei nº 11.428, de 200",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.015873015873015872,
+    "semantic_rank": 3,
+    "keyword_rank": null,
+    "label": "L4"
+   },
+   {
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "50",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 50. Destruir ou danificar florestas nativas ou plantadas ou vegetação fixadora de dunas, protetora de mangues, objeto de especial preservação:\nPena - detenção, de três meses a um ano, e multa.",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.015687645687645687,
+    "semantic_rank": 5,
+    "keyword_rank": 6,
+    "label": "L5"
+   },
+   {
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "44",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 44. Extrair de florestas de domínio público ou consideradas de preservação permanente, sem prévia autorização, pedra, areia, cal ou qualquer espécie de minerais:\nPena - detenção, de seis meses a um ano, e multa.",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.015464015151515152,
+    "semantic_rank": 6,
+    "keyword_rank": 4,
+    "label": "L6"
+   }
+  ]
+ }
+}

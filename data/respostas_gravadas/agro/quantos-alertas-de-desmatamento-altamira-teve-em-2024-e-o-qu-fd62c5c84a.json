@@ -1,0 +1,709 @@
+{
+ "mode": "agro",
+ "question": "Quantos alertas de desmatamento Altamira teve em 2024 e o que a legislação prevê para desmatamento ilegal?",
+ "history": [],
+ "response": {
+  "answer": "**Conclusão rápida:** em 2024, Altamira (PA) registrou **4.319 alertas** de mudança na cobertura vegetal pelo monitoramento por satélite do INPE, cobrindo **3.051,13 km²** — mas a maior parte (2.811 km², ou 92%) é de **cicatrizes de queimada**, não de corte raso de floresta. O desmatamento propriamente dito somou **576 alertas e 181,37 km²**. O pico foi em setembro (1.781 alertas, 1.543,98 km²). Na legislação, desmatar sem autorização pode gerar prisão de 2 a 4 anos mais multa, multa administrativa de R$ 5.000 a R$ 50.000 por hectare em áreas de preservação permanente, embargo da área e obrigação de recuperar o que foi degradado.\n\n## 1. Alertas de 2024 em Altamira (PA) {#1}\n\nFonte: alertas de mudança na cobertura vegetal do INPE (sistema DETER), consolidados por município [D1] [D2].\n\n| Ano | Alertas | Área alertada (km²) |\n|---|---|---|\n| 2022 | 2.359 | 1.431,95 |\n| 2023 | 1.303 | 501,87 |\n| **2024** | **4.319** | **3.051,13** |\n\nDistribuição mês a mês em 2024 — repare como o problema se concentra na estiagem [D1]:\n\n| Mês | Alertas | Área (km²) |\n|---|---|---|\n| Janeiro | 4 | 0,56 |\n| Fevereiro | 26 | 5,49 |\n| Março | 23 | 9,44 |\n| Abril | 12 | 2,80 |\n| Maio | 104 | 24,92 |\n| Junho | 93 | 33,69 |\n| Julho | 155 | 75,55 |\n| Agosto | 736 | 360,90 |\n| **Setembro** | **1.781** | **1.543,98** |\n| Outubro | 1.050 | 806,39 |\n| Novembro | 295 | 175,42 |\n| Dezembro | 40 | 11,98 |\n\n**O que esses alertas significam (e o que não significam):** os tipos de alerta registrados em 2024 mostram que a maior parte da área se refere a fogo, não a corte raso [D3]:\n\n- Cicatriz de queimada: 3.532 alertas / 2.811,19 km²\n- Corte raso de floresta (desmatamento): 551 alertas / 114,51 km²\n- Corte seletivo desordenado: 14 alertas / 64,72 km²\n- Degradação florestal: 191 alertas / 56,51 km²\n- Desmatamento com vegetação remanescente: 11 alertas / 2,14 km²\n- Mineração: 20 alertas / 2,05 km²\n\nSomando apenas as classes de desmatamento: **576 alertas e 181,37 km²**.\n\nTrês ressalvas importantes:\n- Alerta **não é prova de ilegalidade**. Uma supressão autorizada também pode gerar alerta; o alerta é um indício que precisa de fiscalização e checagem em campo.\n- Alerta **não é medida de emissões** de gases de efeito estufa nem de poluição do ar — são indicadores diferentes, medidos de outras formas.\n- Existe uma diferença de metodologia entre fontes: o mapeamento anual do MapBiomas (conversão consolidada de vegetação nativa) indica **210,28 km² (21.028 ha)** desmatados em Altamira em 2024 [D2]. A área é próxima da soma das classes de desmatamento do DETER (181,37 km²), mas bem menor que o total de alertas, justamente porque os alertas incluem queimadas e degradação, que o MapBiomas não conta como desmatamento. Vale notar que o MapBiomas aponta queda em relação a 2022 (725,24 km²) e 2023 (376,06 km²) [D2], enquanto o número de alertas subiu em 2024 — leitura coerente com um ano de seca e incêndios extremos: mais fogo, sem necessariamente mais conversão de floresta.\n\nO mapa no Canvas mostra os alertas de 2024 no Pará em hexágonos, com Altamira destacada, e o Dashboard traz as linhas do tempo para você comparar anos.\n\n## 2. O que a legislação prevê para o desmatamento ilegal {#2}\n\n**Esfera criminal — Lei de Crimes Ambientais (Lei 9.605/1998), art. 50-A** [L3] [L1]:\n- Desmatar, explorar economicamente ou degradar floresta (plantada ou nativa) em **terras públicas ou devolutas, sem autorização do órgão competente**: reclusão de **2 a 4 anos e multa**.\n- Se a área explorada passar de **1.000 hectares**, a pena aumenta em **1 ano por milhar de hectare**.\n- Não é crime quando a conduta é necessária à subsistência imediata do agente ou da família.\n\n**Obrigações de conservação — Código Florestal (Lei 12.651/2012)** [L2] [L4]:\n- A **Reserva Legal** (parte do imóvel que deve manter vegetação nativa) precisa ser conservada; a exploração econômica só é admitida com plano de manejo sustentável previamente aprovado.\n- Em Reserva Legal desmatada irregularmente **após 22 de julho de 2008**, é obrigatória a **suspensão imediata das atividades** e a recomposição da área, com o processo iniciado em até 2 anos e concluído nos prazos do Programa de Regularização Ambiental (PRA).\n- O texto ressalva expressamente que isso ocorre **sem prejuízo das sanções administrativas, cíveis e penais** — ou seja, a recuperação não elimina a punição.\n- As **áreas de preservação permanente** (margens de rios, encostas, topos de morro etc.) são protegidas por normas gerais de proteção da vegetação nativa.\n\n**Esfera administrativa — Decreto 6.514/2008** [L8] [L9] [L12] [L11] [L7]:\n- Destruir ou danificar vegetação em **área de preservação permanente** sem autorização: multa de **R$ 5.000 a R$ 50.000 por hectare ou fração** (art. 43).\n- Impedir ou dificultar a regeneração natural de florestas em áreas protegidas, reserva legal ou locais indicados pela autoridade: multa de **R$ 5.000 por hectare ou fração** (art. 48).\n- **Embargo** de quaisquer obras ou atividades em áreas irregularmente desmatadas ou queimadas, exceto atividades de subsistência, com registro de coordenadas geográficas (art. 16).\n- Desde 2024, o embargo pode alcançar um **conjunto de polígonos** do mesmo tipo de infração, agrupados por bioma, estado, gleba, terra indígena ou imóvel, para cessar a infração e impedir lucro com ela (art. 16-A).\n- O embargo **não exonera** o responsável de recuperar a floresta (art. 17).\n- Também é crime apresentar estudo, laudo ou relatório ambiental falso ou enganoso em licenciamento ou concessão florestal: reclusão de **3 a 6 anos e multa** [L1].\n\n## Como interpretar junto\n\nOs alertas apontam **onde olhar**, não quem é culpado. Em Altamira, o volume de 2024 é fortemente marcado por fogo (89% dos alertas), num ano de seca severa; o indicador mais próximo de perda efetiva de floresta (classes de corte raso) ficou em torno de 181 km², magnitude compatível com o mapeamento anual de referência [D3] [D2]. Para uso jurídico ou de fiscalização, o alerta precisa ser combinado com autorização de supressão, Cadastro Ambiental Rural, embargo vigente e verificação em campo — e lembrando sempre que exposição ou alerta territorial **não comprova ilegalidade individual**.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Quantos alertas de desmatamento Altamira teve em 2024 e o que a legislação prevê para desmatamento ilegal?",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D2",
+     "kind": "line",
+     "title": "Série anual de alertas e área de desmatamento de Altamira/PA para comparação",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "km²",
+     "source": "PostgreSQL · base consultada no Ambiance [D2]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "area_alertada_km2"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Número de alertas de desmatamento e área (km²) em Altamira/PA por mês em 2024",
+     "columns": [
+      "ano",
+      "mes",
+      "bioma",
+      "alertas",
+      "area_alertada_km2",
+      "primeira_data",
+      "ultima_data"
+     ],
+     "rows": [
+      {
+       "ano": 2024,
+       "mes": 1,
+       "bioma": "AMAZONIA",
+       "alertas": 4,
+       "area_alertada_km2": 0.56,
+       "primeira_data": "2024-01-13",
+       "ultima_data": "2024-01-18"
+      },
+      {
+       "ano": 2024,
+       "mes": 2,
+       "bioma": "AMAZONIA",
+       "alertas": 26,
+       "area_alertada_km2": 5.49,
+       "primeira_data": "2024-02-12",
+       "ultima_data": "2024-02-28"
+      },
+      {
+       "ano": 2024,
+       "mes": 3,
+       "bioma": "AMAZONIA",
+       "alertas": 23,
+       "area_alertada_km2": 9.44,
+       "primeira_data": "2024-03-05",
+       "ultima_data": "2024-03-30"
+      },
+      {
+       "ano": 2024,
+       "mes": 4,
+       "bioma": "AMAZONIA",
+       "alertas": 12,
+       "area_alertada_km2": 2.8,
+       "primeira_data": "2024-04-04",
+       "ultima_data": "2024-04-29"
+      },
+      {
+       "ano": 2024,
+       "mes": 5,
+       "bioma": "AMAZONIA",
+       "alertas": 104,
+       "area_alertada_km2": 24.92,
+       "primeira_data": "2024-05-02",
+       "ultima_data": "2024-05-28"
+      },
+      {
+       "ano": 2024,
+       "mes": 6,
+       "bioma": "AMAZONIA",
+       "alertas": 93,
+       "area_alertada_km2": 33.69,
+       "primeira_data": "2024-06-01",
+       "ultima_data": "2024-06-28"
+      },
+      {
+       "ano": 2024,
+       "mes": 7,
+       "bioma": "AMAZONIA",
+       "alertas": 155,
+       "area_alertada_km2": 75.55,
+       "primeira_data": "2024-07-02",
+       "ultima_data": "2024-07-30"
+      },
+      {
+       "ano": 2024,
+       "mes": 8,
+       "bioma": "AMAZONIA",
+       "alertas": 736,
+       "area_alertada_km2": 360.9,
+       "primeira_data": "2024-08-05",
+       "ultima_data": "2024-08-30"
+      },
+      {
+       "ano": 2024,
+       "mes": 9,
+       "bioma": "AMAZONIA",
+       "alertas": 1781,
+       "area_alertada_km2": 1543.98,
+       "primeira_data": "2024-09-01",
+       "ultima_data": "2024-09-29"
+      },
+      {
+       "ano": 2024,
+       "mes": 10,
+       "bioma": "AMAZONIA",
+       "alertas": 1050,
+       "area_alertada_km2": 806.39,
+       "primeira_data": "2024-10-06",
+       "ultima_data": "2024-10-31"
+      },
+      {
+       "ano": 2024,
+       "mes": 11,
+       "bioma": "AMAZONIA",
+       "alertas": 295,
+       "area_alertada_km2": 175.42,
+       "primeira_data": "2024-11-03",
+       "ultima_data": "2024-11-30"
+      },
+      {
+       "ano": 2024,
+       "mes": 12,
+       "bioma": "AMAZONIA",
+       "alertas": 40,
+       "area_alertada_km2": 11.98,
+       "primeira_data": "2024-12-08",
+       "ultima_data": "2024-12-18"
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Série anual de alertas e área de desmatamento de Altamira/PA para comparação",
+     "columns": [
+      "ano",
+      "municipio",
+      "uf",
+      "bioma_predominante",
+      "alertas_inpe",
+      "area_alertada_km2",
+      "desmatamento_mapbiomas_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2022,
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "alertas_inpe": 2359,
+       "area_alertada_km2": 1431.9491471145009,
+       "desmatamento_mapbiomas_ha": 72523.86211573351
+      },
+      {
+       "ano": 2023,
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "alertas_inpe": 1303,
+       "area_alertada_km2": 501.8671486058128,
+       "desmatamento_mapbiomas_ha": 37605.613525535504
+      },
+      {
+       "ano": 2024,
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "alertas_inpe": 4319,
+       "area_alertada_km2": 3051.1258380663003,
+       "desmatamento_mapbiomas_ha": 21028.337575982423
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D3",
+     "purpose": "Tipos de alerta de desmatamento (classes) em Altamira/PA em 2024",
+     "columns": [
+      "classname",
+      "alertas",
+      "area_km2"
+     ],
+     "rows": [
+      {
+       "classname": "CICATRIZ_DE_QUEIMADA",
+       "alertas": 3532,
+       "area_km2": 2811.19
+      },
+      {
+       "classname": "DESMATAMENTO_CR",
+       "alertas": 551,
+       "area_km2": 114.51
+      },
+      {
+       "classname": "CS_DESORDENADO",
+       "alertas": 14,
+       "area_km2": 64.72
+      },
+      {
+       "classname": "DEGRADACAO",
+       "alertas": 191,
+       "area_km2": 56.51
+      },
+      {
+       "classname": "DESMATAMENTO_VEG",
+       "alertas": 11,
+       "area_km2": 2.14
+      },
+      {
+       "classname": "MINERACAO",
+       "alertas": 20,
+       "area_km2": 2.05
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "mixed",
+  "stop_reason": "end_turn",
+  "input_tokens": 9502,
+  "output_tokens": 5779,
+  "cache_read_tokens": 14336,
+  "cache_creation_tokens": 0,
+  "total_tokens": 29617,
+  "llm_calls": 3,
+  "llm_trace_id": "236ba9d51941",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Número de alertas de desmatamento e área (km²) em Altamira/PA por mês em 2024",
+    "ok": true,
+    "rows": 12,
+    "seconds": 0.04,
+    "output": "SELECT ano, mes, bioma, count(*) AS alertas, round(sum(area_mun_km2)::numeric, 2) AS area_alertada_km2, min(view_date) AS primeira_data, max(view_date) AS ultima_data FROM agro.fato_inpe_deter WHERE codigo_municipio_ibge = '1500602' AND ano = 2024 GROUP BY ano, mes, bioma ORDER BY mes"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Série anual de alertas e área de desmatamento de Altamira/PA para comparação",
+    "ok": true,
+    "rows": 3,
+    "seconds": 0.04,
+    "output": "SELECT ano, municipio, uf, bioma_predominante, inpe_deter_alertas AS alertas_inpe, inpe_deter_area_km2 AS area_alertada_km2, mapbiomas_desmatamento_ha AS desmatamento_mapbiomas_ha FROM gold.mv_territorio_municipal_ano WHERE codigo_municipio_ibge = '1500602' AND ano BETWEEN 2022 AND 2024 ORDER BY ano"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Tipos de alerta de desmatamento (classes) em Altamira/PA em 2024",
+    "ok": true,
+    "rows": 6,
+    "seconds": 0.02,
+    "output": "SELECT classname, count(*) AS alertas, round(sum(area_mun_km2)::numeric, 2) AS area_km2 FROM agro.fato_inpe_deter WHERE codigo_municipio_ibge = '1500602' AND ano = 2024 GROUP BY classname ORDER BY area_km2 DESC LIMIT 10"
+   },
+   {
+    "label": "L1..L6",
+    "name": "search_laws",
+    "summary": "desmatamento ilegal em área de preservação permanente e reserva legal, sanções administrativas e penais, Lei 9.605/1998 e Código Florestal 12.651/2012",
+    "ok": true,
+    "rows": 6,
+    "seconds": 0.33,
+    "output": "desmatamento ilegal em área de preservação permanente e reserva legal, sanções administrativas e penais, Lei 9.605/1998 e Código Florestal 12.651/2012"
+   },
+   {
+    "label": "L1..L12",
+    "name": "search_laws",
+    "summary": "área de preservação permanente APP faixa marginal de curso d'água supressão não autorizada multa embargo sanções administrativas Decreto 6.514 e dever de reparar dano ambiental",
+    "ok": true,
+    "rows": 6,
+    "seconds": 0.24,
+    "output": "área de preservação permanente APP faixa marginal de curso d'água supressão não autorizada multa embargo sanções administrativas Decreto 6.514 e dever de reparar dano ambiental"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Número de alertas de desmatamento e área (km²) em Altamira/PA por mês em 2024",
+    "columns": [
+     "ano",
+     "mes",
+     "bioma",
+     "alertas",
+     "area_alertada_km2",
+     "primeira_data",
+     "ultima_data"
+    ],
+    "rows": [
+     {
+      "ano": 2024,
+      "mes": 1,
+      "bioma": "AMAZONIA",
+      "alertas": 4,
+      "area_alertada_km2": 0.56,
+      "primeira_data": "2024-01-13",
+      "ultima_data": "2024-01-18"
+     },
+     {
+      "ano": 2024,
+      "mes": 2,
+      "bioma": "AMAZONIA",
+      "alertas": 26,
+      "area_alertada_km2": 5.49,
+      "primeira_data": "2024-02-12",
+      "ultima_data": "2024-02-28"
+     },
+     {
+      "ano": 2024,
+      "mes": 3,
+      "bioma": "AMAZONIA",
+      "alertas": 23,
+      "area_alertada_km2": 9.44,
+      "primeira_data": "2024-03-05",
+      "ultima_data": "2024-03-30"
+     },
+     {
+      "ano": 2024,
+      "mes": 4,
+      "bioma": "AMAZONIA",
+      "alertas": 12,
+      "area_alertada_km2": 2.8,
+      "primeira_data": "2024-04-04",
+      "ultima_data": "2024-04-29"
+     },
+     {
+      "ano": 2024,
+      "mes": 5,
+      "bioma": "AMAZONIA",
+      "alertas": 104,
+      "area_alertada_km2": 24.92,
+      "primeira_data": "2024-05-02",
+      "ultima_data": "2024-05-28"
+     },
+     {
+      "ano": 2024,
+      "mes": 6,
+      "bioma": "AMAZONIA",
+      "alertas": 93,
+      "area_alertada_km2": 33.69,
+      "primeira_data": "2024-06-01",
+      "ultima_data": "2024-06-28"
+     },
+     {
+      "ano": 2024,
+      "mes": 7,
+      "bioma": "AMAZONIA",
+      "alertas": 155,
+      "area_alertada_km2": 75.55,
+      "primeira_data": "2024-07-02",
+      "ultima_data": "2024-07-30"
+     },
+     {
+      "ano": 2024,
+      "mes": 8,
+      "bioma": "AMAZONIA",
+      "alertas": 736,
+      "area_alertada_km2": 360.9,
+      "primeira_data": "2024-08-05",
+      "ultima_data": "2024-08-30"
+     },
+     {
+      "ano": 2024,
+      "mes": 9,
+      "bioma": "AMAZONIA",
+      "alertas": 1781,
+      "area_alertada_km2": 1543.98,
+      "primeira_data": "2024-09-01",
+      "ultima_data": "2024-09-29"
+     },
+     {
+      "ano": 2024,
+      "mes": 10,
+      "bioma": "AMAZONIA",
+      "alertas": 1050,
+      "area_alertada_km2": 806.39,
+      "primeira_data": "2024-10-06",
+      "ultima_data": "2024-10-31"
+     },
+     {
+      "ano": 2024,
+      "mes": 11,
+      "bioma": "AMAZONIA",
+      "alertas": 295,
+      "area_alertada_km2": 175.42,
+      "primeira_data": "2024-11-03",
+      "ultima_data": "2024-11-30"
+     },
+     {
+      "ano": 2024,
+      "mes": 12,
+      "bioma": "AMAZONIA",
+      "alertas": 40,
+      "area_alertada_km2": 11.98,
+      "primeira_data": "2024-12-08",
+      "ultima_data": "2024-12-18"
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Série anual de alertas e área de desmatamento de Altamira/PA para comparação",
+    "columns": [
+     "ano",
+     "municipio",
+     "uf",
+     "bioma_predominante",
+     "alertas_inpe",
+     "area_alertada_km2",
+     "desmatamento_mapbiomas_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2022,
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "alertas_inpe": 2359,
+      "area_alertada_km2": 1431.9491471145009,
+      "desmatamento_mapbiomas_ha": 72523.86211573351
+     },
+     {
+      "ano": 2023,
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "alertas_inpe": 1303,
+      "area_alertada_km2": 501.8671486058128,
+      "desmatamento_mapbiomas_ha": 37605.613525535504
+     },
+     {
+      "ano": 2024,
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "alertas_inpe": 4319,
+      "area_alertada_km2": 3051.1258380663003,
+      "desmatamento_mapbiomas_ha": 21028.337575982423
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D3",
+    "purpose": "Tipos de alerta de desmatamento (classes) em Altamira/PA em 2024",
+    "columns": [
+     "classname",
+     "alertas",
+     "area_km2"
+    ],
+    "rows": [
+     {
+      "classname": "CICATRIZ_DE_QUEIMADA",
+      "alertas": 3532,
+      "area_km2": 2811.19
+     },
+     {
+      "classname": "DESMATAMENTO_CR",
+      "alertas": 551,
+      "area_km2": 114.51
+     },
+     {
+      "classname": "CS_DESORDENADO",
+      "alertas": 14,
+      "area_km2": 64.72
+     },
+     {
+      "classname": "DEGRADACAO",
+      "alertas": 191,
+      "area_km2": 56.51
+     },
+     {
+      "classname": "DESMATAMENTO_VEG",
+      "alertas": 11,
+      "area_km2": 2.14
+     },
+     {
+      "classname": "MINERACAO",
+      "alertas": 20,
+      "area_km2": 2.05
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Alertas de desmatamento e queimadas em Altamira (PA) em 2024",
+   "metric": "inpe_deter_area_km2",
+   "year": 2024,
+   "uf": "PA",
+   "show_deter": true,
+   "deter_year": 2024,
+   "deter_mode": "hex",
+   "basemap": "dark",
+   "highlight_codes": [
+    "1500602"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Alertas de desmatamento e queimadas em Altamira (PA) em 2024",
+    "what_you_see": "Mapa interativo de PA (2024) com municípios coloridos pelo indicador escolhido, alertas recentes de desmatamento por satélite (colunas em 3D) e 1 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (3)",
+    "summary": "Número de alertas de desmatamento e área (km²) em Altamira/PA por mês em 2024; Série anual de alertas e área de desmatamento de Altamira/PA para comparação",
+    "what_you_see": "3 tabela(s) com os números exatos usados na resposta: Número de alertas de desmatamento e área (km²) em Altamira/PA por mês em 2024; Série anual de alertas e área de desmatamento de Altamira/PA para comparação.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "laws",
+    "label": "Ler trechos da lei (12)",
+    "summary": "Lei nº 11.284/2006 – Gestão de Florestas Públicas e Serviço Florestal Brasileiro, Lei nº 12.651/2012 – Código Florestal, Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "what_you_see": "12 trecho(s) da legislação ambiental federal citados na resposta (Lei nº 11.284/2006 – Gestão de Florestas Públicas e Serviço Florestal Brasileiro, Lei nº 12.651/2012 – Código Florestal, Lei nº 9.605/1998 – Lei de Crimes Ambientais).",
+    "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Quantos alertas de desmatamento Altamira teve em 2024 e o que a legislação prevê para desmatamento ilegal?"
+   }
+  ],
+  "sources": [
+   {
+    "label": "L1",
+    "title": "Lei nº 11.284/2006 – Gestão de Florestas Públicas e Serviço Florestal Brasileiro",
+    "artigo": "82",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 11.284/2006 – Gestão de Florestas Públicas e Serviço Florestal Brasileiro\nTÍTULO V – DISPOSIÇÕES TRANSITÓRIAS E FINAIS\nArt. 82. A Lei nº 9.605, de 12 de fevereiro de 1998, passa a vigorar acrescida dos seguintes arts. 50-A e 69-A:\n\"Art. 50-A. Desmatar, explorar economicamente ou degradar floresta, plantada ou nativa, em terras de domínio público ou devolutas, sem autorização do órgão competente:\nPena - reclusão de 2 (dois) a 4 (quatro) anos e multa.\n§ 1º Não é crime a conduta praticada quando necessária à subsistência imediata pessoal do agente ou de sua família.\n§ 2º Se a área explorad",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11284.htm",
+    "score": 0.01639344262295082,
+    "semantic_rank": 1,
+    "keyword_rank": null
+   },
+   {
+    "label": "L2",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "17",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO IV – DA ÁREA DE RESERVA LEGAL > SEÇÃO II – DO REGIME DE PROTEÇÃO DA RESERVA LEGAL\nArt. 17. A Reserva Legal deve ser conservada com cobertura de vegetação nativa pelo proprietário do imóvel rural, possuidor ou ocupante a qualquer título, pessoa física ou jurídica, de direito público ou privado.\n§ 1º Admite-se a exploração econômica da Reserva Legal mediante manejo sustentável, previamente aprovado pelo órgão competente do Sisnama, de acordo com as modalidades previstas no art. 20.\n§ 2º Para fins de manejo de Reserva Legal na pequena propriedade ou ",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.016364326375711575,
+    "semantic_rank": 2,
+    "keyword_rank": 25
+   },
+   {
+    "label": "L3",
+    "title": "Lei nº 9.605/1998 – Lei de Crimes Ambientais",
+    "artigo": "50-A",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 9.605/1998 – Lei de Crimes Ambientais\nCAPÍTULO V – DOS CRIMES CONTRA O MEIO AMBIENTE > SEÇÃO II – DOS CRIMES CONTRA A FLORA\nArt. 50-A. Desmatar, explorar economicamente ou degradar floresta, plantada ou nativa, em terras de domínio público ou devolutas, sem autorização do órgão competente: (Incluído pela Lei nº 11.284, de 2006)\nPena - reclusão de 2 (dois) a 4 (quatro) anos e multa. (Incluído pela Lei nº 11.284, de 2006)\n§ 1o Não é crime a conduta praticada quando necessária à subsistência imediata pessoal do agente ou de sua família. (Incluído pela Lei nº 11.284, de 2006)\n§ 2o Se a área",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l9605.htm",
+    "score": 0.015873015873015872,
+    "semantic_rank": 3,
+    "keyword_rank": null
+   },
+   {
+    "label": "L4",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "1-A",
+    "parte": 3,
+    "partes": 5,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 1º-A. Esta Lei estabelece normas gerais sobre a proteção da vegetação, áreas de Preservação Permanente e as áreas de Reserva Legal; a exploração florestal, o suprimento de matéria-prima florestal, o controle da origem dos produtos florestais e o controle e prevenção dos incêndios florestais, e prevê instrumentos econômicos e financeiros para o alcance de seus objetivos. (Incluído pela Lei nº 12.727, de 2012).\nIII - ação governamental de proteção e uso sustentável de florestas, consagrando o compromisso do País com a com",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.015871913580246914,
+    "semantic_rank": 4,
+    "keyword_rank": 21
+   },
+   {
+    "label": "L5",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "ementa",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nEmenta: Dispõe sobre a proteção da vegetação nativa; altera as Leis nºs 6.938, de 31 de agosto de 1981, 9.393, de 19 de dezembro de 1996, e 11.428, de 22 de dezembro de 2006; revoga as Leis nºs 4.771, de 15 de setembro de 1965, e 7.754, de 14 de abril de 1989, e a Medida Provisória nº 2.166-67, de 24 de agosto de 2001; e dá outras providências.",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.015384615384615385,
+    "semantic_rank": 5,
+    "keyword_rank": null
+   },
+   {
+    "label": "L6",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "1-A",
+    "parte": 5,
+    "partes": 5,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 1º-A. Esta Lei estabelece normas gerais sobre a proteção da vegetação, áreas de Preservação Permanente e as áreas de Reserva Legal; a exploração florestal, o suprimento de matéria-prima florestal, o controle da origem dos produtos florestais e o controle e prevenção dos incêndios florestais, e prevê instrumentos econômicos e financeiros para o alcance de seus objetivos. (Incluído pela Lei nº 12.727, de 2012).\nVI - criação e mobilização de incentivos econômicos para fomentar a preservação e a recuperação da vegetação nat",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.0151885310290652,
+    "semantic_rank": 7,
+    "keyword_rank": 16
+   },
+   {
+    "label": "L7",
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "17",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO I – DAS DISPOSIÇÕES GERAIS > SUBSEÇÃO III – DAS DEMAIS SANÇÕES ADMINISTRATIVAS\nArt. 17. O embargo de área irregularmente explorada e objeto do Plano de Manejo Florestal Sustentável - PMFS não exonera seu detentor da execução de atividades de manutenção ou recuperação da floresta, na forma e prazos fixados no PMFS e no termo de responsabilidade de manutenção da floresta. (Redação dada pelo Decreto nº 6.686, de 2008).",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.01639344262295082,
+    "semantic_rank": 1,
+    "keyword_rank": null
+   },
+   {
+    "label": "L8",
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "43",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 43. Destruir ou danificar florestas ou demais formas de vegetação natural ou utilizá-las com infringência das normas de proteção em área considerada de preservação permanente, sem autorização do órgão competente, quando exigível, ou em desacordo com a obtida: (Redação dada pelo Decreto nº 6.686, de 2008).\nMulta de R$ 5.000,0",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.016129032258064516,
+    "semantic_rank": 2,
+    "keyword_rank": null
+   },
+   {
+    "label": "L9",
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "48",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 48. Impedir ou dificultar a regeneração natural de florestas ou demais formas de vegetação nativa em unidades de conservação ou outras áreas especialmente protegidas, quando couber, área de preservação permanente, reserva legal ou demais locais cuja regeneração tenha sido indicada pela autoridade ambiental competente: (Redaç",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.015873015873015872,
+    "semantic_rank": 3,
+    "keyword_rank": null
+   },
+   {
+    "label": "L10",
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "62",
+    "parte": 3,
+    "partes": 10,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO III – DAS INFRAÇÕES RELATIVAS À POLUIÇÃO E OUTRAS INFRAÇÕES AMBIENTAIS\nArt. 62. Incorre nas mesmas multas do art. 61 quem:\nVII - deixar de adotar, quando assim o exigir a autoridade competente, medidas de precaução ou contenção em caso de risco ou de dano ambiental grave ou irreversível; e\nVIII - provocar pela emissão de efluentes ou carreamento de materiais o pe",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.015625,
+    "semantic_rank": 4,
+    "keyword_rank": null
+   },
+   {
+    "label": "L11",
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "16-A",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO I – DAS DISPOSIÇÕES GERAIS > SUBSEÇÃO III – DAS DEMAIS SANÇÕES ADMINISTRATIVAS\nArt. 16-A. O órgão competente poderá embargar área que corresponda a conjunto de polígonos relativos ao mesmo tipo de infração ambiental, com o objetivo de: (Incluído pelo Decreto nº 12.189, de 2024)\nI - cessar a infração e a degradação ambiental; (Incluído pelo Decreto nº 12.189, de 2024)\nII - impedir que qualquer pessoa aufira lucro ou obtenha vantagem econômica",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.015606837606837608,
+    "semantic_rank": 5,
+    "keyword_rank": 30
+   },
+   {
+    "label": "L12",
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "16",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO I – DAS DISPOSIÇÕES GERAIS > SUBSEÇÃO III – DAS DEMAIS SANÇÕES ADMINISTRATIVAS\nArt. 16. No caso de áreas irregularmente desmatadas ou queimadas, o agente autuante embargará quaisquer obras ou atividades nelas localizadas ou desenvolvidas, excetuando as atividades de subsistência. (Redação dada pelo Decreto nº 6.686, de 2008).\n§ 1o O agente autuante deverá colher todas as provas possíveis de autoria e materialidade, bem como da extensão do da",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.0151885310290652,
+    "semantic_rank": 7,
+    "keyword_rank": 16
+   }
+  ],
+  "seconds": 28.7
+ }
+}

@@ -1,0 +1,3610 @@
+{
+ "mode": "agro",
+ "question": "Qual o ranking de abate bovino por UF?",
+ "history": [],
+ "response": {
+  "answer": "Conclusão: não é possível montar um ranking de abate bovino por estado com as bases disponíveis — não há registro de volume abatido nem de peso de carcaça por unidade da federação. Existem, sim, indicadores próximos, mas cada um mede outra coisa: tamanho do rebanho, volume comercializado com rastreabilidade, exportação e número de frigoríficos.\n\nO rebanho é o indicador mais completo territorialmente, mas ele mede animais vivos no campo, não abate. Em 2025, o Mato Grosso lidera com cerca de 31,6 milhões de cabeças, seguido por Pará (25,6 milhões), Goiás (22,5 milhões), Minas Gerais (22,1 milhões), Mato Grosso do Sul (17,9 milhões), Rondônia (17,1 milhões), Bahia (13,8 milhões), Tocantins (11,5 milhões), Rio Grande do Sul (11,4 milhões), Maranhão e São Paulo (10,3 milhões cada) [D8], num total nacional de aproximadamente 234 milhões de cabeças [D6].\n\nO volume de bovinos com origem rastreada até o município (base Trase) é outra aproximação, referente a 2023: Mato Grosso aparece com cerca de 576 mil toneladas, São Paulo 445 mil, Goiás 376 mil, Minas Gerais 317 mil, Mato Grosso do Sul 275 mil e Rondônia 247 mil [D3]. É um recorte parcial: a maior parte do volume, cerca de 10,2 milhões de toneladas, não tem estado de produção identificado, por isso esse ranking não deve ser lido como ranking de abate [D11].\n\nJá as exportações de carne bovina fresca, refrigerada ou congelada em 2025 (produtos 0201 e 0202 do Comex Stat, pela unidade de domicílio fiscal da empresa exportadora) mostram Mato Grosso com 663 mil toneladas, São Paulo 629 mil, Goiás 374 mil, Mato Grosso do Sul 330 mil, Rondônia 279 mil, Minas Gerais 240 mil e Pará 216 mil [D4]. Por fim, a contagem de frigoríficos e abatedouros bovinos por estado — Santa Catarina 859, Rio Grande do Sul 356, Minas Gerais 272, Paraná 268, Pará 265 e São Paulo 167 [D12] — reflete capacidade instalada de inspeção, e não quanto cada estado abate.",
+  "temporal": null,
+  "dashboard": {
+   "title": "Qual o ranking de abate bovino por UF?",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Verificar cobertura e anos disponíveis na base territorial municipal",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "Unidade conforme coluna",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "n_municipios",
+      "n_com_rebanho",
+      "n_com_trase_bov",
+      "n_com_comex_bov"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D3",
+     "kind": "bar",
+     "title": "Ranking de volume de bovinos rastreado por estado de produção (TRASE)",
+     "subtitle": "",
+     "dataset_id": "D3",
+     "unit": "t",
+     "source": "PostgreSQL · base consultada no Ambiance [D3]",
+     "span": 2,
+     "x": "uf",
+     "y": [
+      "volume_rastreado_t"
+     ],
+     "color": null,
+     "sort_by": "volume_rastreado_t",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    },
+    {
+     "id": "result-chart-D5",
+     "kind": "bar",
+     "title": "Contagem de frigoríficos/abatedouros de bovinos por UF",
+     "subtitle": "",
+     "dataset_id": "D5",
+     "unit": "Unidade conforme coluna",
+     "source": "PostgreSQL · base consultada no Ambiance [D5]",
+     "span": 2,
+     "x": "uf",
+     "y": [
+      "instalacoes_bovinos"
+     ],
+     "color": null,
+     "sort_by": "instalacoes_bovinos",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Verificar cobertura e anos disponíveis na base territorial municipal",
+     "columns": [
+      "ano",
+      "n_municipios",
+      "n_com_rebanho",
+      "n_com_trase_bov",
+      "n_com_comex_bov"
+     ],
+     "rows": [
+      {
+       "ano": 1987,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1988,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1989,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1990,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1991,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1992,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1993,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1994,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1995,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1996,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1997,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1998,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 1999,
+       "n_municipios": 5571,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2000,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5482,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2001,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5525,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2002,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5525,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2003,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5524,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2004,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5524,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2005,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5530,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2006,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5530,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2007,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5530,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2008,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5530,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2009,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5523,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2010,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5524,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2011,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5527,
+       "n_com_trase_bov": 2553,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2012,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5528,
+       "n_com_trase_bov": 2625,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2013,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5528,
+       "n_com_trase_bov": 2916,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2014,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5527,
+       "n_com_trase_bov": 2808,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2015,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5530,
+       "n_com_trase_bov": 2933,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2016,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5532,
+       "n_com_trase_bov": 3016,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2017,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5539,
+       "n_com_trase_bov": 2883,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2018,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5538,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2019,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5538,
+       "n_com_trase_bov": 2815,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2020,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5538,
+       "n_com_trase_bov": 2939,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2021,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5538,
+       "n_com_trase_bov": 3003,
+       "n_com_comex_bov": 0
+      },
+      {
+       "ano": 2022,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5539,
+       "n_com_trase_bov": 2951,
+       "n_com_comex_bov": 132
+      },
+      {
+       "ano": 2023,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5538,
+       "n_com_trase_bov": 2988,
+       "n_com_comex_bov": 139
+      },
+      {
+       "ano": 2024,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5539,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 149
+      },
+      {
+       "ano": 2025,
+       "n_municipios": 5573,
+       "n_com_rebanho": 5539,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 158
+      },
+      {
+       "ano": 2026,
+       "n_municipios": 1245,
+       "n_com_rebanho": 0,
+       "n_com_trase_bov": 0,
+       "n_com_comex_bov": 0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Ranking de rebanho bovino por UF no ano mais recente",
+     "columns": [
+      "uf",
+      "municipios_com_rebanho",
+      "rebanho_cabecas"
+     ],
+     "rows": [],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D3",
+     "purpose": "Ranking de volume de bovinos rastreado por estado de produção (TRASE)",
+     "columns": [
+      "uf",
+      "volume_rastreado_t",
+      "valor_usd",
+      "municipios",
+      "destinos"
+     ],
+     "rows": [
+      {
+       "uf": "UNKNOWN STATE",
+       "volume_rastreado_t": 10211458.60323646,
+       "valor_usd": 3743469125.7669997,
+       "municipios": 0,
+       "destinos": 126
+      },
+      {
+       "uf": "MATO GROSSO",
+       "volume_rastreado_t": 575759.8135573413,
+       "valor_usd": 2283849853.82516,
+       "municipios": 141,
+       "destinos": 87
+      },
+      {
+       "uf": "SAO PAULO",
+       "volume_rastreado_t": 444999.700383368,
+       "valor_usd": 1610273495.9291666,
+       "municipios": 537,
+       "destinos": 89
+      },
+      {
+       "uf": "GOIAS",
+       "volume_rastreado_t": 376337.9080851521,
+       "valor_usd": 1486174268.2483172,
+       "municipios": 240,
+       "destinos": 82
+      },
+      {
+       "uf": "MINAS GERAIS",
+       "volume_rastreado_t": 316607.1308295869,
+       "valor_usd": 1233100608.9073923,
+       "municipios": 615,
+       "destinos": 93
+      },
+      {
+       "uf": "MATO GROSSO DO SUL",
+       "volume_rastreado_t": 275175.51312879554,
+       "valor_usd": 1081577427.921831,
+       "municipios": 79,
+       "destinos": 87
+      },
+      {
+       "uf": "RONDONIA",
+       "volume_rastreado_t": 247176.48318187965,
+       "valor_usd": 984769677.3873883,
+       "municipios": 52,
+       "destinos": 52
+      },
+      {
+       "uf": "PARA",
+       "volume_rastreado_t": 155764.57823416652,
+       "valor_usd": 613688240.5166214,
+       "municipios": 102,
+       "destinos": 59
+      },
+      {
+       "uf": "TOCANTINS",
+       "volume_rastreado_t": 111007.59526356719,
+       "valor_usd": 441715875.7854076,
+       "municipios": 132,
+       "destinos": 53
+      },
+      {
+       "uf": "RIO GRANDE DO SUL",
+       "volume_rastreado_t": 102496.78411814904,
+       "valor_usd": 310225353.6002584,
+       "municipios": 397,
+       "destinos": 61
+      },
+      {
+       "uf": "PARANA",
+       "volume_rastreado_t": 23071.739413474115,
+       "valor_usd": 89017866.45129606,
+       "municipios": 236,
+       "destinos": 56
+      },
+      {
+       "uf": "BAHIA",
+       "volume_rastreado_t": 6437.743668833244,
+       "valor_usd": 29998526.74291698,
+       "municipios": 190,
+       "destinos": 22
+      },
+      {
+       "uf": "MARANHAO",
+       "volume_rastreado_t": 5117.08651714939,
+       "valor_usd": 19752185.863279805,
+       "municipios": 75,
+       "destinos": 31
+      },
+      {
+       "uf": "ESPIRITO SANTO",
+       "volume_rastreado_t": 5048.951964547695,
+       "valor_usd": 19927846.52488261,
+       "municipios": 48,
+       "destinos": 9
+      },
+      {
+       "uf": "SANTA CATARINA",
+       "volume_rastreado_t": 312.8990217004379,
+       "valor_usd": 1220040.4064550106,
+       "municipios": 100,
+       "destinos": 7
+      },
+      {
+       "uf": "ACRE",
+       "volume_rastreado_t": 278.53636048790406,
+       "valor_usd": 796480.1122733701,
+       "municipios": 11,
+       "destinos": 8
+      },
+      {
+       "uf": "RORAIMA",
+       "volume_rastreado_t": 162.82890061791997,
+       "valor_usd": 962820.43114934,
+       "municipios": 12,
+       "destinos": 1
+      },
+      {
+       "uf": "RIO DE JANEIRO",
+       "volume_rastreado_t": 41.499442357201,
+       "valor_usd": 152882.76036845,
+       "municipios": 15,
+       "destinos": 7
+      },
+      {
+       "uf": "PIAUI",
+       "volume_rastreado_t": 7.092690324518,
+       "valor_usd": 34437.92491299,
+       "municipios": 3,
+       "destinos": 3
+      },
+      {
+       "uf": "AMAZONAS",
+       "volume_rastreado_t": 3.768579661384,
+       "valor_usd": 14892.990188289998,
+       "municipios": 2,
+       "destinos": 2
+      },
+      {
+       "uf": "DISTRITO FEDERAL",
+       "volume_rastreado_t": 0.502869129294,
+       "valor_usd": 1987.28053577,
+       "municipios": 1,
+       "destinos": 1
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D4",
+     "purpose": "Exportações de carne bovina fresca/refrigerada/congelada por UF (domicílio fiscal)",
+     "columns": [
+      "ano",
+      "uf",
+      "toneladas",
+      "fob_usd"
+     ],
+     "rows": [
+      {
+       "ano": 2025,
+       "uf": "MT",
+       "toneladas": 663288.482,
+       "fob_usd": 3605087802.0
+      },
+      {
+       "ano": 2025,
+       "uf": "SP",
+       "toneladas": 629234.795,
+       "fob_usd": 3410358371.0
+      },
+      {
+       "ano": 2025,
+       "uf": "GO",
+       "toneladas": 373849.189,
+       "fob_usd": 2018283555.0
+      },
+      {
+       "ano": 2025,
+       "uf": "MS",
+       "toneladas": 329876.087,
+       "fob_usd": 1810503398.0
+      },
+      {
+       "ano": 2025,
+       "uf": "RO",
+       "toneladas": 279120.629,
+       "fob_usd": 1463409250.0
+      },
+      {
+       "ano": 2025,
+       "uf": "MG",
+       "toneladas": 240243.698,
+       "fob_usd": 1280316302.0
+      },
+      {
+       "ano": 2025,
+       "uf": "PA",
+       "toneladas": 215538.915,
+       "fob_usd": 1144646622.0
+      },
+      {
+       "ano": 2025,
+       "uf": "TO",
+       "toneladas": 124062.894,
+       "fob_usd": 624543034.0
+      },
+      {
+       "ano": 2025,
+       "uf": "PR",
+       "toneladas": 79129.102,
+       "fob_usd": 460998419.0
+      },
+      {
+       "ano": 2025,
+       "uf": "RS",
+       "toneladas": 76902.277,
+       "fob_usd": 409791794.0
+      },
+      {
+       "ano": 2025,
+       "uf": "SC",
+       "toneladas": 32518.031,
+       "fob_usd": 156822338.0
+      },
+      {
+       "ano": 2025,
+       "uf": "MA",
+       "toneladas": 21603.547,
+       "fob_usd": 97644793.0
+      },
+      {
+       "ano": 2025,
+       "uf": "ES",
+       "toneladas": 11128.317,
+       "fob_usd": 61336537.0
+      },
+      {
+       "ano": 2025,
+       "uf": "PE",
+       "toneladas": 7368.889,
+       "fob_usd": 33702820.0
+      },
+      {
+       "ano": 2025,
+       "uf": "AC",
+       "toneladas": 3449.774,
+       "fob_usd": 16780564.0
+      },
+      {
+       "ano": 2025,
+       "uf": "BA",
+       "toneladas": 1758.15,
+       "fob_usd": 7852663.0
+      },
+      {
+       "ano": 2025,
+       "uf": "RR",
+       "toneladas": 978.199,
+       "fob_usd": 4349403.0
+      },
+      {
+       "ano": 2025,
+       "uf": "RJ",
+       "toneladas": 114.441,
+       "fob_usd": 1308459.0
+      },
+      {
+       "ano": 2025,
+       "uf": "AM",
+       "toneladas": 83.946,
+       "fob_usd": 322395.0
+      },
+      {
+       "ano": 2025,
+       "uf": "PB",
+       "toneladas": 18.172,
+       "fob_usd": 173416.0
+      },
+      {
+       "ano": 2025,
+       "uf": "AL",
+       "toneladas": 13.112,
+       "fob_usd": 122070.0
+      },
+      {
+       "ano": 2025,
+       "uf": "CE",
+       "toneladas": 10.555,
+       "fob_usd": 86940.0
+      },
+      {
+       "ano": 2025,
+       "uf": "AP",
+       "toneladas": 2.481,
+       "fob_usd": 20908.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D5",
+     "purpose": "Contagem de frigoríficos/abatedouros de bovinos por UF",
+     "columns": [
+      "uf",
+      "instalacoes_bovinos",
+      "federais",
+      "capacidade_declarada"
+     ],
+     "rows": [
+      {
+       "uf": "MG",
+       "instalacoes_bovinos": 2950,
+       "federais": 0,
+       "capacidade_declarada": 206053218.21999994
+      },
+      {
+       "uf": "SP",
+       "instalacoes_bovinos": 2482,
+       "federais": 0,
+       "capacidade_declarada": 13509890.910000004
+      },
+      {
+       "uf": "SC",
+       "instalacoes_bovinos": 2396,
+       "federais": 0,
+       "capacidade_declarada": 9652532.28
+      },
+      {
+       "uf": "RS",
+       "instalacoes_bovinos": 1802,
+       "federais": 0,
+       "capacidade_declarada": 11459061.29
+      },
+      {
+       "uf": "PR",
+       "instalacoes_bovinos": 1747,
+       "federais": 0,
+       "capacidade_declarada": 10766564.120000001
+      },
+      {
+       "uf": "GO",
+       "instalacoes_bovinos": 994,
+       "federais": 0,
+       "capacidade_declarada": 5967063.180000003
+      },
+      {
+       "uf": "BA",
+       "instalacoes_bovinos": 921,
+       "federais": 0,
+       "capacidade_declarada": 2758032.58
+      },
+      {
+       "uf": "MS",
+       "instalacoes_bovinos": 643,
+       "federais": 0,
+       "capacidade_declarada": 646203.7599999998
+      },
+      {
+       "uf": "RJ",
+       "instalacoes_bovinos": 593,
+       "federais": 0,
+       "capacidade_declarada": 2886979.490000001
+      },
+      {
+       "uf": "PA",
+       "instalacoes_bovinos": 508,
+       "federais": 0,
+       "capacidade_declarada": 2738459.6
+      },
+      {
+       "uf": "RN",
+       "instalacoes_bovinos": 416,
+       "federais": 0,
+       "capacidade_declarada": 1088050.8
+      },
+      {
+       "uf": "MT",
+       "instalacoes_bovinos": 370,
+       "federais": 0,
+       "capacidade_declarada": 1351923.83
+      },
+      {
+       "uf": "CE",
+       "instalacoes_bovinos": 354,
+       "federais": 0,
+       "capacidade_declarada": 1987595.5
+      },
+      {
+       "uf": "AM",
+       "instalacoes_bovinos": 294,
+       "federais": 0,
+       "capacidade_declarada": 674218.8599999999
+      },
+      {
+       "uf": "PE",
+       "instalacoes_bovinos": 249,
+       "federais": 0,
+       "capacidade_declarada": 1107149.32
+      },
+      {
+       "uf": "ES",
+       "instalacoes_bovinos": 238,
+       "federais": 0,
+       "capacidade_declarada": 1178410.46
+      },
+      {
+       "uf": "RO",
+       "instalacoes_bovinos": 186,
+       "federais": 0,
+       "capacidade_declarada": 1542501.46
+      },
+      {
+       "uf": "TO",
+       "instalacoes_bovinos": 180,
+       "federais": 0,
+       "capacidade_declarada": 1131809.05
+      },
+      {
+       "uf": "PI",
+       "instalacoes_bovinos": 151,
+       "federais": 0,
+       "capacidade_declarada": 276967.32
+      },
+      {
+       "uf": "DF",
+       "instalacoes_bovinos": 104,
+       "federais": 0,
+       "capacidade_declarada": 1009204.7
+      },
+      {
+       "uf": "AL",
+       "instalacoes_bovinos": 103,
+       "federais": 0,
+       "capacidade_declarada": 663546.66
+      },
+      {
+       "uf": "PB",
+       "instalacoes_bovinos": 95,
+       "federais": 0,
+       "capacidade_declarada": 758361.32
+      },
+      {
+       "uf": "MA",
+       "instalacoes_bovinos": 84,
+       "federais": 0,
+       "capacidade_declarada": 276398.4
+      },
+      {
+       "uf": "SE",
+       "instalacoes_bovinos": 75,
+       "federais": 0,
+       "capacidade_declarada": 747321.5
+      },
+      {
+       "uf": "RR",
+       "instalacoes_bovinos": 62,
+       "federais": 0,
+       "capacidade_declarada": 200965.0
+      },
+      {
+       "uf": "AC",
+       "instalacoes_bovinos": 47,
+       "federais": 0,
+       "capacidade_declarada": 220082.0
+      },
+      {
+       "uf": "AP",
+       "instalacoes_bovinos": 46,
+       "federais": 0,
+       "capacidade_declarada": 83941.5
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D6",
+     "purpose": "Verificar até que ano há dados de rebanho bovino e de TRASE",
+     "columns": [
+      "ano",
+      "rebanho_cab",
+      "trase_t",
+      "comex_t"
+     ],
+     "rows": [
+      {
+       "ano": 2026,
+       "rebanho_cab": null,
+       "trase_t": null,
+       "comex_t": null
+      },
+      {
+       "ano": 2025,
+       "rebanho_cab": 234251041.0,
+       "trase_t": null,
+       "comex_t": 2264057.665
+      },
+      {
+       "ano": 2024,
+       "rebanho_cab": 238213713.0,
+       "trase_t": null,
+       "comex_t": 1822348.2230000002
+      },
+      {
+       "ano": 2023,
+       "rebanho_cab": 238620910.0,
+       "trase_t": 2645808.1562102875,
+       "comex_t": 1392478.4389999998
+      },
+      {
+       "ano": 2022,
+       "rebanho_cab": 234851536.0,
+       "trase_t": 2692169.9212995353,
+       "comex_t": 1312798.4789999998
+      },
+      {
+       "ano": 2021,
+       "rebanho_cab": 224601992.0,
+       "trase_t": 2047744.800324162,
+       "comex_t": null
+      },
+      {
+       "ano": 2020,
+       "rebanho_cab": 217836282.0,
+       "trase_t": 2309718.1999883605,
+       "comex_t": null
+      },
+      {
+       "ano": 2019,
+       "rebanho_cab": 214689984.0,
+       "trase_t": 1967376.6202724376,
+       "comex_t": null
+      },
+      {
+       "ano": 2018,
+       "rebanho_cab": 213809445.0,
+       "trase_t": null,
+       "comex_t": null
+      },
+      {
+       "ano": 2017,
+       "rebanho_cab": 215003578.0,
+       "trase_t": 1926614.9234974938,
+       "comex_t": null
+      },
+      {
+       "ano": 2016,
+       "rebanho_cab": 218190768.0,
+       "trase_t": 1751388.793690752,
+       "comex_t": null
+      },
+      {
+       "ano": 2015,
+       "rebanho_cab": 215220508.0,
+       "trase_t": 1732089.9630976277,
+       "comex_t": null
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D7",
+     "purpose": "Anos disponíveis na rede de fluxos de bovinos",
+     "columns": [
+      "ano",
+      "linhas",
+      "volume_t",
+      "estados"
+     ],
+     "rows": [
+      {
+       "ano": 2023,
+       "linhas": 118224,
+       "volume_t": 12857266.759446772,
+       "estados": 21
+      },
+      {
+       "ano": 2022,
+       "linhas": 112826,
+       "volume_t": 11672834.984867156,
+       "estados": 19
+      },
+      {
+       "ano": 2021,
+       "linhas": 103442,
+       "volume_t": 10805338.243740382,
+       "estados": 21
+      },
+      {
+       "ano": 2020,
+       "linhas": 79066,
+       "volume_t": 11154665.49722075,
+       "estados": 18
+      },
+      {
+       "ano": 2019,
+       "linhas": 84091,
+       "volume_t": 11433932.828443868,
+       "estados": 20
+      },
+      {
+       "ano": 2017,
+       "linhas": 100690,
+       "volume_t": 10908002.535423867,
+       "estados": 18
+      },
+      {
+       "ano": 2016,
+       "linhas": 97802,
+       "volume_t": 10728432.046718247,
+       "estados": 19
+      },
+      {
+       "ano": 2015,
+       "linhas": 105998,
+       "volume_t": 10844208.336082507,
+       "estados": 18
+      },
+      {
+       "ano": 2014,
+       "linhas": 101849,
+       "volume_t": 11247891.90692292,
+       "estados": 18
+      },
+      {
+       "ano": 2013,
+       "linhas": 97095,
+       "volume_t": 11461371.039376725,
+       "estados": 18
+      },
+      {
+       "ano": 2012,
+       "linhas": 88178,
+       "volume_t": 10850878.360525431,
+       "estados": 17
+      },
+      {
+       "ano": 2011,
+       "linhas": 76163,
+       "volume_t": 10415172.436471269,
+       "estados": 18
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D8",
+     "purpose": "Ranking de rebanho bovino por UF em 2025",
+     "columns": [
+      "uf",
+      "municipios_com_rebanho",
+      "rebanho_cabecas"
+     ],
+     "rows": [
+      {
+       "uf": "MT",
+       "municipios_com_rebanho": 142,
+       "rebanho_cabecas": 31645874.0
+      },
+      {
+       "uf": "PA",
+       "municipios_com_rebanho": 144,
+       "rebanho_cabecas": 25559452.0
+      },
+      {
+       "uf": "GO",
+       "municipios_com_rebanho": 246,
+       "rebanho_cabecas": 22494716.0
+      },
+      {
+       "uf": "MG",
+       "municipios_com_rebanho": 853,
+       "rebanho_cabecas": 22102505.0
+      },
+      {
+       "uf": "MS",
+       "municipios_com_rebanho": 79,
+       "rebanho_cabecas": 17946309.0
+      },
+      {
+       "uf": "RO",
+       "municipios_com_rebanho": 52,
+       "rebanho_cabecas": 17089633.0
+      },
+      {
+       "uf": "BA",
+       "municipios_com_rebanho": 416,
+       "rebanho_cabecas": 13792045.0
+      },
+      {
+       "uf": "TO",
+       "municipios_com_rebanho": 139,
+       "rebanho_cabecas": 11532757.0
+      },
+      {
+       "uf": "RS",
+       "municipios_com_rebanho": 497,
+       "rebanho_cabecas": 11403760.0
+      },
+      {
+       "uf": "MA",
+       "municipios_com_rebanho": 217,
+       "rebanho_cabecas": 10323144.0
+      },
+      {
+       "uf": "SP",
+       "municipios_com_rebanho": 616,
+       "rebanho_cabecas": 10291548.0
+      },
+      {
+       "uf": "PR",
+       "municipios_com_rebanho": 399,
+       "rebanho_cabecas": 8472972.0
+      },
+      {
+       "uf": "AC",
+       "municipios_com_rebanho": 22,
+       "rebanho_cabecas": 5191559.0
+      },
+      {
+       "uf": "SC",
+       "municipios_com_rebanho": 295,
+       "rebanho_cabecas": 4250624.0
+      },
+      {
+       "uf": "CE",
+       "municipios_com_rebanho": 184,
+       "rebanho_cabecas": 2989015.0
+      },
+      {
+       "uf": "RJ",
+       "municipios_com_rebanho": 90,
+       "rebanho_cabecas": 2783227.0
+      },
+      {
+       "uf": "PE",
+       "municipios_com_rebanho": 185,
+       "rebanho_cabecas": 2779499.0
+      },
+      {
+       "uf": "AM",
+       "municipios_com_rebanho": 62,
+       "rebanho_cabecas": 2686769.0
+      },
+      {
+       "uf": "ES",
+       "municipios_com_rebanho": 78,
+       "rebanho_cabecas": 2164541.0
+      },
+      {
+       "uf": "PB",
+       "municipios_com_rebanho": 223,
+       "rebanho_cabecas": 1559195.0
+      },
+      {
+       "uf": "RN",
+       "municipios_com_rebanho": 167,
+       "rebanho_cabecas": 1495747.0
+      },
+      {
+       "uf": "AL",
+       "municipios_com_rebanho": 102,
+       "rebanho_cabecas": 1485386.0
+      },
+      {
+       "uf": "SE",
+       "municipios_com_rebanho": 75,
+       "rebanho_cabecas": 1479203.0
+      },
+      {
+       "uf": "PI",
+       "municipios_com_rebanho": 224,
+       "rebanho_cabecas": 1363083.0
+      },
+      {
+       "uf": "RR",
+       "municipios_com_rebanho": 15,
+       "rebanho_cabecas": 1231062.0
+      },
+      {
+       "uf": "DF",
+       "municipios_com_rebanho": 1,
+       "rebanho_cabecas": 76003.0
+      },
+      {
+       "uf": "AP",
+       "municipios_com_rebanho": 16,
+       "rebanho_cabecas": 61413.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D9",
+     "purpose": "Municípios com maior rebanho bovino em 2025 para destaque no mapa",
+     "columns": [
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "bioma_predominante",
+      "ibge_bovinos_rebanho_cab"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "1507300",
+       "municipio": "São Félix do Xingu",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 2730818
+      },
+      {
+       "codigo_municipio_ibge": "5003207",
+       "municipio": "Corumbá",
+       "uf": "MS",
+       "bioma_predominante": "Pantanal",
+       "ibge_bovinos_rebanho_cab": 2154749
+      },
+      {
+       "codigo_municipio_ibge": "1100205",
+       "municipio": "Porto Velho",
+       "uf": "RO",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1678295
+      },
+      {
+       "codigo_municipio_ibge": "5102504",
+       "municipio": "Cáceres",
+       "uf": "MT",
+       "bioma_predominante": "Pantanal",
+       "ibge_bovinos_rebanho_cab": 1409549
+      },
+      {
+       "codigo_municipio_ibge": "1504208",
+       "municipio": "Marabá",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1327341
+      },
+      {
+       "codigo_municipio_ibge": "1505064",
+       "municipio": "Novo Repartimento",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1301890
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1076049
+      },
+      {
+       "codigo_municipio_ibge": "5105507",
+       "municipio": "Vila Bela da Santíssima Trindade",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 1043866
+      },
+      {
+       "codigo_municipio_ibge": "1100338",
+       "municipio": "Nova Mamoré",
+       "uf": "RO",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 958540
+      },
+      {
+       "codigo_municipio_ibge": "5105101",
+       "municipio": "Juara",
+       "uf": "MT",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 908664
+      },
+      {
+       "codigo_municipio_ibge": "1505486",
+       "municipio": "Pacajá",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "ibge_bovinos_rebanho_cab": 899294
+      },
+      {
+       "codigo_municipio_ibge": "5001102",
+       "municipio": "Aquidauana",
+       "uf": "MS",
+       "bioma_predominante": "Pantanal",
+       "ibge_bovinos_rebanho_cab": 845026
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D10",
+     "purpose": "Perfis de inspeção e tipo das instalações de bovinos",
+     "columns": [
+      "tipo",
+      "nivel_inspecao",
+      "n",
+      "ufs",
+      "capacidade"
+     ],
+     "rows": [
+      {
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIE",
+       "n": 1992,
+       "ufs": 27,
+       "capacidade": 4364828.2299999995
+      },
+      {
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIE",
+       "n": 1663,
+       "ufs": 26,
+       "capacidade": 6338368.579999991
+      },
+      {
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIE",
+       "n": 1613,
+       "ufs": 27,
+       "capacidade": 14194194.579999994
+      },
+      {
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "SIM",
+       "n": 1319,
+       "ufs": 15,
+       "capacidade": 1347088.5599999998
+      },
+      {
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIF",
+       "n": 868,
+       "ufs": 22,
+       "capacidade": 47655000.0
+      },
+      {
+       "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+       "nivel_inspecao": "CONSORCIO",
+       "n": 772,
+       "ufs": 14,
+       "capacidade": 580844.5000000001
+      },
+      {
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "SIF",
+       "n": 594,
+       "ufs": 19,
+       "capacidade": 440670.0
+      },
+      {
+       "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+       "nivel_inspecao": "SIE",
+       "n": 560,
+       "ufs": 27,
+       "capacidade": 2188923.25
+      },
+      {
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "CONSORCIO",
+       "n": 472,
+       "ufs": 16,
+       "capacidade": 1354045.7800000003
+      },
+      {
+       "tipo": "Queijaria",
+       "nivel_inspecao": "SIE",
+       "n": 453,
+       "ufs": 20,
+       "capacidade": 479020.01
+      },
+      {
+       "tipo": "Granja avícola",
+       "nivel_inspecao": "SIE",
+       "n": 446,
+       "ufs": 23,
+       "capacidade": 3977980.0800000005
+      },
+      {
+       "tipo": "Unidade de benef. De carne e prod. Cárneos",
+       "nivel_inspecao": "SIF",
+       "n": 340,
+       "ufs": 18,
+       "capacidade": 720010.0
+      },
+      {
+       "tipo": "Unidade de beneficiamento de leite e derivados",
+       "nivel_inspecao": "SIM",
+       "n": 339,
+       "ufs": 15,
+       "capacidade": 779849.6100000001
+      },
+      {
+       "tipo": "Unidade de beneficiamento de ovos e derivados",
+       "nivel_inspecao": "SIE",
+       "n": 326,
+       "ufs": 25,
+       "capacidade": 3192129.67
+      },
+      {
+       "tipo": "Unidade de beneficiamento de produtos de abelhas",
+       "nivel_inspecao": "SIE",
+       "n": 308,
+       "ufs": 24,
+       "capacidade": 144215.01999999996
+      },
+      {
+       "tipo": "Granja avicola",
+       "nivel_inspecao": "SIF",
+       "n": 303,
+       "ufs": 22,
+       "capacidade": null
+      },
+      {
+       "tipo": "Sie",
+       "nivel_inspecao": "SIE",
+       "n": 285,
+       "ufs": 1,
+       "capacidade": null
+      },
+      {
+       "tipo": "Matadouro",
+       "nivel_inspecao": "SIE",
+       "n": 277,
+       "ufs": 1,
+       "capacidade": null
+      },
+      {
+       "tipo": "Granja avícola",
+       "nivel_inspecao": "SIM",
+       "n": 243,
+       "ufs": 12,
+       "capacidade": 269707.98
+      },
+      {
+       "tipo": "Abatedouro frigorífico",
+       "nivel_inspecao": "CONSORCIO",
+       "n": 242,
+       "ufs": 11,
+       "capacidade": 189290250.5
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D11",
+     "purpose": "Cobertura de rastreabilidade do volume de bovinos por estado",
+     "columns": [
+      "ano",
+      "estado_producao",
+      "volume_total_t",
+      "volume_rastreado_t",
+      "pct_volume_rastreado",
+      "exposicao_total_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2023,
+       "estado_producao": "UNKNOWN STATE",
+       "volume_total_t": 10211458.603236435,
+       "volume_rastreado_t": null,
+       "pct_volume_rastreado": 0.0,
+       "exposicao_total_ha": 6867003.68680213
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "MATO GROSSO",
+       "volume_total_t": 575759.8135573389,
+       "volume_rastreado_t": 575759.8135573389,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 179559.48038376274
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "SAO PAULO",
+       "volume_total_t": 444999.7003833663,
+       "volume_rastreado_t": 444999.7003833663,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 469.69502854898906
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "GOIAS",
+       "volume_total_t": 376337.90808515006,
+       "volume_rastreado_t": 376337.90808515006,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 39228.00241645695
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "MINAS GERAIS",
+       "volume_total_t": 316607.13082958705,
+       "volume_rastreado_t": 316607.13082958705,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 21012.997730863703
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "MATO GROSSO DO SUL",
+       "volume_total_t": 275175.5131287959,
+       "volume_rastreado_t": 275175.5131287959,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 34972.864803994635
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "RONDONIA",
+       "volume_total_t": 247176.48318188003,
+       "volume_rastreado_t": 247176.48318188003,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 113922.06467167955
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "PARA",
+       "volume_total_t": 155764.57823416687,
+       "volume_rastreado_t": 155764.57823416687,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 139534.96603068226
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "TOCANTINS",
+       "volume_total_t": 111007.59526356778,
+       "volume_rastreado_t": 111007.59526356778,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 87997.82798924748
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "RIO GRANDE DO SUL",
+       "volume_total_t": 102496.78411814896,
+       "volume_rastreado_t": 102496.78411814896,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 851.5291725718879
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "PARANA",
+       "volume_total_t": 23071.73941347417,
+       "volume_rastreado_t": 23071.73941347417,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 197.67253570828063
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "BAHIA",
+       "volume_total_t": 6437.743668833246,
+       "volume_rastreado_t": 6437.743668833246,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 1302.9510212221485
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "MARANHAO",
+       "volume_total_t": 5117.086517149386,
+       "volume_rastreado_t": 5117.086517149386,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 4781.402840428105
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "ESPIRITO SANTO",
+       "volume_total_t": 5048.951964547695,
+       "volume_rastreado_t": 5048.951964547695,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 247.56506635923222
+      },
+      {
+       "ano": 2023,
+       "estado_producao": "SANTA CATARINA",
+       "volume_total_t": 312.89902170043797,
+       "volume_rastreado_t": 312.89902170043797,
+       "pct_volume_rastreado": 100.0,
+       "exposicao_total_ha": 6.252987683629388
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D12",
+     "purpose": "Número de abatedouros frigoríficos de bovinos por UF, por nível de inspeção",
+     "columns": [
+      "uf",
+      "abatedouros_federais",
+      "abatedouros_estaduais",
+      "abatedouros_total"
+     ],
+     "rows": [
+      {
+       "uf": "SC",
+       "abatedouros_federais": 54,
+       "abatedouros_estaduais": 758,
+       "abatedouros_total": 859
+      },
+      {
+       "uf": "RS",
+       "abatedouros_federais": 93,
+       "abatedouros_estaduais": 122,
+       "abatedouros_total": 356
+      },
+      {
+       "uf": "MG",
+       "abatedouros_federais": 62,
+       "abatedouros_estaduais": 100,
+       "abatedouros_total": 272
+      },
+      {
+       "uf": "PR",
+       "abatedouros_federais": 101,
+       "abatedouros_estaduais": 102,
+       "abatedouros_total": 268
+      },
+      {
+       "uf": "PA",
+       "abatedouros_federais": 42,
+       "abatedouros_estaduais": 223,
+       "abatedouros_total": 265
+      },
+      {
+       "uf": "SP",
+       "abatedouros_federais": 50,
+       "abatedouros_estaduais": 111,
+       "abatedouros_total": 167
+      },
+      {
+       "uf": "MS",
+       "abatedouros_federais": 29,
+       "abatedouros_estaduais": 85,
+       "abatedouros_total": 128
+      },
+      {
+       "uf": "GO",
+       "abatedouros_federais": 35,
+       "abatedouros_estaduais": 60,
+       "abatedouros_total": 104
+      },
+      {
+       "uf": "BA",
+       "abatedouros_federais": 19,
+       "abatedouros_estaduais": 65,
+       "abatedouros_total": 99
+      },
+      {
+       "uf": "CE",
+       "abatedouros_federais": 0,
+       "abatedouros_estaduais": 86,
+       "abatedouros_total": 95
+      },
+      {
+       "uf": "MT",
+       "abatedouros_federais": 51,
+       "abatedouros_estaduais": 22,
+       "abatedouros_total": 91
+      },
+      {
+       "uf": "PI",
+       "abatedouros_federais": 0,
+       "abatedouros_estaduais": 61,
+       "abatedouros_total": 63
+      },
+      {
+       "uf": "RO",
+       "abatedouros_federais": 21,
+       "abatedouros_estaduais": 16,
+       "abatedouros_total": 49
+      },
+      {
+       "uf": "RJ",
+       "abatedouros_federais": 0,
+       "abatedouros_estaduais": 32,
+       "abatedouros_total": 32
+      },
+      {
+       "uf": "ES",
+       "abatedouros_federais": 4,
+       "abatedouros_estaduais": 23,
+       "abatedouros_total": 28
+      },
+      {
+       "uf": "MA",
+       "abatedouros_federais": 3,
+       "abatedouros_estaduais": 23,
+       "abatedouros_total": 26
+      },
+      {
+       "uf": "PE",
+       "abatedouros_federais": 11,
+       "abatedouros_estaduais": 14,
+       "abatedouros_total": 25
+      },
+      {
+       "uf": "AC",
+       "abatedouros_federais": 4,
+       "abatedouros_estaduais": 18,
+       "abatedouros_total": 22
+      },
+      {
+       "uf": "TO",
+       "abatedouros_federais": 9,
+       "abatedouros_estaduais": 7,
+       "abatedouros_total": 18
+      },
+      {
+       "uf": "AM",
+       "abatedouros_federais": 1,
+       "abatedouros_estaduais": 14,
+       "abatedouros_total": 15
+      },
+      {
+       "uf": "DF",
+       "abatedouros_federais": 4,
+       "abatedouros_estaduais": 11,
+       "abatedouros_total": 15
+      },
+      {
+       "uf": "AP",
+       "abatedouros_federais": 0,
+       "abatedouros_estaduais": 12,
+       "abatedouros_total": 12
+      },
+      {
+       "uf": "RN",
+       "abatedouros_federais": 0,
+       "abatedouros_estaduais": 4,
+       "abatedouros_total": 12
+      },
+      {
+       "uf": "SE",
+       "abatedouros_federais": 0,
+       "abatedouros_estaduais": 9,
+       "abatedouros_total": 9
+      },
+      {
+       "uf": "RR",
+       "abatedouros_federais": 1,
+       "abatedouros_estaduais": 6,
+       "abatedouros_total": 7
+      },
+      {
+       "uf": "AL",
+       "abatedouros_federais": 0,
+       "abatedouros_estaduais": 5,
+       "abatedouros_total": 5
+      },
+      {
+       "uf": "PB",
+       "abatedouros_federais": 0,
+       "abatedouros_estaduais": 3,
+       "abatedouros_total": 3
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 10350,
+  "output_tokens": 6231,
+  "cache_read_tokens": 28864,
+  "cache_creation_tokens": 0,
+  "total_tokens": 45445,
+  "llm_calls": 5,
+  "llm_trace_id": "dad3fffbf464",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Verificar cobertura e anos disponíveis na base territorial municipal",
+    "ok": true,
+    "rows": 40,
+    "seconds": 0.06,
+    "output": "SELECT ano, count(*) AS n_municipios,\n       count(*) FILTER (WHERE ibge_bovinos_rebanho_cab IS NOT NULL) AS n_com_rebanho,\n       count(*) FILTER (WHERE trase_bovinos_volume_t IS NOT NULL) AS n_com_trase_bov,\n       count(*) FILTER (WHERE comex_bovinos_t IS NOT NULL) AS n_com_comex_bov\nFROM gold.mv_territorio_municipal_ano\nGROUP BY ano ORDER BY ano;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Ranking de rebanho bovino por UF no ano mais recente",
+    "ok": true,
+    "rows": 0,
+    "seconds": 0.04,
+    "output": "SELECT uf,\n       count(*) AS municipios_com_rebanho,\n       sum(ibge_bovinos_rebanho_cab) AS rebanho_cabecas\nFROM gold.mv_territorio_municipal_ano\nWHERE ano = (SELECT max(ano) FROM gold.mv_territorio_municipal_ano)\n  AND ibge_bovinos_rebanho_cab IS NOT NULL\nGROUP BY uf\nORDER BY rebanho_cabecas DESC;"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Ranking de volume de bovinos rastreado por estado de produção (TRASE)",
+    "ok": true,
+    "rows": 21,
+    "seconds": 0.17,
+    "output": "SELECT estado_producao AS uf,\n       sum(volume_t) AS volume_rastreado_t,\n       sum(valor_usd) AS valor_usd,\n       count(DISTINCT codigo_municipio_ibge) AS municipios,\n       count(DISTINCT pais_destino) AS destinos\nFROM gold.mv_rede_fluxos\nWHERE produto = 'bovinos'\n  AND ano = (SELECT max(ano) FROM gold.mv_rede_fluxos WHERE produto = 'bovinos')\nGROUP BY estado_producao\nORDER BY volume_rastreado_t DESC;"
+   },
+   {
+    "label": "D4",
+    "name": "query_agro_sql",
+    "summary": "Exportações de carne bovina fresca/refrigerada/congelada por UF (domicílio fiscal)",
+    "ok": true,
+    "rows": 23,
+    "seconds": 0.05,
+    "output": "SELECT ano, uf, sum(kg_liquido)/1000.0 AS toneladas, sum(valor_fob_usd) AS fob_usd\nFROM agro.fato_comex_exportacoes\nWHERE sh4 IN ('0201','0202')\n  AND ano = (SELECT max(ano) FROM agro.fato_comex_exportacoes WHERE sh4 IN ('0201','0202'))\nGROUP BY ano, uf\nORDER BY toneladas DESC;"
+   },
+   {
+    "label": "D5",
+    "name": "query_agro_sql",
+    "summary": "Contagem de frigoríficos/abatedouros de bovinos por UF",
+    "ok": true,
+    "rows": 27,
+    "seconds": 0.05,
+    "output": "SELECT uf,\n       count(*) AS instalacoes_bovinos,\n       count(*) FILTER (WHERE nivel_inspecao ILIKE '%federal%') AS federais,\n       sum(capacidade_valor) AS capacidade_declarada\nFROM agro.dim_instalacoes\nWHERE cadeia = 'bovinos'\nGROUP BY uf\nORDER BY instalacoes_bovinos DESC;"
+   },
+   {
+    "label": "D6",
+    "name": "query_agro_sql",
+    "summary": "Verificar até que ano há dados de rebanho bovino e de TRASE",
+    "ok": true,
+    "rows": 12,
+    "seconds": 0.05,
+    "output": "SELECT ano,\n       sum(ibge_bovinos_rebanho_cab) AS rebanho_cab,\n       sum(trase_bovinos_volume_t) AS trase_t,\n       sum(comex_bovinos_t) AS comex_t\nFROM gold.mv_territorio_municipal_ano\nGROUP BY ano ORDER BY ano DESC LIMIT 12;"
+   },
+   {
+    "label": "D7",
+    "name": "query_agro_sql",
+    "summary": "Anos disponíveis na rede de fluxos de bovinos",
+    "ok": true,
+    "rows": 12,
+    "seconds": 0.83,
+    "output": "SELECT ano, count(*) AS linhas, sum(volume_t) AS volume_t, count(DISTINCT estado_producao) AS estados\nFROM gold.mv_rede_fluxos WHERE produto = 'bovinos'\nGROUP BY ano ORDER BY ano DESC;"
+   },
+   {
+    "label": "D8",
+    "name": "query_agro_sql",
+    "summary": "Ranking de rebanho bovino por UF em 2025",
+    "ok": true,
+    "rows": 27,
+    "seconds": 0.06,
+    "output": "SELECT uf, count(*) AS municipios_com_rebanho, sum(ibge_bovinos_rebanho_cab) AS rebanho_cabecas\nFROM gold.mv_territorio_municipal_ano\nWHERE ano = 2025 AND ibge_bovinos_rebanho_cab IS NOT NULL\nGROUP BY uf ORDER BY rebanho_cabecas DESC;"
+   },
+   {
+    "label": "D9",
+    "name": "query_agro_sql",
+    "summary": "Municípios com maior rebanho bovino em 2025 para destaque no mapa",
+    "ok": true,
+    "rows": 12,
+    "seconds": 0.03,
+    "output": "SELECT codigo_municipio_ibge, municipio, uf, bioma_predominante, ibge_bovinos_rebanho_cab\nFROM gold.mv_territorio_municipal_ano\nWHERE ano = 2025 AND ibge_bovinos_rebanho_cab IS NOT NULL\nORDER BY ibge_bovinos_rebanho_cab DESC LIMIT 12;"
+   },
+   {
+    "label": "D10",
+    "name": "query_agro_sql",
+    "summary": "Perfis de inspeção e tipo das instalações de bovinos",
+    "ok": true,
+    "rows": 20,
+    "seconds": 0.05,
+    "output": "SELECT tipo, nivel_inspecao, count(*) AS n,\n       count(DISTINCT uf) AS ufs, sum(capacidade_valor) AS capacidade\nFROM agro.dim_instalacoes WHERE cadeia = 'bovinos'\nGROUP BY tipo, nivel_inspecao ORDER BY n DESC LIMIT 20;"
+   },
+   {
+    "label": "D11",
+    "name": "query_agro_sql",
+    "summary": "Cobertura de rastreabilidade do volume de bovinos por estado",
+    "ok": true,
+    "rows": 15,
+    "seconds": 0.03,
+    "output": "SELECT ano, estado_producao, volume_total_t, volume_rastreado_t, pct_volume_rastreado, exposicao_total_ha\nFROM gold.mv_cobertura_incerteza\nWHERE produto = 'bovinos' AND ano = (SELECT max(ano) FROM gold.mv_cobertura_incerteza WHERE produto='bovinos')\nORDER BY volume_total_t DESC LIMIT 15;"
+   },
+   {
+    "label": "D12",
+    "name": "query_agro_sql",
+    "summary": "Número de abatedouros frigoríficos de bovinos por UF, por nível de inspeção",
+    "ok": true,
+    "rows": 27,
+    "seconds": 0.04,
+    "output": "SELECT uf,\n       count(*) FILTER (WHERE tipo = 'Abatedouro frigorífico' AND nivel_inspecao = 'SIF') AS abatedouros_federais,\n       count(*) FILTER (WHERE tipo = 'Abatedouro frigorífico' AND nivel_inspecao = 'SIE') AS abatedouros_estaduais,\n       count(*) FILTER (WHERE tipo = 'Abatedouro frigorífico') AS abatedouros_total\nFROM agro.dim_instalacoes WHERE cadeia = 'bovinos'\nGROUP BY uf ORDER BY abatedouros_total DESC;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Verificar cobertura e anos disponíveis na base territorial municipal",
+    "columns": [
+     "ano",
+     "n_municipios",
+     "n_com_rebanho",
+     "n_com_trase_bov",
+     "n_com_comex_bov"
+    ],
+    "rows": [
+     {
+      "ano": 1987,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1988,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1989,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1990,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1991,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1992,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1993,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1994,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1995,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1996,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1997,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1998,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 1999,
+      "n_municipios": 5571,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2000,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5482,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2001,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5525,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2002,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5525,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2003,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5524,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2004,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5524,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2005,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5530,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2006,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5530,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2007,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5530,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2008,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5530,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2009,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5523,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2010,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5524,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2011,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5527,
+      "n_com_trase_bov": 2553,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2012,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5528,
+      "n_com_trase_bov": 2625,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2013,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5528,
+      "n_com_trase_bov": 2916,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2014,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5527,
+      "n_com_trase_bov": 2808,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2015,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5530,
+      "n_com_trase_bov": 2933,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2016,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5532,
+      "n_com_trase_bov": 3016,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2017,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5539,
+      "n_com_trase_bov": 2883,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2018,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5538,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2019,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5538,
+      "n_com_trase_bov": 2815,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2020,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5538,
+      "n_com_trase_bov": 2939,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2021,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5538,
+      "n_com_trase_bov": 3003,
+      "n_com_comex_bov": 0
+     },
+     {
+      "ano": 2022,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5539,
+      "n_com_trase_bov": 2951,
+      "n_com_comex_bov": 132
+     },
+     {
+      "ano": 2023,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5538,
+      "n_com_trase_bov": 2988,
+      "n_com_comex_bov": 139
+     },
+     {
+      "ano": 2024,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5539,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 149
+     },
+     {
+      "ano": 2025,
+      "n_municipios": 5573,
+      "n_com_rebanho": 5539,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 158
+     },
+     {
+      "ano": 2026,
+      "n_municipios": 1245,
+      "n_com_rebanho": 0,
+      "n_com_trase_bov": 0,
+      "n_com_comex_bov": 0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Ranking de rebanho bovino por UF no ano mais recente",
+    "columns": [
+     "uf",
+     "municipios_com_rebanho",
+     "rebanho_cabecas"
+    ],
+    "rows": [],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D3",
+    "purpose": "Ranking de volume de bovinos rastreado por estado de produção (TRASE)",
+    "columns": [
+     "uf",
+     "volume_rastreado_t",
+     "valor_usd",
+     "municipios",
+     "destinos"
+    ],
+    "rows": [
+     {
+      "uf": "UNKNOWN STATE",
+      "volume_rastreado_t": 10211458.60323646,
+      "valor_usd": 3743469125.7669997,
+      "municipios": 0,
+      "destinos": 126
+     },
+     {
+      "uf": "MATO GROSSO",
+      "volume_rastreado_t": 575759.8135573413,
+      "valor_usd": 2283849853.82516,
+      "municipios": 141,
+      "destinos": 87
+     },
+     {
+      "uf": "SAO PAULO",
+      "volume_rastreado_t": 444999.700383368,
+      "valor_usd": 1610273495.9291666,
+      "municipios": 537,
+      "destinos": 89
+     },
+     {
+      "uf": "GOIAS",
+      "volume_rastreado_t": 376337.9080851521,
+      "valor_usd": 1486174268.2483172,
+      "municipios": 240,
+      "destinos": 82
+     },
+     {
+      "uf": "MINAS GERAIS",
+      "volume_rastreado_t": 316607.1308295869,
+      "valor_usd": 1233100608.9073923,
+      "municipios": 615,
+      "destinos": 93
+     },
+     {
+      "uf": "MATO GROSSO DO SUL",
+      "volume_rastreado_t": 275175.51312879554,
+      "valor_usd": 1081577427.921831,
+      "municipios": 79,
+      "destinos": 87
+     },
+     {
+      "uf": "RONDONIA",
+      "volume_rastreado_t": 247176.48318187965,
+      "valor_usd": 984769677.3873883,
+      "municipios": 52,
+      "destinos": 52
+     },
+     {
+      "uf": "PARA",
+      "volume_rastreado_t": 155764.57823416652,
+      "valor_usd": 613688240.5166214,
+      "municipios": 102,
+      "destinos": 59
+     },
+     {
+      "uf": "TOCANTINS",
+      "volume_rastreado_t": 111007.59526356719,
+      "valor_usd": 441715875.7854076,
+      "municipios": 132,
+      "destinos": 53
+     },
+     {
+      "uf": "RIO GRANDE DO SUL",
+      "volume_rastreado_t": 102496.78411814904,
+      "valor_usd": 310225353.6002584,
+      "municipios": 397,
+      "destinos": 61
+     },
+     {
+      "uf": "PARANA",
+      "volume_rastreado_t": 23071.739413474115,
+      "valor_usd": 89017866.45129606,
+      "municipios": 236,
+      "destinos": 56
+     },
+     {
+      "uf": "BAHIA",
+      "volume_rastreado_t": 6437.743668833244,
+      "valor_usd": 29998526.74291698,
+      "municipios": 190,
+      "destinos": 22
+     },
+     {
+      "uf": "MARANHAO",
+      "volume_rastreado_t": 5117.08651714939,
+      "valor_usd": 19752185.863279805,
+      "municipios": 75,
+      "destinos": 31
+     },
+     {
+      "uf": "ESPIRITO SANTO",
+      "volume_rastreado_t": 5048.951964547695,
+      "valor_usd": 19927846.52488261,
+      "municipios": 48,
+      "destinos": 9
+     },
+     {
+      "uf": "SANTA CATARINA",
+      "volume_rastreado_t": 312.8990217004379,
+      "valor_usd": 1220040.4064550106,
+      "municipios": 100,
+      "destinos": 7
+     },
+     {
+      "uf": "ACRE",
+      "volume_rastreado_t": 278.53636048790406,
+      "valor_usd": 796480.1122733701,
+      "municipios": 11,
+      "destinos": 8
+     },
+     {
+      "uf": "RORAIMA",
+      "volume_rastreado_t": 162.82890061791997,
+      "valor_usd": 962820.43114934,
+      "municipios": 12,
+      "destinos": 1
+     },
+     {
+      "uf": "RIO DE JANEIRO",
+      "volume_rastreado_t": 41.499442357201,
+      "valor_usd": 152882.76036845,
+      "municipios": 15,
+      "destinos": 7
+     },
+     {
+      "uf": "PIAUI",
+      "volume_rastreado_t": 7.092690324518,
+      "valor_usd": 34437.92491299,
+      "municipios": 3,
+      "destinos": 3
+     },
+     {
+      "uf": "AMAZONAS",
+      "volume_rastreado_t": 3.768579661384,
+      "valor_usd": 14892.990188289998,
+      "municipios": 2,
+      "destinos": 2
+     },
+     {
+      "uf": "DISTRITO FEDERAL",
+      "volume_rastreado_t": 0.502869129294,
+      "valor_usd": 1987.28053577,
+      "municipios": 1,
+      "destinos": 1
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D4",
+    "purpose": "Exportações de carne bovina fresca/refrigerada/congelada por UF (domicílio fiscal)",
+    "columns": [
+     "ano",
+     "uf",
+     "toneladas",
+     "fob_usd"
+    ],
+    "rows": [
+     {
+      "ano": 2025,
+      "uf": "MT",
+      "toneladas": 663288.482,
+      "fob_usd": 3605087802.0
+     },
+     {
+      "ano": 2025,
+      "uf": "SP",
+      "toneladas": 629234.795,
+      "fob_usd": 3410358371.0
+     },
+     {
+      "ano": 2025,
+      "uf": "GO",
+      "toneladas": 373849.189,
+      "fob_usd": 2018283555.0
+     },
+     {
+      "ano": 2025,
+      "uf": "MS",
+      "toneladas": 329876.087,
+      "fob_usd": 1810503398.0
+     },
+     {
+      "ano": 2025,
+      "uf": "RO",
+      "toneladas": 279120.629,
+      "fob_usd": 1463409250.0
+     },
+     {
+      "ano": 2025,
+      "uf": "MG",
+      "toneladas": 240243.698,
+      "fob_usd": 1280316302.0
+     },
+     {
+      "ano": 2025,
+      "uf": "PA",
+      "toneladas": 215538.915,
+      "fob_usd": 1144646622.0
+     },
+     {
+      "ano": 2025,
+      "uf": "TO",
+      "toneladas": 124062.894,
+      "fob_usd": 624543034.0
+     },
+     {
+      "ano": 2025,
+      "uf": "PR",
+      "toneladas": 79129.102,
+      "fob_usd": 460998419.0
+     },
+     {
+      "ano": 2025,
+      "uf": "RS",
+      "toneladas": 76902.277,
+      "fob_usd": 409791794.0
+     },
+     {
+      "ano": 2025,
+      "uf": "SC",
+      "toneladas": 32518.031,
+      "fob_usd": 156822338.0
+     },
+     {
+      "ano": 2025,
+      "uf": "MA",
+      "toneladas": 21603.547,
+      "fob_usd": 97644793.0
+     },
+     {
+      "ano": 2025,
+      "uf": "ES",
+      "toneladas": 11128.317,
+      "fob_usd": 61336537.0
+     },
+     {
+      "ano": 2025,
+      "uf": "PE",
+      "toneladas": 7368.889,
+      "fob_usd": 33702820.0
+     },
+     {
+      "ano": 2025,
+      "uf": "AC",
+      "toneladas": 3449.774,
+      "fob_usd": 16780564.0
+     },
+     {
+      "ano": 2025,
+      "uf": "BA",
+      "toneladas": 1758.15,
+      "fob_usd": 7852663.0
+     },
+     {
+      "ano": 2025,
+      "uf": "RR",
+      "toneladas": 978.199,
+      "fob_usd": 4349403.0
+     },
+     {
+      "ano": 2025,
+      "uf": "RJ",
+      "toneladas": 114.441,
+      "fob_usd": 1308459.0
+     },
+     {
+      "ano": 2025,
+      "uf": "AM",
+      "toneladas": 83.946,
+      "fob_usd": 322395.0
+     },
+     {
+      "ano": 2025,
+      "uf": "PB",
+      "toneladas": 18.172,
+      "fob_usd": 173416.0
+     },
+     {
+      "ano": 2025,
+      "uf": "AL",
+      "toneladas": 13.112,
+      "fob_usd": 122070.0
+     },
+     {
+      "ano": 2025,
+      "uf": "CE",
+      "toneladas": 10.555,
+      "fob_usd": 86940.0
+     },
+     {
+      "ano": 2025,
+      "uf": "AP",
+      "toneladas": 2.481,
+      "fob_usd": 20908.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D5",
+    "purpose": "Contagem de frigoríficos/abatedouros de bovinos por UF",
+    "columns": [
+     "uf",
+     "instalacoes_bovinos",
+     "federais",
+     "capacidade_declarada"
+    ],
+    "rows": [
+     {
+      "uf": "MG",
+      "instalacoes_bovinos": 2950,
+      "federais": 0,
+      "capacidade_declarada": 206053218.21999994
+     },
+     {
+      "uf": "SP",
+      "instalacoes_bovinos": 2482,
+      "federais": 0,
+      "capacidade_declarada": 13509890.910000004
+     },
+     {
+      "uf": "SC",
+      "instalacoes_bovinos": 2396,
+      "federais": 0,
+      "capacidade_declarada": 9652532.28
+     },
+     {
+      "uf": "RS",
+      "instalacoes_bovinos": 1802,
+      "federais": 0,
+      "capacidade_declarada": 11459061.29
+     },
+     {
+      "uf": "PR",
+      "instalacoes_bovinos": 1747,
+      "federais": 0,
+      "capacidade_declarada": 10766564.120000001
+     },
+     {
+      "uf": "GO",
+      "instalacoes_bovinos": 994,
+      "federais": 0,
+      "capacidade_declarada": 5967063.180000003
+     },
+     {
+      "uf": "BA",
+      "instalacoes_bovinos": 921,
+      "federais": 0,
+      "capacidade_declarada": 2758032.58
+     },
+     {
+      "uf": "MS",
+      "instalacoes_bovinos": 643,
+      "federais": 0,
+      "capacidade_declarada": 646203.7599999998
+     },
+     {
+      "uf": "RJ",
+      "instalacoes_bovinos": 593,
+      "federais": 0,
+      "capacidade_declarada": 2886979.490000001
+     },
+     {
+      "uf": "PA",
+      "instalacoes_bovinos": 508,
+      "federais": 0,
+      "capacidade_declarada": 2738459.6
+     },
+     {
+      "uf": "RN",
+      "instalacoes_bovinos": 416,
+      "federais": 0,
+      "capacidade_declarada": 1088050.8
+     },
+     {
+      "uf": "MT",
+      "instalacoes_bovinos": 370,
+      "federais": 0,
+      "capacidade_declarada": 1351923.83
+     },
+     {
+      "uf": "CE",
+      "instalacoes_bovinos": 354,
+      "federais": 0,
+      "capacidade_declarada": 1987595.5
+     },
+     {
+      "uf": "AM",
+      "instalacoes_bovinos": 294,
+      "federais": 0,
+      "capacidade_declarada": 674218.8599999999
+     },
+     {
+      "uf": "PE",
+      "instalacoes_bovinos": 249,
+      "federais": 0,
+      "capacidade_declarada": 1107149.32
+     },
+     {
+      "uf": "ES",
+      "instalacoes_bovinos": 238,
+      "federais": 0,
+      "capacidade_declarada": 1178410.46
+     },
+     {
+      "uf": "RO",
+      "instalacoes_bovinos": 186,
+      "federais": 0,
+      "capacidade_declarada": 1542501.46
+     },
+     {
+      "uf": "TO",
+      "instalacoes_bovinos": 180,
+      "federais": 0,
+      "capacidade_declarada": 1131809.05
+     },
+     {
+      "uf": "PI",
+      "instalacoes_bovinos": 151,
+      "federais": 0,
+      "capacidade_declarada": 276967.32
+     },
+     {
+      "uf": "DF",
+      "instalacoes_bovinos": 104,
+      "federais": 0,
+      "capacidade_declarada": 1009204.7
+     },
+     {
+      "uf": "AL",
+      "instalacoes_bovinos": 103,
+      "federais": 0,
+      "capacidade_declarada": 663546.66
+     },
+     {
+      "uf": "PB",
+      "instalacoes_bovinos": 95,
+      "federais": 0,
+      "capacidade_declarada": 758361.32
+     },
+     {
+      "uf": "MA",
+      "instalacoes_bovinos": 84,
+      "federais": 0,
+      "capacidade_declarada": 276398.4
+     },
+     {
+      "uf": "SE",
+      "instalacoes_bovinos": 75,
+      "federais": 0,
+      "capacidade_declarada": 747321.5
+     },
+     {
+      "uf": "RR",
+      "instalacoes_bovinos": 62,
+      "federais": 0,
+      "capacidade_declarada": 200965.0
+     },
+     {
+      "uf": "AC",
+      "instalacoes_bovinos": 47,
+      "federais": 0,
+      "capacidade_declarada": 220082.0
+     },
+     {
+      "uf": "AP",
+      "instalacoes_bovinos": 46,
+      "federais": 0,
+      "capacidade_declarada": 83941.5
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D6",
+    "purpose": "Verificar até que ano há dados de rebanho bovino e de TRASE",
+    "columns": [
+     "ano",
+     "rebanho_cab",
+     "trase_t",
+     "comex_t"
+    ],
+    "rows": [
+     {
+      "ano": 2026,
+      "rebanho_cab": null,
+      "trase_t": null,
+      "comex_t": null
+     },
+     {
+      "ano": 2025,
+      "rebanho_cab": 234251041.0,
+      "trase_t": null,
+      "comex_t": 2264057.665
+     },
+     {
+      "ano": 2024,
+      "rebanho_cab": 238213713.0,
+      "trase_t": null,
+      "comex_t": 1822348.2230000002
+     },
+     {
+      "ano": 2023,
+      "rebanho_cab": 238620910.0,
+      "trase_t": 2645808.1562102875,
+      "comex_t": 1392478.4389999998
+     },
+     {
+      "ano": 2022,
+      "rebanho_cab": 234851536.0,
+      "trase_t": 2692169.9212995353,
+      "comex_t": 1312798.4789999998
+     },
+     {
+      "ano": 2021,
+      "rebanho_cab": 224601992.0,
+      "trase_t": 2047744.800324162,
+      "comex_t": null
+     },
+     {
+      "ano": 2020,
+      "rebanho_cab": 217836282.0,
+      "trase_t": 2309718.1999883605,
+      "comex_t": null
+     },
+     {
+      "ano": 2019,
+      "rebanho_cab": 214689984.0,
+      "trase_t": 1967376.6202724376,
+      "comex_t": null
+     },
+     {
+      "ano": 2018,
+      "rebanho_cab": 213809445.0,
+      "trase_t": null,
+      "comex_t": null
+     },
+     {
+      "ano": 2017,
+      "rebanho_cab": 215003578.0,
+      "trase_t": 1926614.9234974938,
+      "comex_t": null
+     },
+     {
+      "ano": 2016,
+      "rebanho_cab": 218190768.0,
+      "trase_t": 1751388.793690752,
+      "comex_t": null
+     },
+     {
+      "ano": 2015,
+      "rebanho_cab": 215220508.0,
+      "trase_t": 1732089.9630976277,
+      "comex_t": null
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D7",
+    "purpose": "Anos disponíveis na rede de fluxos de bovinos",
+    "columns": [
+     "ano",
+     "linhas",
+     "volume_t",
+     "estados"
+    ],
+    "rows": [
+     {
+      "ano": 2023,
+      "linhas": 118224,
+      "volume_t": 12857266.759446772,
+      "estados": 21
+     },
+     {
+      "ano": 2022,
+      "linhas": 112826,
+      "volume_t": 11672834.984867156,
+      "estados": 19
+     },
+     {
+      "ano": 2021,
+      "linhas": 103442,
+      "volume_t": 10805338.243740382,
+      "estados": 21
+     },
+     {
+      "ano": 2020,
+      "linhas": 79066,
+      "volume_t": 11154665.49722075,
+      "estados": 18
+     },
+     {
+      "ano": 2019,
+      "linhas": 84091,
+      "volume_t": 11433932.828443868,
+      "estados": 20
+     },
+     {
+      "ano": 2017,
+      "linhas": 100690,
+      "volume_t": 10908002.535423867,
+      "estados": 18
+     },
+     {
+      "ano": 2016,
+      "linhas": 97802,
+      "volume_t": 10728432.046718247,
+      "estados": 19
+     },
+     {
+      "ano": 2015,
+      "linhas": 105998,
+      "volume_t": 10844208.336082507,
+      "estados": 18
+     },
+     {
+      "ano": 2014,
+      "linhas": 101849,
+      "volume_t": 11247891.90692292,
+      "estados": 18
+     },
+     {
+      "ano": 2013,
+      "linhas": 97095,
+      "volume_t": 11461371.039376725,
+      "estados": 18
+     },
+     {
+      "ano": 2012,
+      "linhas": 88178,
+      "volume_t": 10850878.360525431,
+      "estados": 17
+     },
+     {
+      "ano": 2011,
+      "linhas": 76163,
+      "volume_t": 10415172.436471269,
+      "estados": 18
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D8",
+    "purpose": "Ranking de rebanho bovino por UF em 2025",
+    "columns": [
+     "uf",
+     "municipios_com_rebanho",
+     "rebanho_cabecas"
+    ],
+    "rows": [
+     {
+      "uf": "MT",
+      "municipios_com_rebanho": 142,
+      "rebanho_cabecas": 31645874.0
+     },
+     {
+      "uf": "PA",
+      "municipios_com_rebanho": 144,
+      "rebanho_cabecas": 25559452.0
+     },
+     {
+      "uf": "GO",
+      "municipios_com_rebanho": 246,
+      "rebanho_cabecas": 22494716.0
+     },
+     {
+      "uf": "MG",
+      "municipios_com_rebanho": 853,
+      "rebanho_cabecas": 22102505.0
+     },
+     {
+      "uf": "MS",
+      "municipios_com_rebanho": 79,
+      "rebanho_cabecas": 17946309.0
+     },
+     {
+      "uf": "RO",
+      "municipios_com_rebanho": 52,
+      "rebanho_cabecas": 17089633.0
+     },
+     {
+      "uf": "BA",
+      "municipios_com_rebanho": 416,
+      "rebanho_cabecas": 13792045.0
+     },
+     {
+      "uf": "TO",
+      "municipios_com_rebanho": 139,
+      "rebanho_cabecas": 11532757.0
+     },
+     {
+      "uf": "RS",
+      "municipios_com_rebanho": 497,
+      "rebanho_cabecas": 11403760.0
+     },
+     {
+      "uf": "MA",
+      "municipios_com_rebanho": 217,
+      "rebanho_cabecas": 10323144.0
+     },
+     {
+      "uf": "SP",
+      "municipios_com_rebanho": 616,
+      "rebanho_cabecas": 10291548.0
+     },
+     {
+      "uf": "PR",
+      "municipios_com_rebanho": 399,
+      "rebanho_cabecas": 8472972.0
+     },
+     {
+      "uf": "AC",
+      "municipios_com_rebanho": 22,
+      "rebanho_cabecas": 5191559.0
+     },
+     {
+      "uf": "SC",
+      "municipios_com_rebanho": 295,
+      "rebanho_cabecas": 4250624.0
+     },
+     {
+      "uf": "CE",
+      "municipios_com_rebanho": 184,
+      "rebanho_cabecas": 2989015.0
+     },
+     {
+      "uf": "RJ",
+      "municipios_com_rebanho": 90,
+      "rebanho_cabecas": 2783227.0
+     },
+     {
+      "uf": "PE",
+      "municipios_com_rebanho": 185,
+      "rebanho_cabecas": 2779499.0
+     },
+     {
+      "uf": "AM",
+      "municipios_com_rebanho": 62,
+      "rebanho_cabecas": 2686769.0
+     },
+     {
+      "uf": "ES",
+      "municipios_com_rebanho": 78,
+      "rebanho_cabecas": 2164541.0
+     },
+     {
+      "uf": "PB",
+      "municipios_com_rebanho": 223,
+      "rebanho_cabecas": 1559195.0
+     },
+     {
+      "uf": "RN",
+      "municipios_com_rebanho": 167,
+      "rebanho_cabecas": 1495747.0
+     },
+     {
+      "uf": "AL",
+      "municipios_com_rebanho": 102,
+      "rebanho_cabecas": 1485386.0
+     },
+     {
+      "uf": "SE",
+      "municipios_com_rebanho": 75,
+      "rebanho_cabecas": 1479203.0
+     },
+     {
+      "uf": "PI",
+      "municipios_com_rebanho": 224,
+      "rebanho_cabecas": 1363083.0
+     },
+     {
+      "uf": "RR",
+      "municipios_com_rebanho": 15,
+      "rebanho_cabecas": 1231062.0
+     },
+     {
+      "uf": "DF",
+      "municipios_com_rebanho": 1,
+      "rebanho_cabecas": 76003.0
+     },
+     {
+      "uf": "AP",
+      "municipios_com_rebanho": 16,
+      "rebanho_cabecas": 61413.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D9",
+    "purpose": "Municípios com maior rebanho bovino em 2025 para destaque no mapa",
+    "columns": [
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "bioma_predominante",
+     "ibge_bovinos_rebanho_cab"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "1507300",
+      "municipio": "São Félix do Xingu",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 2730818
+     },
+     {
+      "codigo_municipio_ibge": "5003207",
+      "municipio": "Corumbá",
+      "uf": "MS",
+      "bioma_predominante": "Pantanal",
+      "ibge_bovinos_rebanho_cab": 2154749
+     },
+     {
+      "codigo_municipio_ibge": "1100205",
+      "municipio": "Porto Velho",
+      "uf": "RO",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1678295
+     },
+     {
+      "codigo_municipio_ibge": "5102504",
+      "municipio": "Cáceres",
+      "uf": "MT",
+      "bioma_predominante": "Pantanal",
+      "ibge_bovinos_rebanho_cab": 1409549
+     },
+     {
+      "codigo_municipio_ibge": "1504208",
+      "municipio": "Marabá",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1327341
+     },
+     {
+      "codigo_municipio_ibge": "1505064",
+      "municipio": "Novo Repartimento",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1301890
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1076049
+     },
+     {
+      "codigo_municipio_ibge": "5105507",
+      "municipio": "Vila Bela da Santíssima Trindade",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 1043866
+     },
+     {
+      "codigo_municipio_ibge": "1100338",
+      "municipio": "Nova Mamoré",
+      "uf": "RO",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 958540
+     },
+     {
+      "codigo_municipio_ibge": "5105101",
+      "municipio": "Juara",
+      "uf": "MT",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 908664
+     },
+     {
+      "codigo_municipio_ibge": "1505486",
+      "municipio": "Pacajá",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "ibge_bovinos_rebanho_cab": 899294
+     },
+     {
+      "codigo_municipio_ibge": "5001102",
+      "municipio": "Aquidauana",
+      "uf": "MS",
+      "bioma_predominante": "Pantanal",
+      "ibge_bovinos_rebanho_cab": 845026
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D10",
+    "purpose": "Perfis de inspeção e tipo das instalações de bovinos",
+    "columns": [
+     "tipo",
+     "nivel_inspecao",
+     "n",
+     "ufs",
+     "capacidade"
+    ],
+    "rows": [
+     {
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIE",
+      "n": 1992,
+      "ufs": 27,
+      "capacidade": 4364828.2299999995
+     },
+     {
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIE",
+      "n": 1663,
+      "ufs": 26,
+      "capacidade": 6338368.579999991
+     },
+     {
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIE",
+      "n": 1613,
+      "ufs": 27,
+      "capacidade": 14194194.579999994
+     },
+     {
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "SIM",
+      "n": 1319,
+      "ufs": 15,
+      "capacidade": 1347088.5599999998
+     },
+     {
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIF",
+      "n": 868,
+      "ufs": 22,
+      "capacidade": 47655000.0
+     },
+     {
+      "tipo": "Unidade de beneficiamento de carne e produtos cárneos",
+      "nivel_inspecao": "CONSORCIO",
+      "n": 772,
+      "ufs": 14,
+      "capacidade": 580844.5000000001
+     },
+     {
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "SIF",
+      "n": 594,
+      "ufs": 19,
+      "capacidade": 440670.0
+     },
+     {
+      "tipo": "Unidade de beneficiamento de pescado e produtos de pescado",
+      "nivel_inspecao": "SIE",
+      "n": 560,
+      "ufs": 27,
+      "capacidade": 2188923.25
+     },
+     {
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "CONSORCIO",
+      "n": 472,
+      "ufs": 16,
+      "capacidade": 1354045.7800000003
+     },
+     {
+      "tipo": "Queijaria",
+      "nivel_inspecao": "SIE",
+      "n": 453,
+      "ufs": 20,
+      "capacidade": 479020.01
+     },
+     {
+      "tipo": "Granja avícola",
+      "nivel_inspecao": "SIE",
+      "n": 446,
+      "ufs": 23,
+      "capacidade": 3977980.0800000005
+     },
+     {
+      "tipo": "Unidade de benef. De carne e prod. Cárneos",
+      "nivel_inspecao": "SIF",
+      "n": 340,
+      "ufs": 18,
+      "capacidade": 720010.0
+     },
+     {
+      "tipo": "Unidade de beneficiamento de leite e derivados",
+      "nivel_inspecao": "SIM",
+      "n": 339,
+      "ufs": 15,
+      "capacidade": 779849.6100000001
+     },
+     {
+      "tipo": "Unidade de beneficiamento de ovos e derivados",
+      "nivel_inspecao": "SIE",
+      "n": 326,
+      "ufs": 25,
+      "capacidade": 3192129.67
+     },
+     {
+      "tipo": "Unidade de beneficiamento de produtos de abelhas",
+      "nivel_inspecao": "SIE",
+      "n": 308,
+      "ufs": 24,
+      "capacidade": 144215.01999999996
+     },
+     {
+      "tipo": "Granja avicola",
+      "nivel_inspecao": "SIF",
+      "n": 303,
+      "ufs": 22,
+      "capacidade": null
+     },
+     {
+      "tipo": "Sie",
+      "nivel_inspecao": "SIE",
+      "n": 285,
+      "ufs": 1,
+      "capacidade": null
+     },
+     {
+      "tipo": "Matadouro",
+      "nivel_inspecao": "SIE",
+      "n": 277,
+      "ufs": 1,
+      "capacidade": null
+     },
+     {
+      "tipo": "Granja avícola",
+      "nivel_inspecao": "SIM",
+      "n": 243,
+      "ufs": 12,
+      "capacidade": 269707.98
+     },
+     {
+      "tipo": "Abatedouro frigorífico",
+      "nivel_inspecao": "CONSORCIO",
+      "n": 242,
+      "ufs": 11,
+      "capacidade": 189290250.5
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D11",
+    "purpose": "Cobertura de rastreabilidade do volume de bovinos por estado",
+    "columns": [
+     "ano",
+     "estado_producao",
+     "volume_total_t",
+     "volume_rastreado_t",
+     "pct_volume_rastreado",
+     "exposicao_total_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2023,
+      "estado_producao": "UNKNOWN STATE",
+      "volume_total_t": 10211458.603236435,
+      "volume_rastreado_t": null,
+      "pct_volume_rastreado": 0.0,
+      "exposicao_total_ha": 6867003.68680213
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "MATO GROSSO",
+      "volume_total_t": 575759.8135573389,
+      "volume_rastreado_t": 575759.8135573389,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 179559.48038376274
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "SAO PAULO",
+      "volume_total_t": 444999.7003833663,
+      "volume_rastreado_t": 444999.7003833663,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 469.69502854898906
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "GOIAS",
+      "volume_total_t": 376337.90808515006,
+      "volume_rastreado_t": 376337.90808515006,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 39228.00241645695
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "MINAS GERAIS",
+      "volume_total_t": 316607.13082958705,
+      "volume_rastreado_t": 316607.13082958705,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 21012.997730863703
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "MATO GROSSO DO SUL",
+      "volume_total_t": 275175.5131287959,
+      "volume_rastreado_t": 275175.5131287959,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 34972.864803994635
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "RONDONIA",
+      "volume_total_t": 247176.48318188003,
+      "volume_rastreado_t": 247176.48318188003,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 113922.06467167955
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "PARA",
+      "volume_total_t": 155764.57823416687,
+      "volume_rastreado_t": 155764.57823416687,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 139534.96603068226
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "TOCANTINS",
+      "volume_total_t": 111007.59526356778,
+      "volume_rastreado_t": 111007.59526356778,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 87997.82798924748
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "RIO GRANDE DO SUL",
+      "volume_total_t": 102496.78411814896,
+      "volume_rastreado_t": 102496.78411814896,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 851.5291725718879
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "PARANA",
+      "volume_total_t": 23071.73941347417,
+      "volume_rastreado_t": 23071.73941347417,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 197.67253570828063
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "BAHIA",
+      "volume_total_t": 6437.743668833246,
+      "volume_rastreado_t": 6437.743668833246,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 1302.9510212221485
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "MARANHAO",
+      "volume_total_t": 5117.086517149386,
+      "volume_rastreado_t": 5117.086517149386,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 4781.402840428105
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "ESPIRITO SANTO",
+      "volume_total_t": 5048.951964547695,
+      "volume_rastreado_t": 5048.951964547695,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 247.56506635923222
+     },
+     {
+      "ano": 2023,
+      "estado_producao": "SANTA CATARINA",
+      "volume_total_t": 312.89902170043797,
+      "volume_rastreado_t": 312.89902170043797,
+      "pct_volume_rastreado": 100.0,
+      "exposicao_total_ha": 6.252987683629388
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D12",
+    "purpose": "Número de abatedouros frigoríficos de bovinos por UF, por nível de inspeção",
+    "columns": [
+     "uf",
+     "abatedouros_federais",
+     "abatedouros_estaduais",
+     "abatedouros_total"
+    ],
+    "rows": [
+     {
+      "uf": "SC",
+      "abatedouros_federais": 54,
+      "abatedouros_estaduais": 758,
+      "abatedouros_total": 859
+     },
+     {
+      "uf": "RS",
+      "abatedouros_federais": 93,
+      "abatedouros_estaduais": 122,
+      "abatedouros_total": 356
+     },
+     {
+      "uf": "MG",
+      "abatedouros_federais": 62,
+      "abatedouros_estaduais": 100,
+      "abatedouros_total": 272
+     },
+     {
+      "uf": "PR",
+      "abatedouros_federais": 101,
+      "abatedouros_estaduais": 102,
+      "abatedouros_total": 268
+     },
+     {
+      "uf": "PA",
+      "abatedouros_federais": 42,
+      "abatedouros_estaduais": 223,
+      "abatedouros_total": 265
+     },
+     {
+      "uf": "SP",
+      "abatedouros_federais": 50,
+      "abatedouros_estaduais": 111,
+      "abatedouros_total": 167
+     },
+     {
+      "uf": "MS",
+      "abatedouros_federais": 29,
+      "abatedouros_estaduais": 85,
+      "abatedouros_total": 128
+     },
+     {
+      "uf": "GO",
+      "abatedouros_federais": 35,
+      "abatedouros_estaduais": 60,
+      "abatedouros_total": 104
+     },
+     {
+      "uf": "BA",
+      "abatedouros_federais": 19,
+      "abatedouros_estaduais": 65,
+      "abatedouros_total": 99
+     },
+     {
+      "uf": "CE",
+      "abatedouros_federais": 0,
+      "abatedouros_estaduais": 86,
+      "abatedouros_total": 95
+     },
+     {
+      "uf": "MT",
+      "abatedouros_federais": 51,
+      "abatedouros_estaduais": 22,
+      "abatedouros_total": 91
+     },
+     {
+      "uf": "PI",
+      "abatedouros_federais": 0,
+      "abatedouros_estaduais": 61,
+      "abatedouros_total": 63
+     },
+     {
+      "uf": "RO",
+      "abatedouros_federais": 21,
+      "abatedouros_estaduais": 16,
+      "abatedouros_total": 49
+     },
+     {
+      "uf": "RJ",
+      "abatedouros_federais": 0,
+      "abatedouros_estaduais": 32,
+      "abatedouros_total": 32
+     },
+     {
+      "uf": "ES",
+      "abatedouros_federais": 4,
+      "abatedouros_estaduais": 23,
+      "abatedouros_total": 28
+     },
+     {
+      "uf": "MA",
+      "abatedouros_federais": 3,
+      "abatedouros_estaduais": 23,
+      "abatedouros_total": 26
+     },
+     {
+      "uf": "PE",
+      "abatedouros_federais": 11,
+      "abatedouros_estaduais": 14,
+      "abatedouros_total": 25
+     },
+     {
+      "uf": "AC",
+      "abatedouros_federais": 4,
+      "abatedouros_estaduais": 18,
+      "abatedouros_total": 22
+     },
+     {
+      "uf": "TO",
+      "abatedouros_federais": 9,
+      "abatedouros_estaduais": 7,
+      "abatedouros_total": 18
+     },
+     {
+      "uf": "AM",
+      "abatedouros_federais": 1,
+      "abatedouros_estaduais": 14,
+      "abatedouros_total": 15
+     },
+     {
+      "uf": "DF",
+      "abatedouros_federais": 4,
+      "abatedouros_estaduais": 11,
+      "abatedouros_total": 15
+     },
+     {
+      "uf": "AP",
+      "abatedouros_federais": 0,
+      "abatedouros_estaduais": 12,
+      "abatedouros_total": 12
+     },
+     {
+      "uf": "RN",
+      "abatedouros_federais": 0,
+      "abatedouros_estaduais": 4,
+      "abatedouros_total": 12
+     },
+     {
+      "uf": "SE",
+      "abatedouros_federais": 0,
+      "abatedouros_estaduais": 9,
+      "abatedouros_total": 9
+     },
+     {
+      "uf": "RR",
+      "abatedouros_federais": 1,
+      "abatedouros_estaduais": 6,
+      "abatedouros_total": 7
+     },
+     {
+      "uf": "AL",
+      "abatedouros_federais": 0,
+      "abatedouros_estaduais": 5,
+      "abatedouros_total": 5
+     },
+     {
+      "uf": "PB",
+      "abatedouros_federais": 0,
+      "abatedouros_estaduais": 3,
+      "abatedouros_total": 3
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "metric": "ibge_bovinos_rebanho_cab",
+   "year": 2025,
+   "highlight_codes": [
+    "1507300",
+    "5003207",
+    "1100205",
+    "5102504",
+    "1504208",
+    "1505064",
+    "1500602",
+    "5105507",
+    "1100338",
+    "5105101",
+    "1505486",
+    "5001102"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Visualização geográfica de Brasil",
+    "what_you_see": "Mapa interativo de Brasil (2025) com municípios coloridos pelo indicador escolhido e 12 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (12)",
+    "summary": "Verificar cobertura e anos disponíveis na base territorial municipal; Ranking de rebanho bovino por UF no ano mais recente",
+    "what_you_see": "12 tabela(s) com os números exatos usados na resposta: Verificar cobertura e anos disponíveis na base territorial municipal; Ranking de rebanho bovino por UF no ano mais recente.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Qual o ranking de abate bovino por UF?"
+   }
+  ],
+  "sources": [],
+  "seconds": 29.3
+ }
+}

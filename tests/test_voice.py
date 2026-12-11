@@ -46,26 +46,16 @@ def _http_call(
     content_type: str | None = None,
     content_length_override: int | None = None,
 ) -> tuple[int, dict[str, str], bytes]:
-    header_lines = ["Host: 127.0.0.1"]
-    if content_type is not None:
-        header_lines.append(f"Content-Type: {content_type}")
-    clen = content_length_override if content_length_override is not None else len(body)
-    if method == "POST":
-        header_lines.append(f"Content-Length: {clen}")
-    raw_req = f"{method} {path} HTTP/1.1\r\n" + "\r\n".join(header_lines) + "\r\n\r\n"
-    sock = _FakeSocket(raw_req.encode("utf-8") + body)
-    web_mod.Handler(sock, ("127.0.0.1", 54321), SimpleNamespace())
+    from fastapi.testclient import TestClient
 
-    raw_resp = sock._wfile.getvalue()
-    head_bytes, _, resp_body = raw_resp.partition(b"\r\n\r\n")
-    lines = head_bytes.decode("iso-8859-1").split("\r\n")
-    status = int(lines[0].split()[1])
-    resp_headers: dict[str, str] = {}
-    for ln in lines[1:]:
-        if ":" in ln:
-            k, v = ln.split(":", 1)
-            resp_headers[k.strip().lower()] = v.strip()
-    return status, resp_headers, resp_body
+    headers: dict[str, str] = {"Host": "127.0.0.1"}
+    if content_type is not None:
+        headers["Content-Type"] = content_type
+    if content_length_override is not None:
+        headers["Content-Length"] = str(content_length_override)
+    client = TestClient(web_mod.app, raise_server_exceptions=False)
+    resp = client.request(method, path, content=body, headers=headers)
+    return resp.status_code, {k.lower(): v for k, v in resp.headers.items()}, resp.content
 
 
 class _FakeProvider:
@@ -483,4 +473,27 @@ def test_tts_timeout_cresce_com_tamanho_do_texto(monkeypatch):
     # Resposta real M01 (3.192 caracteres) levou 84,7 s no Gemini TTS: precisa caber no limite.
     assert voice_mod.tts_timeout_for_text("a" * 3192) > 84.7
     assert voice_mod.tts_timeout_for_text("a" * 4000) == pytest.approx(135.0)
+
+
+def test_limpeza_e_normalizacao_ptbr_evita_asteriscos_e_soletracao_de_anos():
+    md = (
+        "> Destaque *importante* com **2023** e asterisco * solto.\n"
+        "---\n"
+        "Veja o _resumo_ ~~antigo~~ em [relatório](https://exemplo.com/dados) (2000-2024).\n"
+        "A Lei 12.651/2012 e dados de 1998 somaram 277,6 mil ha e 12 tCO2e, com índice 2023,5."
+    )
+    cleaned = voice_mod.limpar_texto_para_fala(md)
+    for ch in ("*", "_", "~", ">", "https://"):
+        assert ch not in cleaned
+    assert "relatório" in cleaned
+
+    spoken = voice_mod._normalizar_pronuncia_ptbr(cleaned)
+    assert "*" not in spoken and "_" not in spoken and "(" not in spoken and ")" not in spoken
+    assert "dois mil e vinte e três" in spoken
+    assert "dois mil a dois mil e vinte e quatro" in spoken
+    assert "12.651 de dois mil e doze" in spoken
+    assert "mil novecentos e noventa e oito" in spoken
+    assert "277,6 mil hectares" in spoken
+    assert "toneladas de CO2 equivalente" in spoken
+    assert "2023,5" in spoken
     assert voice_mod.tts_timeout_for_text("a" * 4000, base=0) == 0.0
