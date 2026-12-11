@@ -1,5 +1,11 @@
 /* Methodology & Data Sources — Clean 2-Column Editorial Layout with Dedicated Sticky Bob Rail */
 
+body.methodology-page *,
+body.methodology-page *::before,
+body.methodology-page *::after {
+    box-sizing: border-box;
+}
+
 body.methodology-page {
     min-height: 100vh;
     display: flex;

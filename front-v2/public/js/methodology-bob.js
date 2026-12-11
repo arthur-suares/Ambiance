@@ -3,49 +3,55 @@ const TOPICS = [
     id: "intro",
     sectionId: "hero-metodologia",
     state: "done",
+    audioSrc: "/audio/bob/metod_1.mp3",
     title: "Oi! Eu sou o Bob, seu guia aqui",
-    text: "No Ambiance, nenhum número é chutado por IA: todos os rankings, áreas e emissões vêm de consultas SQL exatas, e os artigos de lei vêm da busca híbrida nas 29 normas federais.",
-    tip: "Role a página ou aperte ▶ Tour para eu te guiar capítulo por capítulo."
+    text: "No Ambiance, nenhum número é chutado por IA: todo ranking e área sai de conta exata no banco analítico, e as leis vêm direto das 29 normas federais.",
+    tip: "Role a página ou aperte ▶ Começar para eu te guiar capítulo por capítulo."
   },
   {
     id: "catalogo",
     sectionId: "catalogo",
     state: "thinking",
+    audioSrc: "/audio/bob/metod_2.mp3",
     title: "Fichas técnicas dos indicadores",
-    text: "Aqui você vê o RG de cada métrica: o que ela mede, a unidade exata, como o cálculo é agregado por município/UF e os anos disponíveis.",
-    tip: "Clique em qualquer pílula de indicador para eu resumir a definição e o limite de interpretação."
+    text: "Aqui ficam as fichas técnicas de cada indicador: o que ele mede, a unidade exata, como é calculado e os anos disponíveis.",
+    tip: "Clique em qualquer pílula de indicador para ver a definição e os limites de interpretação."
   },
   {
     id: "alertas",
     sectionId: "alertas",
     state: "limit",
+    audioSrc: "/audio/bob/metod_3.mp3",
     title: "Alertas DETER vs. Taxa PRODES",
-    text: "O DETER do INPE funciona como um radar rápido de mudanças na vegetação para orientar fiscalização — pode incluir degradação ou cicatriz de fogo, exibindo até 10 mil pontos por recorte.",
-    tip: "Atenção: não confunda DETER com a taxa anual oficial de desmatamento (PRODES), nem use o alerta sozinho como prova de ilegalidade."
+    text: "O DETER do INPE funciona como um radar rápido para ajudar a fiscalização — pode incluir degradação ou cicatriz de fogo, exibindo até 10 mil pontos por recorte.",
+    tip: "Atenção: não confunda DETER com a taxa anual oficial do PRODES, nem use o alerta sozinho como prova de ilegalidade."
   },
   {
     id: "mapbiomas",
     sectionId: "mapbiomas",
     state: "working",
+    audioSrc: "/audio/bob/metod_4.mp3",
     title: "MapBiomas Coleção 11 (1985–2025)",
-    text: "Mapeia o uso e cobertura da terra a 30 metros (Landsat). No modo Principal você vê a classe dominante; no Percentual, a fatia que as classes escolhidas ocupam no município.",
-    tip: "Ao ligar 'Mostrar pixels de 30 m', você vê o raster oficial ano a ano, enquanto o resumo e o CSV usam a base estatística."
+    text: "Fotografa o uso da terra no Brasil inteiro desde 1985 com 30 metros de detalhe! No modo Principal mostra a classe dominante; no Percentual, a fatia do município.",
+    tip: "Ao ligar 'Mostrar pixels de 30 m', você vê o mapa oficial ano a ano, enquanto o resumo e o CSV usam a tabela estatística."
   },
   {
     id: "indicadores",
     sectionId: "indicadores",
     state: "thinking",
+    audioSrc: "/audio/bob/metod_5.mp3",
     title: "IBGE, SEEG, Trase, Comex e Instalações",
-    text: "Cruzamos produção e rebanho (IBGE), emissões de CO₂e (SEEG), rotas comerciais com exposição ao desmatamento (Trase) e frigoríficos/armazéns georreferenciados.",
-    tip: "Cuidado: o Comex Stat registra o domicílio fiscal do exportador — muitas vezes em outro município diferente da fazenda produtora (Trase)."
+    text: "Cruzamos produção e rebanho do IBGE, emissões de carbono (SEEG), rotas comerciais da Trase e frigoríficos/armazéns georreferenciados.",
+    tip: "Cuidado: o Comex Stat mostra o endereço fiscal do exportador, que muitas vezes fica em outro município diferente da fazenda produtora."
   },
   {
     id: "copernicus",
     sectionId: "copernicus",
     state: "done",
+    audioSrc: "/audio/bob/metod_6.mp3",
     title: "Prova visual no Copernicus (Sentinel)",
-    text: "Desligando os hexágonos e clicando num alerta, buscamos imagens ópticas Sentinel-2 de 10 m numa janela de ±60 dias, equilibrando data próxima e poucas nuvens.",
-    tip: "Se houver muita nuvem na área, abra a busca de radar Sentinel-1 ali mesmo — o radar enxerga através das nuvens."
+    text: "Desligando os hexágonos e clicando num alerta, abrimos imagens reais do satélite Sentinel-2 de 10 m numa janela de ±60 dias.",
+    tip: "Se houver muita nuvem na área, abra a busca de radar Sentinel-1 ali mesmo — o radar enxerga através das nuvens!"
   }
 ];
 
@@ -77,24 +83,30 @@ let tourTimer = 0;
 let currentIndex = 0;
 let manualLockUntil = 0;
 let tourPlaying = false;
-let voiceOn = false;
-const audioCache = new Map();
-const audioInflight = new Map();
+let voiceOn = true;
+
+const preloadedAudio = new Map();
 let currentAudio = null;
-let speechAbort = null;
 let speechToken = 0;
+
+function preloadAllStaticAudio() {
+  for (const topic of TOPICS) {
+    if (topic.audioSrc && !preloadedAudio.has(topic.audioSrc)) {
+      const a = new Audio();
+      a.preload = "auto";
+      a.src = topic.audioSrc;
+      preloadedAudio.set(topic.audioSrc, a);
+    }
+  }
+}
 
 function cancelSpeech() {
   speechToken++;
-  if (speechAbort) {
-    speechAbort.abort();
-    speechAbort = null;
-  }
   if (currentAudio) {
     currentAudio.onended = null;
     currentAudio.onerror = null;
     currentAudio.pause();
-    currentAudio.src = "";
+    currentAudio.currentTime = 0;
     currentAudio = null;
   }
   if ("speechSynthesis" in window) {
@@ -102,86 +114,28 @@ function cancelSpeech() {
   }
 }
 
-async function fetchNeuralAudioUrl(text, signal) {
-  if (audioCache.has(text)) return audioCache.get(text);
-  if (audioInflight.has(text)) return audioInflight.get(text);
-  const promise = (async () => {
-    const res = await fetch("/api/voice/speak", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-      signal
-    });
-    if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
-    const blob = await res.blob();
-    if (!blob || blob.size < 100) throw new Error("Audio vazio");
-    const url = URL.createObjectURL(blob);
-    audioCache.set(text, url);
-    return url;
-  })();
-  audioInflight.set(text, promise);
-  try {
-    return await promise;
-  } finally {
-    audioInflight.delete(text);
-  }
-}
-
-function prefetchNextTopicVoice() {
-  if (!voiceOn) return;
-  if (currentIndex + 1 < TOPICS.length) {
-    const next = TOPICS[currentIndex + 1];
-    const fullText = `${next.title}. ${next.text} ${next.tip}`;
-    if (!audioCache.has(fullText)) {
-      fetchNeuralAudioUrl(fullText).catch(() => {});
-    }
-  }
-}
-
-function speakFallbackBrowser(text, token, onEnd) {
-  if (!("speechSynthesis" in window) || token !== speechToken) {
-    onEnd?.();
-    return;
-  }
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "pt-BR";
-  const voices = window.speechSynthesis.getVoices?.() || [];
-  const pt =
-    voices.find((v) => /pt[-_]?BR/i.test(v.lang) && /natural|neural|google|antonio|francisca/i.test(v.name)) ||
-    voices.find((v) => /pt[-_]?BR/i.test(v.lang)) ||
-    voices.find((v) => /^pt/i.test(v.lang));
-  if (pt) utter.voice = pt;
-  utter.onend = () => { if (token === speechToken) onEnd?.(); };
-  utter.onerror = () => { if (token === speechToken) onEnd?.(); };
-  window.speechSynthesis.speak(utter);
-}
-
-async function speakCurrent(text, onEnd) {
-  if (!voiceOn || !text) {
+async function speakTopic(entry, onEnd) {
+  if (!voiceOn || !entry?.audioSrc) {
     onEnd?.();
     return false;
   }
   cancelSpeech();
   const token = speechToken;
-  speechAbort = new AbortController();
+  const audio = preloadedAudio.get(entry.audioSrc) || new Audio(entry.audioSrc);
+  audio.currentTime = 0;
+  currentAudio = audio;
+  audio.onended = () => {
+    if (token === speechToken) onEnd?.();
+  };
+  audio.onerror = () => {
+    if (token === speechToken) onEnd?.();
+  };
   try {
-    const url = await fetchNeuralAudioUrl(text, speechAbort.signal);
-    if (token !== speechToken || !voiceOn) return false;
-    const audio = new Audio(url);
-    currentAudio = audio;
-    audio.onended = () => {
-      if (token === speechToken) onEnd?.();
-    };
-    audio.onerror = () => {
-      if (token === speechToken) speakFallbackBrowser(text, token, onEnd);
-    };
     await audio.play();
-    prefetchNextTopicVoice();
     return true;
-  } catch (err) {
-    if (err?.name === "AbortError" || token !== speechToken || !voiceOn) return false;
-    speakFallbackBrowser(text, token, onEnd);
-    return true;
+  } catch {
+    if (token === speechToken) onEnd?.();
+    return false;
   }
 }
 
@@ -194,7 +148,7 @@ function setBobMood(targetState) {
     stateTimer = window.setTimeout(() => {
       if (!tourPlaying) bob?.update({ state: "idle" });
     }, 2800);
-  }, 300);
+  }, 280);
 }
 
 function animateBubbleSwap() {
@@ -219,12 +173,12 @@ function stopTour() {
   window.clearTimeout(tourTimer);
   cancelSpeech();
   if (tourBtn) {
-    tourBtn.textContent = "▶ Tour";
+    tourBtn.textContent = "▶ Começar";
     tourBtn.setAttribute("aria-pressed", "false");
     tourBtn.classList.remove("is-active");
   }
   if (tourCta) {
-    tourCta.textContent = "▶ Tour guiado nesta página";
+    tourCta.textContent = "▶ Começar tour guiado";
     tourCta.classList.remove("is-active");
   }
 }
@@ -235,7 +189,7 @@ function scheduleTourNext() {
   const advance = () => {
     if (!tourPlaying) return;
     if (currentIndex < TOPICS.length - 1) {
-      renderTopic(TOPICS[currentIndex + 1].id, { scroll: true, lockMs: 7000, speak: false });
+      renderTopic(TOPICS[currentIndex + 1].id, { scroll: true, lockMs: 7000 });
       scheduleTourNext();
     } else {
       stopTour();
@@ -243,8 +197,8 @@ function scheduleTourNext() {
   };
   const entry = TOPICS[currentIndex];
   if (voiceOn) {
-    speakCurrent(`${entry.title}. ${entry.text} ${entry.tip}`, () => {
-      if (tourPlaying) tourTimer = window.setTimeout(advance, 800);
+    speakTopic(entry, () => {
+      if (tourPlaying) tourTimer = window.setTimeout(advance, 650);
     });
   } else {
     tourTimer = window.setTimeout(advance, 6200);
@@ -263,11 +217,11 @@ function startTour() {
     tourCta.classList.add("is-active");
   }
   const startIdx = currentIndex >= TOPICS.length - 1 ? 0 : currentIndex;
-  renderTopic(TOPICS[startIdx].id, { scroll: true, lockMs: 7000, speak: false });
+  renderTopic(TOPICS[startIdx].id, { scroll: true, lockMs: 7000 });
   scheduleTourNext();
 }
 
-function renderTopic(topicId, { scroll = false, lockMs = 0, speak = false } = {}) {
+function renderTopic(topicId, { scroll = false, lockMs = 0 } = {}) {
   const entry = TOPIC_BY_ID.get(topicId);
   if (!entry) return;
   currentIndex = entry.index;
@@ -296,10 +250,6 @@ function renderTopic(topicId, { scroll = false, lockMs = 0, speak = false } = {}
 
   setBobMood(entry.state);
   animateBubbleSwap();
-
-  if (speak && voiceOn && !tourPlaying) {
-    speakCurrent(`${entry.title}. ${entry.text}`);
-  }
 
   if (scroll) {
     const target = document.getElementById(entry.sectionId);
@@ -347,7 +297,6 @@ function renderIndicatorSummary() {
   highlightSection("catalogo");
   setBobMood(caveat ? "limit" : "done");
   animateBubbleSwap();
-  if (voiceOn) speakCurrent(`Indicador ${metricTitle}. ${meaning}`);
 }
 
 function updateScrollBar() {
@@ -359,6 +308,7 @@ function updateScrollBar() {
 }
 
 async function initEnhancements() {
+  preloadAllStaticAudio();
   try {
     const mod = await import("gsap");
     gsapRef = mod.gsap || mod.default;
@@ -434,21 +384,21 @@ for (const btn of explainButtons) {
     stopTour();
     const topicId = btn.dataset.bobTopic;
     if (!topicId) return;
-    renderTopic(topicId, { scroll: true, lockMs: 3000, speak: true });
+    renderTopic(topicId, { scroll: true, lockMs: 3000 });
   });
 }
 
 prevBtn?.addEventListener("click", () => {
   stopTour();
   if (currentIndex > 0) {
-    renderTopic(TOPICS[currentIndex - 1].id, { scroll: true, lockMs: 3000, speak: true });
+    renderTopic(TOPICS[currentIndex - 1].id, { scroll: true, lockMs: 3000 });
   }
 });
 
 nextBtn?.addEventListener("click", () => {
   stopTour();
   const target = currentIndex < TOPICS.length - 1 ? TOPICS[currentIndex + 1] : TOPICS[0];
-  renderTopic(target.id, { scroll: true, lockMs: 3000, speak: true });
+  renderTopic(target.id, { scroll: true, lockMs: 3000 });
 });
 
 tourBtn?.addEventListener("click", () => (tourPlaying ? stopTour() : startTour()));
@@ -459,13 +409,8 @@ voiceBtn?.addEventListener("click", () => {
   voiceBtn.setAttribute("aria-pressed", voiceOn ? "true" : "false");
   voiceBtn.classList.toggle("is-active", voiceOn);
   voiceBtn.textContent = voiceOn ? "🔊" : "🔇";
-  if (voiceOn) {
-    const entry = TOPICS[currentIndex];
-    if (tourPlaying) scheduleTourNext();
-    else speakCurrent(`${entry.title}. ${entry.text}`);
-  } else {
-    cancelSpeech();
-  }
+  if (voiceOn && tourPlaying) scheduleTourNext();
+  else if (!voiceOn) cancelSpeech();
 });
 
 avatarBtn?.addEventListener("click", () => {
