@@ -590,3 +590,9 @@ body.landing-page::before {
     .landing-hero .hero-copy > .hero-ask,
     .landing-hero .hero-copy > .hero-ask-examples { width: min(100%, 640px); }
 }
+
+/* Os dois cantos inferiores na mesma linha do "Sobrevoar o território". */
+@media (min-width: 651px) {
+    .landing-hero .globe-caption,
+    .landing-hero .scroll-cue { bottom: 30px; line-height: 12px; }
+}
