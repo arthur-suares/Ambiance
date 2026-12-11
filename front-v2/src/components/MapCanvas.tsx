@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { StarfieldBackdrop } from "./StarfieldBackdrop";
-import { loadCountries, runProjectionMorph } from "./projectionMorph";
 import { LayerExtension } from "@deck.gl/core";
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import type { Layer } from "@deck.gl/core";
@@ -831,7 +830,6 @@ export const MapCanvas: React.FC = () => {
     setSelectedAlert,
     windows,
     layoutMode,
-    mapProjection,
     focusMode,
     toggleFocusMode,
     setFocusPlace,
@@ -879,29 +877,6 @@ export const MapCanvas: React.FC = () => {
   const [territoryNames, setTerritoryNames] = useState<Awaited<ReturnType<typeof fetchTerritoryNames>> | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [territoryTooltip, setTerritoryTooltip] = useState<TooltipState | null>(null);
-  const [projAnim, setProjAnim] = useState<
-    | null
-    | { kind: "to-flat"; phase: "folding" | "settling" }
-    | { kind: "to-globe"; phase: "folding" | "settling" }
-  >(null);
-  const prevProjectionRef = useRef(mapProjection);
-  // Transição com os países voando: contornos (carregados em segundo plano) e a camada de desenho.
-  const countriesRef = useRef<Awaited<ReturnType<typeof loadCountries>> | null>(null);
-  const morphCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [morphPhase, setMorphPhase] = useState<null | "flying" | "revealing">(null);
-  useEffect(() => {
-    let alive = true;
-    loadCountries()
-      .then((countries) => {
-        if (alive) countriesRef.current = countries;
-      })
-      .catch(() => {
-        // Sem os contornos, a troca de projeção usa a transição antiga.
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
   const lastHandledSeqRef = useRef<number>(0);
 
   // Carregamento: enquanto alguma pergunta espera a resposta, o mapa mostra o Brasil com os
@@ -2786,154 +2761,16 @@ export const MapCanvas: React.FC = () => {
     basemapReady,
   ]);
 
-  // Alterna projeção entre Globo e Mapa Plano (Mercator). Com os contornos dos países carregados,
-  // cada país descola de uma projeção e voa até o lugar dele na outra (projectionMorph); sem eles,
-  // fica a transição antiga, que dobra e desdobra o mapa inteiro.
+  // O mapa usa sempre a projeção de globo.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    if (prevProjectionRef.current === mapProjection) {
-      try {
-        map.setProjection({ type: mapProjection });
-      } catch {
-        // Ignora se o estilo ainda estiver carregando
-      }
-      return;
+    try {
+      map.setProjection({ type: "globe" });
+    } catch {
+      // Ignora se o estilo ainda estiver carregando
     }
-    prevProjectionRef.current = mapProjection;
-
-    if (prefersReducedMotion()) {
-      try {
-        map.setProjection({ type: mapProjection });
-        map.redraw();
-      } catch {
-        // Ignora se o estilo ainda estiver carregando
-      }
-      return;
-    }
-
-    const targetZoom = (z: number) => (mapProjection === "mercator" ? Math.max(z, 1.85) : z);
-    const canvas = morphCanvasRef.current;
-    if (countriesRef.current && canvas) {
-      const countries = countriesRef.current;
-      let stop: (() => void) | null = null;
-      let finished = false;
-      let cancelled = false;
-      let raf = 0;
-      // Antes da troca a câmera vai para a vista de cima e longe da Terra (2D e o planeta inteiro à
-      // vista), para ver os países voando; depois volta à inclinação e à aproximação de antes.
-      const OVERVIEW_ZOOM = 2.2;
-      const before = { zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
-      const tilted = before.pitch > 5;
-      const zoomedIn = before.zoom > OVERVIEW_ZOOM + 0.2;
-      const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-      const zoomMs = (dz: number) => Math.min(1600, 600 + 160 * Math.abs(dz));
-      const onFlat = () => {
-        if (cancelled) return;
-        setMorphPhase("flying");
-        // Espera o canvas da animação aparecer (display) antes de medir e desenhar.
-        raf = requestAnimationFrame(() => {
-          stop = runProjectionMorph({
-            map,
-            canvas,
-            countries,
-            to: mapProjection,
-            swap: () => {
-              const z = map.getZoom();
-              map.setProjection({ type: mapProjection });
-              map.jumpTo({ center: map.getCenter(), zoom: targetZoom(z), pitch: map.getPitch(), bearing: map.getBearing() });
-              map.redraw();
-            },
-            onReveal: () => setMorphPhase("revealing"),
-            onDone: () => {
-              finished = true;
-              setMorphPhase(null);
-              if ((tilted || zoomedIn) && !cancelled) {
-                map.easeTo({
-                  ...(zoomedIn ? { zoom: before.zoom } : {}),
-                  ...(tilted ? { pitch: before.pitch, bearing: before.bearing } : {}),
-                  duration: zoomedIn ? zoomMs(before.zoom - map.getZoom()) : 900,
-                  easing: ease,
-                });
-              }
-            },
-          });
-        });
-      };
-      if (tilted || zoomedIn) {
-        map.once("moveend", onFlat);
-        map.easeTo({
-          ...(zoomedIn ? { zoom: OVERVIEW_ZOOM } : {}),
-          ...(tilted ? { pitch: 0, bearing: 0 } : {}),
-          duration: zoomedIn ? zoomMs(before.zoom - OVERVIEW_ZOOM) : 700,
-          easing: ease,
-        });
-      } else {
-        onFlat();
-      }
-      return () => {
-        cancelled = true;
-        map.off("moveend", onFlat);
-        cancelAnimationFrame(raf);
-        stop?.();
-        if (!finished && !stop) {
-          try {
-            map.setProjection({ type: mapProjection });
-          } catch {
-            // Ignora se o estilo ainda estiver carregando
-          }
-        }
-        setMorphPhase(null);
-      };
-    }
-
-    const timers: number[] = [];
-    const rafs: number[] = [];
-    const kind = mapProjection === "mercator" ? "to-flat" : "to-globe";
-    const foldMs = mapProjection === "mercator" ? 320 : 480;
-    const settleTotalMs = mapProjection === "mercator" ? 900 : 1280;
-
-    setProjAnim({ kind, phase: "folding" });
-
-    timers.push(
-      window.setTimeout(() => {
-        if (mapRef.current) {
-          try {
-            const currentZoom = map.getZoom();
-            map.setProjection({ type: mapProjection });
-            map.redraw();
-            map.easeTo({
-              center: map.getCenter(),
-              zoom: targetZoom(currentZoom),
-              pitch: map.getPitch(),
-              bearing: map.getBearing(),
-              duration: mapProjection === "mercator" ? 600 : 900,
-              easing: (t) => 1 - Math.pow(1 - t, 3),
-            });
-          } catch {
-            // Ignora se o estilo ainda estiver carregando
-          }
-        }
-        rafs.push(
-          requestAnimationFrame(() => {
-            setProjAnim({ kind, phase: "settling" });
-          }),
-        );
-      }, foldMs),
-    );
-
-    timers.push(
-      window.setTimeout(() => {
-        setProjAnim(null);
-      }, settleTotalMs),
-    );
-
-    return () => {
-      timers.forEach((id) => window.clearTimeout(id));
-      rafs.forEach((id) => cancelAnimationFrame(id));
-      setProjAnim(null);
-    };
-  }, [mapReady, mapProjection]);
+  }, [mapReady]);
 
   const deterHex = useMemo(
     () => binDeterHexagons(pipelineLayers.deter.data?.points ?? [], layers.deterColumnScale ?? 1),
@@ -3356,7 +3193,7 @@ export const MapCanvas: React.FC = () => {
   useEffect(() => {
     const overlay = overlayRef.current;
     const flowsActive = Boolean(pipelineLayers.flows.enabled && pipelineLayers.flows.data?.arcs?.length);
-    const shouldShowSat = mapReady && mapProjection === "globe" && !zoomedIn;
+    const shouldShowSat = mapReady && !zoomedIn;
     satActiveRef.current = shouldShowSat;
     showSatTrailRef.current = !flowsActive;
 
@@ -3398,7 +3235,7 @@ export const MapCanvas: React.FC = () => {
     return () => {
       cancelAnimationFrame(rafId);
     };
-  }, [mapReady, mapProjection, zoomedIn, pipelineLayers.flows.enabled, pipelineLayers.flows.data]);
+  }, [mapReady, zoomedIn, pipelineLayers.flows.enabled, pipelineLayers.flows.data]);
 
 
   // MapBiomas raster uses the requested year, land_cover temporal frame, or active investigation year.
@@ -3515,26 +3352,15 @@ export const MapCanvas: React.FC = () => {
     ? Math.max(12, Math.min(stageW - hoverTipW - 12, hoverOnLeft ? hover.x - hoverTipW - 12 : hover.x + 12))
     : 0;
   const hoverAbove = hover && hover.y + 125 > stageH;
-  const mapCanvasClass = morphPhase
-    ? `map-canvas is-morph-${morphPhase}`
-    : projAnim
-      ? `map-canvas is-${projAnim.kind}-${projAnim.phase}`
-      : "map-canvas";
-
   return (
     <>
-      <div className={`map-starfield-wrap ${mapProjection === "mercator" ? "is-hidden" : ""}`} aria-hidden="true">
+      <div className="map-starfield-wrap" aria-hidden="true">
         <StarfieldBackdrop />
       </div>
       <div
         ref={containerRef}
-        className={mapCanvasClass}
+        className="map-canvas"
         aria-label="Globo e mapa geoespacial interativo do Ambiance"
-      />
-      <canvas
-        ref={morphCanvasRef}
-        className={`map-morph-canvas ${morphPhase ? "is-active" : ""}`}
-        aria-hidden="true"
       />
       {loaderActive && (
         <div className="map-loading-banner" role="status" aria-live="polite">

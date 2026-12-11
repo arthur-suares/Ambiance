@@ -60,6 +60,9 @@ body.landing-page::before {
 .landing-header .brand { gap: 10px; color: var(--landing-ink); font: 600 12px "Space Grotesk", sans-serif; letter-spacing: 1.8px; }
 .landing-header .brand-arrow { width: 30px; height: 30px; color: var(--landing-accent); border-color: rgba(215,237,159,.6); }
 .landing-nav { display: flex; align-items: center; gap: clamp(17px, 3vw, 42px); }
+.header-explore { justify-self: end; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--landing-accent); border-radius: 4px; background: rgba(7,12,14,.55); color: var(--landing-accent); font: 600 11px "DM Sans", sans-serif; text-decoration: none; white-space: nowrap; transition: background .2s ease, color .2s ease; }
+.header-explore:hover, .header-explore:focus-visible { background: var(--landing-accent); color: #0b1210; }
+.header-explore:focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 3px; }
 .landing-nav a, .landing-footer a { color: #c1ccc2; text-decoration: none; font-size: 11px; transition: color .2s ease; }
 .landing-nav .nav-hover-button {
     position: relative;
@@ -166,34 +169,6 @@ body.landing-page::before {
     transform: rotate(-45deg) translateX(0);
 }
 .header-cta:focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 3px; }
-.wallpaper-toggle {
-    width: 30px;
-    height: 30px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 1px solid rgba(215,237,159,.18);
-    border-radius: 50%;
-    background: rgba(7,12,14,.46);
-    cursor: pointer;
-    transition: border-color .2s ease, background .2s ease, transform .2s ease;
-}
-.wallpaper-toggle::after { content: "Terra Plana"; position: absolute; top: calc(100% + 9px); right: 0; padding: 5px 8px; border: 1px solid rgba(215,237,159,.18); border-radius: 3px; background: rgba(7,12,14,.9); color: #d7ed9f; font: 9px "DM Mono", monospace; letter-spacing: .4px; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateY(-3px); transition: opacity .2s ease, transform .2s ease; }
-.wallpaper-toggle { position: relative; }
-.wallpaper-toggle:hover::after, .wallpaper-toggle:focus-visible::after { opacity: 1; transform: translateY(0); }
-.wallpaper-toggle:hover { border-color: rgba(215,237,159,.58); background: rgba(23,35,26,.72); transform: rotate(8deg); }
-.wallpaper-toggle:focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 3px; }
-.wallpaper-toggle-orb {
-    width: 10px;
-    height: 10px;
-    border: 1px solid rgba(215,237,159,.78);
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #839AAB 0 30%, #24445E 31% 100%);
-    box-shadow: 0 0 8px rgba(215,237,159,.14);
-}
-body.flat-wallpaper .wallpaper-toggle-orb { border-radius: 50% 50% 38% 38%; background: linear-gradient(180deg, #839AAB 0 36%, #24445E 37% 100%); }
-body.flat-wallpaper .wallpaper-toggle::after { content: "Terra Redonda"; }
-
 .landing-page main { min-height: 0; max-width: none; margin: 0; padding: 0; }
 .landing-hero { position: relative; min-height: max(620px, 100svh); display: flex; justify-content: center; text-align: center; overflow: hidden; }
 .landing-hero::before { position: absolute; z-index: 0; inset: 0; content: ""; pointer-events: none; background: radial-gradient(ellipse 54% 37% at 50% 29%, rgba(5,10,14,.62) 0%, rgba(5,10,14,.3) 54%, transparent 100%); }
@@ -426,8 +401,17 @@ body.flat-wallpaper .wallpaper-toggle::after { content: "Terra Redonda"; }
     }
 
     .landing-header .brand {
+        grid-column: 1;
+        grid-row: 1;
         justify-self: start;
         font-size: 11px;
+    }
+
+    .header-explore {
+        grid-column: 1;
+        grid-row: 1;
+        padding: 6px 10px;
+        font-size: 10px;
     }
 
     .landing-header .brand-arrow {

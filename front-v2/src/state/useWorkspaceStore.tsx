@@ -85,7 +85,6 @@ import type {
 export interface WorkspaceState {
   activeDrawer: DrawerTab;
   layoutMode: LayoutMode;
-  mapProjection: "globe" | "mercator";
   gridSplitWidth: number;
   dashboardExpanded: boolean;
   camera: CameraState;
@@ -564,7 +563,6 @@ interface WorkspaceActions {
   toggle3D: () => void;
   toggleFocusMode: (force?: boolean) => void;
   setFocusPlace: (place: FocusPlace | null) => void;
-  toggleMapProjection: () => void;
   stepZoom: (delta: number) => void;
   resetNorth: () => void;
   selectTerritory: (code: string, hit?: { name: string; uf: string; lon?: number; lat?: number; bioma?: string }) => void;
@@ -749,7 +747,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [state, setState] = useState<WorkspaceState>(() => ({
     activeDrawer: null,
     layoutMode: initialSession?.layoutMode ?? "free",
-    mapProjection: "globe",
     gridSplitWidth: 460,
     dashboardExpanded: false,
     camera: initialSession?.camera ?? DEFAULT_GLOBE_CAMERA,
@@ -1100,14 +1097,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }),
     }));
   }, [nextCommand]);
-
-  // Alterna entre projeção globo 3D e mapa plano (Mercator).
-  const toggleMapProjection = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      mapProjection: prev.mapProjection === "globe" ? "mercator" : "globe",
-    }));
-  }, []);
 
   // Botão 3D: inclina o mapa (o município selecionado vira um bloco elevado); de novo volta ao 2D.
   const toggle3D = useCallback(() => {
@@ -4220,7 +4209,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       toggle3D,
       toggleFocusMode,
       setFocusPlace,
-      toggleMapProjection,
       stepZoom,
       resetNorth,
       selectTerritory,
@@ -4309,7 +4297,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       toggle3D,
       toggleFocusMode,
       setFocusPlace,
-      toggleMapProjection,
       stepZoom,
       resetNorth,
       selectTerritory,
