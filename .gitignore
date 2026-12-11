@@ -10,15 +10,14 @@ data/processed/*
 data/backups/*.dump
 .ipynb_checkpoints/
 outputs/
-eval/resultados/**/*.npy
-eval/resultados/rag_juridico/auditoria/frozen_from_db.json
-eval/resultados/rag_juridico/rodadas/*/details.jsonl
-!eval/resultados/rag_juridico/rodadas/juridico_bge_m3_29leis_gen/details.jsonl
+backend/eval/resultados/**/*.npy
+backend/eval/resultados/rag_juridico/auditoria/frozen_from_db.json
+backend/eval/resultados/rag_juridico/rodadas/*/details.jsonl
+!backend/eval/resultados/rag_juridico/rodadas/juridico_bge_m3_29leis_gen/details.jsonl
 .vscode/
-eval/voz/audios/*.wav
-front-v2/node_modules/
-front-v2/.vite/
+backend/eval/voz/audios/*.wav
+frontend/node_modules/
+frontend/.vite/
 
-# Build do front-v2 (gerado por npm run build; não versionar)
-front-v2/dist/
-web/globo/
+# Build do frontend (gerado por npm run build; não versionar)
+frontend/dist/

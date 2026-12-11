@@ -1,0 +1,304 @@
+{
+ "mode": "agro",
+ "question": "Me mostre a exportacao de carne bovina do mato grosso",
+ "history": [
+  "mostre no mapa a exposicao da soja ao desmatamento nos municipios de mato grosso em 2022",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa",
+  "mostre no mapa os alertas de desmatamento em mato grosso em 2025 em hexagonos 3d",
+  "para onde vai a soja exportada de sorriso e qual a exposicao ao desmatamento"
+ ],
+ "response": {
+  "answer": "Mato Grosso exportou **663 mil toneladas** de carne bovina fresca, refrigerada ou congelada em 2025, gerando **US$ 3,6 bilhões** [D1].\n\n- **Série anual** (volume em toneladas): 2022: 444 mil | 2023: 426 mil | 2024: 508 mil | 2025: 663 mil [D1]\n- **Principal destino em 2025**: China, com 372,6 mil t, seguida de Rússia (37,9 mil t) e Estados Unidos (30,0 mil t) [D2]\n\nEnviei ao mapa a exportação de carne bovina por município de MT (2025), com frigoríficos habilitados e Sorriso destacado. Observação: o Comex Stat atribui a exportação à UF do domicílio fiscal do exportador, e o recorte usa apenas os códigos 0201 e 0202.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Me mostre a exportacao de carne bovina do mato grosso",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Exportação de carne bovina (0201/0202) de MT por ano",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "t",
+     "source": "PostgreSQL · base consultada no Ambiance [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "volume_t"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D2",
+     "kind": "bar",
+     "title": "Principais destinos da carne bovina de MT",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "t",
+     "source": "PostgreSQL · base consultada no Ambiance [D2]",
+     "span": 2,
+     "x": "pais",
+     "y": [
+      "volume_t"
+     ],
+     "color": null,
+     "sort_by": "volume_t",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Exportação de carne bovina (0201/0202) de MT por ano",
+     "columns": [
+      "ano",
+      "volume_t",
+      "fob_usd"
+     ],
+     "rows": [
+      {
+       "ano": 2022,
+       "volume_t": 444312.934,
+       "fob_usd": 2617333551.0
+      },
+      {
+       "ano": 2023,
+       "volume_t": 426155.659,
+       "fob_usd": 1982530007.0
+      },
+      {
+       "ano": 2024,
+       "volume_t": 508271.963,
+       "fob_usd": 2308258210.0
+      },
+      {
+       "ano": 2025,
+       "volume_t": 663288.482,
+       "fob_usd": 3605087802.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    },
+    {
+     "label": "D2",
+     "purpose": "Principais destinos da carne bovina de MT",
+     "columns": [
+      "pais",
+      "volume_t"
+     ],
+     "rows": [
+      {
+       "pais": "China",
+       "volume_t": 372571.002
+      },
+      {
+       "pais": "Rússia",
+       "volume_t": 37919.63
+      },
+      {
+       "pais": "Estados Unidos",
+       "volume_t": 29975.067
+      },
+      {
+       "pais": "Chile",
+       "volume_t": 28200.206
+      },
+      {
+       "pais": "Filipinas",
+       "volume_t": 23196.716
+      },
+      {
+       "pais": "Egito",
+       "volume_t": 15809.654
+      },
+      {
+       "pais": "Emirados Árabes Unidos",
+       "volume_t": 15132.008
+      },
+      {
+       "pais": "Arábia Saudita",
+       "volume_t": 13397.062
+      },
+      {
+       "pais": "Itália",
+       "volume_t": 11463.963
+      },
+      {
+       "pais": "México",
+       "volume_t": 11234.663
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 10542,
+  "output_tokens": 713,
+  "cache_read_tokens": 5632,
+  "cache_creation_tokens": 0,
+  "total_tokens": 16887,
+  "llm_calls": 3,
+  "llm_trace_id": "565167b01fae",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Exportação de carne bovina (0201/0202) de MT por ano",
+    "ok": true,
+    "rows": 4,
+    "seconds": 0.06,
+    "output": "SELECT ano, SUM(kg_liquido)/1000.0 AS volume_t, SUM(valor_fob_usd) AS fob_usd\nFROM agro.fato_comex_exportacoes\nWHERE uf='MT' AND sh4 IN ('0201','0202')\nGROUP BY ano ORDER BY ano;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Principais destinos da carne bovina de MT",
+    "ok": true,
+    "rows": 10,
+    "seconds": 0.04,
+    "output": "SELECT pais, SUM(kg_liquido)/1000.0 AS volume_t\nFROM agro.fato_comex_exportacoes\nWHERE uf='MT' AND sh4 IN ('0201','0202') AND ano=(SELECT MAX(ano) FROM agro.fato_comex_exportacoes WHERE uf='MT' AND sh4 IN ('0201','0202'))\nGROUP BY pais ORDER BY volume_t DESC LIMIT 10;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Exportação de carne bovina (0201/0202) de MT por ano",
+    "columns": [
+     "ano",
+     "volume_t",
+     "fob_usd"
+    ],
+    "rows": [
+     {
+      "ano": 2022,
+      "volume_t": 444312.934,
+      "fob_usd": 2617333551.0
+     },
+     {
+      "ano": 2023,
+      "volume_t": 426155.659,
+      "fob_usd": 1982530007.0
+     },
+     {
+      "ano": 2024,
+      "volume_t": 508271.963,
+      "fob_usd": 2308258210.0
+     },
+     {
+      "ano": 2025,
+      "volume_t": 663288.482,
+      "fob_usd": 3605087802.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   },
+   {
+    "label": "D2",
+    "purpose": "Principais destinos da carne bovina de MT",
+    "columns": [
+     "pais",
+     "volume_t"
+    ],
+    "rows": [
+     {
+      "pais": "China",
+      "volume_t": 372571.002
+     },
+     {
+      "pais": "Rússia",
+      "volume_t": 37919.63
+     },
+     {
+      "pais": "Estados Unidos",
+      "volume_t": 29975.067
+     },
+     {
+      "pais": "Chile",
+      "volume_t": 28200.206
+     },
+     {
+      "pais": "Filipinas",
+      "volume_t": 23196.716
+     },
+     {
+      "pais": "Egito",
+      "volume_t": 15809.654
+     },
+     {
+      "pais": "Emirados Árabes Unidos",
+      "volume_t": 15132.008
+     },
+     {
+      "pais": "Arábia Saudita",
+      "volume_t": 13397.062
+     },
+     {
+      "pais": "Itália",
+      "volume_t": 11463.963
+     },
+     {
+      "pais": "México",
+      "volume_t": 11234.663
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Exportação de carne bovina por município de Mato Grosso (2025)",
+   "metric": "comex_bovinos_t",
+   "year": 2025,
+   "uf": "MT",
+   "show_facilities": true,
+   "facilities_chain": "bovinos",
+   "highlight_codes": [
+    "5107925"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Exportação de carne bovina por município de Mato Grosso (2025)",
+    "what_you_see": "Mapa interativo de MT (2025) com municípios coloridos pelo indicador escolhido, localização de frigoríficos e armazéns e 1 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (2)",
+    "summary": "Exportação de carne bovina (0201/0202) de MT por ano; Principais destinos da carne bovina de MT",
+    "what_you_see": "2 tabela(s) com os números exatos usados na resposta: Exportação de carne bovina (0201/0202) de MT por ano; Principais destinos da carne bovina de MT.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Me mostre a exportacao de carne bovina do mato grosso"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 6.7,
+  "estimated_cost_usd": 0.001016
+ }
+}

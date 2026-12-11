@@ -1,7 +1,7 @@
 services:
   postgres:
     build:
-      context: ./docker/postgres
+      context: ./infra/docker/postgres
     image: trase-rag-postgres-postgis:pg17
     container_name: trase-rag-postgres
     restart: unless-stopped
@@ -14,7 +14,7 @@ services:
       - "${PG_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./sql/init:/docker-entrypoint-initdb.d:ro
+      - ./backend/sql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -37,7 +37,7 @@ services:
       - "127.0.0.1:${PGADMIN_PORT:-5051}:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ./infra/docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
 
 volumes:
   pgdata:
