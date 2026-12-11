@@ -417,6 +417,32 @@ def serve_landing() -> Response:
     return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
 
 
+@app.get("/metodologia", tags=["Frontend"], include_in_schema=False)
+@app.get("/methodology.html", tags=["Frontend"], include_in_schema=False)
+def serve_methodology() -> Response:
+    target = WEB_ROOT / "methodology.html"
+    if target.is_file():
+        return Response(content=target.read_bytes(), media_type="text/html; charset=utf-8")
+    return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+
+
+@app.get("/methodology.js", tags=["Frontend"], include_in_schema=False)
+def serve_methodology_js() -> Response:
+    target = WEB_ROOT / "methodology.js"
+    if target.is_file():
+        return Response(content=target.read_bytes(), media_type="text/javascript; charset=utf-8")
+    return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+
+
+@app.get("/pipeline", tags=["Frontend"], include_in_schema=False)
+@app.get("/pipeline.html", tags=["Frontend"], include_in_schema=False)
+def serve_pipeline() -> Response:
+    target = WEB_ROOT.parent / "docs" / "pipeline_completo_ambiance.html"
+    if target.is_file():
+        return Response(content=target.read_bytes(), media_type="text/html; charset=utf-8")
+    return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+
+
 @app.get("/globo", tags=["Frontend"], include_in_schema=False)
 @app.get("/globo/", tags=["Frontend"], include_in_schema=False)
 @app.get("/globo/index.html", tags=["Frontend"], include_in_schema=False)

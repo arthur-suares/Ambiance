@@ -129,7 +129,7 @@ VOICE_FALLBACK_TIMEOUT = float(os.getenv("VOICE_FALLBACK_TIMEOUT", "30"))
 # VOICE_TTS_TIMEOUT de base + VOICE_TTS_TIMEOUT_PER_1000_CHARS a cada 1.000 caracteres (4.000 caracteres -> 135 s).
 VOICE_TTS_TIMEOUT = float(os.getenv("VOICE_TTS_TIMEOUT", "15"))
 VOICE_TTS_TIMEOUT_PER_1000_CHARS = float(os.getenv("VOICE_TTS_TIMEOUT_PER_1000_CHARS", "30"))
-VOICE_TTS_FALLBACK_PROVIDER = os.getenv("VOICE_TTS_FALLBACK_PROVIDER", "").strip().lower()
+VOICE_TTS_FALLBACK_PROVIDER = os.getenv("VOICE_TTS_FALLBACK_PROVIDER", "edge").strip().lower()
 VOICE_TTS_FALLBACK_MODEL = os.getenv("VOICE_TTS_FALLBACK_MODEL", "hexgrad/kokoro-82m").strip() or "hexgrad/kokoro-82m"
 VOICE_TTS_FALLBACK_VOICE = os.getenv("VOICE_TTS_FALLBACK_VOICE", "pf_dora").strip() or "pf_dora"
 VOICE_TTS_FALLBACK_TIMEOUT = float(os.getenv("VOICE_TTS_FALLBACK_TIMEOUT", "30"))

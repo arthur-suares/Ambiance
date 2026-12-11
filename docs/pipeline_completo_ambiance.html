@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ambiance · Cinema do Pipeline com o Bob</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {"imports":{
+      "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+      "gsap":"https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm"
+    }}
+  </script>
+  <style>
+    :root {
+      --bg: #050807;
+      --glass: rgba(11, 18, 15, 0.78);
+      --glass-strong: rgba(8, 14, 11, 0.94);
+      --ink: #edf2eb;
+      --muted: #8c9b90;
+      --dim: #4e5e53;
+      --lime: #d7ed9f;
+      --mint: #76cbb0;
+      --line: rgba(209, 224, 211, 0.12);
+      --line-hi: rgba(215, 237, 159, 0.42);
+      --display: "Space Grotesk", "Segoe UI", sans-serif;
+      --sans: "DM Sans", "Segoe UI", sans-serif;
+      --mono: "DM Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+
+    body {
+      background:
+        radial-gradient(ellipse 70% 55% at 72% 38%, rgba(169, 214, 74, 0.08), transparent 62%),
+        radial-gradient(ellipse 60% 50% at 24% 25%, rgba(118, 203, 176, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      font: 14px/1.55 var(--sans);
+      overflow: hidden;
+    }
+
+    .cinema-app {
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: 56px minmax(0, 1fr) auto;
+    }
+
+    /* 1. Minimal Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 clamp(16px, 3vw, 32px);
+      border-bottom: 1px solid var(--line);
+      background: rgba(5, 8, 7, 0.85);
+      backdrop-filter: blur(14px);
+      z-index: 10;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+      font: 600 12px/1 var(--display);
+      letter-spacing: 1.8px;
+      white-space: nowrap;
+    }
+    .brand-arrow {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgba(215, 237, 159, 0.55);
+      color: var(--lime);
+      font-size: 13px;
+    }
+
+    .scenario-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .scenario-pills::-webkit-scrollbar { display: none; }
+
+    .sc-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: 500 12.5px/1 var(--sans);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s, background 0.18s, border-color 0.18s;
+    }
+    .sc-pill:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+    .sc-pill.is-active {
+      background: rgba(215, 237, 159, 0.12);
+      border-color: rgba(215, 237, 159, 0.45);
+      color: var(--lime);
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .nav-chip {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      color: #c7d4c9;
+      text-decoration: none;
+      font: 500 11.5px/1 var(--sans);
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+    }
+    .nav-chip:hover { border-color: var(--lime); color: var(--lime); }
+    .nav-chip.primary {
+      border-color: rgba(215, 237, 159, 0.65);
+      color: var(--lime);
+    }
+    .nav-chip.primary:hover { background: var(--lime); color: #07100c; }
+
+    /* 2. Center Cinema Stage */
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.58fr) minmax(320px, 1fr);
+      gap: clamp(18px, 2.6vw, 34px);
+      padding: clamp(18px, 2.5vw, 30px) clamp(18px, 3vw, 36px);
+      min-height: 0;
+      align-items: center;
+    }
+
+    /* Left: Animated SVG Flow Stage */
+    .flow-panel {
+      height: 100%;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 16px;
+      padding: clamp(18px, 2.2vw, 26px);
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+    }
+
+    .flow-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .flow-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font: 500 10.5px/1 var(--mono);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--mint);
+    }
+    .flow-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 10px rgba(215, 237, 159, 0.8);
+    }
+    .flow-prompt {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 62ch;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .svg-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #pipeline-svg {
+      width: 100%;
+      height: 100%;
+      max-height: 360px;
+      overflow: visible;
+    }
+    .svg-node { cursor: pointer; transition: opacity 0.25s ease; }
+    .svg-node.is-dim { opacity: 0.34; }
+    .svg-node.is-dim:hover { opacity: 0.72; }
+    .svg-node.is-done { opacity: 0.86; }
+    .svg-node.is-active { opacity: 1; }
+
+    /* Clean 2-column Insight Strip */
+    .insight-strip {
+      display: grid;
+      grid-template-columns: minmax(210px, 0.85fr) minmax(0, 1.35fr);
+      gap: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .insight-block small {
+      display: block;
+      margin-bottom: 5px;
+      font: 500 10px/1 var(--mono);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .insight-tool {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(215, 237, 159, 0.4);
+      background: rgba(215, 237, 159, 0.08);
+      color: var(--lime);
+      font: 500 12.5px/1.2 var(--mono);
+    }
+    .insight-why {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #dce6dd;
+    }
+
+    /* Right: Atmospheric 3D Bob Presenter Stage */
+    .presenter-panel {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: clamp(18px, 2.4vw, 28px);
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 50% 38%, rgba(215, 237, 159, 0.09), transparent 56%),
+        var(--glass);
+      backdrop-filter: blur(18px);
+      gap: 16px;
+    }
+
+    .bob-halo {
+      position: relative;
+      width: 236px;
+      height: 236px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 45%, rgba(169, 214, 74, 0.16), rgba(7, 12, 10, 0.9) 70%);
+      border: 1px solid rgba(215, 237, 159, 0.24);
+      box-shadow: 0 0 48px rgba(169, 214, 74, 0.12), inset 0 0 28px rgba(118, 203, 176, 0.08);
+    }
+    .bob-halo::before {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      border: 1px dashed rgba(215, 237, 159, 0.2);
+      animation: orbit-spin 28s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes orbit-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    #bob-video-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+    .bob-fallback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      place-items: center;
+      font: 700 22px var(--display);
+      letter-spacing: 2px;
+      color: var(--lime);
+    }
+    .bob-halo.is-no-webgl .bob-fallback { display: grid; }
+
+    .bob-status-pill {
+      position: absolute;
+      bottom: -10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(215, 237, 159, 0.45);
+      background: #09120e;
+      color: var(--lime);
+      font: 500 10.5px/1 var(--mono);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .scene-meta {
+      max-width: 38ch;
+    }
+    .scene-step {
+      display: block;
+      margin-bottom: 6px;
+      font: 500 10.5px/1 var(--mono);
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--mint);
+    }
+    .scene-title {
+      margin: 0 0 10px;
+      font: 600 clamp(1.25rem, 2vw, 1.6rem)/1.2 var(--display);
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .scene-file {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font: 400 11.5px/1.3 var(--mono);
+    }
+
+    .inspect-btn {
+      margin-top: 4px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line-hi);
+      background: rgba(215, 237, 159, 0.08);
+      color: var(--lime);
+      font: 600 12px/1 var(--mono);
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s, transform 0.18s;
+    }
+    .inspect-btn:hover {
+      background: var(--lime);
+      color: #07100c;
+      transform: translateY(-1px);
+    }
+
+    /* 3. Bottom Subtitle & Transport Bar */
+    .bottom-bar {
+      border-top: 1px solid var(--line);
+      background: rgba(6, 10, 9, 0.94);
+      backdrop-filter: blur(18px);
+      padding: 14px clamp(18px, 3vw, 36px) 16px;
+    }
+
+    .subtitle-line {
+      max-width: 78ch;
+      margin: 0 auto 12px;
+      text-align: center;
+      font-size: clamp(15px, 1.3vw, 17px);
+      font-weight: 500;
+      line-height: 1.48;
+      color: #f3f7f2;
+    }
+
+    .transport-row {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 16px;
+    }
+    .transport-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .t-btn {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink);
+      font: 600 12px/1 var(--sans);
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+    }
+    .t-btn:hover:not(:disabled) { border-color: var(--line-hi); color: var(--lime); }
+    .t-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .t-btn.play {
+      background: var(--lime);
+      border-color: var(--lime);
+      color: #07100c;
+      min-width: 108px;
+    }
+    .t-btn.play.is-playing {
+      background: rgba(118, 203, 176, 0.16);
+      border-color: var(--mint);
+      color: var(--mint);
+    }
+    .t-btn.is-on {
+      border-color: var(--mint);
+      background: rgba(118, 203, 176, 0.14);
+      color: var(--mint);
+    }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .chapter-bar {
+      flex: 1;
+      display: flex;
+      gap: 5px;
+      height: 7px;
+    }
+    .chap-seg {
+      flex: 1;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .chap-fill {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--mint), var(--lime));
+    }
+    .timecode {
+      font: 500 11.5px/1 var(--mono);
+      color: var(--lime);
+      white-space: nowrap;
+    }
+
+    /* Slide-over Technical Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop[hidden] { display: none; }
+    .tech-drawer {
+      width: min(500px, 100vw);
+      height: 100%;
+      background: var(--glass-strong);
+      border-left: 1px solid var(--line-hi);
+      padding: 26px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .drawer-head h2 {
+      margin: 0;
+      font: 600 18px/1.2 var(--display);
+    }
+    .drawer-close {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .drawer-block {
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .drawer-block h3 {
+      margin: 0 0 8px;
+      font: 500 10.5px/1 var(--mono);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--mint);
+    }
+    .drawer-block pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font: 400 12px/1.55 var(--mono);
+      color: #d7e3d9;
+    }
+    .drawer-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .drawer-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(215, 237, 159, 0.3);
+      background: rgba(215, 237, 159, 0.08);
+      color: var(--lime);
+      font: 500 11.5px var(--mono);
+    }
+
+    @media (max-width: 1020px) {
+      body { overflow: auto; }
+      .cinema-app { height: auto; min-height: 100dvh; grid-template-rows: auto auto auto; }
+      .stage { grid-template-columns: 1fr; }
+      .bob-halo { width: 184px; height: 184px; }
+      .insight-strip { grid-template-columns: 1fr; }
+      .transport-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cinema-app">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-arrow" aria-hidden="true">↗</span>
+        <span>AMBIANCE</span>
+      </a>
+      <div class="scenario-pills" id="scenario-pills" role="tablist" aria-label="Cenários"></div>
+      <div class="top-actions">
+        <a class="nav-chip" href="/metodologia">Metodologia</a>
+        <a class="nav-chip primary" href="/globo/">Explorar ↗</a>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="flow-panel" aria-label="Fluxo visual do pipeline">
+        <div class="flow-header">
+          <span class="flow-eyebrow"><span class="flow-dot"></span> FLUXO DO SISTEMA AO VIVO</span>
+          <span class="flow-prompt" id="flow-prompt"></span>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="pipeline-svg" viewBox="0 0 760 320" role="img" aria-label="Diagrama animado das etapas do pipeline"></svg>
+        </div>
+
+        <div class="insight-strip" id="insight-strip">
+          <div class="insight-block">
+            <small>Ferramenta ativa neste passo</small>
+            <span class="insight-tool" id="insight-tool"></span>
+          </div>
+          <div class="insight-block">
+            <small>Por que usamos esta etapa aqui</small>
+            <p class="insight-why" id="insight-why"></p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="presenter-panel" aria-label="Apresentação do Bob 3D">
+        <div class="bob-halo" id="bob-halo">
+          <canvas id="bob-video-canvas" aria-label="Mascote 3D Bob"></canvas>
+          <div class="bob-fallback">BOB 3D</div>
+          <span class="bob-status-pill" id="bob-status-pill">explicando</span>
+        </div>
+
+        <div class="scene-meta" id="scene-meta">
+          <span class="scene-step" id="scene-step">CENA 1 DE 7</span>
+          <h1 class="scene-title" id="scene-title"></h1>
+          <span class="scene-file" id="scene-file"></span>
+        </div>
+
+        <button type="button" class="inspect-btn" id="open-drawer">{ } Inspecionar dados &amp; SQL</button>
+      </aside>
+    </main>
+
+    <footer class="bottom-bar">
+      <p class="subtitle-line" id="bob-subtitle"></p>
+      <div class="transport-row">
+        <div class="transport-btns">
+          <button type="button" class="t-btn" id="btn-prev" aria-label="Cena anterior">←</button>
+          <button type="button" class="t-btn play" id="btn-play">▶ Assistir</button>
+          <button type="button" class="t-btn" id="btn-next" aria-label="Próxima cena">→</button>
+        </div>
+
+        <div class="scrubber-wrap">
+          <div class="chapter-bar" id="chapter-bar" aria-label="Progresso das cenas"></div>
+          <span class="timecode" id="timecode">00:00 / 00:42</span>
+        </div>
+
+        <div class="transport-btns">
+          <button type="button" class="t-btn" id="btn-voice" aria-pressed="false">🔇 Voz PT-BR</button>
+          <button type="button" class="t-btn" id="btn-speed">1x</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden>
+    <aside class="tech-drawer" id="tech-drawer" aria-label="Raio-X técnico da cena">
+      <div class="drawer-head">
+        <h2>Raio-X Técnico da Cena</h2>
+        <button type="button" class="drawer-close" id="close-drawer" aria-label="Fechar">×</button>
+      </div>
+      <div class="drawer-block">
+        <h3>Arquivo &amp; Módulos Acionados</h3>
+        <div class="drawer-chips" id="drawer-tools"></div>
+      </div>
+      <div class="drawer-block">
+        <h3>Entrada (Input)</h3>
+        <pre id="drawer-input"></pre>
+      </div>
+      <div class="drawer-block">
+        <h3>Saída (Output)</h3>
+        <pre id="drawer-output"></pre>
+      </div>
+      <div class="drawer-block" id="drawer-fallback-wrap" hidden>
+        <h3>Atalho / Fallback</h3>
+        <pre id="drawer-fallback"></pre>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    const SCENARIOS = [
+      {
+        id: "map",
+        label: "🗺️ Mapa + Dados",
+        question: "“Quais municípios do Pará tiveram mais alertas de desmatamento em 2024?”",
+        steps: [
+          {
+            short: "Browser",
+            tool: "landing-ask.js",
+            component: "Landing UI",
+            bobState: "done",
+            bobLine: "Começa aqui! Você enviou a pergunta na página inicial. Antes de abrir o mapa 3D, pergunto rápido ao roteador o que ela precisa.",
+            why: "Evita carregar a tela pesada do mapa se a dúvida puder ser respondida ali mesmo na Landing.",
+            file: "web/landing.html + web/js/landing-ask.js",
+            toolsUsed: ["DOM #hero-ask", "POST /api/ask/route", "preloadBob()"],
+            input: '{ "question": "Quais municípios do Pará tiveram mais alertas de desmatamento em 2024?" }',
+            output: "Requisição leve enviada ao roteador.",
+            fallback: "Dentro de /globo/ (SearchBar.tsx), a pergunta vai direto para POST /api/ask."
+          },
+          {
+            short: "Roteador",
+            tool: "route_question()",
+            component: "ask_router.py",
+            bobState: "thinking",
+            bobLine: "Como você pediu um ranking de municípios em 2024, o roteador entendeu que precisa consultar dados e escolheu o destino 'map'.",
+            why: "Regra visual custa zero; quando não é óbvio, 1 chamada curta ao LLM com cache decide o destino exato.",
+            file: "src/ask_router.py",
+            toolsUsed: ["_VISUAL_RE", "call_structured_llm()", "@lru_cache(512)", "legacy_route()"],
+            input: "question + previous_question",
+            output: '{ "route": "map", "decided_by": "llm" }',
+            fallback: "Se o LLM estiver indisponível, legacy_route() decide por palavras-chave locais."
+          },
+          {
+            short: "Mergulho 3D",
+            tool: "LandingHandoff.tsx",
+            component: "Transição /globo/",
+            bobState: "working",
+            bobLine: "Hora do mergulho! Animo as nuvens, abro a plataforma /globo/ e entrego sua pergunta direto ao workspace sem você redigitar.",
+            why: "Mantém continuidade fluida entre a Landing estática e a aplicação React interativa.",
+            file: "web/js/landing-ask.js -> LandingHandoff.tsx",
+            toolsUsed: ["#dive-veil", "useWorkspaceStore.tsx", "ambianceClient.ts"],
+            input: 'handoff = { question: "...", route: "map" }',
+            output: "Workspace montado com Chat + MapCanvas disparando POST /api/ask."
+          },
+          {
+            short: "Replay & Cache",
+            tool: "ask_replay.py",
+            component: "FastAPI Gateway",
+            bobState: "thinking",
+            bobLine: "No servidor, valido CSRF e sessão, abro o trace no Langfuse e olho se essa pergunta já está gravada ou em cache.",
+            why: "Perguntas repetidas ou de demonstração voltam em milissegundos sem gastar tokens de IA.",
+            file: "src/web.py + src/ask_replay.py + session_store.py",
+            toolsUsed: ["_csrf_error_response()", "_resolve_session_cookie()", "ask_replay.load_with_meta()", "_ask_cache_get()"],
+            input: '{ "question": "...", "mode": "agro", "k": 6 }',
+            output: "Cache/Replay MISS -> segue para o Agente Territorial.",
+            fallback: "Em ASK_REPLAY='only', perguntas fora do catálogo gravado retornam aviso amigável."
+          },
+          {
+            short: "SQL PostGIS",
+            tool: "query_agro_sql",
+            component: "PostgreSQL agro.*",
+            bobState: "working",
+            bobLine: "Aqui está a regra de ouro: eu nunca chuto números! Uso query_agro_sql para somar os alertas reais direto no PostgreSQL.",
+            why: "Rankings e áreas exigem cálculo exato em SQL — linhas numéricas nunca viram embeddings.",
+            file: "src/agro_chat.py + src/agro_db.py",
+            toolsUsed: ["query_agro_sql", "readonly_conn()", "agro.fato_inpe_deter", "set_temporal_view"],
+            input: "SELECT municipio, COUNT(*), SUM(area_km2) FROM agro.fato_inpe_deter WHERE uf='PA' AND ano=2024...",
+            output: "Tabela [D1]: Altamira, São Félix do Xingu, Novo Progresso...",
+            fallback: "Para ranking de abate bovino, slaughter_ranking.py responde por SQL puro sem LLM."
+          },
+          {
+            short: "Mapa Spec",
+            tool: "set_map_view",
+            component: "agro_chat.py",
+            bobState: "working",
+            bobLine: "Com os números prontos, chamo set_map_view para mandar o mapa voar até o Pará em 2024 e ligar os hexágonos 3D!",
+            why: "Sincroniza o texto da resposta com os filtros visuais do mapa automaticamente.",
+            file: "src/agro_chat.py (TOOLS -> set_map_view)",
+            toolsUsed: ["set_map_view", "highlight_codes", "llm_tracker.py", "_persist_turn()"],
+            input: '{ "uf": "PA", "show_deter": true, "deter_year": 2024, "deter_mode": "hex" }',
+            output: "JSON 200 OK com answer, sources [D1] e map_spec.",
+            fallback: "Se faltar map_spec, _fallback_map_spec() infere pela pergunta."
+          },
+          {
+            short: "Globo & GPU",
+            tool: "MapCanvas.tsx",
+            component: "deck.gl + Chat",
+            bobState: "done",
+            bobLine: "Tudo na tela! O chat mostra o ranking auditado [D1] e o deck.gl renderiza os hexágonos 3D sobre os municípios do Pará.",
+            why: "Separar texto do fetch GeoJSON mantém o chat instantâneo enquanto a GPU plota até 10 mil pontos.",
+            file: "front-v2/src/components/MapCanvas.tsx",
+            toolsUsed: ["ChatModule.tsx", "MapLibre GL + deck.gl", "GET /api/agro/deter"],
+            input: "GET /api/agro/deter?uf=PA&year=2024",
+            output: "Ranking textual + mapa 3D focado no Pará."
+          }
+        ]
+      },
+      {
+        id: "laws",
+        label: "⚖️ Leis (RAG Híbrido)",
+        question: "“O que é reserva legal segundo o Código Florestal?”",
+        steps: [
+          {
+            short: "Roteador",
+            tool: "ask_router -> 'laws'",
+            component: "Landing + Bob",
+            bobState: "thinking",
+            bobLine: "Essa dúvida é sobre o Código Florestal! O roteador escolheu 'laws' e abriu minha conversa aqui mesmo na Landing.",
+            why: "Perguntas jurídicas respondem mais rápido num painel focado sem carregar o mapa 3D.",
+            file: "src/ask_router.py + web/js/landing-ask.js",
+            toolsUsed: ["route_question()", "mountFrog()", "POST /api/ask (mode='laws')"],
+            input: '"O que é reserva legal segundo o Código Florestal?"',
+            output: '{ "route": "laws" } -> inicia rag.answer().'
+          },
+          {
+            short: "Vetores + FTS",
+            tool: "rag.py + fts_query.py",
+            component: "pgvector + GIN",
+            bobState: "working",
+            bobLine: "Busco nas 29 leis de dois jeitos ao mesmo tempo: por significado (vetores BGE-M3) e por palavras exatas em português.",
+            why: "Vetores acham sinônimos; busca lexical acha siglas e artigos exatos como 'art. 12'.",
+            file: "src/rag.py + embeddings.py + fts_query.py + vector_store.py",
+            toolsUsed: ["decompose_legal_query()", "BAAI/bge-m3 (1024d)", "pgvector <=>", "fts_query.py"],
+            input: "Vetor 1024d + expressão tsquery.",
+            output: "2 listas ranqueadas de artigos."
+          },
+          {
+            short: "Fusão RRF",
+            tool: "retrieve_multi()",
+            component: "RRF + Partes Irmãs",
+            bobState: "working",
+            bobLine: "Junto as duas listas pela posição usando RRF e puxo partes irmãs caso um artigo longo tenha sido fatiado.",
+            why: "Garante que você receba tanto o caput do artigo quanto todos os incisos com percentuais.",
+            file: "src/rag.py (L127-L330)",
+            toolsUsed: ["Reciprocal Rank Fusion", "_diversify_subquery_laws()", "_expand_siblings()"],
+            input: "Candidatos vetoriais + FTS.",
+            output: "Chunks completos rotulados [L1], [L2]..."
+          },
+          {
+            short: "Resposta [L1]",
+            tool: "build_context()",
+            component: "Claude + Fontes",
+            bobState: "done",
+            bobLine: "Pronto! Redijo a resposta usando só os trechos oficiais [L1], [L2] e entrego o link direto do Planalto.",
+            why: "Zero alucinação jurídica: o prompt proíbe inventar artigos ou prazos fora das fontes.",
+            file: "src/rag.py -> web/js/landing-ask.js",
+            toolsUsed: ["build_context()", "Anthropic/OpenRouter", "setBob('done')"],
+            input: "Contexto [L1..L6] + pergunta.",
+            output: "Resposta com citações da Lei 12.651/2012 e links."
+          }
+        ]
+      },
+      {
+        id: "dashboard",
+        label: "📊 Dashboard",
+        question: "“Monte um dashboard comparando soja e emissões em Sorriso”",
+        steps: [
+          {
+            short: "Plano",
+            tool: "orchestrator.py",
+            component: "Planejamento",
+            bobState: "thinking",
+            bobLine: "Você pediu um painel analítico! Primeiro o orquestrador planeja quais KPIs, eixos e gráficos combinam com Sorriso.",
+            why: "Planejar a estrutura antes evita gráficos quebrados ou métricas com unidades incompatíveis.",
+            file: "src/web.py -> src/dashboard/orchestrator.py",
+            toolsUsed: ["generate_dashboard()", "create_plan()", "chart_intent.py", "dimensions.py"],
+            input: '{ "question": "Compare soja e emissões em Sorriso" }',
+            output: "OrchestratorPlan estruturado."
+          },
+          {
+            short: "Coleta",
+            tool: "data_agent + law_agent",
+            component: "DuckDB + RAG",
+            bobState: "working",
+            bobLine: "Enquanto o data_agent busca as séries reais de soja e emissões no DuckDB, o law_agent anexa contexto legal se precisar.",
+            why: "Separa consulta tabular exata (DuckDB) de contexto jurídico (RAG).",
+            file: "src/dashboard/data_agent.py + law_agent.py",
+            toolsUsed: ["data_agent.py", "place_names.py", "law_agent.py"],
+            input: "Município Sorriso (MT) + métricas.",
+            output: "DataFrames reais + fontes."
+          },
+          {
+            short: "Auditoria",
+            tool: "reviewer_agent.py",
+            component: "Quality Gate",
+            bobState: "limit",
+            bobLine: "Momento de atenção! Dois auditores conferem o painel inteiro e cortam qualquer frase que não esteja provada nos números.",
+            why: "Impede que o resumo do painel invente tendências ou conclusões sem base nos dados.",
+            file: "src/dashboard/dashboard_agent.py + validator.py + reviewer_agent.py",
+            toolsUsed: ["schemas.py", "validator.py", "reviewer_agent.py", "_omit_unresolved_claims()"],
+            input: "DashboardSpec candidato + datasets.",
+            output: "Spec validado e auditado."
+          },
+          {
+            short: "Plotly HTML",
+            tool: "renderer.py",
+            component: "DashboardModule",
+            bobState: "done",
+            bobLine: "Painel aprovado! Compilamos o HTML interativo em Plotly e abrimos na sua tela pronto para zoom e exportação.",
+            why: "HTML Plotly pré-validado entrega gráficos interativos sem pesar no bundle React.",
+            file: "src/dashboard/renderer.py -> DashboardModule.tsx",
+            toolsUsed: ["renderer.py (Plotly)", "embed_theme.py", "GET /dashboards/{file}"],
+            input: "DashboardSpec aprovado.",
+            output: "Dashboard interativo aberto no workspace."
+          }
+        ]
+      },
+      {
+        id: "voice",
+        label: "🎙️ Voz Multimodal",
+        question: "Microfone → Transcrição → Agente → Áudio falado de volta",
+        steps: [
+          {
+            short: "Microfone",
+            tool: "voiceEngine.ts",
+            component: "Browser STT",
+            bobState: "working",
+            bobLine: "Estou ouvindo! O navegador grava sua voz pelo microfone e envia o áudio direto para a nossa API multimodal.",
+            why: "Transcrever no servidor com Gemini entende muito melhor termos como 'MapBiomas', 'DETER' e municípios brasileiros.",
+            file: "front-v2/src/utils/voiceEngine.ts",
+            toolsUsed: ["MediaRecorder", "audio-reactive-orb.tsx", "POST /api/voice"],
+            input: "Blob de áudio WebM/WAV.",
+            output: "Requisição POST /api/voice."
+          },
+          {
+            short: "Gemini STT",
+            tool: "ouvir_pergunta()",
+            component: "src/voice.py",
+            bobState: "thinking",
+            bobLine: "Transcrevi o áudio em texto e já extraí até seletores de estado ou ano que você mencionou falando!",
+            why: "Valida tamanho/MIME e reduz erros de transcrição em topônimos rurais.",
+            file: "src/voice.py",
+            toolsUsed: ["validar_payload_voz()", "GeminiVoiceProvider", "seletores_para_resultado()"],
+            input: "Bytes de áudio validados.",
+            output: '{ "text": "Mostre o desmatamento no Acre", "selectors": {...} }'
+          },
+          {
+            short: "Pipeline Ask",
+            tool: "api_ask()",
+            component: "SQL + RAG",
+            bobState: "working",
+            bobLine: "O texto transcrito passa pelo mesmo pipeline rigoroso do chat escrito: SQL exato no banco + atualização do mapa.",
+            why: "Falar por voz mantém exatamente a mesma auditabilidade [D1]/[L1] do texto.",
+            file: "src/web.py:api_ask()",
+            toolsUsed: ["POST /api/ask", "agro_chat.py / rag.py", "set_map_view"],
+            input: "Texto transcrito.",
+            output: "Resposta completa + map_spec."
+          },
+          {
+            short: "Limpeza & TTS",
+            tool: "falar_resposta()",
+            component: "Áudio PT-BR",
+            bobState: "done",
+            bobLine: "Antes de falar, limpo tabelas, links e siglas [D1] do Markdown para a minha voz soar natural em português!",
+            why: "Sem normalização PT-BR, o TTS leria barras de tabela e códigos literalmente.",
+            file: "src/web.py -> src/voice.py",
+            toolsUsed: ["limpar_texto_para_fala()", "_normalizar_pronuncia_ptbr()", "sintetizar_fala()"],
+            input: "Markdown da resposta.",
+            output: "Áudio WAV/MP3 reproduzido no navegador."
+          }
+        ]
+      },
+      {
+        id: "offline",
+        label: "⚙️ ETL Offline",
+        question: "O que roda antes do site abrir para tudo responder em segundos?",
+        steps: [
+          {
+            short: "Bovinos DuckDB",
+            tool: "csv_to_parquet.py",
+            component: "trase.duckdb",
+            bobState: "working",
+            bobLine: "Convertemos 4,5 milhões de linhas de CSVs da carne bovina em Parquet ZSTD e copiamos para tabelas locais no DuckDB.",
+            why: "Permite rodar consultas do LLM com enable_external_access=false (zero acesso a arquivos do servidor).",
+            file: "scripts/csv_to_parquet.py + src/database.py",
+            toolsUsed: ["sample_size=-1", "ZSTD", "cli build-db", "entity_index"],
+            input: "data/raw/*.csv",
+            output: "data/processed/trase.duckdb"
+          },
+          {
+            short: "Soja Manifesto",
+            tool: "soy/ingest.py",
+            component: "soy.duckdb",
+            bobState: "working",
+            bobLine: "Na cadeia da soja, conferimos o sha256 de cada fonte no manifesto para só reprocessar o que realmente mudou.",
+            why: "Carga incremental em staging (all_varchar) garante rastreabilidade e nunca perde linhas malformadas.",
+            file: "src/soy/catalog.py + ingest.py + territorial.py",
+            toolsUsed: ["soy_manifest.json", "cli ingest-soy", "soy_spatial_metrics"],
+            input: "CSVs Trase Soy + manifesto.",
+            output: "data/processed/soy/soy.duckdb"
+          },
+          {
+            short: "PostGIS agro.*",
+            tool: "ingest_agro_postgres.py",
+            component: "PostgreSQL 17",
+            bobState: "working",
+            bobLine: "INPE DETER, MapBiomas Coleção 11, IBGE, SEEG, Comex e Abate são carregados no schema agro.* com geometrias PostGIS.",
+            why: "Permite cruzar alertas, cobertura do solo e emissões instantaneamente por município, UF e bioma.",
+            file: "sql/agro_schema.sql + scripts/ingest_*.py",
+            toolsUsed: ["agro_schema.sql", "gold_views.sql", "ingest_agro_postgres.py", "ingest_abate_bovino.py"],
+            input: "Bases públicas multi-origem.",
+            output: "Schema agro.* + gold.* (porta 5433)."
+          },
+          {
+            short: "29 Leis Vetor",
+            tool: "remove_revoked + parser",
+            component: "pgvector HNSW",
+            bobState: "done",
+            bobLine: "Limpamos trechos riscados/revogados dos HTMLs do Planalto, fatiando 1 artigo por chunk para indexar no pgvector + FTS.",
+            why: "Garante que o chatbot nunca cite uma lei revogada nem um artigo cortado ao meio.",
+            file: "scripts/remove_revoked.py + law_parser.py + vector_store.py",
+            toolsUsed: ["remove_revoked.py", "parse_law()", "BAAI/bge-m3 (1024d)", "cli ingest-laws"],
+            input: "docs/leis/original/*.htm(l)",
+            output: "Tabelas documents + chunks (HNSW + GIN)."
+          }
+        ]
+      }
+    ];
+
+    const STEP_DURATION_MS = 6000;
+    let scIdx = 0;
+    let stepIdx = 0;
+    let speed = 1;
+    let playing = false;
+    let voiceOn = false;
+    let elapsedMs = 0;
+    let lastTick = 0;
+    let rafId = 0;
+    let bob = null;
+    let bobMoodTimer = 0;
+    let gsapRef = null;
+    const audioCache = new Map();
+    const audioInflight = new Map();
+    let currentAudio = null;
+    let speechAbort = null;
+    let audioSpeaking = false;
+    let speechToken = 0;
+
+    const pillsEl = document.getElementById("scenario-pills");
+    const promptEl = document.getElementById("flow-prompt");
+    const svgEl = document.getElementById("pipeline-svg");
+    const toolEl = document.getElementById("insight-tool");
+    const whyEl = document.getElementById("insight-why");
+    const insightStrip = document.getElementById("insight-strip");
+    const bobHalo = document.getElementById("bob-halo");
+    const bobCanvas = document.getElementById("bob-video-canvas");
+    const bobStatusPill = document.getElementById("bob-status-pill");
+    const sceneMeta = document.getElementById("scene-meta");
+    const sceneStep = document.getElementById("scene-step");
+    const sceneTitle = document.getElementById("scene-title");
+    const sceneFile = document.getElementById("scene-file");
+    const subtitleEl = document.getElementById("bob-subtitle");
+    const chapterBar = document.getElementById("chapter-bar");
+    const timecodeEl = document.getElementById("timecode");
+    const btnPrev = document.getElementById("btn-prev");
+    const btnPlay = document.getElementById("btn-play");
+    const btnNext = document.getElementById("btn-next");
+    const btnVoice = document.getElementById("btn-voice");
+    const btnSpeed = document.getElementById("btn-speed");
+    const openDrawerBtn = document.getElementById("open-drawer");
+    const closeDrawerBtn = document.getElementById("close-drawer");
+    const drawerBackdrop = document.getElementById("drawer-backdrop");
+    const drawerTools = document.getElementById("drawer-tools");
+    const drawerInput = document.getElementById("drawer-input");
+    const drawerOutput = document.getElementById("drawer-output");
+    const drawerFallbackWrap = document.getElementById("drawer-fallback-wrap");
+    const drawerFallback = document.getElementById("drawer-fallback");
+
+    const STATE_LABELS = {
+      idle: "pronto",
+      thinking: "analisando",
+      working: "executando",
+      done: "explicando",
+      limit: "atenção"
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.round(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function cancelSpeech() {
+      speechToken++;
+      audioSpeaking = false;
+      if (speechAbort) {
+        speechAbort.abort();
+        speechAbort = null;
+      }
+      if (currentAudio) {
+        currentAudio.onended = null;
+        currentAudio.onerror = null;
+        currentAudio.pause();
+        currentAudio.src = "";
+        currentAudio = null;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    async function fetchNeuralAudioUrl(text, signal) {
+      if (audioCache.has(text)) return audioCache.get(text);
+      if (audioInflight.has(text)) return audioInflight.get(text);
+      const promise = (async () => {
+        const res = await fetch("/api/voice/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+          signal
+        });
+        if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+        const blob = await res.blob();
+        if (!blob || blob.size < 100) throw new Error("Audio vazio");
+        const url = URL.createObjectURL(blob);
+        audioCache.set(text, url);
+        return url;
+      })();
+      audioInflight.set(text, promise);
+      try {
+        return await promise;
+      } finally {
+        audioInflight.delete(text);
+      }
+    }
+
+    function prefetchNextVoice() {
+      if (!voiceOn) return;
+      const steps = SCENARIOS[scIdx].steps;
+      if (stepIdx + 1 < steps.length) {
+        const nextLine = steps[stepIdx + 1].bobLine;
+        if (nextLine && !audioCache.has(nextLine)) {
+          fetchNeuralAudioUrl(nextLine).catch(() => {});
+        }
+      }
+    }
+
+    function speakFallbackBrowser(text, token, onDone) {
+      if (!("speechSynthesis" in window) || token !== speechToken) {
+        onDone?.();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "pt-BR";
+      utter.rate = Math.min(1.5, Math.max(0.85, speed));
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const pt =
+        voices.find((v) => /pt[-_]?BR/i.test(v.lang) && /natural|neural|google|antonio|francisca/i.test(v.name)) ||
+        voices.find((v) => /pt[-_]?BR/i.test(v.lang)) ||
+        voices.find((v) => /^pt/i.test(v.lang));
+      if (pt) utter.voice = pt;
+      utter.onend = () => {
+        if (token === speechToken) audioSpeaking = false;
+        onDone?.();
+      };
+      utter.onerror = () => {
+        if (token === speechToken) audioSpeaking = false;
+        onDone?.();
+      };
+      audioSpeaking = true;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function advanceAfterAudio() {
+      if (!playing) return;
+      const total = SCENARIOS[scIdx].steps.length;
+      if (stepIdx < total - 1) {
+        const prev = stepIdx;
+        stepIdx++;
+        elapsedMs = 0;
+        render(true, prev);
+      } else {
+        stopPlayback();
+        elapsedMs = STEP_DURATION_MS;
+        updateProgressOnly();
+      }
+    }
+
+    async function speakLine(text) {
+      if (!voiceOn || !text) return;
+      cancelSpeech();
+      const token = speechToken;
+      speechAbort = new AbortController();
+      audioSpeaking = true;
+      bobStatusPill.textContent = "carregando voz…";
+      try {
+        const url = await fetchNeuralAudioUrl(text, speechAbort.signal);
+        if (token !== speechToken || !voiceOn) return;
+        const audio = new Audio(url);
+        audio.playbackRate = speed;
+        currentAudio = audio;
+        bobStatusPill.textContent = "falando";
+        audio.onended = () => {
+          if (token !== speechToken) return;
+          audioSpeaking = false;
+          bobStatusPill.textContent = STATE_LABELS[SCENARIOS[scIdx].steps[stepIdx].bobState] || "explicando";
+          if (playing) {
+            window.setTimeout(() => {
+              if (playing && token === speechToken) advanceAfterAudio();
+            }, 550);
+          }
+        };
+        audio.onerror = () => {
+          if (token !== speechToken) return;
+          audioSpeaking = false;
+          speakFallbackBrowser(text, token, () => {
+            if (playing && token === speechToken) window.setTimeout(advanceAfterAudio, 550);
+          });
+        };
+        await audio.play();
+        prefetchNextVoice();
+      } catch (err) {
+        if (err?.name === "AbortError" || token !== speechToken || !voiceOn) return;
+        bobStatusPill.textContent = STATE_LABELS[SCENARIOS[scIdx].steps[stepIdx].bobState] || "explicando";
+        speakFallbackBrowser(text, token, () => {
+          if (playing && token === speechToken) window.setTimeout(advanceAfterAudio, 550);
+        });
+      }
+    }
+
+    function setBobState(state) {
+      bobStatusPill.textContent = STATE_LABELS[state] || "explicando";
+      if (!bob) return;
+      window.clearTimeout(bobMoodTimer);
+      bob.update({ state: "thinking" });
+      bobMoodTimer = window.setTimeout(() => bob?.update({ state: state || "done" }), 260);
+    }
+
+    function layoutPositions(count) {
+      // Clean balanced 1-row (<=4) or 2-row snake (5-7) SVG layout inside 760x320
+      const pts = [];
+      if (count <= 4) {
+        const y = 160;
+        const pad = 105;
+        const span = (760 - pad * 2) / Math.max(1, count - 1);
+        for (let i = 0; i < count; i++) pts.push({ x: pad + i * span, y });
+        return pts;
+      }
+      const topCount = Math.ceil(count / 2);
+      const botCount = count - topCount;
+      const topSpan = (760 - 200) / Math.max(1, topCount - 1);
+      for (let i = 0; i < topCount; i++) pts.push({ x: 100 + i * topSpan, y: 84 });
+      const botSpan = (760 - 200) / Math.max(1, botCount - 1);
+      // Snake right-to-left on bottom row for zero crossing lines
+      for (let j = 0; j < botCount; j++) {
+        const x = botCount === 1 ? 380 : (660 - j * botSpan);
+        pts.push({ x, y: 236 });
+      }
+      return pts;
+    }
+
+    function buildPathD(a, b) {
+      if (Math.abs(a.y - b.y) < 4) {
+        return `M ${a.x} ${a.y} L ${b.x} ${b.y}`;
+      }
+      // Smooth S-curve drop from top row end to bottom row start
+      const cx1 = a.x + 70;
+      const cy1 = a.y;
+      const cx2 = b.x + 70;
+      const cy2 = b.y;
+      return `M ${a.x} ${a.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${b.x} ${b.y}`;
+    }
+
+    function renderSvgGraph(steps, activeIndex, prevIndex) {
+      const pts = layoutPositions(steps.length);
+      const edges = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const d = buildPathD(pts[i], pts[i + 1]);
+        const done = i < activeIndex;
+        const activeEdge = i === activeIndex - 1;
+        const stroke = activeEdge ? "#d7ed9f" : done ? "#76cbb0" : "rgba(209,224,211,0.16)";
+        const w = activeEdge ? 3 : 2;
+        edges.push(`<path id="seg-${i}" d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" />`);
+      }
+
+      const nodes = steps.map((st, i) => {
+        const { x, y } = pts[i];
+        const isActive = i === activeIndex;
+        const isDone = i < activeIndex;
+        const cls = isActive ? "is-active" : isDone ? "is-done" : "is-dim";
+        const ringStroke = isActive ? "#d7ed9f" : isDone ? "#76cbb0" : "rgba(209,224,211,0.28)";
+        const fill = isActive ? "#172c22" : isDone ? "#0e1d17" : "#0b1310";
+        const numColor = isActive ? "#07100c" : isDone ? "#76cbb0" : "#8c9b90";
+        const numBg = isActive ? "#d7ed9f" : "transparent";
+        const badge = isActive
+          ? `<g transform="translate(${x}, ${y - 46})">
+               <rect x="-78" y="-13" width="156" height="22" rx="11" fill="#d7ed9f" />
+               <text x="0" y="2" text-anchor="middle" fill="#07100c" font-family="DM Mono, monospace" font-size="10.5" font-weight="600">${esc(st.tool)}</text>
+             </g>`
+          : "";
+        const pulseHalo = isActive
+          ? `<circle cx="${x}" cy="${y}" r="33" fill="none" stroke="rgba(215,237,159,0.35)" stroke-width="2" />`
+          : "";
+
+        return `
+          <g class="svg-node ${cls}" data-step="${i}" role="button" tabindex="0" aria-label="${esc(st.title)}">
+            ${pulseHalo}
+            <circle cx="${x}" cy="${y}" r="25" fill="${fill}" stroke="${ringStroke}" stroke-width="${isActive ? 2.5 : 1.5}" />
+            <circle cx="${x}" cy="${y}" r="14" fill="${numBg}" />
+            <text x="${x}" y="${y + 4}" text-anchor="middle" fill="${numColor}" font-family="DM Mono, monospace" font-size="12" font-weight="600">${isDone ? "✓" : String(i + 1).padStart(2, "0")}</text>
+            <text x="${x}" y="${y + 44}" text-anchor="middle" fill="${isActive ? "#edf2eb" : "#9db0a3"}" font-family="DM Sans, sans-serif" font-size="12" font-weight="${isActive ? 700 : 500}">${esc(st.short)}</text>
+            <text x="${x}" y="${y + 59}" text-anchor="middle" fill="#6d7e73" font-family="DM Mono, monospace" font-size="10">${esc(st.component)}</text>
+            ${badge}
+          </g>
+        `;
+      });
+
+      const pulseDot = `<circle id="flow-pulse" r="5" fill="#d7ed9f" opacity="0" />`;
+      svgEl.innerHTML = `<g>${edges.join("")}</g>${pulseDot}<g>${nodes.join("")}</g>`;
+
+      svgEl.querySelectorAll(".svg-node").forEach((node) => {
+        const jump = () => {
+          const idx = Number(node.getAttribute("data-step"));
+          const wasPlaying = playing;
+          stopPlayback();
+          const prev = stepIdx;
+          stepIdx = idx;
+          elapsedMs = 0;
+          render(voiceOn, prev);
+          if (wasPlaying) startPlayback();
+        };
+        node.addEventListener("click", jump);
+        node.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(); }
+        });
+      });
+
+      // Animate traveling pulse from prev node to active node
+      if (gsapRef && activeIndex > 0 && activeIndex !== prevIndex) {
+        const seg = svgEl.querySelector(`#seg-${activeIndex - 1}`);
+        const pulse = svgEl.querySelector("#flow-pulse");
+        if (seg && pulse && typeof seg.getTotalLength === "function") {
+          const len = seg.getTotalLength();
+          const proxy = { d: 0 };
+          gsapRef.fromTo(
+            proxy,
+            { d: 0 },
+            {
+              d: len,
+              duration: 0.55,
+              ease: "power2.out",
+              onStart: () => pulse.setAttribute("opacity", "1"),
+              onUpdate: () => {
+                const pt = seg.getPointAtLength(proxy.d);
+                pulse.setAttribute("cx", String(pt.x));
+                pulse.setAttribute("cy", String(pt.y));
+              },
+              onComplete: () => pulse.setAttribute("opacity", "0")
+            }
+          );
+        }
+      }
+    }
+
+    function animateMotion() {
+      if (!gsapRef) return;
+      gsapRef.fromTo(
+        subtitleEl,
+        { opacity: 0.15, y: 10 },
+        { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", clearProps: "transform" }
+      );
+      gsapRef.fromTo(
+        sceneMeta,
+        { opacity: 0.3, y: 8 },
+        { opacity: 1, y: 0, duration: 0.36, ease: "power2.out", clearProps: "transform" }
+      );
+      gsapRef.fromTo(
+        insightStrip,
+        { opacity: 0.35, y: 6 },
+        { opacity: 1, y: 0, duration: 0.36, ease: "power2.out", clearProps: "transform" }
+      );
+    }
+
+    function stopPlayback() {
+      playing = false;
+      cancelAnimationFrame(rafId);
+      cancelSpeech();
+      btnPlay.textContent = "▶ Assistir";
+      btnPlay.classList.remove("is-playing");
+    }
+
+    function updateProgressOnly() {
+      const total = SCENARIOS[scIdx].steps.length;
+      const segs = chapterBar.children;
+      for (let i = 0; i < segs.length; i++) {
+        const fill = segs[i].firstElementChild;
+        if (!fill) continue;
+        if (i < stepIdx) fill.style.width = "100%";
+        else if (i === stepIdx) fill.style.width = `${Math.min(100, (elapsedMs / STEP_DURATION_MS) * 100)}%`;
+        else fill.style.width = "0%";
+      }
+      const stepSec = STEP_DURATION_MS / 1000;
+      timecodeEl.textContent = `${fmtTime(stepIdx * stepSec + elapsedMs / 1000)} / ${fmtTime(total * stepSec)}`;
+    }
+
+    function tick(now) {
+      if (!playing) return;
+      const dt = now - lastTick;
+      lastTick = now;
+      elapsedMs += dt * speed;
+      const total = SCENARIOS[scIdx].steps.length;
+      if (voiceOn && audioSpeaking) {
+        // Hold smoothly near 96% until Bob finishes speaking his neural line
+        elapsedMs = Math.min(elapsedMs, STEP_DURATION_MS * 0.96);
+      } else if (elapsedMs >= STEP_DURATION_MS) {
+        elapsedMs = 0;
+        if (stepIdx < total - 1) {
+          const prev = stepIdx;
+          stepIdx++;
+          render(true, prev);
+        } else {
+          stopPlayback();
+          elapsedMs = STEP_DURATION_MS;
+          updateProgressOnly();
+          return;
+        }
+      }
+      updateProgressOnly();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startPlayback() {
+      const total = SCENARIOS[scIdx].steps.length;
+      if (stepIdx >= total - 1 && elapsedMs >= STEP_DURATION_MS) {
+        stepIdx = 0;
+        elapsedMs = 0;
+        render(true, 0);
+      }
+      playing = true;
+      elapsedMs = 0;
+      lastTick = performance.now();
+      btnPlay.textContent = "⏸ Pausar";
+      btnPlay.classList.add("is-playing");
+      if (voiceOn) speakLine(SCENARIOS[scIdx].steps[stepIdx].bobLine);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function render(speak = false, prevIndex = stepIdx) {
+      const sc = SCENARIOS[scIdx];
+      if (stepIdx >= sc.steps.length) stepIdx = 0;
+      const st = sc.steps[stepIdx];
+      const total = sc.steps.length;
+
+      pillsEl.innerHTML = "";
+      SCENARIOS.forEach((item, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sc-pill" + (i === scIdx ? " is-active" : "");
+        b.textContent = item.label;
+        b.onclick = () => {
+          stopPlayback();
+          scIdx = i;
+          stepIdx = 0;
+          elapsedMs = 0;
+          render(voiceOn, 0);
+        };
+        pillsEl.appendChild(b);
+      });
+
+      promptEl.textContent = sc.question;
+      renderSvgGraph(sc.steps, stepIdx, prevIndex);
+
+      toolEl.textContent = `${st.tool} · ${st.component}`;
+      whyEl.textContent = st.why;
+
+      sceneStep.textContent = `CENA ${stepIdx + 1} DE ${total}`;
+      sceneTitle.textContent = st.title;
+      sceneFile.textContent = st.file;
+      subtitleEl.textContent = `“${st.bobLine}”`;
+
+      // Drawer contents
+      drawerTools.innerHTML = (st.toolsUsed || []).map((t) => `<span class="drawer-chip">${esc(t)}</span>`).join("");
+      drawerInput.textContent = st.input;
+      drawerOutput.textContent = st.output;
+      if (st.fallback) {
+        drawerFallbackWrap.hidden = false;
+        drawerFallback.textContent = st.fallback;
+      } else {
+        drawerFallbackWrap.hidden = true;
+      }
+
+      // Chapter Bar
+      chapterBar.innerHTML = "";
+      sc.steps.forEach((step, i) => {
+        const seg = document.createElement("button");
+        seg.type = "button";
+        seg.className = "chap-seg";
+        seg.title = step.title;
+        seg.innerHTML = `<span class="chap-fill"></span>`;
+        seg.onclick = () => {
+          const wasPlaying = playing;
+          stopPlayback();
+          const prev = stepIdx;
+          stepIdx = i;
+          elapsedMs = 0;
+          render(voiceOn, prev);
+          if (wasPlaying) startPlayback();
+        };
+        chapterBar.appendChild(seg);
+      });
+
+      btnPrev.disabled = stepIdx === 0;
+      setBobState(st.bobState);
+      animateMotion();
+      updateProgressOnly();
+      if (speak && voiceOn) speakLine(st.bobLine);
+    }
+
+    btnPrev.onclick = () => {
+      stopPlayback();
+      if (stepIdx > 0) {
+        const prev = stepIdx;
+        stepIdx--;
+        elapsedMs = 0;
+        render(voiceOn, prev);
+      }
+    };
+
+    btnNext.onclick = () => {
+      stopPlayback();
+      const prev = stepIdx;
+      const total = SCENARIOS[scIdx].steps.length;
+      stepIdx = stepIdx < total - 1 ? stepIdx + 1 : 0;
+      elapsedMs = 0;
+      render(voiceOn, prev);
+    };
+
+    btnPlay.onclick = () => (playing ? stopPlayback() : startPlayback());
+
+    btnVoice.onclick = () => {
+      voiceOn = !voiceOn;
+      btnVoice.setAttribute("aria-pressed", voiceOn ? "true" : "false");
+      btnVoice.classList.toggle("is-on", voiceOn);
+      btnVoice.textContent = voiceOn ? "🔊 Voz PT-BR" : "🔇 Voz PT-BR";
+      if (voiceOn) speakLine(SCENARIOS[scIdx].steps[stepIdx].bobLine);
+      else cancelSpeech();
+    };
+
+    btnSpeed.onclick = () => {
+      const speeds = [0.75, 1, 1.5];
+      speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
+      btnSpeed.textContent = `${speed}x`;
+      if (currentAudio) currentAudio.playbackRate = speed;
+    };
+
+    openDrawerBtn.onclick = () => { drawerBackdrop.hidden = false; };
+    closeDrawerBtn.onclick = () => { drawerBackdrop.hidden = true; };
+    drawerBackdrop.addEventListener("click", (e) => {
+      if (e.target === drawerBackdrop) drawerBackdrop.hidden = true;
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !drawerBackdrop.hidden) { drawerBackdrop.hidden = true; return; }
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "ArrowRight") btnNext.click();
+      else if (e.key === "ArrowLeft") btnPrev.click();
+      else if (e.key === " ") { e.preventDefault(); btnPlay.click(); }
+    });
+
+    async function initEnhancements() {
+      try {
+        const mod = await import("gsap");
+        gsapRef = mod.gsap || mod.default;
+      } catch {
+        gsapRef = null;
+      }
+
+      try {
+        const { mountFrog } = await import("/js/bob-engine.js");
+        bob = mountFrog(bobCanvas, { state: "done", animate: true, followPointer: true });
+        if (!bob) bobHalo.classList.add("is-no-webgl");
+        else if (typeof ResizeObserver !== "undefined") {
+          new ResizeObserver(() => bob?.resize()).observe(bobCanvas);
+        }
+      } catch {
+        bobHalo.classList.add("is-no-webgl");
+      }
+    }
+
+    render(false, 0);
+    initEnhancements();
+  </script>
+</body>
+</html>

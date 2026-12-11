@@ -1,9 +1,12 @@
 """Indicator definitions and provenance for map, timeline and dashboard."""
 
 from datetime import date
+import logging
 
 from src.agro_db import readonly_conn
 from src.temporal import METRICS
+
+logger = logging.getLogger(__name__)
 
 
 IBGE_PERIOD = "Agregação por código IBGE e ano. A visão estadual soma os municípios com registros."
@@ -42,24 +45,31 @@ for product in ("soja", "bovinos"):
 
 
 def get_methodology():
-    with readonly_conn() as conn, conn.cursor() as cur:
-        cur.execute("""
-            SELECT fonte_id, nome, url, versao, ano_inicio, ano_fim, registros
-            FROM agro.dim_fontes WHERE registros > 0
-        """)
-        sources = {row["fonte_id"]: row for row in cur.fetchall()}
-        cur.execute("""
-            SELECT bioma, MIN(view_date) AS first, MAX(view_date) AS last
-            FROM agro.fato_inpe_deter GROUP BY bioma ORDER BY bioma
-        """)
-        deter = [{k: v.isoformat() if isinstance(v, date) else v for k, v in row.items()} for row in cur.fetchall()]
-        cur.execute("SELECT produto, array_agg(DISTINCT ano ORDER BY ano) AS years FROM agro.fato_trase_fluxos GROUP BY 1")
-        trase_years = {row["produto"]: row["years"] for row in cur.fetchall()}
+    sources = {}
+    deter = []
+    trase_years = {}
+    try:
+        with readonly_conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT fonte_id, nome, url, versao, ano_inicio, ano_fim, registros
+                FROM agro.dim_fontes WHERE registros > 0
+            """)
+            sources = {row["fonte_id"]: row for row in cur.fetchall()}
+            cur.execute("""
+                SELECT bioma, MIN(view_date) AS first, MAX(view_date) AS last
+                FROM agro.fato_inpe_deter GROUP BY bioma ORDER BY bioma
+            """)
+            deter = [{k: v.isoformat() if isinstance(v, date) else v for k, v in row.items()} for row in cur.fetchall()]
+            cur.execute("SELECT produto, array_agg(DISTINCT ano ORDER BY ano) AS years FROM agro.fato_trase_fluxos GROUP BY 1")
+            trase_years = {row["produto"]: row["years"] for row in cur.fetchall()}
+    except Exception as exc:
+        logger.warning("Postgres indisponível ao montar metodologia; usando catálogo estático: %s", exc)
     biome_names = {"AMAZONIA": "Amazônia", "CERRADO": "Cerrado", "PANTANAL": "Pantanal"}
     for item in deter:
         item["bioma"] = biome_names.get(item["bioma"], item["bioma"])
-    sources["inpe_deter"] = {**sources.get("inpe_deter", {}),
-                            "versao": "TerraBrasilis · " + ", ".join(row["bioma"] for row in deter)}
+    if deter:
+        sources["inpe_deter"] = {**sources.get("inpe_deter", {}),
+                                "versao": "TerraBrasilis · " + ", ".join(row["bioma"] for row in deter)}
     metrics = {}
     for code, definition in DEFINITIONS.items():
         source_id, meaning, calculation, caveat = definition
