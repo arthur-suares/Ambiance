@@ -6,8 +6,8 @@ Uso:
     uvicorn src.web:app --host 127.0.0.1 --port 8000
 
 Principais grupos de rotas:
-- GET  /                        -> landing (web/landing.html)
-- GET  /globo/                  -> front-v2 compilado (web/globo)
+- GET  /                        -> JSON com links (o site fica no front-v2, porta 5175)
+- GET  /pipeline                -> apresentação do pipeline (docs/pipeline_completo_ambiance.html)
 - GET  /dashboards/<nome>.html  -> HTML estático validado em DASHBOARD_OUTPUT_DIR
 - GET  /docs                    -> documentação interativa OpenAPI (Swagger UI)
 - POST /api/ask                 -> {"question": "...", "k": 6, "mode": "agro"|"agent"|"laws"|"map", ...}
@@ -76,9 +76,6 @@ from src.voice import (
     voice_available,
 )
 
-WEB_ROOT = PROJECT_ROOT / "web"
-GLOBE_ROOT = WEB_ROOT / "globo"
-LANDING_HTML = WEB_ROOT / "landing.html"
 QUESTIONS_JSONL = PROJECT_ROOT / "eval" / "perguntas.jsonl"
 DASHBOARD_FILENAME_RE = re.compile(r"^[A-Za-z0-9_\-]+\.html$")
 QUESTION_ID_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
@@ -410,121 +407,22 @@ app.include_router(admin_router)
 
 
 @app.get("/", tags=["Frontend"], include_in_schema=False)
-@app.get("/index.html", tags=["Frontend"], include_in_schema=False)
-def serve_landing() -> Response:
-    if LANDING_HTML.is_file():
-        return Response(content=LANDING_HTML.read_bytes(), media_type="text/html; charset=utf-8")
-    return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-
-
-@app.get("/metodologia", tags=["Frontend"], include_in_schema=False)
-@app.get("/methodology.html", tags=["Frontend"], include_in_schema=False)
-def serve_methodology() -> Response:
-    target = WEB_ROOT / "methodology.html"
-    if target.is_file():
-        return Response(content=target.read_bytes(), media_type="text/html; charset=utf-8")
-    return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-
-
-@app.get("/methodology.js", tags=["Frontend"], include_in_schema=False)
-def serve_methodology_js() -> Response:
-    target = WEB_ROOT / "methodology.js"
-    if target.is_file():
-        return Response(content=target.read_bytes(), media_type="text/javascript; charset=utf-8")
-    return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+def serve_root() -> Response:
+    # O site (landing, metodologia e o globo) é servido pelo front-v2; este servidor só responde a API.
+    return _json_response(200, {
+        "service": "Ambiance API",
+        "docs": "/docs",
+        "frontend": "Rode `npm run dev` em front-v2/ e abra http://127.0.0.1:5175/",
+    })
 
 
 @app.get("/pipeline", tags=["Frontend"], include_in_schema=False)
 @app.get("/pipeline.html", tags=["Frontend"], include_in_schema=False)
 def serve_pipeline() -> Response:
-    target = WEB_ROOT.parent / "docs" / "pipeline_completo_ambiance.html"
+    target = PROJECT_ROOT / "docs" / "pipeline_completo_ambiance.html"
     if target.is_file():
         return Response(content=target.read_bytes(), media_type="text/html; charset=utf-8")
     return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-
-
-@app.get("/globo", tags=["Frontend"], include_in_schema=False)
-@app.get("/globo/", tags=["Frontend"], include_in_schema=False)
-@app.get("/globo/index.html", tags=["Frontend"], include_in_schema=False)
-def serve_globo_index() -> Response:
-    index = GLOBE_ROOT / "index.html"
-    if index.is_file():
-        # Sem cache: a cada build os assets mudam de nome, e um index.html antigo no navegador
-        # continuaria carregando o bundle anterior.
-        return Response(content=index.read_bytes(), media_type="text/html; charset=utf-8",
-                        headers={"Cache-Control": "no-cache"})
-    return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-
-
-@app.get("/globo/assets/{name:path}", tags=["Frontend"], include_in_schema=False)
-def serve_globo_asset(name: str) -> Response:
-    target = (GLOBE_ROOT / "assets" / name).resolve()
-    ctype = {
-        ".js": "text/javascript; charset=utf-8",
-        ".css": "text/css; charset=utf-8",
-        ".svg": "image/svg+xml",
-        ".png": "image/png",
-        ".json": "application/json",
-    }.get(target.suffix)
-    if (
-        "/" in name
-        or ".." in name
-        or not ctype
-        or not target.is_file()
-        or GLOBE_ROOT.resolve() not in target.parents
-    ):
-        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-    return Response(content=target.read_bytes(), media_type=ctype)
-
-
-@app.get("/css/{name}", tags=["Frontend"], include_in_schema=False)
-def serve_landing_css(name: str) -> Response:
-    if not re.fullmatch(r"[A-Za-z0-9_-]+\.css", name):
-        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-    target = WEB_ROOT / "css" / name
-    if not target.is_file():
-        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-    return Response(content=target.read_bytes(), media_type="text/css; charset=utf-8")
-
-
-@app.get("/js/{name}", tags=["Frontend"], include_in_schema=False)
-def serve_landing_js(name: str) -> Response:
-    if not re.fullmatch(r"[A-Za-z0-9_-]+\.js", name):
-        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-    target = WEB_ROOT / "js" / name
-    if not target.is_file():
-        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-    return Response(content=target.read_bytes(), media_type="text/javascript; charset=utf-8")
-
-
-@app.get("/img/{name}", tags=["Frontend"], include_in_schema=False)
-def serve_landing_img(name: str, request: Request) -> Response:
-    if not re.fullmatch(r"[A-Za-z0-9_-]+\.(?:jpg|png|webp)", name):
-        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-    target = WEB_ROOT / "img" / name
-    if not target.is_file():
-        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-    ext = name.rsplit(".", 1)[1]
-    ctype = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}[ext]
-    stat = target.stat()
-    etag = f'"{stat.st_size}-{stat.st_mtime_ns}"'
-    headers = {"Cache-Control": "public, max-age=0, must-revalidate", "ETag": etag}
-    if request.headers.get("if-none-match") == etag:
-        return Response(status_code=304, headers=headers)
-    return Response(
-        content=target.read_bytes(),
-        media_type=ctype,
-        headers=headers,
-    )
-
-
-@app.get("/favicon.svg", tags=["Frontend"], include_in_schema=False)
-@app.get("/favicon.ico", tags=["Frontend"], include_in_schema=False)
-def serve_favicon() -> Response:
-    target = WEB_ROOT / "favicon.svg"
-    if not target.is_file():
-        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
-    return Response(content=target.read_bytes(), media_type="image/svg+xml")
 
 
 @app.get("/dashboards/{filename:path}", tags=["Dashboards"])

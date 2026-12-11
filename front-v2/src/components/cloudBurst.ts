@@ -9,9 +9,9 @@
  * Coberta, a tela "respira": as nuvens balançam e o ruído delas anda devagar. O estado coberto é o
  * mesmo nas duas pontas (mesmas sementes), então a troca de página não aparece.
  *
- * As nuvens são fotos recortadas (web/img/cloud-*.webp) com fumaça gerada entre elas.
+ * As nuvens são fotos recortadas (public/img/cloud-*.webp) com fumaça gerada entre elas.
  *
- * A landing usa web/js/cloud-burst.js, gerado deste arquivo com `npm run sync:landing-clouds`.
+ * A landing usa public/js/cloud-burst.js, gerado deste arquivo com `npm run sync:landing-clouds`.
  */
 
 export type CloudBurstMode = "close" | "open";

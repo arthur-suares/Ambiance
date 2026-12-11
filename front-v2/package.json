@@ -7,9 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "sync:landing-clouds": "esbuild src/components/cloudBurst.ts --format=esm --target=es2020 --outfile=../web/js/cloud-burst.js \"--banner:js=// GERADO de front-v2/src/components/cloudBurst.ts com npm run sync:landing-clouds (nao edite aqui).\"",
-    "build:site": "tsc -b && vite build --base /globo/ --outDir ../web/globo --emptyOutDir",
-    "sync:landing-bob": "esbuild src/components/ui/bobEngine.ts --bundle --format=esm --target=es2020 --external:three --outfile=../web/js/bob-engine.js \"--banner:js=// GERADO de front-v2/src/components/ui/bobEngine.ts com npm run sync:landing-bob (nao edite aqui).\""
+    "sync:landing-clouds": "esbuild src/components/cloudBurst.ts --format=esm --target=es2020 --outfile=public/js/cloud-burst.js \"--banner:js=// GERADO de front-v2/src/components/cloudBurst.ts com npm run sync:landing-clouds (nao edite aqui).\"",
+    "sync:landing-bob": "esbuild src/components/ui/bobEngine.ts --bundle --format=esm --target=es2020 --external:three --outfile=public/js/bob-engine.js \"--banner:js=// GERADO de front-v2/src/components/ui/bobEngine.ts com npm run sync:landing-bob (nao edite aqui).\""
   },
   "dependencies": {
     "@deck.gl/core": "^9.2.6",

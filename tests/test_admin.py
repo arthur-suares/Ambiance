@@ -460,7 +460,8 @@ def test_compute_admin_stats_matches_sample_events_and_traces():
 
 def test_public_ui_has_no_monitor_links_and_admin_ui_has_no_jargon():
     # Páginas públicas (landing e globo) não podem apontar para o admin nem para o monitor.
-    public_files = [PROJECT_ROOT / "web" / "landing.html", *sorted((PROJECT_ROOT / "web" / "js").glob("*.js"))]
+    public_root = PROJECT_ROOT / "front-v2" / "public"
+    public_files = [public_root / "index.html", *sorted((public_root / "js").glob("*.js"))]
     public_files += sorted((PROJECT_ROOT / "front-v2" / "src").rglob("*.tsx"))
     for path in public_files:
         text = path.read_text(encoding="utf-8")

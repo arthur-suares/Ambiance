@@ -404,7 +404,7 @@ export async function resolveAskMode(
   return detectAskMode(question);
 }
 
-// A landing processa a pergunta antes do mergulho e deixa a resposta aqui (web/js/landing-ask.js).
+// A landing processa a pergunta antes do mergulho e deixa a resposta aqui (public/js/landing-ask.js).
 const PREFETCH_KEY = "ambiance:prefetch";
 const PREFETCH_MAX_AGE_MS = 5 * 60 * 1000;
 

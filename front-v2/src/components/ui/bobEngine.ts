@@ -1,5 +1,5 @@
 // Motor do Bob (Three.js puro, sem React): usado pelo componente React em ai-agent-mascot.tsx
-// e pela landing (web/js/bob-engine.js, gerado com `npm run sync:landing-bob`).
+// e pela landing (public/js/bob-engine.js, gerado com `npm run sync:landing-bob`).
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";

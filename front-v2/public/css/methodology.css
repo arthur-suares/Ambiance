@@ -41,13 +41,6 @@ body.methodology-page .landing-header .brand {
     text-decoration: none;
 }
 
-body.methodology-page .landing-header .brand-arrow {
-    display: grid;
-    place-items: center;
-    border: 1px solid rgba(215, 237, 159, 0.6);
-    border-radius: 50%;
-}
-
 body.methodology-page .landing-nav .nav-hover-button[aria-current="page"] {
     color: var(--landing-accent);
 }

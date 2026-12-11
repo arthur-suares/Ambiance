@@ -100,8 +100,8 @@ bem depois da residência. Antes disso, não compensa.
 | Servidor HTTP | **Manter FastAPI**; dividir o `web.py` em `APIRouter`s e criar modelos Pydantic | O framework já é o certo. Falta organizar as rotas e tipar requisições e respostas (`response_model`). |
 | Tipos front ↔ back | **Gerar os tipos TS a partir do OpenAPI** (ex.: `openapi-typescript`) | Acaba com o `types.ts` escrito à mão. **Depende dos modelos Pydantic**: sem `response_model`, o OpenAPI não descreve as respostas e os tipos gerados saem vazios. |
 | Estado do front | **Primeiro dividir o store em hooks/módulos por assunto** (mapa, chat, dashboard, sessão, voz). Avaliar **Zustand** + **TanStack Query** só depois | Trocar a biblioteca e dividir o arquivo ao mesmo tempo é quase reescrever o front. |
-| Landing | Levar `web/landing.html` para dentro do Vite (multi-página) | Um projeto de front e um build só. Opcional, baixa prioridade. |
-| Build do front | Parar de versionar `web/globo` **depois** que existir build automático | Antes disso, quem não tem Node fica sem front. |
+| Landing | **Feito:** landing e metodologia estão em `front-v2/public/` | Um projeto de front e um build só. |
+| Build do front | **Feito:** o backend não serve mais o site e `web/globo` saiu do git | O front roda com `npm run dev` ou `npm run build` + `npm run preview`. |
 | Python | **`pyproject.toml` + `uv`** | Instalação rápida e dependências em grupos (`core`, `dev`, `eval`, `voice`, `geo`). Quem não usa voz não precisa instalar `google-genai`. |
 | Qualidade | **ruff + pre-commit** no backend; **eslint** no front | Mesmo estilo para todo o time. O primeiro `ruff format` no repositório inteiro gera um diff enorme: rodar junto com a fase 3. |
 | Bancos | Manter DuckDB (análise) + PostgreSQL (vetores e sessões). Avaliar tirar o SQLite **só depois** de decidir para onde vai o `llm_tracker` | O SQLite não é só a reserva das sessões. |
