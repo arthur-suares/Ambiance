@@ -518,6 +518,20 @@ def serve_landing_img(name: str, request: Request) -> Response:
     )
 
 
+@app.get("/audio/bob/{name}", tags=["Frontend"], include_in_schema=False)
+def serve_bob_audio(name: str) -> Response:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.mp3", name):
+        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+    target = WEB_ROOT / "audio" / "bob" / name
+    if not target.is_file():
+        return Response(content=b"not found", status_code=404, media_type="text/plain; charset=utf-8")
+    return Response(
+        content=target.read_bytes(),
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.get("/favicon.svg", tags=["Frontend"], include_in_schema=False)
 @app.get("/favicon.ico", tags=["Frontend"], include_in_schema=False)
 def serve_favicon() -> Response:

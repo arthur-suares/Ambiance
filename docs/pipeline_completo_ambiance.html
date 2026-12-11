@@ -112,12 +112,7 @@
       font-weight: 600;
     }
 
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      white-space: nowrap;
-    }
+    .top-actions { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
     .nav-chip {
       padding: 6px 12px;
       border-radius: 6px;
@@ -141,7 +136,7 @@
       align-items: stretch;
     }
 
-    /* Left: Real Screenshot Motion Stage + Mini Stepper */
+    /* Left: Real Screenshot Motion Stage + Interactive Simulation Overlay */
     .visual-panel {
       height: 100%;
       min-height: 0;
@@ -155,7 +150,6 @@
       backdrop-filter: blur(18px);
     }
 
-    /* Clean Horizontal Mini-Stepper */
     .stepper-row {
       display: flex;
       align-items: center;
@@ -181,22 +175,15 @@
       transition: all 0.18s ease;
     }
     .step-chip:hover { border-color: rgba(215, 237, 159, 0.4); color: var(--ink); }
-    .step-chip.is-done {
-      border-color: rgba(118, 203, 176, 0.35);
-      color: var(--mint);
-    }
+    .step-chip.is-done { border-color: rgba(118, 203, 176, 0.35); color: var(--mint); }
     .step-chip.is-active {
       background: rgba(215, 237, 159, 0.14);
       border-color: var(--lime);
       color: var(--lime);
       font-weight: 600;
     }
-    .step-num {
-      font: 600 10px/1 var(--mono);
-      opacity: 0.9;
-    }
+    .step-num { font: 600 10px/1 var(--mono); opacity: 0.9; }
 
-    /* Real Screenshot Motion Viewport */
     .screen-viewport {
       position: relative;
       width: 100%;
@@ -225,7 +212,144 @@
       inset: 0;
       pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(5, 8, 7, 0.35) 0%, transparent 18%, transparent 74%, rgba(5, 8, 7, 0.86) 100%);
+        linear-gradient(180deg, rgba(5, 8, 7, 0.42) 0%, transparent 18%, transparent 72%, rgba(5, 8, 7, 0.88) 100%);
+    }
+
+    /* Interactive Mini-UI Simulation Overlay */
+    .sim-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* 1. Live Typewriter Bar (Cloned Landing Prompt) */
+    .sim-typebox {
+      position: absolute;
+      left: 50%;
+      top: 57%;
+      transform: translate(-50%, -50%);
+      width: min(590px, 84%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px 11px 20px;
+      border-radius: 999px;
+      background: rgba(8, 14, 12, 0.94);
+      border: 1.5px solid var(--lime);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), 0 0 28px rgba(215, 237, 159, 0.25);
+      backdrop-filter: blur(14px);
+    }
+    .sim-type-text {
+      font: 500 14.5px/1.3 var(--sans);
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .sim-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 16px;
+      margin-left: 2px;
+      background: var(--lime);
+      vertical-align: -2px;
+      animation: blink-cur 0.7s infinite;
+    }
+    @keyframes blink-cur {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .sim-send-btn {
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--lime);
+      color: #07100c;
+      font-weight: 800;
+      font-size: 15px;
+      transition: transform 0.15s ease;
+    }
+    .sim-send-btn.is-clicked {
+      transform: scale(0.86);
+      box-shadow: 0 0 20px rgba(215, 237, 159, 0.9);
+    }
+
+    /* 2. Router Decision Overlay */
+    .sim-router {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      width: min(640px, 88%);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(7, 12, 10, 0.92);
+      border: 1px solid rgba(209, 224, 211, 0.2);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
+    }
+    .router-card {
+      padding: 14px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(209, 224, 211, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      text-align: center;
+      opacity: 0.45;
+      transition: all 0.25s ease;
+    }
+    .router-card.is-picked {
+      opacity: 1;
+      border-color: var(--lime);
+      background: rgba(215, 237, 159, 0.14);
+      box-shadow: 0 0 24px rgba(215, 237, 159, 0.22);
+      transform: translateY(-3px);
+    }
+    .router-card span { display: block; font-size: 22px; margin-bottom: 6px; }
+    .router-card strong { display: block; font-size: 13px; color: var(--ink); margin-bottom: 3px; }
+    .router-card small { display: block; font-size: 11px; color: var(--muted); }
+
+    /* 3. Interactive Spotlight Callouts & Organize Guide */
+    .sim-callout {
+      position: absolute;
+      max-width: 265px;
+      padding: 10px 13px;
+      border-radius: 11px;
+      background: rgba(7, 13, 10, 0.92);
+      border: 1.5px solid var(--lime);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 22px rgba(215, 237, 159, 0.2);
+      backdrop-filter: blur(12px);
+    }
+    .sim-callout::before {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 12px var(--lime);
+      top: -5px;
+      left: 16px;
+    }
+    .sim-callout strong {
+      display: block;
+      font: 700 11px/1.2 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--lime);
+      margin-bottom: 4px;
+    }
+    .sim-callout p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #e6efe7;
     }
 
     .screen-overlay-top {
@@ -238,6 +362,7 @@
       justify-content: space-between;
       gap: 10px;
       pointer-events: none;
+      z-index: 5;
     }
     .live-pill {
       display: inline-flex;
@@ -245,7 +370,7 @@
       gap: 7px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(6, 11, 9, 0.84);
+      background: rgba(6, 11, 9, 0.86);
       border: 1px solid rgba(215, 237, 159, 0.42);
       backdrop-filter: blur(10px);
       color: var(--lime);
@@ -260,7 +385,7 @@
     .screen-question-badge {
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(6, 11, 9, 0.84);
+      background: rgba(6, 11, 9, 0.86);
       border: 1px solid rgba(209, 224, 211, 0.16);
       backdrop-filter: blur(10px);
       color: #dce5dd;
@@ -273,19 +398,20 @@
 
     .screen-overlay-bottom {
       position: absolute;
-      bottom: 14px;
-      left: 16px;
-      right: 16px;
+      bottom: 12px;
+      left: 14px;
+      right: 14px;
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       gap: 12px;
       pointer-events: none;
+      z-index: 5;
     }
     .screen-caption {
       padding: 8px 13px;
       border-radius: 10px;
-      background: rgba(6, 11, 9, 0.86);
+      background: rgba(6, 11, 9, 0.88);
       border: 1px solid rgba(209, 224, 211, 0.14);
       backdrop-filter: blur(10px);
       font-size: 12.5px;
@@ -299,7 +425,7 @@
       text-transform: uppercase;
     }
 
-    /* Clean 2-column Plain-Language Insight Strip */
+    /* Insight Strip */
     .insight-strip {
       display: grid;
       grid-template-columns: minmax(210px, 0.82fr) minmax(0, 1.38fr);
@@ -326,12 +452,7 @@
       color: var(--lime);
       font: 600 12.5px/1.2 var(--sans);
     }
-    .insight-why {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.5;
-      color: #dce6dd;
-    }
+    .insight-why { margin: 0; font-size: 14px; line-height: 1.5; color: #dce6dd; }
 
     /* Right: Bob 3D Presenter Stage */
     .presenter-panel {
@@ -377,12 +498,7 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    #bob-video-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      border-radius: 50%;
-    }
+    #bob-video-canvas { width: 100%; height: 100%; display: block; border-radius: 50%; }
     .bob-fallback {
       display: none;
       position: absolute;
@@ -422,12 +538,7 @@
       letter-spacing: -0.02em;
       color: var(--ink);
     }
-    .scene-summary {
-      margin: 0;
-      font-size: 13.5px;
-      line-height: 1.5;
-      color: var(--muted);
-    }
+    .scene-summary { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
 
     .inspect-btn {
       margin-top: 2px;
@@ -440,11 +551,7 @@
       cursor: pointer;
       transition: border-color 0.18s, color 0.18s, background 0.18s;
     }
-    .inspect-btn:hover {
-      border-color: var(--lime);
-      color: var(--lime);
-      background: rgba(215, 237, 159, 0.08);
-    }
+    .inspect-btn:hover { border-color: var(--lime); color: var(--lime); background: rgba(215, 237, 159, 0.08); }
 
     /* Bottom Subtitle & Transport Bar */
     .bottom-bar {
@@ -484,112 +591,39 @@
     }
     .t-btn:hover:not(:disabled) { border-color: var(--line-hi); color: var(--lime); }
     .t-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-    .t-btn.play {
-      background: var(--lime);
-      border-color: var(--lime);
-      color: #07100c;
-      min-width: 108px;
-    }
-    .t-btn.play.is-playing {
-      background: rgba(118, 203, 176, 0.16);
-      border-color: var(--mint);
-      color: var(--mint);
-    }
-    .t-btn.is-on {
-      border-color: var(--mint);
-      background: rgba(118, 203, 176, 0.14);
-      color: var(--mint);
-    }
+    .t-btn.play { background: var(--lime); border-color: var(--lime); color: #07100c; min-width: 112px; }
+    .t-btn.play.is-playing { background: rgba(118, 203, 176, 0.16); border-color: var(--mint); color: var(--mint); }
+    .t-btn.is-on { border-color: var(--mint); background: rgba(118, 203, 176, 0.14); color: var(--mint); }
 
     .scrubber-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .chapter-bar { flex: 1; display: flex; gap: 5px; height: 7px; }
     .chap-seg {
-      flex: 1;
-      height: 100%;
-      padding: 0;
-      border: 0;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      overflow: hidden;
-      cursor: pointer;
+      flex: 1; height: 100%; padding: 0; border: 0; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1); overflow: hidden; cursor: pointer;
     }
-    .chap-fill {
-      display: block;
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--mint), var(--lime));
-    }
+    .chap-fill { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--mint), var(--lime)); }
     .timecode { font: 500 11.5px/1 var(--mono); color: var(--lime); white-space: nowrap; }
 
     /* Optional Technical Drawer (Devs Only) */
     .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: rgba(0, 0, 0, 0.62);
-      backdrop-filter: blur(4px);
-      display: flex;
-      justify-content: flex-end;
+      position: fixed; inset: 0; z-index: 40;
+      background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(4px);
+      display: flex; justify-content: flex-end;
     }
     .drawer-backdrop[hidden] { display: none; }
     .tech-drawer {
-      width: min(500px, 100vw);
-      height: 100%;
-      background: var(--glass-strong);
-      border-left: 1px solid var(--line-hi);
-      padding: 26px 24px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+      width: min(500px, 100vw); height: 100%;
+      background: var(--glass-strong); border-left: 1px solid var(--line-hi);
+      padding: 26px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px;
     }
-    .drawer-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--line);
-    }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
     .drawer-head h2 { margin: 0; font: 600 18px/1.2 var(--display); }
-    .drawer-close {
-      width: 34px; height: 34px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: transparent;
-      color: var(--ink);
-      font-size: 18px;
-      cursor: pointer;
-    }
-    .drawer-block {
-      padding: 14px 16px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.02);
-    }
-    .drawer-block h3 {
-      margin: 0 0 8px;
-      font: 500 10.5px/1 var(--mono);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--mint);
-    }
-    .drawer-block pre {
-      margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
-      font: 400 12px/1.55 var(--mono);
-      color: #d7e3d9;
-    }
+    .drawer-close { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 18px; cursor: pointer; }
+    .drawer-block { padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); }
+    .drawer-block h3 { margin: 0 0 8px; font: 500 10.5px/1 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--mint); }
+    .drawer-block pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 400 12px/1.55 var(--mono); color: #d7e3d9; }
     .drawer-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .drawer-chip {
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(215, 237, 159, 0.3);
-      background: rgba(215, 237, 159, 0.08);
-      color: var(--lime);
-      font: 500 11.5px var(--mono);
-    }
+    .drawer-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(215, 237, 159, 0.3); background: rgba(215, 237, 159, 0.08); color: var(--lime); font: 500 11.5px var(--mono); }
 
     @media (max-width: 1020px) {
       body { overflow: auto; }
@@ -599,6 +633,7 @@
       .bob-halo { width: 170px; height: 170px; }
       .insight-strip { grid-template-columns: 1fr; }
       .transport-row { grid-template-columns: 1fr; }
+      .sim-router { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -623,6 +658,8 @@
         <div class="screen-viewport" id="screen-viewport">
           <img class="screen-img" id="screen-img" src="/img/demo-landing.png" alt="Tela real da aplicação Ambiance" />
           <div class="screen-vignette" aria-hidden="true"></div>
+          <div class="sim-overlay" id="sim-overlay" aria-hidden="true"></div>
+
           <div class="screen-overlay-top">
             <span class="live-pill"><span class="live-dot"></span> <span id="screen-tag">TELA REAL · PÁGINA INICIAL</span></span>
             <span class="screen-question-badge" id="screen-question"></span>
@@ -634,7 +671,7 @@
 
         <div class="insight-strip" id="insight-strip">
           <div class="insight-block">
-            <small>O que está trabalhando agora</small>
+            <small>O que entra em ação agora</small>
             <span class="insight-tool" id="insight-tool"></span>
           </div>
           <div class="insight-block">
@@ -648,11 +685,11 @@
         <div class="bob-halo" id="bob-halo">
           <canvas id="bob-video-canvas" aria-label="Mascote 3D Bob"></canvas>
           <div class="bob-fallback">BOB 3D</div>
-          <span class="bob-status-pill" id="bob-status-pill">explicando</span>
+          <span class="bob-status-pill" id="bob-status-pill">pronto</span>
         </div>
 
         <div class="scene-meta" id="scene-meta">
-          <span class="scene-step" id="scene-step">CENA 1 DE 5</span>
+          <span class="scene-step" id="scene-step">CENA 1 DE 4</span>
           <h1 class="scene-title" id="scene-title"></h1>
           <p class="scene-summary" id="scene-summary"></p>
         </div>
@@ -672,11 +709,11 @@
 
         <div class="scrubber-wrap">
           <div class="chapter-bar" id="chapter-bar" aria-label="Progresso das cenas"></div>
-          <span class="timecode" id="timecode">00:00 / 00:30</span>
+          <span class="timecode" id="timecode">00:00 / 00:25</span>
         </div>
 
         <div class="transport-btns">
-          <button type="button" class="t-btn is-on" id="btn-voice" aria-pressed="true">🔊 Voz PT-BR</button>
+          <button type="button" class="t-btn is-on" id="btn-voice" aria-pressed="true">🔊 Voz do Bob</button>
           <button type="button" class="t-btn" id="btn-speed">1x</button>
         </div>
       </div>
@@ -716,71 +753,90 @@
         question: "“Como evoluiu o desmatamento no Pará de 2010 a 2024?”",
         steps: [
           {
-            short: "1. Pergunta",
+            short: "1. Digitação",
             role: "Página Inicial",
             screenshot: "/img/demo-landing.png",
-            screenTag: "TELA REAL · PÁGINA INICIAL (/)",
-            screenCaption: "<strong>ENTRADA</strong> O usuário digita a pergunta na barra central sobre o globo 3D.",
-            motion: { fromScale: 1.08, toScale: 1.0, fromX: 0, toX: 0, fromY: 14, toY: 0 },
+            screenTag: "SIMULAÇÃO · DIGITANDO A PERGUNTA",
+            screenCaption: "<strong>ENTRADA</strong> Digite em português comum na barra central e aperte Enter.",
+            simType: "typewriter",
+            simText: "Como evoluiu o desmatamento no Pará de 2010 a 2024?",
+            motion: { fromScale: 1.04, toScale: 1.0, fromX: 0, toX: 0, fromY: 8, toY: 0 },
+            audioSrc: "/audio/bob/pipe_map_1.mp3",
             bobState: "done",
-            bobLine: "Tudo começa na nossa página inicial! Você escreve sua dúvida em português normal, como se estivesse conversando comigo.",
-            summary: "A interface captura a pergunta e prepara a melhor tela para responder.",
-            why: "Não obrigamos ninguém a aprender filtros difíceis: basta perguntar pelo nome do lugar e o ano.",
+            bobLine: "E aí! Bora ver na prática? Tudo começa aqui na tela inicial: você digita sua pergunta em português normal, do jeitinho que falaria com um amigo!",
+            summary: "A barra inicial captura sua pergunta em linguagem natural sem exigir filtros difíceis.",
+            why: "Qualquer pessoa pode pesquisar pelo nome do município, estado, cultura agrícola ou lei sem saber termos técnicos.",
             techFile: "web/landing.html + web/js/landing-ask.js",
             toolsUsed: ["DOM #hero-ask", "POST /api/ask/route"],
             input: '{ "question": "Como evoluiu o desmatamento no Pará de 2010 a 2024?" }',
-            output: "Envia a pergunta para o Roteador Inteligente decidir o destino.",
+            output: "Envia a pergunta para o Roteador Inteligente escolher a melhor tela.",
             fallback: "Se você já estiver dentro do mapa (/globo/), a pergunta vai direto para a análise."
           },
           {
             short: "2. Roteador",
             role: "Roteador Inteligente",
             screenshot: "/img/demo-landing.png",
-            screenTag: "BASTIDORES · CLASSIFICAÇÃO",
-            screenCaption: "<strong>DECISÃO</strong> O sistema entende que o pedido precisa de mapa e série histórica.",
-            motion: { fromScale: 1.02, toScale: 1.12, fromX: 0, toX: 0, fromY: 0, toY: -18 },
+            screenTag: "BASTIDORES · ESCOLHENDO O CAMINHO",
+            screenCaption: "<strong>TRIAGEM</strong> O roteador identifica números territoriais e abre o mapa 3D.",
+            simType: "router",
+            routerPick: 2,
+            motion: { fromScale: 1.0, toScale: 1.09, fromX: 0, toX: 0, fromY: 0, toY: -12 },
+            audioSrc: "/audio/bob/pipe_map_2.mp3",
             bobState: "thinking",
-            bobLine: "Antes de mudar de tela, nosso Roteador Inteligente lê a intenção: como envolve números do Pará, ele abre o mapa interativo!",
-            summary: "Separa perguntas de lei (que ficam na Landing) de perguntas territoriais (que abrem o mapa).",
-            why: "Se fosse só uma dúvida sobre legislação, responderíamos ali mesmo em 1 segundo sem carregar o mapa 3D.",
+            bobLine: "Antes de sair mudando de tela, nosso roteador inteligente dá uma espiadinha na pergunta. Como você pediu números do Pará, ele já manda abrir o mapa interativo!",
+            summary: "Decide automaticamente entre responder na hora (lei/conceito) ou abrir o mapa interativo.",
+            why: "Evita carregar o mapa 3D pesado quando você só quer tirar uma dúvida rápida sobre legislação.",
             techFile: "src/ask_router.py (route_question)",
             toolsUsed: ["Regex visual", "LLM estruturado + cache", "Fallback local"],
-            input: "Texto da pergunta do usuário",
+            input: "Texto da pergunta enviada na Landing",
             output: "Destino escolhido: Plataforma de Mapa (/globo/)",
             fallback: "Se a IA de roteamento falhar, palavras-chave locais fazem a triagem."
           },
           {
-            short: "3. Consulta Exata",
+            short: "3. Banco Analítico",
             role: "Banco Analítico + Cache",
             screenshot: "/img/demo-globo-chat.png",
-            screenTag: "TELA REAL · RESPOSTA NO MAPA (/globo/)",
-            screenCaption: "<strong>DADOS REAIS</strong> O assistente busca os números ano a ano e destaca o Pará no mapa.",
-            motion: { fromScale: 1.08, toScale: 1.01, fromX: -18, toX: 12, fromY: 8, toY: 0 },
+            screenTag: "TELA REAL · RESPOSTA + LEGENDA NO MAPA",
+            screenCaption: "<strong>DADOS REAIS</strong> O chat traz a série oficial e a legenda destaca 392.542,9 ha em 2024.",
+            simType: "spotlight",
+            callouts: [
+              { top: "18%", right: "26%", title: "Chat com Bob", text: "Explica a série 2010–2024 citando a fonte oficial." },
+              { bottom: "18%", left: "26%", title: "Legenda viva", text: "Mostra o Pará destacado com 392.542,9 ha em 2024." }
+            ],
+            motion: { fromScale: 1.07, toScale: 1.0, fromX: -14, toX: 8, fromY: 6, toY: 0 },
+            audioSrc: "/audio/bob/pipe_map_3.mp3",
             bobState: "working",
-            bobLine: "Aqui está o nosso maior cuidado: eu nunca chuto números! Buscamos os dados oficiais direto no banco analítico e geoespacial.",
-            summary: "Soma os hectares de 2010 a 2024 no banco analítico e checa se já havia resposta em cache.",
-            why: "Modelos de linguagem inventam números se tentarem responder de memória. Consultando o banco analítico, cada hectare é exato.",
+            bobLine: "E pode relaxar que eu não chuto número nem sob tortura! Consulto direto o nosso banco analítico, devolvo a resposta explicadinha e já acendo o Pará no mapa.",
+            summary: "Consulta dados reais ano a ano no banco analítico e ilumina o território consultado.",
+            why: "Números exatos vêm de cálculos reais no banco analítico — nunca da imaginação da IA.",
             techFile: "src/agro_chat.py + src/agro_db.py + src/database.py",
             toolsUsed: ["Banco Analítico (DuckDB / PostGIS)", "Cache & Replay", "Rótulos [D1]"],
             input: "Filtro: Estado = Pará, Período = 2010 a 2024",
             output: "Série anual oficial (ex.: 2024 = 392.542,9 ha no MapBiomas Col. 11).",
-            fallback: "Para perguntas repetidas ou de demonstração, o cache responde na hora sem custo de IA."
+            fallback: "Perguntas repetidas usam memória em cache para responder instantaneamente."
           },
           {
-            short: "4. Mapa & Gráfico",
-            role: "Motor de Mapas 3D + Painéis",
+            short: "4. Organizar Tudo",
+            role: "Janelas, Grade & Notas",
             screenshot: "/img/demo-globo-dashboard.png",
-            screenTag: "TELA REAL · GRÁFICO + CHAT + LEGENDA",
-            screenCaption: "<strong>SINCRONIZADO</strong> O texto, a legenda do mapa e o gráfico de evolução aparecem juntos.",
-            motion: { fromScale: 1.05, toScale: 1.0, fromX: 16, toX: 0, fromY: 0, toY: 0 },
+            screenTag: "COMO ORGANIZAR SEUS RESULTADOS",
+            screenCaption: "<strong>WORKSPACE</strong> Alterne entre Livre e Grade, adicione às notas ou abra novas ferramentas no +.",
+            simType: "organize",
+            callouts: [
+              { top: "9%", right: "8%", title: "1. Livre ou Grade", text: "Organize gráfico e chat soltos ou alinhados em grade." },
+              { top: "24%", left: "14%", title: "2. Notas & Salvar", text: "Clique em 'Adicionar às notas' ou 'Salvar *' no topo." },
+              { bottom: "12%", left: "46%", title: "3. Botão +", text: "Abra novos chats, gráficos, evolução ou relatório PDF." }
+            ],
+            motion: { fromScale: 1.04, toScale: 1.0, fromX: 12, toX: 0, fromY: 0, toY: 0 },
+            audioSrc: "/audio/bob/pipe_map_4.mp3",
             bobState: "done",
-            bobLine: "Pronto! Enquanto eu explico a evolução no chat, o sistema abre o gráfico interativo e ilumina o Pará no globo ao mesmo tempo!",
-            summary: "Entrega texto auditado com fontes, legenda territorial e gráfico interativo na tela.",
-            why: "Você não precisa configurar filtros manualmente: a resposta escrita e a visualização caminham juntas.",
-            techFile: "front-v2/src/components/MapCanvas.tsx + DashboardModule.tsx",
-            toolsUsed: ["Motor de Mapas 3D (deck.gl)", "Gráfico de Evolução", "Fontes oficiais"],
-            input: "Especificação visual gerada pelo assistente",
-            output: "Mapa focado no Pará + curva de desmatamento 2010–2024."
+            bobLine: "Olha que beleza organizar tudo aqui: você pode deixar as janelas soltas ou clicar em Grade pra alinhar o gráfico com o chat, salvar nas suas notas e abrir novas ferramentas no botão mais!",
+            summary: "Mostra como organizar gráficos, notas, investigações salvas e relatórios na mesa de trabalho.",
+            why: "Você monta seu próprio estudo comparando mapa, gráfico e chat lado a lado sem perder nada.",
+            techFile: "front-v2/src/components/workbench/ + ToolDock.tsx",
+            toolsUsed: ["Modo Livre / Grade", "Notas & Investigações", "Relatório MD / PDF"],
+            input: "Resultados da análise + janelas do Workspace",
+            output: "Painel organizado, notas salvas e exportação pronta."
           }
         ]
       },
@@ -790,136 +846,172 @@
         question: "“O que é reserva legal segundo o Código Florestal?”",
         steps: [
           {
-            short: "1. Triagem Jurídica",
-            role: "Roteador Inteligente",
+            short: "1. Pergunta de Lei",
+            role: "Triagem Rápida",
             screenshot: "/img/demo-landing.png",
-            screenTag: "TELA REAL · PÁGINA INICIAL",
-            screenCaption: "<strong>ATALHO</strong> O usuário clica em 'Reserva Legal' e o sistema reconhece tema jurídico.",
-            motion: { fromScale: 1.06, toScale: 1.0, fromX: 0, toX: 0, fromY: 10, toY: 0 },
+            screenTag: "SIMULAÇÃO · PERGUNTA JURÍDICA",
+            screenCaption: "<strong>DIRETO AO PONTO</strong> Clicando em 'Reserva Legal', o Bob responde ali mesmo na entrada.",
+            simType: "typewriter",
+            simText: "O que é reserva legal segundo o Código Florestal?",
+            motion: { fromScale: 1.05, toScale: 1.0, fromX: 0, toX: 0, fromY: 8, toY: 0 },
+            audioSrc: "/audio/bob/pipe_laws_1.mp3",
             bobState: "thinking",
-            bobLine: "Quando você pergunta sobre o Código Florestal, eu percebo na hora que é uma dúvida de lei e abro a conversa aqui mesmo!",
-            summary: "Mantém o usuário na página inicial e prepara a busca nas 29 normas federais.",
-            why: "Dúvidas jurídicas não precisam esperar o mapa carregar — a resposta chega num painel limpo e direto.",
+            bobLine: "Agora se a dúvida for sobre o Código Florestal ou alguma multa, eu nem te tiro da tela inicial! Já abro meu cantinho de conversa ali mesmo pra responder rapidinho.",
+            summary: "Reconhece perguntas sobre legislação ambiental e abre o chat do Bob na própria Landing.",
+            why: "Dúvidas jurídicas respondem muito mais rápido num painel de leitura focado.",
             techFile: "src/ask_router.py + web/js/landing-ask.js",
-            toolsUsed: ["Roteador Inteligente", "Painel do Bob na Landing"],
+            toolsUsed: ["Roteador Inteligente", "Painel #bob-chat"],
             input: "Pergunta sobre Reserva Legal",
-            output: "Aciona o buscador jurídico nas 29 leis ambientais."
+            output: "Abre conversa jurídica com o Bob sem sair da página."
           },
           {
-            short: "2. Busca no Banco Vetorial",
-            role: "Banco Vetorial + Palavras Exatas",
+            short: "2. Banco Vetorial",
+            role: "Banco Vetorial de Leis",
             screenshot: "/img/demo-bob-lei.png",
-            screenTag: "TELA REAL · BOB RESPONDENDO LEI",
-            screenCaption: "<strong>BUSCA HÍBRIDA</strong> Encontra os artigos exatos da Lei 12.651/2012 no banco vetorial.",
-            motion: { fromScale: 1.09, toScale: 1.02, fromX: -14, toX: 0, fromY: 16, toY: 0 },
+            screenTag: "TELA REAL · BUSCA NAS 29 LEIS FEDERAIS",
+            screenCaption: "<strong>BUSCA HÍBRIDA</strong> Combina significado + palavras exatas no banco vetorial sem texto revogado.",
+            simType: "spotlight",
+            callouts: [
+              { top: "24%", left: "34%", title: "Artigos Exatos", text: "Art. 3º, Art. 12 e Art. 17 da Lei nº 12.651/2012." },
+              { bottom: "14%", left: "10%", title: "Bob 3D", text: "Acompanha sua leitura e responde continuações." }
+            ],
+            motion: { fromScale: 1.08, toScale: 1.01, fromX: -10, toX: 0, fromY: 12, toY: 0 },
+            audioSrc: "/audio/bob/pipe_laws_2.mp3",
             bobState: "working",
-            bobLine: "Entro no nosso Banco Vetorial de Leis! Busco pelo significado da sua pergunta e também pelas palavras exatas, como 'artigo 12'.",
-            summary: "Combina busca semântica (banco vetorial) com busca por palavras-chave e junta partes do mesmo artigo.",
-            why: "Busca só por significado às vezes erra o número de um artigo; busca só por palavra erra sinônimos. As duas juntas acertam sempre.",
-            techFile: "src/rag.py + src/vector_store.py + src/fts_query.py",
+            bobLine: "Aí eu mergulho no nosso banco vetorial de leis! Faço uma busca híbrida por significado e palavras exatas pra pescar os artigos certinhos, sem nada revogado.",
+            summary: "Busca simultaneamente por sentido e termos exatos nas 29 normas federais limpas.",
+            why: "Limpar trechos revogados do Planalto impede que a IA cite leis antigas que não valem mais.",
+            techFile: "src/rag.py + src/vector_store.py + scripts/remove_revoked.py",
             toolsUsed: ["Banco Vetorial (pgvector)", "Busca Lexical (FTS)", "Fusão RRF"],
-            input: "Vetor de significado (1024 dimensões) + termos jurídicos",
-            output: "Artigos 3º, 12 e 17 do Código Florestal recuperados inteiros."
+            input: "Vetor de significado + termos exatos da pergunta",
+            output: "Artigos completos recuperados sem cortes."
           },
           {
-            short: "3. Resposta com Fontes",
-            role: "Redação Auditável",
+            short: "3. Fontes Oficiais",
+            role: "Resposta Auditável",
             screenshot: "/img/demo-bob-lei.png",
-            screenTag: "TELA REAL · CITAÇÕES OFICIAIS",
-            screenCaption: "<strong>TRANSPARÊNCIA</strong> Cada parágrafo cita o artigo correspondente e links do Planalto.",
-            motion: { fromScale: 1.03, toScale: 1.0, fromX: 0, toX: 0, fromY: 0, toY: -12 },
+            screenTag: "TELA REAL · RESPOSTA ORGANIZADA POR TÓPICOS",
+            screenCaption: "<strong>CITAÇÕES [1] [3] [4]</strong> Cada regra traz o artigo citado e link direto pro Planalto.",
+            simType: "spotlight",
+            callouts: [
+              { top: "54%", left: "36%", title: "Tópicos claros", text: "Definição legal, conservação e recomposição em até 2 anos." }
+            ],
+            motion: { fromScale: 1.02, toScale: 1.0, fromX: 0, toX: 0, fromY: 0, toY: -10 },
+            audioSrc: "/audio/bob/pipe_laws_3.mp3",
             bobState: "done",
-            bobLine: "Pronto! Só respondo usando os trechos reais da lei em vigor — já tirando tudo que foi revogado — e entrego os links oficiais.",
-            summary: "Apresenta a explicação organizada por tópicos com citações numeradas [1], [3], [4].",
-            why: "Garante segurança jurídica: o assistente é proibido de inventar regras ou citar artigos antigos revogados.",
-            techFile: "src/rag.py (build_context) + scripts/remove_revoked.py",
-            toolsUsed: ["Limpeza de texto revogado", "Citações auditáveis", "Links Planalto"],
-            input: "Trechos oficiais recuperados do banco vetorial",
-            output: "Explicação clara sobre Reserva Legal com base legal."
+            bobLine: "Prontinho! Entrego tudo separado por tópico, citando cada artigo oficial e ainda mando o link direto do Planalto pra você conferir com os próprios olhos.",
+            summary: "Estrutura a resposta jurídica em tópicos legíveis com links oficiais clicáveis.",
+            why: "Zero achismo jurídico: você confere a fonte oficial com um clique.",
+            techFile: "src/rag.py (build_context)",
+            toolsUsed: ["Citações [L1..Ln]", "Links Planalto"],
+            input: "Trechos oficiais das leis",
+            output: "Explicação clara e verificável."
           }
         ]
       },
       {
         id: "flows",
-        label: "🚢 Fluxos & Soja",
+        label: "🚢 Fluxos & Metodologia",
         question: "“Me mostre o fluxo da soja em 2022”",
         steps: [
           {
-            short: "1. Cadeia da Soja",
-            role: "Banco Analítico da Soja",
+            short: "1. Arcos 3D da Soja",
+            role: "Rotas Comerciais 3D",
             screenshot: "/img/demo-globo-fluxos.png",
-            screenTag: "TELA REAL · FLUXO DA SOJA EM 2022",
-            screenCaption: "<strong>RASTREABILIDADE</strong> Arcos ligando regiões produtoras do Brasil aos países importadores.",
-            motion: { fromScale: 1.08, toScale: 1.0, fromX: 16, toX: -8, fromY: 10, toY: 0 },
+            screenTag: "TELA REAL · 90 ARCOS DA SOJA EM 2022",
+            screenCaption: "<strong>FLUXOS GLOBAIS</strong> 72,2 milhões de toneladas ligando estados produtores aos países de destino.",
+            simType: "spotlight",
+            callouts: [
+              { top: "34%", left: "34%", title: "Arcos Dourados 3D", text: "Cada arco mostra volume e destino internacional da soja." },
+              { bottom: "24%", left: "14%", title: "Legenda Trase 2022", text: "90 fluxos mapeados com espessura proporcional ao volume." }
+            ],
+            motion: { fromScale: 1.07, toScale: 1.0, fromX: 12, toX: -6, fromY: 8, toY: 0 },
+            audioSrc: "/audio/bob/pipe_flows_1.mp3",
             bobState: "working",
-            bobLine: "Agora olha que legal: quando você pede fluxos da soja, cruzamos produção municipal com rotas comerciais até os portos e países de destino!",
-            summary: "Consulta os fluxos comerciais rastreados de soja e destaca os maiores corredores no mapa.",
-            why: "Permite enxergar de onde sai a soja brasileira e qual exposição ao desmatamento está ligada a cada rota.",
-            techFile: "src/agro_db.py + src/soy/ingest.py + MapCanvas.tsx",
-            toolsUsed: ["Banco Analítico de Soja", "Arcos Comerciais 3D", "Catálogo Trase"],
+            bobLine: "Se liga nesses arcos dourados cruzando o planeta! Quando você pede fluxos da soja, ligamos os estados produtores do Brasil até os portos e países de destino.",
+            summary: "Cruza produção municipal/estadual com exportação e exibe os arcos animados no globo.",
+            why: "Torna visível na hora para onde vai a produção brasileira e os volumes envolvidos.",
+            techFile: "src/agro_db.py + MapCanvas.tsx (AnimatedFlowArcLayer)",
+            toolsUsed: ["Banco Analítico de Soja", "Arcos 3D no Globo", "Legenda Trase"],
             input: "Produto = soja, Ano = 2022",
-            output: "Arcos internacionais no globo + resumo no chat."
+            output: "90 arcos comerciais + 72,2 milhões t explicados no chat."
           },
           {
-            short: "2. Transparência",
-            role: "Metodologia & Limites",
+            short: "2. Metodologia Aberta",
+            role: "Catálogo de 17 Fontes",
             screenshot: "/img/demo-metodologia.png",
-            screenTag: "TELA REAL · PÁGINA DE METODOLOGIA",
-            screenCaption: "<strong>AUDITABILIDADE</strong> Todas as 17 métricas explicam fonte, cálculo e limites de leitura.",
-            motion: { fromScale: 1.06, toScale: 1.0, fromX: 0, toX: 0, fromY: 16, toY: 0 },
+            screenTag: "TELA REAL · METODOLOGIA & FONTES",
+            screenCaption: "<strong>TRANSPARÊNCIA</strong> Escolha qualquer indicador nas pílulas para ver fórmula, fonte e cuidados.",
+            simType: "spotlight",
+            callouts: [
+              { top: "48%", left: "48%", title: "17 Indicadores", text: "Clique em qualquer pílula para abrir a ficha completa." },
+              { top: "48%", left: "10%", title: "Bob Guia 3D", text: "Explica cada base e seus limites de interpretação." }
+            ],
+            motion: { fromScale: 1.05, toScale: 1.0, fromX: 0, toX: 0, fromY: 12, toY: 0 },
+            audioSrc: "/audio/bob/pipe_flows_2.mp3",
             bobState: "done",
-            bobLine: "E se você quiser saber exatamente de onde veio cada número ou quais cuidados ter ao interpretar, está tudo aberto na nossa Metodologia!",
-            summary: "Lista as fontes (INPE, MapBiomas, IBGE, SEEG, Trase, Comex) e explica cada indicador.",
-            why: "Dados socioambientais precisam de contexto: deixamos claro o que cada fonte mede e suas limitações.",
+            bobLine: "E pra ninguém ficar com dúvida de onde saiu cada dado, nossa página de Metodologia deixa tudo às claras: fontes, cálculos e limites de interpretação!",
+            summary: "Apresenta as fichas de todas as bases (INPE, MapBiomas, IBGE, SEEG, Trase, Comex).",
+            why: "Dados ambientais responsáveis sempre informam o método e o que o indicador não mede.",
             techFile: "web/methodology.html + src/methodology.py",
-            toolsUsed: ["Catálogo de 17 Indicadores", "Bob Guia Interativo", "Voz Neural PT-BR"],
-            input: "Catálogo de fontes e definições metodológicas",
-            output: "Fichas técnicas completas e guia interativo."
+            toolsUsed: ["17 Fichas Técnicas", "Bob Guia Interativo"],
+            input: "Catálogo metodológico",
+            output: "Documentação viva aberta ao usuário."
           }
         ]
       },
       {
-        id: "dashboard",
-        label: "📊 Painéis & Voz",
-        question: "Como os gráficos interativos e a voz natural funcionam juntos?",
+        id: "org_voice",
+        label: "📊 Auditoria & Voz",
+        question: "Como garantimos gráficos sem erro e conversa por voz?",
         steps: [
           {
-            short: "1. Painéis Auditados",
-            role: "Time de Agentes & Revisor",
+            short: "1. Revisor de Painéis",
+            role: "Auditoria Automática",
             screenshot: "/img/demo-globo-dashboard.png",
-            screenTag: "TELA REAL · PAINEL INTERATIVO NO WORKSPACE",
-            screenCaption: "<strong>QUALITY GATE</strong> Gráfico interativo com KPIs, tabela e alternância de camadas.",
-            motion: { fromScale: 1.08, toScale: 1.0, fromX: -14, toX: 0, fromY: 0, toY: 0 },
+            screenTag: "TELA REAL · PAINEL VALIDADO CONTRA OS DADOS",
+            screenCaption: "<strong>QUALITY GATE</strong> Nenhum texto do painel é exibido sem comprovação numérica.",
+            simType: "spotlight",
+            callouts: [
+              { top: "24%", left: "20%", title: "KPIs + Gráfico", text: "392.542,9 ha e variação +9,3% conferidos na tabela real." }
+            ],
+            motion: { fromScale: 1.06, toScale: 1.0, fromX: -10, toX: 0, fromY: 0, toY: 0 },
+            audioSrc: "/audio/bob/pipe_org_1.mp3",
             bobState: "limit",
-            bobLine: "Quando geramos um painel, um revisor automático confere se todo texto do gráfico bate 100% com os números reais antes de mostrar para você!",
-            summary: "Coleta dados reais, monta gráficos interativos e corta qualquer afirmação sem respaldo.",
-            why: "Evita que resumos automáticos exagerem tendências que não existem nos dados da tabela.",
+            bobLine: "Na hora de montar painéis e relatórios, um revisor automático confere cada frase contra os números reais. Se algo não tiver prova na tabela, ele corta na hora!",
+            summary: "Valida números, unidades e textos antes de renderizar o painel interativo.",
+            why: "Impede exageros ou conclusões inventadas nos resumos dos gráficos.",
             techFile: "src/dashboard/orchestrator.py + validator.py + reviewer_agent.py",
             toolsUsed: ["Agente de Dados", "Revisor Anti-Alucinação", "Gráficos Interativos"],
-            input: "Pergunta analítica ou território selecionado no mapa",
-            output: "Dashboard interativo com gráfico, tabela e variação percentual."
+            input: "Especificação do painel + tabelas reais",
+            output: "Painel aprovado com gráfico, tabela e variação."
           },
           {
-            short: "2. Voz Neural PT-BR",
-            role: "Áudio Natural em Português",
+            short: "2. Conversa por Voz",
+            role: "Voz Natural PT-BR",
             screenshot: "/img/demo-bob-lei.png",
-            screenTag: "VOZ NEURAL · SÍNTESE EM TEMPO REAL",
-            screenCaption: "<strong>VOZ NATURAL</strong> O texto é limpo de códigos e falado com entonação natural brasileira.",
-            motion: { fromScale: 1.07, toScale: 1.0, fromX: 12, toX: 0, fromY: 12, toY: 0 },
+            screenTag: "MULTIMODAL · FALE NO MICROFONE E OUÇA",
+            screenCaption: "<strong>SEM DIGITAR</strong> Transcrição inteligente + áudios pré-carregados em português.",
+            simType: "spotlight",
+            callouts: [
+              { bottom: "14%", left: "62%", title: "Microfone & Áudio", text: "Clique no microfone para perguntar falando." }
+            ],
+            motion: { fromScale: 1.05, toScale: 1.0, fromX: 10, toX: 0, fromY: 10, toY: 0 },
+            audioSrc: "/audio/bob/pipe_org_2.mp3",
             bobState: "done",
-            bobLine: "E minha voz não é mais robótica! Limpamos tabelas e códigos do texto e geramos áudio neural fluido em português do Brasil.",
-            summary: "Recebe perguntas faladas no microfone e devolve respostas faladas com pronúncia natural.",
-            why: "Facilita o uso durante apresentações e navegação livre sem precisar ler blocos longos de texto.",
-            techFile: "src/voice.py (EdgeNeuralVoiceProvider / GeminiVoiceProvider)",
-            toolsUsed: ["Transcrição de Áudio (STT)", "Limpeza de texto PT-BR", "Voz Neural (TTS)"],
-            input: "Texto da resposta do assistente",
-            output: "Áudio MP3 fluido com cache automático."
+            bobLine: "E se não quiser digitar, é só clicar no microfone e falar comigo! Eu ouço sua pergunta, faço a busca nos bancos e já te respondo falando de volta.",
+            summary: "Aceita perguntas faladas e responde em áudio fluido sem precisar ficar gerando tudo toda hora.",
+            why: "Deixa a exploração do mapa e das leis rápida e acessível durante apresentações.",
+            techFile: "src/voice.py + web/audio/bob/*.mp3",
+            toolsUsed: ["Transcrição PT-BR (STT)", "Áudio Neural Pré-carregado"],
+            input: "Áudio do microfone ou texto",
+            output: "Resposta falada com zero atraso."
           }
         ]
       }
     ];
 
-    const STEP_DURATION_MS = 6200;
+    const STEP_DURATION_MS = 6400;
     let scIdx = 0;
     let stepIdx = 0;
     let speed = 1;
@@ -932,17 +1024,17 @@
     let bobMoodTimer = 0;
     let gsapRef = null;
     let kenBurnsTween = null;
+    let typeTimer = 0;
 
-    const audioCache = new Map();
-    const audioInflight = new Map();
+    const preloadedAudio = new Map();
     let currentAudio = null;
-    let speechAbort = null;
     let audioSpeaking = false;
     let speechToken = 0;
 
     const pillsEl = document.getElementById("scenario-pills");
     const stepperEl = document.getElementById("stepper-row");
     const screenImg = document.getElementById("screen-img");
+    const simOverlay = document.getElementById("sim-overlay");
     const screenTag = document.getElementById("screen-tag");
     const screenQuestion = document.getElementById("screen-question");
     const screenCaption = document.getElementById("screen-caption");
@@ -990,83 +1082,30 @@
       return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
     }
 
-    function cancelSpeech() {
-      speechToken++;
-      audioSpeaking = false;
-      if (speechAbort) {
-        speechAbort.abort();
-        speechAbort = null;
-      }
-      if (currentAudio) {
-        currentAudio.onended = null;
-        currentAudio.onerror = null;
-        currentAudio.pause();
-        currentAudio.src = "";
-        currentAudio = null;
-      }
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    }
-
-    async function fetchNeuralAudioUrl(text, signal) {
-      if (audioCache.has(text)) return audioCache.get(text);
-      if (audioInflight.has(text)) return audioInflight.get(text);
-      const promise = (async () => {
-        const res = await fetch("/api/voice/speak", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text }),
-          signal
-        });
-        if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
-        const blob = await res.blob();
-        if (!blob || blob.size < 100) throw new Error("Audio vazio");
-        const url = URL.createObjectURL(blob);
-        audioCache.set(text, url);
-        return url;
-      })();
-      audioInflight.set(text, promise);
-      try {
-        return await promise;
-      } finally {
-        audioInflight.delete(text);
-      }
-    }
-
-    function prefetchNextVoice() {
-      if (!voiceOn) return;
-      const steps = SCENARIOS[scIdx].steps;
-      if (stepIdx + 1 < steps.length) {
-        const nextLine = steps[stepIdx + 1].bobLine;
-        if (nextLine && !audioCache.has(nextLine)) {
-          fetchNeuralAudioUrl(nextLine).catch(() => {});
+    function preloadAllStaticAudio() {
+      for (const sc of SCENARIOS) {
+        for (const st of sc.steps) {
+          if (st.audioSrc && !preloadedAudio.has(st.audioSrc)) {
+            const a = new Audio();
+            a.preload = "auto";
+            a.src = st.audioSrc;
+            preloadedAudio.set(st.audioSrc, a);
+          }
         }
       }
     }
 
-    function speakFallbackBrowser(text, token, onDone) {
-      if (!("speechSynthesis" in window) || token !== speechToken) {
-        onDone?.();
-        return;
+    function cancelSpeech() {
+      speechToken++;
+      audioSpeaking = false;
+      if (currentAudio) {
+        currentAudio.onended = null;
+        currentAudio.onerror = null;
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
       }
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "pt-BR";
-      utter.rate = Math.min(1.5, Math.max(0.85, speed));
-      const voices = window.speechSynthesis.getVoices?.() || [];
-      const pt =
-        voices.find((v) => /pt[-_]?BR/i.test(v.lang) && /natural|neural|google|antonio|francisca/i.test(v.name)) ||
-        voices.find((v) => /pt[-_]?BR/i.test(v.lang)) ||
-        voices.find((v) => /^pt/i.test(v.lang));
-      if (pt) utter.voice = pt;
-      utter.onend = () => {
-        if (token === speechToken) audioSpeaking = false;
-        onDone?.();
-      };
-      utter.onerror = () => {
-        if (token === speechToken) audioSpeaking = false;
-        onDone?.();
-      };
-      audioSpeaking = true;
-      window.speechSynthesis.speak(utter);
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     }
 
     function advanceAfterAudio() {
@@ -1083,45 +1122,38 @@
       }
     }
 
-    async function speakLine(text) {
-      if (!voiceOn || !text) return;
+    async function speakStep(step) {
+      if (!voiceOn || !step?.audioSrc) return;
       cancelSpeech();
       const token = speechToken;
-      speechAbort = new AbortController();
       audioSpeaking = true;
-      bobStatusPill.textContent = "carregando voz…";
+      const audio = preloadedAudio.get(step.audioSrc) || new Audio(step.audioSrc);
+      audio.currentTime = 0;
+      audio.playbackRate = speed;
+      currentAudio = audio;
+      bobStatusPill.textContent = "falando";
+
+      audio.onended = () => {
+        if (token !== speechToken) return;
+        audioSpeaking = false;
+        bobStatusPill.textContent = STATE_LABELS[step.bobState] || "explicando";
+        if (playing) {
+          window.setTimeout(() => {
+            if (playing && token === speechToken) advanceAfterAudio();
+          }, 500);
+        }
+      };
+      audio.onerror = () => {
+        if (token !== speechToken) return;
+        audioSpeaking = false;
+        bobStatusPill.textContent = STATE_LABELS[step.bobState] || "explicando";
+      };
+
       try {
-        const url = await fetchNeuralAudioUrl(text, speechAbort.signal);
-        if (token !== speechToken || !voiceOn) return;
-        const audio = new Audio(url);
-        audio.playbackRate = speed;
-        currentAudio = audio;
-        bobStatusPill.textContent = "falando";
-        audio.onended = () => {
-          if (token !== speechToken) return;
-          audioSpeaking = false;
-          bobStatusPill.textContent = STATE_LABELS[SCENARIOS[scIdx].steps[stepIdx].bobState] || "explicando";
-          if (playing) {
-            window.setTimeout(() => {
-              if (playing && token === speechToken) advanceAfterAudio();
-            }, 550);
-          }
-        };
-        audio.onerror = () => {
-          if (token !== speechToken) return;
-          audioSpeaking = false;
-          speakFallbackBrowser(text, token, () => {
-            if (playing && token === speechToken) window.setTimeout(advanceAfterAudio, 550);
-          });
-        };
         await audio.play();
-        prefetchNextVoice();
-      } catch (err) {
-        if (err?.name === "AbortError" || token !== speechToken || !voiceOn) return;
-        bobStatusPill.textContent = STATE_LABELS[SCENARIOS[scIdx].steps[stepIdx].bobState] || "explicando";
-        speakFallbackBrowser(text, token, () => {
-          if (playing && token === speechToken) window.setTimeout(advanceAfterAudio, 550);
-        });
+      } catch {
+        audioSpeaking = false;
+        bobStatusPill.textContent = STATE_LABELS[step.bobState] || "explicando";
       }
     }
 
@@ -1130,33 +1162,85 @@
       if (!bob) return;
       window.clearTimeout(bobMoodTimer);
       bob.update({ state: "thinking" });
-      bobMoodTimer = window.setTimeout(() => bob?.update({ state: state || "done" }), 260);
+      bobMoodTimer = window.setTimeout(() => bob?.update({ state: state || "done" }), 240);
+    }
+
+    function renderSimOverlay(step) {
+      window.clearInterval(typeTimer);
+      simOverlay.innerHTML = "";
+
+      if (step.simType === "typewriter") {
+        simOverlay.innerHTML = `
+          <div class="sim-typebox" id="sim-typebox">
+            <div class="sim-type-text"><span id="sim-typed"></span><span class="sim-cursor"></span></div>
+            <div class="sim-send-btn" id="sim-send">➜</div>
+          </div>
+        `;
+        const typedEl = document.getElementById("sim-typed");
+        const sendEl = document.getElementById("sim-send");
+        const full = step.simText || "";
+        let idx = 0;
+        typeTimer = window.setInterval(() => {
+          idx += 2;
+          if (typedEl) typedEl.textContent = full.slice(0, idx);
+          if (idx >= full.length) {
+            window.clearInterval(typeTimer);
+            sendEl?.classList.add("is-clicked");
+            window.setTimeout(() => sendEl?.classList.remove("is-clicked"), 240);
+          }
+        }, 48);
+        if (gsapRef) {
+          gsapRef.fromTo("#sim-typebox", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.36, ease: "back.out(1.6)" });
+        }
+      } else if (step.simType === "router") {
+        const cards = [
+          { icon: "⚖️", title: "Lei na Landing", sub: "Fica na tela inicial" },
+          { icon: "💬", title: "Resposta Rápida", sub: "Texto explicativo" },
+          { icon: "🗺️", title: "Abrir Mapa 3D", sub: "Dados + Globo interativo" }
+        ];
+        const pick = step.routerPick ?? 2;
+        simOverlay.innerHTML = `
+          <div class="sim-router" id="sim-router">
+            ${cards.map((c, i) => `
+              <div class="router-card ${i === pick ? "is-picked" : ""}">
+                <span>${c.icon}</span>
+                <strong>${c.title}</strong>
+                <small>${c.sub}</small>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        if (gsapRef) {
+          gsapRef.fromTo("#sim-router .router-card", { opacity: 0, y: 14 }, { opacity: (i) => (i === pick ? 1 : 0.45), y: 0, duration: 0.4, stagger: 0.1, ease: "power2.out" });
+        }
+      } else if ((step.simType === "spotlight" || step.simType === "organize") && Array.isArray(step.callouts)) {
+        simOverlay.innerHTML = step.callouts.map((c) => {
+          const pos = [
+            c.top ? `top:${c.top}` : "",
+            c.bottom ? `bottom:${c.bottom}` : "",
+            c.left ? `left:${c.left}` : "",
+            c.right ? `right:${c.right}` : ""
+          ].filter(Boolean).join(";");
+          return `<div class="sim-callout" style="${pos}"><strong>${esc(c.title)}</strong><p>${esc(c.text)}</p></div>`;
+        }).join("");
+        if (gsapRef) {
+          gsapRef.fromTo("#sim-overlay .sim-callout", { opacity: 0, y: 12, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, stagger: 0.28, ease: "back.out(1.5)" });
+        }
+      }
     }
 
     function animateMotion(step) {
       if (!gsapRef) return;
       if (kenBurnsTween) kenBurnsTween.kill();
-      const m = step.motion || { fromScale: 1.06, toScale: 1.0, fromX: 0, toX: 0, fromY: 10, toY: 0 };
+      const m = step.motion || { fromScale: 1.05, toScale: 1.0, fromX: 0, toX: 0, fromY: 8, toY: 0 };
       kenBurnsTween = gsapRef.fromTo(
         screenImg,
         { opacity: 0.45, scale: m.fromScale, x: m.fromX, y: m.fromY },
         { opacity: 1, scale: m.toScale, x: m.toX, y: m.toY, duration: STEP_DURATION_MS / 1000, ease: "power1.out" }
       );
-      gsapRef.fromTo(
-        subtitleEl,
-        { opacity: 0.15, y: 10 },
-        { opacity: 1, y: 0, duration: 0.42, ease: "power3.out", clearProps: "transform" }
-      );
-      gsapRef.fromTo(
-        sceneMeta,
-        { opacity: 0.35, y: 8 },
-        { opacity: 1, y: 0, duration: 0.36, ease: "power2.out", clearProps: "transform" }
-      );
-      gsapRef.fromTo(
-        insightStrip,
-        { opacity: 0.35, y: 6 },
-        { opacity: 1, y: 0, duration: 0.36, ease: "power2.out", clearProps: "transform" }
-      );
+      gsapRef.fromTo(subtitleEl, { opacity: 0.15, y: 10 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", clearProps: "transform" });
+      gsapRef.fromTo(sceneMeta, { opacity: 0.35, y: 8 }, { opacity: 1, y: 0, duration: 0.34, ease: "power2.out", clearProps: "transform" });
+      gsapRef.fromTo(insightStrip, { opacity: 0.35, y: 6 }, { opacity: 1, y: 0, duration: 0.34, ease: "power2.out", clearProps: "transform" });
     }
 
     function stopPlayback() {
@@ -1217,7 +1301,7 @@
       lastTick = performance.now();
       btnPlay.textContent = "⏸ Pausar";
       btnPlay.classList.add("is-playing");
-      if (voiceOn) speakLine(SCENARIOS[scIdx].steps[stepIdx].bobLine);
+      if (voiceOn) speakStep(SCENARIOS[scIdx].steps[stepIdx]);
       rafId = requestAnimationFrame(tick);
     }
 
@@ -1243,7 +1327,6 @@
         pillsEl.appendChild(b);
       });
 
-      // Horizontal Mini-Stepper
       stepperEl.innerHTML = "";
       sc.steps.forEach((step, i) => {
         const chip = document.createElement("button");
@@ -1261,7 +1344,6 @@
         stepperEl.appendChild(chip);
       });
 
-      // Real Screenshot & Overlays
       if (screenImg.getAttribute("src") !== st.screenshot) {
         screenImg.setAttribute("src", st.screenshot);
       }
@@ -1269,17 +1351,14 @@
       screenQuestion.textContent = sc.question;
       screenCaption.innerHTML = st.screenCaption;
 
-      // Plain-Language Insights
       toolEl.textContent = st.role;
       whyEl.textContent = st.why;
 
-      // Presenter & Subtitles
       sceneStep.textContent = `CENA ${stepIdx + 1} DE ${total}`;
       sceneTitle.textContent = st.short.replace(/^\d+\.\s*/, "");
       sceneSummary.textContent = st.summary;
       subtitleEl.textContent = `“${st.bobLine}”`;
 
-      // Optional Technical Drawer
       const chips = [st.techFile, ...(st.toolsUsed || [])].filter(Boolean);
       drawerTools.innerHTML = chips.map((t) => `<span class="drawer-chip">${esc(t)}</span>`).join("");
       drawerInput.textContent = st.input;
@@ -1291,7 +1370,6 @@
         drawerFallbackWrap.hidden = true;
       }
 
-      // Chapter Bar
       chapterBar.innerHTML = "";
       sc.steps.forEach((step, i) => {
         const seg = document.createElement("button");
@@ -1312,9 +1390,10 @@
 
       btnPrev.disabled = stepIdx === 0;
       setBobState(st.bobState);
+      renderSimOverlay(st);
       animateMotion(st);
       updateProgressOnly();
-      if (speak && playing && voiceOn) speakLine(st.bobLine);
+      if (speak && playing && voiceOn) speakStep(st);
     }
 
     btnPrev.onclick = () => {
@@ -1340,8 +1419,8 @@
       voiceOn = !voiceOn;
       btnVoice.setAttribute("aria-pressed", voiceOn ? "true" : "false");
       btnVoice.classList.toggle("is-on", voiceOn);
-      btnVoice.textContent = voiceOn ? "🔊 Voz PT-BR" : "🔇 Voz PT-BR";
-      if (voiceOn && playing) speakLine(SCENARIOS[scIdx].steps[stepIdx].bobLine);
+      btnVoice.textContent = voiceOn ? "🔊 Voz do Bob" : "🔇 Voz do Bob";
+      if (voiceOn && playing) speakStep(SCENARIOS[scIdx].steps[stepIdx]);
       else if (!voiceOn) cancelSpeech();
     };
 
@@ -1367,9 +1446,11 @@
     });
 
     async function initEnhancements() {
+      preloadAllStaticAudio();
       try {
         const mod = await import("gsap");
         gsapRef = mod.gsap || mod.default;
+        renderSimOverlay(SCENARIOS[scIdx].steps[stepIdx]);
         animateMotion(SCENARIOS[scIdx].steps[stepIdx]);
       } catch {
         gsapRef = null;
