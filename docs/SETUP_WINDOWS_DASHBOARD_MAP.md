@@ -19,7 +19,7 @@ git switch feat/dashboard-map
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r backend\requirements.txt
 ```
 
 ## 3. `.env`
@@ -39,7 +39,7 @@ senão o `restore_db.sh` falha.
 ## 4. Banco (Docker + dados da Release)
 O script é bash: rode pelo **Git Bash** (vem com o Git para Windows):
 ```bash
-./scripts/restore_db.sh
+./backend/scripts/restore_db.sh
 ```
 Ele sobe Postgres+PostGIS (porta 5433) e pgAdmin (http://127.0.0.1:5050), baixa
 `agro_full.dump` da Release `data-v1` e restaura: leis (29 docs / 1.893 chunks), municípios,
@@ -51,11 +51,12 @@ fluxos Trase, DETER, SEEG e `gold.*`. Conferir no fim a tabela de contagens.
 mkdir data\raw\onda2 -Force
 curl.exe -L "https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?intrarregiao=municipio&qualidade=minima&formato=application/vnd.geo+json" -o data\raw\onda2\ibge_malha_municipios_br.geojson
 
-# bases DuckDB (necessárias para "Painel completo" e para o chat /chat)
+# schema trase no PostgreSQL (necessário para "Painel completo" e para o chat /chat)
+cd backend
 python -m src.cli build-db
-python -m src.cli ingest-soy
 ```
-`web/data/ufs.geojson` (limites dos estados) já vem no Git.
+`data/geo/ufs.geojson` (limites dos estados) já vem no Git.
+Os comandos Python a seguir rodam de dentro de `backend/`.
 
 ## 6. Modelo de embeddings (baixa ~2 GB uma vez)
 ```powershell
@@ -82,9 +83,9 @@ Esperado: 421 passed, 3 skipped.
 
 ## Pendências conhecidas
 - "Painel completo" ainda não foi testado ponta a ponta no navegador (endpoint `/api/dashboard` e testes ok).
-- O agente de dashboard usa DuckDB (Trase); números podem diferir da resposta (Postgres/MapBiomas/IBGE/SEEG).
-- O texto da IA às vezes diz "o mapa foi ajustado" — ajustar o prompt em `src/agro_chat.py`.
+- O agente de dashboard usa o schema trase (fluxos do Trase); números podem diferir da resposta (Postgres/MapBiomas/IBGE/SEEG).
+- O texto da IA às vezes diz "o mapa foi ajustado" — ajustar o prompt em `backend/src/agro_chat.py`.
 
 ## Arquivos principais
-`web/agro_map.html|css|js` (interface), `src/web.py` (rotas, `/api/dashboard`), `src/agro_chat.py`,
-`src/dashboard/` (agente de dashboard), `scripts/restore_db.sh`.
+`web/agro_map.html|css|js` (interface), `backend/src/web.py` (rotas, `/api/dashboard`), `backend/src/agro_chat.py`,
+`backend/src/dashboard/` (agente de dashboard), `backend/scripts/restore_db.sh`.
