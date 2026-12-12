@@ -143,6 +143,8 @@ def test_r7_api_chat_validates_session_id_and_preserves_legacy_api_ask(monkeypat
     assert "Resposta simulada" in data["answer"]
 
     # POST /api/ask continua funcionando exatamente como antes
+    # O agente é simulado; a checagem de "há PostgreSQL carregado?" também precisa ser.
+    monkeypatch.setattr(web_mod, "_analytics_available", lambda: True)
     st_ask, _, raw_ask = _http_call(
         "POST",
         "/api/ask",
