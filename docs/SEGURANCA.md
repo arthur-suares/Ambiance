@@ -66,10 +66,19 @@ npm audit
 - **Médios, 9 de abertura de endereço (`urlopen`):** não revisados.
 - **Avisos do ESLint:** três de tempo de comparação (falso positivo) e três de expressão regular.
 
-## Ponto a resolver
+## Senha do admin
 
-O Bandit aponta uma **senha padrão do admin** escrita em `backend/src/admin_auth.py`. Ela vale sempre que o
-`.env` não define `ADMIN_PASSWORD_HASH`. Antes de publicar o app, defina essa variável e `ADMIN_SECRET`.
+O Bandit apontou uma senha padrão escrita no código. Ela foi removida: agora a senha existe só no `.env`
+de cada máquina, que não vai para o GitHub, e nele fica apenas o hash (a senha embaralhada).
+
+Para definir ou trocar a senha, rode dentro de `backend/` e reinicie o servidor:
+
+```powershell
+python scripts/definir_senha_admin.py
+```
+
+Sem isso, o `/admin` abre a tela de login, mas não deixa entrar. A senha antiga continua no histórico do
+Git, então **não a reutilize**.
 
 ## O que isso não garante
 

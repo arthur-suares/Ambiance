@@ -266,6 +266,10 @@ async def admin_login(request: Request) -> Response:
         extra = {"Retry-After": str(retry_after)}
         return _json(429, {"error": msg, "retry_after": retry_after}, extra) if wants_json else _text(429, msg, extra)
 
+    if not admin_auth.get_admin_password_hash():
+        msg = "Admin sem senha definida. No servidor, rode: python scripts/definir_senha_admin.py"
+        return _json(503, {"error": msg}) if wants_json else _text(503, msg)
+
     if not admin_auth.verify_password(password):
         locked_now, attempts, retry_after = admin_auth.LOGIN_LIMITER.record_failure(ip)
         admin_auth.log_login_failure(ip, attempts, locked_now)
