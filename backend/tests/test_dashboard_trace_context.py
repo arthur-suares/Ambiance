@@ -6,7 +6,7 @@ from src.llm_tracker import TRACE_ID
 def test_job_do_painel_herda_o_trace_do_pedido(monkeypatch):
     seen = {}
 
-    def fake_generate(question, chat_context=None):
+    def fake_generate(question, chat_context=None, **kw):
         seen["trace"] = TRACE_ID.get()
         class R: output_path = None
         return R()

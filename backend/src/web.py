@@ -12,6 +12,8 @@ Principais grupos de rotas:
 - POST /api/ask                 -> {"question": "...", "k": 6, "mode": "agro"|"agent"|"laws"|"map", ...}
 - POST /api/chat                -> pipeline com sessão ({"session_id", "message", "domain", "k"})
 - POST /api/dashboard           -> geração sob demanda de painel Plotly multiagente
+                                   ({"async": true} responde na hora com job_id)
+- GET  /api/dashboard/status/<id> -> etapa atual do painel pedido com async
 - GET  /api/agro/*              -> camadas agroambientais, DETER, MapBiomas, Sentinel-2, fluxos
 - POST /api/voice*              -> entrada/saída multimodal por voz (STT/TTS) e modo de avaliação
 - GET/POST /api/session/*       -> histórico persistente via cookie HttpOnly + proteção CSRF
@@ -87,8 +89,10 @@ SESSION_MANAGER = SessionManager()
 # ficam em outputs/dashboards/cache.json (src/dashboard/cache.py) e sobrevivem a reinícios do servidor.
 _DASH_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="dashboard")
 _DASH_JOBS: dict = {}
+_DASH_PROGRESS: dict = {}  # chave do trabalho -> {stage, step, total, text} da etapa atual
 _DASH_LOCK = threading.Lock()
 _DASH_MAX_CACHED = 40
+DASH_JOB_ID_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _result_is_cacheable(result) -> bool:
@@ -98,10 +102,35 @@ def _result_is_cacheable(result) -> bool:
     return bool(path and Path(path).is_file() and getattr(spec, "widgets", None))
 
 
-def _run_and_cache_dashboard(question: str, chat_context: dict | None):
-    from src.dashboard.orchestrator import generate_dashboard
+def _run_and_cache_dashboard(question: str, chat_context: dict | None, key: str | None = None):
+    """Roda o painel no seu próprio trace (mesmo id do pedido que o criou).
 
-    result = generate_dashboard(question, chat_context=chat_context)
+    O trace do pedido HTTP fecha quando a resposta sai; no modo assíncrono isso acontece antes
+    de o painel terminar. Abrindo um trace aqui, as chamadas ao LLM do painel continuam juntas
+    num registro só no Monitor IA, com o tempo real da geração.
+    """
+    from src.dashboard.orchestrator import generate_dashboard
+    from src.llm_tracker import SESSION_ID, TRACE_ID, TRACE_ROUTE, llm_trace, set_trace_io
+
+    def on_progress(info: dict) -> None:
+        if key is not None:
+            with _DASH_LOCK:
+                _DASH_PROGRESS[key] = dict(info)
+
+    with llm_trace(
+        trace_id=TRACE_ID.get() or None,
+        route=TRACE_ROUTE.get() or "POST /api/dashboard",
+        session_id=SESSION_ID.get() or "",
+        name="painel-dashboard",
+    ):
+        set_trace_io(input_data={"question": question})
+        result = generate_dashboard(question, chat_context=chat_context, progress=on_progress)
+        spec = getattr(result, "spec", None)
+        set_trace_io(output_data={
+            "title": getattr(spec, "title", "") or "",
+            "domain": getattr(result, "domain", ""),
+            "revisions": getattr(result, "revisions_used", 0),
+        })
     if _result_is_cacheable(result):
         title = getattr(result.spec, "title", "") or getattr(getattr(result, "plan", None), "dashboard_goal", "")
         save_cached_dashboard(
@@ -128,11 +157,42 @@ def _dashboard_job(question: str, chat_context: dict | None):
             # copy_context: o rastreador de uso (llm_tracker) guarda trace/rota em ContextVars, que não
             # passam sozinhas para a thread da fila; sem isso cada painel virava "sem trace" e todos se
             # somavam numa barra só no Monitor IA.
-            fut = _DASH_POOL.submit(contextvars.copy_context().run, _run_and_cache_dashboard, question, chat_context)
+            fut = _DASH_POOL.submit(
+                contextvars.copy_context().run, _run_and_cache_dashboard, question, chat_context, key)
             _DASH_JOBS[key] = fut
-            while len(_DASH_JOBS) > _DASH_MAX_CACHED:
-                _DASH_JOBS.pop(next(iter(_DASH_JOBS)))
+            _DASH_PROGRESS.pop(key, None)
+            # Descarta os trabalhos terminados mais antigos; um em andamento nunca sai (alguém o acompanha).
+            for old_key in [k for k, f in _DASH_JOBS.items() if f.done()]:
+                if len(_DASH_JOBS) <= _DASH_MAX_CACHED:
+                    break
+                _DASH_JOBS.pop(old_key, None)
+                _DASH_PROGRESS.pop(old_key, None)
     return fut
+
+
+def _dashboard_status_payload(key: str, fut) -> tuple[int, dict]:
+    """Estado de um trabalho de painel para o frontend: em andamento (com a etapa), pronto ou com erro."""
+    if not fut.done():
+        with _DASH_LOCK:
+            progress = dict(_DASH_PROGRESS.get(key) or {})
+        return 202, {"status": "running", "job_id": key, **progress}
+    exc = fut.exception()
+    if exc is not None:
+        return 200, {"status": "error", "job_id": key, "error": f"{type(exc).__name__}: {exc}"}
+    result = fut.result()
+    if not getattr(result, "output_path", None):
+        return 200, {"status": "error", "job_id": key, "error": "O agente não gerou o arquivo do painel."}
+    title = result.spec.title if getattr(result.spec, "title", None) else result.plan.dashboard_goal
+    return 200, {
+        "status": "done",
+        "job_id": key,
+        "url": f"/dashboards/{Path(result.output_path).name}",
+        "title": title,
+        "domain": result.domain,
+        "seconds": round(result.seconds, 1),
+        "revisions": result.revisions_used,
+        "cached": False,
+    }
 
 
 def load_eval_questions(path: Path | None = None) -> list[dict]:
@@ -1234,6 +1294,7 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
                 }
             )
             return _json_response(200, {
+                "status": "done",
                 "url": cached_url,
                 "title": cached_title,
                 "domain": cached["domain"],
@@ -1244,6 +1305,11 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
         if ask_replay.replay_mode() == "only":
             # Modo só respostas gravadas (testes/demonstração): nunca gerar painel novo, que chama a IA.
             return _json_response(404, {"error": "O site está em modo de demonstração e este painel ainda não foi gerado."})
+        if body.get("async") is True:
+            # Responde na hora; o frontend acompanha as etapas em GET /api/dashboard/status/<job_id>.
+            key = dashboard_cache_key(question, chat_context)
+            status, payload = _dashboard_status_payload(key, _dashboard_job(question, chat_context))
+            return _json_response(status, payload)
         result = _dashboard_job(question, chat_context).result(timeout=600)
         if not result.output_path:
             return _json_response(500, {"error": "O agente não gerou o arquivo do painel."})
@@ -1261,6 +1327,19 @@ def api_dashboard(raw_body: bytes = Depends(_read_raw_body)) -> Response:
         logger.exception("Erro em POST /api/dashboard")
         set_trace_io(ok=False, error=f"{type(exc).__name__}: {exc}")
         return _json_response(500, {"error": f"{type(exc).__name__}: {exc}"})
+
+
+@app.get("/api/dashboard/status/{job_id}", tags=["Chat & Dashboards"])
+def api_dashboard_status(job_id: str) -> Response:
+    """Etapa atual de um painel pedido com `async: true` (202 em andamento, 200 pronto ou com erro)."""
+    if not DASH_JOB_ID_RE.fullmatch(job_id or ""):
+        return _json_response(400, {"error": "Identificador de painel inválido."})
+    with _DASH_LOCK:
+        fut = _DASH_JOBS.get(job_id)
+    if fut is None:
+        return _json_response(404, {"error": "Painel não encontrado. Peça a geração de novo."})
+    status, payload = _dashboard_status_payload(job_id, fut)
+    return _json_response(status, payload)
 
 
 # ---------------------------------------------------------------------------

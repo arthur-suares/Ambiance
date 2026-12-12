@@ -8,6 +8,7 @@ import type {
   MethodologyResponse,
   MunicipalitySearchHit,
   PipelineHealth,
+  PipelineTable,
   RecentFiresResponse,
   SatelliteComparisonResponse,
   TemporalResponse,
@@ -459,19 +460,92 @@ export async function askPipeline(
   );
 }
 
-export function generateFullDashboard(
+/** Etapa atual da geração do painel completo (GET /api/dashboard/status/<job_id>). */
+export interface DashboardProgress {
+  step: number;
+  total: number;
+  text: string;
+}
+
+interface DashboardJobStatus extends Partial<DashboardProgress> {
+  status: "running" | "done" | "error";
+  job_id?: string;
+  url?: string;
+  title?: string;
+  domain?: string;
+  seconds?: number;
+  cached?: boolean;
+  error?: string;
+}
+
+export interface FullDashboardResult {
+  url: string;
+  title: string;
+  domain: string;
+  seconds: number;
+  cached: boolean;
+}
+
+const DASHBOARD_POLL_MS = 1500;
+const DASHBOARD_MAX_WAIT_MS = 10 * 60 * 1000;
+
+/** Tabelas da resposta do chat no formato que o backend reaproveita (até 200 linhas cada). */
+export function chatTablesContext(tables?: PipelineTable[]): Record<string, unknown> | undefined {
+  const usable = (tables ?? []).filter((t) => t.rows?.length > 0 && t.columns?.length > 0);
+  if (usable.length === 0) return undefined;
+  return {
+    tables: usable.slice(0, 8).map((t) => ({
+      label: t.label,
+      purpose: t.purpose,
+      source: t.source,
+      unit: t.unit,
+      columns: t.columns,
+      rows: t.rows.slice(0, 200),
+    })),
+  };
+}
+
+/**
+ * Pede o painel completo e acompanha a geração até o fim.
+ * O backend responde na hora com um job_id; `onProgress` recebe cada etapa ("3 de 5 · Montando o visual").
+ */
+export async function generateFullDashboard(
   question: string,
   context?: Record<string, unknown>,
-): Promise<{ url: string; title: string; domain: string; seconds: number; cached: boolean }> {
-  return jsonFetch(
+  onProgress?: (progress: DashboardProgress) => void,
+): Promise<FullDashboardResult> {
+  let status = await jsonFetch<DashboardJobStatus>(
     "/api/dashboard",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, context }),
+      body: JSON.stringify({ question, context, async: true }),
     },
-    180000,
+    30000,
   );
+  const deadline = Date.now() + DASHBOARD_MAX_WAIT_MS;
+  while (status.status === "running") {
+    if (status.step && status.total && status.text) {
+      onProgress?.({ step: status.step, total: status.total, text: status.text });
+    }
+    if (Date.now() > deadline) throw new Error("O painel está demorando demais. Tente de novo em instantes.");
+    await new Promise((resolve) => window.setTimeout(resolve, DASHBOARD_POLL_MS));
+    status = await jsonFetch<DashboardJobStatus>(
+      `/api/dashboard/status/${encodeURIComponent(status.job_id ?? "")}`,
+      undefined,
+      15000,
+    );
+  }
+  if (status.status === "error" || !status.url) {
+    throw new Error(status.error || "Erro ao gerar o painel completo.");
+  }
+  return {
+    url: status.url,
+    title: status.title ?? "",
+    domain: status.domain ?? "",
+    seconds: status.seconds ?? 0,
+    cached: Boolean(status.cached),
+  };
 }
 
 export function fetchSatelliteComparison(

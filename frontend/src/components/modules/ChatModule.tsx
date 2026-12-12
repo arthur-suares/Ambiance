@@ -33,10 +33,16 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { generateFullDashboard, transcribeVoice } from "../../api/ambianceClient";
+import {
+  chatTablesContext,
+  generateFullDashboard,
+  transcribeVoice,
+  type DashboardProgress,
+} from "../../api/ambianceClient";
 import { formatHa, formatPct, formatSignedHa } from "../../data/analytics";
 import { useWorkspace } from "../../state/useWorkspaceStore";
-import type { ThinkingStep, WorkspaceWindow } from "../../types";
+import type { PipelineTable, ThinkingStep, WorkspaceWindow } from "../../types";
+import { DashboardProgressBar } from "../ui/DashboardProgressBar";
 import {
   createSpeechController,
   isBrowserSpeechRecognitionSupported,
@@ -462,6 +468,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   const [highlightIdx, setHighlightIdx] = useState(0);
   const [generatingUrl, setGeneratingUrl] = useState<Record<string, string>>({});
   const [generatingLoadingId, setGeneratingLoadingId] = useState<string | null>(null);
+  const [generatingProgress, setGeneratingProgress] = useState<DashboardProgress | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const audioLevelRef = useRef<number>(0);
@@ -666,16 +673,19 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
     setDepthMenuOpen(false);
   };
 
-  const handleGenerateFullDashboard = async (msgId: string, questionText: string) => {
+  const handleGenerateFullDashboard = async (msgId: string, questionText: string, tables?: PipelineTable[]) => {
     setGeneratingLoadingId(msgId);
+    setGeneratingProgress(null);
     try {
-      const res = await generateFullDashboard(questionText);
+      // As tabelas da resposta vão junto: o backend monta o painel com elas sem consultar de novo.
+      const res = await generateFullDashboard(questionText, chatTablesContext(tables), setGeneratingProgress);
       setGeneratingUrl((prev) => ({ ...prev, [msgId]: res.url }));
       window.open(res.url, "_blank", "noopener");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Erro ao gerar painel completo.");
     } finally {
       setGeneratingLoadingId(null);
+      setGeneratingProgress(null);
     }
   };
 
@@ -1713,16 +1723,18 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                         className="cgpt-meta-btn"
                         disabled={generatingLoadingId === msg.id}
                         onClick={() =>
-                          void handleGenerateFullDashboard(msg.id, prevUserMsg || msg.text)
+                          void handleGenerateFullDashboard(msg.id, prevUserMsg || msg.text, msg.tables)
                         }
                       >
                         <ExternalLink size={12} aria-hidden="true" />
                         <span>
                           {generatingLoadingId === msg.id
-                            ? "Gerando…"
+                            ? generatingProgress
+                              ? `Gerando… ${generatingProgress.step}/${generatingProgress.total}`
+                              : "Gerando…"
                             : generatingUrl[msg.id]
-                              ? "Abrir painel HTML"
-                              : "Painel HTML"}
+                              ? "Abrir painel completo"
+                              : "Painel completo (IA)"}
                         </span>
                       </button>
                     )}
@@ -1738,6 +1750,9 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                       </button>
                     )}
                   </div>
+                  {generatingLoadingId === msg.id && (
+                    <DashboardProgressBar progress={generatingProgress} />
+                  )}
                 </div>
               )}
             </div>

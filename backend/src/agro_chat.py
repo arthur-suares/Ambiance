@@ -24,6 +24,23 @@ _LAW_HINT_RE = re.compile(
     re.I,
 )
 
+# Fonte de cada tabela consultada, pelo nome da tabela ou pelo prefixo da coluna no SQL.
+_SQL_SOURCES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\b(?:fato_inpe_deter|inpe_deter_\w+)\b", re.I), "INPE TerraBrasilis DETER"),
+    (re.compile(r"\bmapbiomas_\w+\b", re.I), "MapBiomas Coleção 11"),
+    (re.compile(r"\b(?:fato_seeg_emissoes|seeg_\w+)\b", re.I), "SEEG Coleção 14"),
+    (re.compile(r"\b(?:fato_comex_exportacoes|comex_\w+)\b", re.I), "MDIC Comex Stat"),
+    (re.compile(r"\b(?:mv_rede_fluxos|mv_cobertura_incerteza|trase_\w+)\b", re.I), "Trase"),
+    (re.compile(r"\bibge_\w+\b", re.I), "IBGE (PAM/PPM)"),
+)
+
+
+def sql_source_label(sql: str) -> str:
+    """Fontes dos dados lidos pelo SQL ("INPE TerraBrasilis DETER · MapBiomas Coleção 11"), ou ""."""
+    found = [name for pattern, name in _SQL_SOURCES if pattern.search(sql or "")]
+    return " · ".join(dict.fromkeys(found))
+
+
 SYSTEM_PROMPT = """\
 Você é o assistente analítico e socioambiental da plataforma Agro/Ambiance.
 Você responde perguntas em português e constrói em tempo real um **Canvas Interativo** ao lado do chat combinando:
@@ -1320,8 +1337,11 @@ def ask_agro(
                             code = r.get("codigo_municipio_ibge") or r.get("code")
                             if isinstance(code, str) and len(code) == 7 and code.isdigit() and code not in discovered_codes:
                                 discovered_codes.append(code)
-                        tables.append({"label": label, "purpose": purpose, "columns": cols, "rows": rows,
-                                       "row_limit": 100, "at_limit": len(rows) == 100})
+                        table = {"label": label, "purpose": purpose, "columns": cols, "rows": rows,
+                                 "row_limit": 100, "at_limit": len(rows) == 100}
+                        if source := sql_source_label(sql):
+                            table["source"] = source
+                        tables.append(table)
                         out_txt = _format_table_for_llm(cols, rows, label, purpose)
                         tool_calls_log.append({
                             "label": label, "name": name, "summary": purpose,

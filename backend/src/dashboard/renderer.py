@@ -315,7 +315,7 @@ h1 { font-family: var(--serif); font-size: 34px; line-height: 1.12; margin: var(
 .span-2 { grid-column: 1 / -1; }
 
 /* C1: fileira de indicadores (sem cartões), separados por linhas finas */
-.kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s5) 0;
+.kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s5) 0;
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s5) 0; }
 .kpi { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); align-items: start;
   padding: 0 var(--s5); border-left: 1px solid var(--border); min-width: 0; }
@@ -323,7 +323,7 @@ h1 { font-family: var(--serif); font-size: 34px; line-height: 1.12; margin: var(
 .kpi-icon { width: 36px; height: 36px; color: var(--icon); margin-top: 2px; }
 .kpi-label { margin: 0; font-size: var(--t-sm); font-weight: 500; color: var(--muted); line-height: 1.35; }
 .kpi-value { margin: var(--s1) 0 0; font-size: var(--t-2xl); font-weight: 750; letter-spacing: -.5px; line-height: 1.1;
-  color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  color: var(--fg); font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: break-word; }
 .kpi.is-featured .kpi-value { font-size: var(--t-3xl); }
 .kpi-delta { margin: var(--s1) 0 0; font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums;
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
@@ -546,6 +546,7 @@ TIME_COLUMNS = ("year", "ano")
 COUNT_UNITS = {
     "nº", "n°", "numero", "número", "contagem", "unidades", "municípios", "municipios", "países",
     "paises", "empresas", "tradings", "importadores", "exportadores", "grupos", "registros", "linhas",
+    "alertas", "focos", "biomas", "estados", "ufs", "instalações", "instalacoes", "frigoríficos", "frigorificos",
 }
 PCT_HINTS = ("pct", "perc", "percent", "particip", "share", "fracao", "fração", "proporc")
 
@@ -1640,6 +1641,18 @@ def period_text(w: WidgetSpec, df: pd.DataFrame | None) -> str | None:
     return str(anos[0]) if len(anos) == 1 else f"{anos[0]}–{anos[-1]}"
 
 
+def _header_source(datasets: list[DatasetResult]) -> str:
+    """Fontes do cabeçalho tiradas dos próprios dados ("INPE TerraBrasilis DETER · Trase"), não fixas."""
+    names: list[str] = []
+    for ds in datasets:
+        name = re.split(r"\s+[—–-]\s+|\s+\(", str(ds.source_label or "").strip(), maxsplit=1)[0].strip()
+        if name and name not in names:
+            names.append(name)
+    if not names:
+        return "Trase"
+    return " · ".join(names[:3]) + (" e outras" if len(names) > 3 else "")
+
+
 def _source_with_id(w: WidgetSpec) -> str:
     tag = f"[{w.dataset_id}]"
     return w.source if tag in (w.source or "") else f"{w.source} {tag}".strip()
@@ -2371,6 +2384,7 @@ def render_dashboard_html(
     question_banner = (
         f'<div class="question-pill"><strong>Pergunta:</strong> {html.escape(question)}</div>' if question else ""
     )
+    header_source = html.escape(_header_source(datasets))
     top_warnings = ""
     if spec.warnings:
         items = "".join(f"<li>{html.escape(pt_text(msg))}</li>" for msg in spec.warnings)
@@ -2477,7 +2491,7 @@ def render_dashboard_html(
   </aside>
   <main id="conteudo">
     <header class="hero">
-      <div class="hero-top"><span class="eyebrow">Painel analítico</span><span class="source-pill">Fonte: Trase</span></div>
+      <div class="hero-top"><span class="eyebrow">Painel analítico</span><span class="source-pill">Fonte: {header_source}</span></div>
       <div class="hero-main">
         <div class="hero-copy">
           <h1>{page_title}</h1>

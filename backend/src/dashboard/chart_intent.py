@@ -171,8 +171,13 @@ def resolve(requested: str, *, allowed: tuple[str, ...] = ALLOWED_WIDGET_KINDS, 
     if _supported(kind, allowed):
         return ChartChoice(requested, kind, stacked=stacked, source=source, explicit=explicit)
     fallback = _FALLBACK.get(requested, "bar")
-    nome = LABELS[requested].removeprefix("gráfico de ")
-    notice = f"Ainda não faço {nome}, então mostrei {_FALLBACK_LABEL.get(fallback, fallback)}."
+    como = _FALLBACK_LABEL.get(fallback, fallback)
+    if requested == "map":
+        # O mapa existe no app (o chat já o desenha); o painel em HTML só não tem mapa próprio.
+        notice = (f"O painel não desenha mapas; aqui os mesmos números aparecem {como}. "
+                  "O mapa fica no app, no botão “Ver no mapa” da resposta.")
+    else:
+        notice = f"O painel ainda não tem {LABELS[requested]}; os números aparecem {como}."
     return ChartChoice(requested, fallback, source=source, explicit=explicit, notice=notice)
 
 

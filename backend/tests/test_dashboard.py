@@ -541,6 +541,55 @@ def test_orchestrator_caps_at_2_revisions_and_keeps_valid_charts(monkeypatch, te
     assert "Mostrei os mesmos dados como lista." in res.html
 
 
+def test_orchestrator_reuses_chat_tables_and_reports_progress(monkeypatch, temp_beef_db):
+    """Com as tabelas do chat no contexto, o painel não planeja nem consulta de novo."""
+    monkeypatch.setattr("src.soy.queries.is_available", lambda: False)
+    monkeypatch.setattr("src.queries.latest_year", lambda: 2023)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("plano e agente de dados não devem rodar quando o chat já trouxe os dados")
+
+    monkeypatch.setattr(orchestrator_mod, "create_plan", must_not_run)
+    monkeypatch.setattr(orchestrator_mod, "run_data_agent", must_not_run)
+
+    spec = {
+        "title": "Painel Pará 2023",
+        "subtitle": "Carne bovina",
+        "widgets": [
+            {"id": "kpi1", "kind": "kpi", "title": "Maior volume municipal (2023)", "dataset_id": "D1",
+             "column": "volume", "agg": "first", "value": 1085.0, "unit": "t",
+             "source": "Trase — Carne bovina [D1]"},
+            {"id": "bar1", "kind": "bar", "title": "Municípios por volume (2023)", "dataset_id": "D1",
+             "x": "muni", "y": ["volume"], "unit": "t", "source": "Trase — Carne bovina [D1]"},
+        ],
+    }
+    fake_client = FakeAnthropicClient([
+        _tool_response("emit_dashboard_spec", spec),
+        _tool_response("emit_review", {"approved": True, "summary": "Ok.", "issues": []}),
+    ])
+    monkeypatch.setattr("src.dashboard._llm.get_client", lambda: fake_client)
+
+    context = {"tables": [
+        {"label": "D1", "purpose": "Top municípios por volume", "columns": ["muni", "volume"],
+         "rows": [{"muni": "MUNI_085", "volume": 1085.0}, {"muni": "MUNI_084", "volume": 1084.0},
+                  {"muni": "MUNI_083", "volume": 1083.0}]},
+        # Tabela escrita pelo LLM no texto da resposta: não vira dado do painel.
+        {"label": "M1", "purpose": "Resumo", "columns": ["item", "valor"], "rows": [{"item": "x", "valor": 1}]},
+    ]}
+    etapas: list[dict] = []
+    res = generate_dashboard("Maiores municípios de carne no Pará", save=False,
+                             chat_context=context, progress=etapas.append)
+
+    assert [d.dataset_id for d in res.datasets] == ["D1"]
+    assert 'data-widget-id="bar1"' in res.html
+    stages = [e["stage"] for e in etapas]
+    assert stages[0] == "understanding" and stages[-1] == "finish"
+    assert {"data", "design", "review"} <= set(stages)
+    assert any(e["stage"] == "data" and "Reaproveitando" in e["text"] for e in etapas)
+    steps = [e["step"] for e in etapas]
+    assert steps == sorted(steps) and all(e["total"] == 5 for e in etapas)
+
+
 # --- Teste da CLI (`python -m src.cli dashboard "..."`) --------------------------
 
 def test_cli_dashboard_saves_html_and_opens_browser(monkeypatch, temp_beef_db, tmp_path):
