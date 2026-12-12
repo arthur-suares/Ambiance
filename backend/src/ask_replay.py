@@ -72,7 +72,7 @@ def recording_path(mode: str, question: str, history: Any = None) -> Path:
         ensure_ascii=False,
         sort_keys=True,
     )
-    digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:10]
+    digest = hashlib.sha1(key.encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
     slug = re.sub(r"[^a-z0-9]+", "-", normalize_question(question))[:60].strip("-") or "pergunta"
     return REPLAY_DIR / mode / f"{slug}-{digest}.json"
 
