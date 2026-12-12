@@ -24,6 +24,30 @@ jobs:
         run: bandit -r src eval scripts -lll
         working-directory: backend
 
+  bibliotecas-python:
+    name: Safety (bibliotecas Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Instalar as bibliotecas do projeto
+        run: |
+          # Torch só para CPU: a versão com placa de vídeo tem vários GB e não muda a verificação.
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r backend/requirements.txt
+          pip freeze | sed 's/+cpu$//' > instaladas.txt
+      - name: Safety (falha em qualquer vulnerabilidade conhecida)
+        run: |
+          # Ambiente separado, para o Safety não mudar as versões que ele está conferindo.
+          python -m venv /tmp/safety
+          /tmp/safety/bin/pip install -q safety==3.8.1
+          # "check" funciona sem conta; o comando novo, "scan", exige cadastro.
+          /tmp/safety/bin/safety --disable-optional-telemetry check -r instaladas.txt --output text
+
   javascript:
     name: ESLint e npm audit (front)
     runs-on: ubuntu-latest
