@@ -16,8 +16,10 @@ import { createCloudBurst, loadCloudImages, type CloudBurst } from "./cloudBurst
 const ARRIVAL_KEY = "ambiance:arrival";
 const ARRIVAL_MAX_AGE_MS = 20000;
 const HEALTH_WAIT_MS = 4000;
-const MAP_WAIT_MS = 6000;
-const FOG_CLEAR_MS = 1100;
+// Teto da espera pelo mapa: se ele demorar, a névoa sai mesmo assim e o mapa termina de aparecer na tela.
+const MAP_WAIT_MS = 3000;
+// Igual à transição de .arrival-fog em ambiance.css.
+const FOG_CLEAR_MS = 600;
 // Nuvens de foto na chegada (modo híbrido); desligado, só a névoa branca se dissipa. Mantenha igual
 // ao PHOTO_CLOUDS de public/js/globe.js.
 const PHOTO_CLOUDS = false;

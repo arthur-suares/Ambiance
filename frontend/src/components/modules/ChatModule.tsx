@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   Layers,
   Lightbulb,
+  LoaderCircle,
   Map as MapIcon,
   MapPin,
   Mic,
@@ -461,6 +462,8 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [liveInterim, setLiveInterim] = useState("");
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  // Mensagem cujo áudio foi pedido e ainda não começou a tocar.
+  const [speechLoadingId, setSpeechLoadingId] = useState<string | null>(null);
   const [voiceProvider, setVoiceProvider] = useState<SpeechProvider | null>(null);
   const [reactiveBobLevel, setReactiveBobLevel] = useState(0);
   const [activePlugins, setActivePlugins] = useState<string[]>([]);
@@ -695,24 +698,37 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
       window.clearTimeout(continuousTimerRef.current);
       continuousTimerRef.current = null;
     }
-    if (speakingMsgId === msgId) {
+    if (speakingMsgId === msgId || speechLoadingId === msgId) {
       speechCtrlRef.current.stop();
       setSpeakingMsgId(null);
+      setSpeechLoadingId(null);
       return;
     }
-    await speechCtrlRef.current.speak(text, {
-      preferBackend: pipelineHealth.tts,
-      onProvider: (prov) => setVoiceProvider(prov),
-      onAudioFrame: handleAudioFrame,
-      onStart: () => setSpeakingMsgId(msgId),
-      onEnd: () => {
-        setSpeakingMsgId((cur) => (cur === msgId ? null : cur));
-      },
-      onError: (errMsg) => {
-        setSpeakingMsgId(null);
-        showToast(errMsg);
-      },
-    });
+    // Até o áudio começar (a voz do servidor leva alguns segundos), o botão mostra o carregamento.
+    setSpeechLoadingId(msgId);
+    const clearLoading = () => setSpeechLoadingId((cur) => (cur === msgId ? null : cur));
+    try {
+      await speechCtrlRef.current.speak(text, {
+        preferBackend: pipelineHealth.tts,
+        onProvider: (prov) => setVoiceProvider(prov),
+        onAudioFrame: handleAudioFrame,
+        onPlaying: () => {
+          clearLoading();
+          setSpeakingMsgId(msgId);
+        },
+        onEnd: () => {
+          clearLoading();
+          setSpeakingMsgId((cur) => (cur === msgId ? null : cur));
+        },
+        onError: (errMsg) => {
+          clearLoading();
+          setSpeakingMsgId(null);
+          showToast(errMsg);
+        },
+      });
+    } finally {
+      clearLoading();
+    }
   };
 
   useEffect(() => {
@@ -1686,27 +1702,6 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                     </div>
                   )}
 
-                  {sourceBadges.length > 0 && (
-                    <div className="chat-sources-strip" aria-label="Fontes consultadas">
-                      {sourceBadges.map((src) => (
-                        <Source key={src.key} href={src.href}>
-                          <SourceTrigger
-                            showFavicon
-                            domain={src.domain}
-                            sourceId={src.sourceId}
-                            label={src.label}
-                          />
-                          <SourceContent
-                            title={src.title}
-                            description={src.description}
-                            domain={src.domain}
-                            sourceId={src.sourceId}
-                          />
-                        </Source>
-                      ))}
-                    </div>
-                  )}
-
                   <div className="cgpt-msg-meta-row">
                     {msg.isDemo && <span className="demo-pill">Demonstração</span>}
                     {msg.thinkingUsed && (
@@ -1726,7 +1721,11 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                           void handleGenerateFullDashboard(msg.id, prevUserMsg || msg.text, msg.tables)
                         }
                       >
-                        <ExternalLink size={12} aria-hidden="true" />
+                        {generatingLoadingId === msg.id ? (
+                          <LoaderCircle size={12} className="cgpt-meta-spinner" aria-hidden="true" />
+                        ) : (
+                          <ExternalLink size={12} aria-hidden="true" />
+                        )}
                         <span>
                           {generatingLoadingId === msg.id
                             ? generatingProgress
@@ -1744,14 +1743,47 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                         className={`cgpt-meta-btn ${speakingMsgId === msg.id ? "is-speaking" : ""}`}
                         onClick={() => void handleSpeak(msg.id, msg.text)}
                         aria-pressed={speakingMsgId === msg.id}
+                        aria-busy={speechLoadingId === msg.id}
+                        title={speechLoadingId === msg.id ? "Clique para cancelar" : undefined}
                       >
-                        <Volume2 size={12} aria-hidden="true" />
-                        <span>{speakingMsgId === msg.id ? "Parar áudio" : "Ouvir"}</span>
+                        {speechLoadingId === msg.id ? (
+                          <LoaderCircle size={12} className="cgpt-meta-spinner" aria-hidden="true" />
+                        ) : (
+                          <Volume2 size={12} aria-hidden="true" />
+                        )}
+                        <span>
+                          {speechLoadingId === msg.id
+                            ? "Carregando voz…"
+                            : speakingMsgId === msg.id
+                              ? "Parar áudio"
+                              : "Ouvir"}
+                        </span>
                       </button>
                     )}
                   </div>
                   {generatingLoadingId === msg.id && (
                     <DashboardProgressBar progress={generatingProgress} />
+                  )}
+
+                  {sourceBadges.length > 0 && (
+                    <div className="chat-sources-strip" aria-label="Fontes consultadas">
+                      {sourceBadges.map((src) => (
+                        <Source key={src.key} href={src.href}>
+                          <SourceTrigger
+                            showFavicon
+                            domain={src.domain}
+                            sourceId={src.sourceId}
+                            label={src.label}
+                          />
+                          <SourceContent
+                            title={src.title}
+                            description={src.description}
+                            domain={src.domain}
+                            sourceId={src.sourceId}
+                          />
+                        </Source>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}

@@ -1803,12 +1803,16 @@ export const MapCanvas: React.FC = () => {
 
     // Avisa a chegada vinda da landing (LandingHandoff) quando o mapa já está desenhado.
     // Não dá para esperar só o "idle": com a onda de carregamento animando, o mapa nunca fica
-    // parado e as nuvens ficavam na tela até o tempo limite. Basta os tiles estarem carregados.
+    // parado e as nuvens ficavam na tela até o tempo limite. Basta os tiles estarem carregados,
+    // ou ANNOUNCE_TILES_MAX_MS depois do mapa de fundo: os tiles que faltam aparecem enquanto a névoa some.
+    const ANNOUNCE_TILES_MAX_MS = 700;
     const announceDrawn = () => {
       let fired = false;
+      const cap = window.setTimeout(() => fire(), ANNOUNCE_TILES_MAX_MS);
       const fire = () => {
         if (fired) return;
         fired = true;
+        window.clearTimeout(cap);
         map.off("render", onRender);
         map.off("idle", fire);
         (window as Window & { __ambianceMapDrawn?: boolean }).__ambianceMapDrawn = true;

@@ -579,7 +579,10 @@ export interface SpeechController {
     markdownText: string,
     opts: {
       preferBackend?: boolean;
+      /** A fala foi pedida (com a voz do servidor, o áudio ainda vai ser baixado). */
       onStart?: () => void;
+      /** O som começou a tocar. */
+      onPlaying?: () => void;
       onEnd?: () => void;
       onError?: (msg: string) => void;
       onAudioFrame?: (level: number, bands: Float32Array) => void;
@@ -923,6 +926,7 @@ export function createSpeechController(): SpeechController {
                 ? speakTextWithMeta(chunks[i + 1]).catch(() => null)
                 : Promise.resolve(null);
 
+            if (i === 0) opts.onPlaying?.();
             try {
               await playBlob(res.blob, sid, opts.onAudioFrame);
             } catch (playErr) {
@@ -941,7 +945,7 @@ export function createSpeechController(): SpeechController {
           speakBrowser(
             spoken,
             sid,
-            undefined,
+            opts.onPlaying,
             opts.onEnd,
             opts.onError,
             opts.onAudioFrame,
@@ -954,7 +958,10 @@ export function createSpeechController(): SpeechController {
       speakBrowser(
         spoken,
         sid,
-        opts.onStart,
+        () => {
+          opts.onStart?.();
+          opts.onPlaying?.();
+        },
         opts.onEnd,
         opts.onError,
         opts.onAudioFrame,
