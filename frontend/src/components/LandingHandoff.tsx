@@ -151,7 +151,8 @@ export const LandingHandoff: React.FC = () => {
     if (!question || askedRef.current) return;
     if (!pipelineHealth.online && !waitedEnough) return;
     askedRef.current = true;
-    runAnalyticalQuestion(question);
+    // Pergunta nova feita na landing: começa um chat zerado. Os chats anteriores ficam no histórico.
+    runAnalyticalQuestion(question, undefined, undefined, { newChat: true });
   }, [question, pipelineHealth.online, waitedEnough, runAnalyticalQuestion]);
 
   const finishArrival = React.useCallback(() => setArriving(false), []);
