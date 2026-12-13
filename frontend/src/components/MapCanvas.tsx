@@ -27,6 +27,19 @@ const CHOROPLETH_MAX_HEIGHT = 45000;
 const SELECTION_HEIGHT = 9000;
 const HIGHLIGHT_HEIGHT = 12000;
 const EXTRUSION_LAYERS = ["choropleth-extrusion", "highlight-extrusion", "selection-extrusion"];
+// Camadas planas da resposta, escondidas enquanto o Bob pensa (as colunas já descem durante a onda).
+// A seleção feita pela pessoa não entra: ela continua à vista.
+const ANSWER_FLAT_LAYERS = [
+  "choropleth-fill",
+  "choropleth-line",
+  "highlight-fill",
+  "highlight-line",
+  "measurement-fill",
+  "measurement-line",
+  "mapbiomas-raster-layer",
+];
+// Únicas camadas do deck.gl que continuam à vista durante o carregamento (o satélite decorativo).
+const SATELLITE_LAYER_IDS = new Set(["orbiting-satellite", "orbiting-satellite-trail"]);
 
 // Transição 2D ⇄ 3D: a altura das extrusões acompanha a inclinação da câmera (0 no plano, cheia
 // a partir de ~40°). Cada município tem um pequeno atraso próprio, tirado do código IBGE, para
@@ -2489,6 +2502,33 @@ export const MapCanvas: React.FC = () => {
     );
     updateFocusLine(map);
   }, [focusMode, focusTarget, mapReady]);
+
+  // Enquanto o Bob pensa, a visualização da resposta anterior fica escondida (só oculta, sem
+  // apagar os dados). Quando a resposta chega, aparece a visualização nova; se a resposta não
+  // trouxe nenhuma, a anterior volta como estava. As colunas do 3D já descem durante a onda (syncLift).
+  useEffect(() => {
+    const map = mapRef.current;
+    const overlay = overlayRef.current;
+    if (!map || !mapReady) return;
+    const hidden = loaderBusy;
+    const apply = () => {
+      for (const id of ANSWER_FLAT_LAYERS) {
+        if (!map.getLayer(id)) continue;
+        const want = hidden ? "none" : "visible";
+        if (map.getLayoutProperty(id, "visibility") !== want) map.setLayoutProperty(id, "visibility", want);
+      }
+    };
+    apply();
+    overlay?.setProps({
+      layerFilter: hidden ? ({ layer }: { layer: { id: string } }) => SATELLITE_LAYER_IDS.has(layer.id) : null,
+    } as never);
+    if (!hidden) return;
+    // Uma camada recriada durante o carregamento (o raster do MapBiomas, por exemplo) nasce visível.
+    map.on("styledata", apply);
+    return () => {
+      map.off("styledata", apply);
+    };
+  }, [loaderBusy, mapReady]);
 
   // Liga o carregamento quando uma pergunta fica pendente e desliga quando a resposta chega,
   // respeitando o tempo mínimo. (As nuvens ficam só na entrada vinda da landing: LandingHandoff.)
