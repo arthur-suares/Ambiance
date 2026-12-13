@@ -101,8 +101,9 @@ def test_frase_sem_formato_nao_inventa_grafico(frase):
 # --- A3/A4: nunca recusar; sem suporte -> mais próximo + UM aviso simples ------------------
 
 @pytest.mark.parametrize("frase, aviso", [
-    ("faz um mapa dos municípios", "Ainda não faço mapa, então mostrei em barras."),
-    ("gráfico de radar das empresas", "Ainda não faço radar, então mostrei em barras."),
+    ("faz um mapa dos municípios", "O painel não desenha mapas; aqui os mesmos números aparecem em barras. "
+                                   "O mapa fica no app, no botão “Ver no mapa” da resposta."),
+    ("gráfico de radar das empresas", "O painel ainda não tem gráfico de radar; os números aparecem em barras."),
 ])
 def test_pedido_sem_suporte_vira_o_mais_proximo_com_aviso(frase, aviso):
     escolha = detect(frase)
@@ -272,7 +273,7 @@ def test_pizza_dos_maiores_municipios_vira_pizza(monkeypatch, tmp_path):
     assert res.plan.requested_chart.requested == "pie"
     assert "Tipo de gráfico pedido pelo usuário: gráfico de pizza" in mensagens[0]
     assert res.plan.requested_chart.kind == "pie" and res.plan.requested_chart.notice is None
-    assert not any("Ainda não faço" in w for w in res.spec.warnings)
+    assert not any("O painel não desenha" in w or "O painel ainda não tem" in w for w in res.spec.warnings)
     assert res.spec.widgets[0].kind == "pie" and res.spec.widgets[0].valid
     assert '"type":"pie"' in res.html
 

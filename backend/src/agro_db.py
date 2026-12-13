@@ -481,6 +481,27 @@ def _country_coords() -> dict[str, tuple[str, list[float]]]:
     return {k: (v[0], v[1]) for k, v in cat.get("countries", {}).items()}
 
 
+_latest_flow_year_cache: dict[str, int] = {}
+
+
+def latest_flow_year(product: str) -> int | None:
+    """Último ano com rotas comerciais (Trase) do produto. None se o banco não responder."""
+    if product in _latest_flow_year_cache:
+        return _latest_flow_year_cache[product]
+    try:
+        with readonly_conn() as con:
+            with con.cursor() as cur:
+                cur.execute("SELECT MAX(ano) AS max_ano FROM gold.mv_rede_fluxos WHERE produto = %s", [product])
+                found = cur.fetchone()
+    except Exception:
+        return None
+    year = found["max_ano"] if found else None
+    if year is None:
+        return None
+    _latest_flow_year_cache[product] = int(year)
+    return int(year)
+
+
 def get_flows(
     product: str = "bovinos",
     year: int = 2022,

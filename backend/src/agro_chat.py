@@ -1,4 +1,7 @@
-"""Agente híbrido (PostgreSQL+PostGIS + RAG Jurídico) com emissão de MapSpec declarativo."""
+"""Agente híbrido (PostgreSQL+PostGIS + RAG Jurídico) com emissão de MapSpec declarativo.
+
+Ferramentas de dados: `query_agro_sql` (SQL livre nos schemas agro e gold) e as consultas prontas do Trase
+(carne bovina e soja, schema trase), definidas em src/agent.py e compartilhadas com o agente de dados do painel."""
 
 from __future__ import annotations
 
@@ -10,7 +13,13 @@ from math import isfinite
 from numbers import Real
 from typing import Any
 
-from src.agro_db import CHOROPLETH_METRICS, get_territories_summary, run_readonly_sql, search_municipalities
+from src.agro_db import (
+    CHOROPLETH_METRICS,
+    get_territories_summary,
+    latest_flow_year,
+    run_readonly_sql,
+    search_municipalities,
+)
 from src.config import LLM_EXTRA_PARAMS, LLM_MAX_TOKENS, LLM_MODEL
 from src.report_builder import build_markdown_report
 from src.slaughter_ranking import answer_slaughter_ranking, parse_slaughter_ranking
@@ -18,11 +27,23 @@ from src.temporal import METRICS, get_temporal
 
 MAX_TURNS = 4
 logger = logging.getLogger(__name__)
-_LAW_HINT_RE = re.compile(
-    r"\b(lei|leis|c[oó]digo|florestal|reserva\s+legal|app|car|pra|embargo|crime|licenciamento|"
-    r"obriga[cç][aã]o|obriga[cç][oõ]es|art\.?|artigo|norma|decreto|resolu[cç][aã]o)\b",
-    re.I,
+
+# Fonte de cada tabela consultada, pelo nome da tabela ou pelo prefixo da coluna no SQL.
+_SQL_SOURCES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\b(?:fato_inpe_deter|inpe_deter_\w+)\b", re.I), "INPE TerraBrasilis DETER"),
+    (re.compile(r"\bmapbiomas_\w+\b", re.I), "MapBiomas Coleção 11"),
+    (re.compile(r"\b(?:fato_seeg_emissoes|seeg_\w+)\b", re.I), "SEEG Coleção 14"),
+    (re.compile(r"\b(?:fato_comex_exportacoes|comex_\w+)\b", re.I), "MDIC Comex Stat"),
+    (re.compile(r"\b(?:mv_rede_fluxos|mv_cobertura_incerteza|trase_\w+)\b", re.I), "Trase"),
+    (re.compile(r"\bibge_\w+\b", re.I), "IBGE (PAM/PPM)"),
 )
+
+
+def sql_source_label(sql: str) -> str:
+    """Fontes dos dados lidos pelo SQL ("INPE TerraBrasilis DETER · MapBiomas Coleção 11"), ou ""."""
+    found = [name for pattern, name in _SQL_SOURCES if pattern.search(sql or "")]
+    return " · ".join(dict.fromkeys(found))
+
 
 SYSTEM_PROMPT = """\
 Você é o assistente analítico e socioambiental da plataforma Agro/Ambiance.
@@ -33,7 +54,7 @@ Você responde perguntas em português e constrói em tempo real um **Canvas Int
 4. Linha do Tempo e Dashboard, abastecidos pela ferramenta `set_temporal_view` e pelas consultas SQL.
 5. Relatórios estruturados editáveis (Markdown + gráficos + tabelas + PDF), gerados pela ferramenta `generate_report` quando o usuário pedir um relatório, dossiê, documento ou exportação em Markdown/PDF.
 
-Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça só uma visualização. Para exportações sem produto especificado, identifique as cadeias cobertas pelas consultas e informe que elas são um recorte. No Comex Stat, a UF corresponde ao domicílio fiscal do exportador. Para carne bovina fresca, refrigerada ou congelada, filtre os códigos 0201 e 0202. Para a cadeia bovina mais ampla, explicite os códigos e o conjunto de produtos consultado.
+Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça só uma visualização. Quando a pergunta pedir números (quanto, qual o maior, compare), escreva os números na resposta, com unidade, ano e rótulo [Dn]: o mapa e o dashboard não substituem os números no texto. Para exportações sem produto especificado, identifique as cadeias cobertas pelas consultas e informe que elas são um recorte. No Comex Stat, a UF corresponde ao domicílio fiscal do exportador. Para carne bovina fresca, refrigerada ou congelada, filtre os códigos 0201 e 0202. Para a cadeia bovina mais ampla, explicite os códigos e o conjunto de produtos consultado.
 
 ## Esquema disponível (somente leitura)
 - `gold.mv_territorio_municipal_ano` (chave: `ano`, `codigo_municipio_ibge`):
@@ -206,6 +227,82 @@ TOOLS = [
 ]
 
 
+TRASE_TOOLS_PROMPT = """
+## Consultas prontas do Trase (carne bovina e soja)
+- Para a cadeia da carne bovina ou da soja (rankings de municípios, exportadores e destinos, séries anuais, exposição ao desmatamento por bioma ou UF, compromissos de desmatamento zero, indicadores territoriais do Trase e instalações da soja), **prefira as consultas prontas** (`top_*`, `yearly_trend`, `deforestation_by_region`, `exposure_intensity_by_municipality`, `commitment_summary`, `territorial_metric` e as `soy_*`) a escrever SQL. Elas já aplicam as regras do Trase. Use `query_agro_sql` para as outras fontes ou quando nenhuma consulta pronta servir.
+- Ferramentas sem prefixo são da carne bovina; as `soy_*` são da soja. Se a pergunta não disser a cadeia e servir para as duas, diga qual usou ou responda para as duas.
+- Cada resultado começa com uma legenda (linhas "# "): cadeia, escopo, ano, agrupamento, ordenação, filtros, exclusões, unidades e notas. Ela é parte da evidência: só diga que algo é "o maior" numa métrica se o resultado estiver ordenado por ela, e diga o que ficou de fora do ranking.
+- Nos rankings, `order_by` é obrigatório: use a métrica que a pergunta pede ("maior exportador" = volume; "maior exposição" = exposição).
+- Exposição da cadeia num bioma ou UF vem de `deforestation_by_region` (carne) ou `soy_deforestation_by_biome` (soja); `territorial_metric`/`soy_territorial_metric` descrevem a região inteira (área, produção, desmatamento total).
+- Antes de filtrar por um nome dito pelo usuário (município, empresa, país), confirme a grafia com `find_entity`. Países e blocos estão em inglês nos dados ("China" -> "CHINA", "Estados Unidos" -> "UNITED STATES"); municípios, UFs e biomas em português, sem acento.
+- Sem ano informado, omita `year`: a consulta usa o mais recente com dados; diga qual foi.
+"""
+
+
+_SOY_CHECK_TTL = 60.0
+_soy_check: dict[str, float | bool] = {"ok": False, "at": float("-inf")}
+
+
+def _soy_available() -> bool:
+    """O banco da soja está carregado? "Sim" vale para o processo inteiro; "não" é conferido de novo a cada
+    minuto, para não pagar a conexão ao Postgres em toda pergunta quando ele está fora do ar."""
+    if _soy_check["ok"] or time.monotonic() - float(_soy_check["at"]) < _SOY_CHECK_TTL:
+        return bool(_soy_check["ok"])
+    from src.soy import queries as soy_queries
+
+    try:
+        ok = bool(soy_queries.is_available())
+    except Exception:
+        logger.warning("Não foi possível verificar o banco da soja.", exc_info=True)
+        ok = False
+    _soy_check.update(ok=ok, at=time.monotonic())
+    return ok
+
+
+def _trase_tool_defs() -> list[dict[str, Any]]:
+    """Consultas prontas do Trase (as mesmas do agente de dados do painel), sem o SQL livre e a busca de leis
+    de lá: aqui o SQL livre é o `query_agro_sql` e a busca de leis é a do agro. As da soja só entram quando o
+    banco da soja está carregado."""
+    from src.agent import QUERY_FUNCS, SOY_TOOLS
+    from src.agent import TOOLS as TRASE_DEFS
+
+    return [t for t in TRASE_DEFS + (SOY_TOOLS if _soy_available() else []) if t["name"] in QUERY_FUNCS]
+
+
+def _trase_query_names() -> set[str]:
+    from src.agent import QUERY_FUNCS
+
+    return set(QUERY_FUNCS)
+
+
+def _df_records(df: Any, limit: int = 100) -> list[dict[str, Any]]:
+    """Linhas do DataFrame em tipos do JSON (NaN vira None, tipos do numpy viram int/float)."""
+    return json.loads(df.head(limit).to_json(orient="records", force_ascii=False))
+
+
+def _run_trase_tool(name: str, inp: dict[str, Any], label: str) -> tuple[str, dict[str, Any] | None, int]:
+    """Roda uma consulta pronta do Trase. Devolve (texto para o LLM, tabela para o Canvas ou None, nº de linhas).
+    `find_entity` só confirma grafias: não vira tabela nem consome rótulo [Dn]."""
+    from src.agent import QUERY_FUNCS, _check_required, df_to_text
+
+    _check_required(name, inp)
+    df = QUERY_FUNCS[name](**inp)
+    text = df_to_text(df)
+    if name == "find_entity":
+        return text, None, len(df)
+    chain = "soja" if name.startswith("soy_") else "carne bovina"
+    table = {
+        "label": label,
+        "purpose": f"Trase, {chain}: {name}",
+        "columns": [str(c) for c in df.columns],
+        "rows": _df_records(df),
+        "row_limit": 100,
+        "at_limit": len(df) > 100,
+        "source": f"Trase ({chain})",
+    }
+    return f"Resultado [{label}]\n{text}", table, len(df)
+
+
 def _format_table_for_llm(cols: list[str], rows: list[dict[str, Any]], label: str, purpose: str) -> str:
     if not rows:
         return f"[{label}] {purpose}\n(0 linhas retornadas)"
@@ -219,11 +316,30 @@ def _format_table_for_llm(cols: list[str], rows: list[dict[str, Any]], label: st
 
 
 def _run_law_search(query: str, k: int) -> list[dict[str, Any]]:
-    from src.embeddings import embed_query
-    from src.vector_store import hybrid_search
+    """Mesma busca do agente de leis (src/rag.py): separa a parte jurídica de perguntas mistas,
+    divide comparações entre leis e traz os trechos vizinhos do mesmo artigo."""
+    from src.rag import retrieve
 
-    q_emb = embed_query(query)
-    return hybrid_search(query, q_emb, limit=k)
+    return retrieve(query, k=k)
+
+
+def _law_search_query(question: str, history: list[dict[str, Any]] | None) -> str:
+    """Consulta da busca de lei antes do agente: continuação curta leva a pergunta anterior junto,
+    como em `rag.answer`."""
+    from src.rag import _recent_turns
+
+    turns = _recent_turns(history, limit=1)
+    return f"{turns[-1][0]} {question}" if turns else question
+
+
+def _format_law_hits(hits: list[dict[str, Any]], law_sources: list[dict[str, Any]]) -> list[str]:
+    """Numera os trechos como [L1], [L2]... (continuando de `law_sources`) e os acrescenta às fontes."""
+    chunks_txt = []
+    for h in hits:
+        law_sources.append(h)
+        art = h["metadata"].get("artigo", "")
+        chunks_txt.append(f"[L{len(law_sources)}] {h['title']} (art. {art})\n{h['content']}")
+    return chunks_txt
 
 
 _UF_NAMES = {
@@ -383,15 +499,33 @@ def _format_view_context(view_context: dict[str, Any] | None) -> str:
     return "[Contexto atual do Canvas/mapa: " + "; ".join(parts) + "]\n\n"
 
 
+_HISTORY_MAX_MESSAGES = 6  # as últimas 3 trocas
+
+
+def _history_messages(history: list[Any]) -> list[tuple[Any, Any]]:
+    """Converte o histórico em (papel, texto).
+
+    O front e o agente de leis mandam as trocas como {"question", "answer"}; também aceita
+    {"role", "content"}. Troca sem resposta (pergunta que falhou) fica de fora.
+    """
+    out: list[tuple[Any, Any]] = []
+    for item in history:
+        if not isinstance(item, dict):
+            continue
+        if "question" in item or "answer" in item:
+            question, answer = item.get("question"), item.get("answer")
+            if isinstance(question, str) and question.strip() and isinstance(answer, str) and answer.strip():
+                out += [("user", question), ("assistant", answer)]
+            continue
+        out.append((item.get("role"), item.get("content")))
+    return out[-_HISTORY_MAX_MESSAGES:]
+
+
 def _sanitize_history(history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     if not isinstance(history, list):
         return []
     cleaned: list[dict[str, Any]] = []
-    for item in history[-6:]:
-        if not isinstance(item, dict):
-            continue
-        role = item.get("role")
-        content = item.get("content")
+    for role, content in _history_messages(history):
         if role not in ("user", "assistant") or not isinstance(content, str):
             continue
         text = content.strip()[:1500]
@@ -660,6 +794,69 @@ def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, 
     return spec
 
 
+_PRODUCT_LABELS = {"soja": "soja", "bovinos": "carne bovina"}
+
+_FLOWS_WORDS = re.compile(r" (?:arcos?|rotas?|fluxos?|destinos?) ")
+
+
+def _ensure_requested_flows(
+    question: str, map_spec: dict[str, Any], view_context: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Pedido de arcos/rotas/fluxo ("agora me mostre isso com os arcos") sem rotas no mapa final.
+
+    Num pedido de continuação o modelo às vezes só repete estado e ano (as rotas já pareciam
+    ligadas na tela) e o globo desligava os arcos. Liga as rotas; o produto vem da pergunta,
+    da tela atual ou do indicador do mapa. Sem mapa, parte do que está na tela.
+    """
+    q = _fold(question)
+    if not _FLOWS_WORDS.search(q) or map_spec.get("show_flows"):
+        return map_spec
+    vc = view_context if isinstance(view_context, dict) else {}
+    # "Isso com os arcos": o que está na tela continua (sem `metric`, o globo apagaria os municípios).
+    for key in ("metric", "year", "uf", "bioma"):
+        if vc.get(key) and not map_spec.get(key):
+            map_spec[key] = vc[key]
+    metric = str(map_spec.get("metric") or vc.get("metric") or "")
+    if " soja " in q:
+        product = "soja"
+    elif any(w in q for w in (" carne ", " bovin", " gado ")):
+        product = "bovinos"
+    elif vc.get("flow_product") in ("soja", "bovinos"):
+        product = vc["flow_product"]
+    elif "bovin" in metric:
+        product = "bovinos"
+    else:
+        product = "soja"
+    map_spec["show_flows"] = True
+    map_spec.setdefault("flow_product", product)
+    return map_spec
+
+
+def _adapt_flow_year(map_spec: dict[str, Any] | None) -> str | None:
+    """Rotas pedidas num ano que a Trase ainda não cobre: usa o último ano dela.
+
+    O mapa pode estar em 2025 (exportações do Comex), mas as rotas vão só até o último ano da
+    Trase. Grava esse ano em `flow_year` (o globo desenha as rotas com ele e mantém os municípios
+    no ano do mapa) e devolve o aviso a dar ao usuário; None quando não há o que ajustar.
+    """
+    if not map_spec or not map_spec.get("show_flows"):
+        return None
+    product = map_spec.get("flow_product") or "soja"
+    year = map_spec.get("year")
+    if not isinstance(year, int):
+        return None
+    latest = latest_flow_year(product)
+    if latest is None or year <= latest:
+        map_spec.pop("flow_year", None)
+        return None
+    map_spec["flow_year"] = latest
+    label = _PRODUCT_LABELS.get(product, product)
+    return (
+        f"As rotas de exportação de {label} (Trase) só vão até {latest}, então os arcos mostram {latest}, "
+        f"o ano mais recente que temos; os municípios continuam com os dados de {year}."
+    )
+
+
 def _asks_to_show(question: str) -> bool:
     """"Mostre/exiba/visualize X" pede para ver no globo, mesmo sem a palavra "mapa"."""
     return bool(re.search(r" (?:mostr|exib|visualiz)[a-z]* ", _fold(question)))
@@ -725,7 +922,11 @@ def _evaluate_views(
             if map_spec.get("show_deter"):
                 layers.append(f"alertas recentes de desmatamento por satélite ({'colunas em 3D' if map_spec.get('deter_mode') == 'hex' else 'pontos no mapa'})")
             if map_spec.get("show_flows"):
-                layers.append(f"rotas de exportação de {map_spec.get('flow_product') or 'produção rural'} para outros países")
+                flow_year = map_spec.get("flow_year")
+                layers.append(
+                    f"rotas de exportação de {map_spec.get('flow_product') or 'produção rural'} para outros países"
+                    + (f" (rotas de {flow_year}, o ano mais recente da Trase)" if flow_year else "")
+                )
             if map_spec.get("show_recent_fires"):
                 layers.append("focos de fogo detectados por satélite")
             if map_spec.get("show_facilities"):
@@ -970,6 +1171,15 @@ def _build_thinking_steps(
                 "title": f"Consultando base analítica ({tc.get('label', f'D{idx}')})",
                 "items": items_sql,
             })
+        elif name == "find_entity" or name in _trase_query_names():
+            label = tc.get("label") or "grafia"
+            steps.append({
+                "id": f"step-tool-{idx}",
+                "icon": "database",
+                "title": f"Consulta pronta do Trase ({label})",
+                "items": [{"text": f"{tc.get('summary') or name} — {tc.get('rows', 0)} linha(s) em {tc.get('seconds', 0)}s"
+                           + ("" if tc.get("ok") else " (a consulta retornou erro)")}],
+            })
         elif name == "search_laws":
             steps.append({
                 "id": f"step-tool-{idx}",
@@ -1190,7 +1400,10 @@ def ask_agro(
     view_context: dict[str, Any] | None = None,
     history: list[dict[str, Any]] | None = None,
     thinking: bool = False,
+    needs_law: bool = False,
 ) -> dict[str, Any]:
+    """Agente agro. Com `needs_law`, os trechos de lei são buscados antes do primeiro turno e entram na
+    mensagem do usuário já numerados [L1]...; o modelo ainda pode chamar `search_laws` para buscar mais."""
     slaughter = parse_slaughter_ranking(question)
     if slaughter is not None:
         return answer_slaughter_ranking(*slaughter)
@@ -1207,7 +1420,9 @@ def ask_agro(
         else "\n\n[Modo resposta rápida (Thinking DESATIVADO)]: responda de forma direta, simples e concisa "
         "(2 a 4 frases objetivas ou lista curta apenas com os números/fatos essenciais), sem prolixidade."
     )
-    system_blocks = [{"type": "text", "text": SYSTEM_PROMPT + mode_directive, "cache_control": {"type": "ephemeral"}}]
+    all_tools = TOOLS + _trase_tool_defs()
+    system_blocks = [{"type": "text", "text": SYSTEM_PROMPT + TRASE_TOOLS_PROMPT + mode_directive,
+                      "cache_control": {"type": "ephemeral"}}]
     thinking_params: dict[str, Any] = {} if thinking else {"thinking": {"type": "disabled"}}
     max_tok = min(LLM_MAX_TOKENS, 4096) if thinking else min(LLM_MAX_TOKENS, 1024)
     messages: list[dict[str, Any]] = [*_sanitize_history(history), {"role": "user", "content": user_content}]
@@ -1220,7 +1435,35 @@ def ask_agro(
     temporal = None
     report_payload: dict[str, Any] | None = None
     native_thoughts: list[str] = []
-    used_law_search = False
+
+    if needs_law:
+        law_q = _law_search_query(question, history)
+        t0 = time.perf_counter()
+        with llm_span("retrieve-documents", input_data={"query": law_q, "k": k_laws, "prefetch": True}) as sp:
+            try:
+                chunks_txt = _format_law_hits(_run_law_search(law_q, k=k_laws), law_sources)
+                tool_calls_log.append({
+                    "label": f"L1..L{len(law_sources)}", "name": "search_laws", "summary": law_q,
+                    "ok": True, "rows": len(chunks_txt), "seconds": round(time.perf_counter() - t0, 2),
+                    "output": law_q,
+                })
+                sp.set_output({"hits": len(chunks_txt), "laws": [h["title"] for h in law_sources[:6]]})
+                if chunks_txt:
+                    messages[-1]["content"] = (
+                        "[Trechos de lei já buscados para esta pergunta. Use-os na parte jurídica e cite como "
+                        "[L1], [L2]...; só chame search_laws se faltar algo.]\n\n"
+                        + "\n\n".join(chunks_txt)
+                        + "\n\n[Pergunta]\n"
+                        + user_content
+                    )
+            except Exception as exc:  # a resposta de dados não pode quebrar por causa da lei
+                logger.warning("Busca de lei antes do agente agro falhou: %s", exc)
+                tool_calls_log.append({
+                    "label": "L", "name": "search_laws", "summary": law_q,
+                    "ok": False, "rows": 0, "seconds": round(time.perf_counter() - t0, 2),
+                    "output": str(exc),
+                })
+                sp.set_output({"error": str(exc)})
 
     in_tokens = 0
     out_tokens = 0
@@ -1230,6 +1473,8 @@ def ask_agro(
     d_idx = 0
     final_text = ""
     stop_reason = ""
+
+    trase_names = {t["name"] for t in all_tools[len(TOOLS):]}
 
     def _with_tool_cache(tools_list: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not tools_list:
@@ -1241,13 +1486,10 @@ def ask_agro(
 
     for turn_idx in range(1, MAX_TURNS + 1):
         if temporal is not None:
-            turn_tools = (
-                [t for t in TOOLS if t["name"] == "search_laws"]
-                if (not used_law_search and _LAW_HINT_RE.search(question))
-                else []
-            )
+            # Série temporal já carregada: a lei, quando a pergunta precisa, já veio buscada antes.
+            turn_tools = []
         else:
-            turn_tools = TOOLS
+            turn_tools = all_tools
 
         req_kwargs: dict[str, Any] = {
             "model": LLM_MODEL,
@@ -1320,13 +1562,16 @@ def ask_agro(
                             code = r.get("codigo_municipio_ibge") or r.get("code")
                             if isinstance(code, str) and len(code) == 7 and code.isdigit() and code not in discovered_codes:
                                 discovered_codes.append(code)
-                        tables.append({"label": label, "purpose": purpose, "columns": cols, "rows": rows,
-                                       "row_limit": 100, "at_limit": len(rows) == 100})
+                        table = {"label": label, "purpose": purpose, "columns": cols, "rows": rows,
+                                 "row_limit": 100, "at_limit": len(rows) == 100}
+                        if source := sql_source_label(sql):
+                            table["source"] = source
+                        tables.append(table)
                         out_txt = _format_table_for_llm(cols, rows, label, purpose)
                         tool_calls_log.append({
                             "label": label, "name": name, "summary": purpose,
                             "ok": True, "rows": len(rows), "seconds": round(time.perf_counter() - t0, 2),
-                            "output": sql,
+                            "output": sql, "input": inp, "result": out_txt,
                         })
                         sp.set_output({"label": label, "rows": len(rows), "columns": cols, "sample": rows[:5]})
                     except Exception as exc:
@@ -1334,28 +1579,48 @@ def ask_agro(
                         tool_calls_log.append({
                             "label": label, "name": name, "summary": purpose,
                             "ok": False, "rows": 0, "seconds": round(time.perf_counter() - t0, 2),
-                            "output": f"{sql}\nErro: {exc}",
+                            "output": f"{sql}\nErro: {exc}", "input": inp, "result": out_txt,
                         })
                         sp.set_output({"label": label, "error": str(exc)})
                 tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out_txt})
 
+            elif name in trase_names:
+                is_data = name != "find_entity"
+                label = f"D{d_idx + 1}" if is_data else ""
+                with llm_span(f"tool:{name}", input_data=inp) as sp:
+                    try:
+                        out_txt, table, n_rows = _run_trase_tool(name, dict(inp), label)
+                        if table is not None:
+                            d_idx += 1
+                            tables.append(table)
+                        tool_calls_log.append({
+                            "label": label, "name": name, "summary": f"{name}({json.dumps(inp, ensure_ascii=False)})",
+                            "ok": True, "rows": n_rows, "seconds": round(time.perf_counter() - t0, 2),
+                            "input": inp, "result": out_txt,
+                        })
+                        sp.set_output({"label": label, "rows": n_rows})
+                    except Exception as exc:  # parâmetro errado ou Postgres fora do ar: o modelo corrige ou segue
+                        out_txt = f"Erro em {name}: {exc}"
+                        tool_calls_log.append({
+                            "label": label, "name": name, "summary": f"{name}({json.dumps(inp, ensure_ascii=False)})",
+                            "ok": False, "rows": 0, "seconds": round(time.perf_counter() - t0, 2),
+                            "input": inp, "result": out_txt,
+                        })
+                        sp.set_output({"error": str(exc)})
+                tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out_txt})
+
             elif name == "search_laws":
-                used_law_search = True
                 q = str(inp.get("query", question))
                 with llm_span("retrieve-documents", input_data={"query": q, "k": k_laws}) as sp:
                     try:
                         hits = _run_law_search(q, k=k_laws)
-                        chunks_txt = []
-                        for h in hits:
-                            law_sources.append(h)
-                            idx_l = len(law_sources)
-                            art = h["metadata"].get("artigo", "")
-                            chunks_txt.append(f"[L{idx_l}] {h['title']} (art. {art})\n{h['content']}")
+                        first_law = len(law_sources) + 1
+                        chunks_txt = _format_law_hits(hits, law_sources)
                         out_txt = "\n\n".join(chunks_txt) if chunks_txt else "Nenhum trecho jurídico encontrado."
                         tool_calls_log.append({
-                            "label": f"L1..L{len(law_sources)}", "name": name, "summary": q,
+                            "label": f"L{first_law}..L{len(law_sources)}", "name": name, "summary": q,
                             "ok": True, "rows": len(hits), "seconds": round(time.perf_counter() - t0, 2),
-                            "output": q,
+                            "output": q, "input": inp,
                         })
                         sp.set_output({"hits": len(hits), "laws": [h["title"] for h in hits[:6]]})
                     except Exception as exc:
@@ -1417,8 +1682,13 @@ def ask_agro(
                             if str(c).strip().isdigit() and len(str(c).strip()) == 7
                         ][:25]
                     map_spec.update(spec)
-                    sp.set_output(spec)
-                tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": "MapSpec atualizado no Canvas."})
+                    flow_note = _adapt_flow_year(map_spec)
+                    sp.set_output({**spec, **({"flow_year": map_spec["flow_year"]} if flow_note else {})})
+                map_result = "MapSpec atualizado no Canvas."
+                if flow_note:
+                    # O modelo conta ao usuário que as rotas são de outro ano, em vez de só dizer "pronto".
+                    map_result += f" Atenção, avise o usuário na resposta: {flow_note}"
+                tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": map_result})
 
             elif name == "generate_report":
                 with llm_span("tool:generate_report", input_data=inp) as sp:
@@ -1554,6 +1824,8 @@ def ask_agro(
                 for key in settings:
                     if key in guess:
                         map_spec.setdefault(key, guess[key])
+    if not law_sources_only(law_sources, tables, temporal):
+        map_spec = _ensure_requested_flows(question, map_spec or {}, view_context)
 
     if not tables and final_text:
         tables = extract_markdown_tables(final_text)
@@ -1568,7 +1840,7 @@ def ask_agro(
             "partes": s["metadata"].get("partes"),
             "excerpt": (s.get("content") or "")[:600],
             "url": s["url"],
-            "score": float(s["score"]),
+            "score": float(s.get("score") or 0.0),
             "semantic_rank": s.get("semantic_rank"),
             "keyword_rank": s.get("keyword_rank"),
         }
@@ -1609,6 +1881,11 @@ def ask_agro(
             if temporal:
                 available_views.append({"key": "data", "label": "Conferir dados", "summary": "Série temporal e recorte"})
             final_charts = []
+
+    # Vale também para o mapa montado sem a ferramenta (reserva) e para quando o modelo não avisou.
+    flow_note = _adapt_flow_year(final_map)
+    if flow_note and final_map and str(final_map["flow_year"]) not in (final_text or ""):
+        final_text = f"{final_text.rstrip()}\n\n{flow_note}" if final_text else flow_note
 
     if report_payload:
         available_views.append({

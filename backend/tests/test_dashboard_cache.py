@@ -219,6 +219,50 @@ def test_falha_e_painel_vazio_nao_sao_cacheados_e_tentam_de_novo(servidor):
     assert servidor.calls == 3  # as duas falhas anteriores não ficaram presas na memória
 
 
+def test_modo_assincrono_responde_na_hora_e_mostra_a_etapa(servidor, monkeypatch):
+    liberar = threading.Event()
+    chegou_na_etapa = threading.Event()
+
+    def fake_generate(question, *, chat_context=None, progress=None, **kw):
+        progress({"stage": "design", "step": 3, "total": 5, "text": "Montando o visual"})
+        chegou_na_etapa.set()
+        assert liberar.wait(5)
+        out = servidor.dir / "painel_async.html"
+        out.write_text("<html>painel</html>", encoding="utf-8")
+        return SimpleNamespace(output_path=out, spec=SimpleNamespace(title="Painel async", widgets=[object()]),
+                               plan=SimpleNamespace(dashboard_goal="meta"), domain="beef", seconds=2.0,
+                               revisions_used=1)
+
+    monkeypatch.setattr("src.dashboard.orchestrator.generate_dashboard", fake_generate)
+
+    st, inicio = _post(servidor.base, "/api/dashboard", {"question": PERGUNTA, "context": CTX_A, "async": True})
+    assert st == 202 and inicio["status"] == "running" and len(inicio["job_id"]) == 64
+
+    assert chegou_na_etapa.wait(5)
+    resp = servidor.base.get(f"/api/dashboard/status/{inicio['job_id']}")
+    assert resp.status_code == 202
+    assert resp.json() == {"status": "running", "job_id": inicio["job_id"], "stage": "design",
+                                "step": 3, "total": 5, "text": "Montando o visual"}
+
+    liberar.set()
+    for _ in range(100):
+        resp = servidor.base.get(f"/api/dashboard/status/{inicio['job_id']}")
+        if resp.status_code == 200:
+            break
+        time.sleep(0.05)
+    fim = resp.json()
+    assert fim["status"] == "done" and fim["url"] == "/dashboards/painel_async.html" and fim["revisions"] == 1
+
+    # De novo, já no cache: resposta pronta, sem trabalho novo.
+    st, cache = _post(servidor.base, "/api/dashboard", {"question": PERGUNTA, "context": CTX_A, "async": True})
+    assert st == 200 and cache["status"] == "done" and cache["cached"] is True
+
+
+def test_status_de_trabalho_inexistente_ou_invalido(servidor):
+    assert servidor.base.get("/api/dashboard/status/" + "0" * 64).status_code == 404
+    assert servidor.base.get("/api/dashboard/status/nao-e-hash").status_code == 400
+
+
 def test_pergunta_de_lei_nao_oferece_painel_nem_chama_o_dashboard(servidor, monkeypatch):
     import src.rag as rag
 

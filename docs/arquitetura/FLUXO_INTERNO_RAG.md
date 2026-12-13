@@ -71,36 +71,36 @@ Neste projeto há **dois tipos de acervo**, e cada um tem sua forma de recupera�
 
 ## 3. Mapa geral: as duas metades do RAG
 
-```mermaid
-flowchart TB
-    subgraph OFF["METADE 1: preparação (offline, roda uma vez)"]
-        direction TB
-        P1["HTML original do Planalto<br/>docs/leis/original/"] -->|"scripts/remove_revoked.py"| P2["HTML limpo, sem redação revogada<br/>docs/leis/*.htm + manifest.json"]
-        P2 -->|"law_parser.parse_law"| P3["Artigos + hierarquia<br/>(Título > Capítulo > Seção)"]
-        P3 -->|"law_parser.build_chunks"| P4["Chunks de até 480 tokens<br/>(artigos longos em partes de 256)"]
-        P4 -->|"embeddings.embed_passages"| P5["Vetores 1024d normalizados"]
-        P5 -->|"vector_store.upsert_document"| P6[("PostgreSQL<br/>documents + chunks<br/>HNSW + GIN")]
-    end
+O RAG tem duas metades. A primeira prepara a base de leis uma vez. A segunda usa essa base a cada pergunta.
 
-    subgraph ON["METADE 2: atendimento (online, a cada pergunta)"]
-        direction TB
-        Q["Pergunta do usuário"] --> R["Roteamento<br/>(front e back)"]
-        R --> RET["Recuperação<br/>busca híbrida + RRF"]
-        RET --> P6
-        R --> SQL["Consultas SQL<br/>(Postgres)"]
-        RET --> CTX["Contexto com rótulos<br/>[L1], [L2]..."]
-        SQL --> CTX2["Tabelas com rótulos<br/>[D1], [D2]..."]
-        CTX --> LLM["LLM (Claude via OpenRouter)"]
-        CTX2 --> LLM
-        LLM --> A["Resposta com citações<br/>+ fontes, mapa, dashboard"]
-    end
+**Metade 1: preparação** (offline, roda na instalação ou quando uma lei muda; seção 4)
+
+```mermaid
+flowchart LR
+    P1["HTML das leis<br/>(Planalto)"] --> P2["Tira o texto<br/>revogado"] --> P3["Separa em<br/>artigos"] --> P4["Corta em<br/>chunks"] --> P5["Gera os<br/>embeddings"] --> P6[("Postgres<br/>documents + chunks")]
 ```
+
+**Metade 2: atendimento** (online, a cada pergunta; seção 5)
+
+```mermaid
+flowchart LR
+    Q["Pergunta"] --> R{"Leis ou<br/>dados?"}
+    R -->|"leis"| L["Busca híbrida<br/>nas leis"]
+    R -->|"dados"| G["Agente: SQL<br/>+ busca nas leis"]
+    L --> LLM["LLM escreve<br/>com citações"]
+    G --> LLM
+    LLM --> A["Resposta + fontes<br/>(+ mapa e dashboard)"]
+```
+
+As duas metades se encontram no Postgres: a busca nas leis da metade 2 lê a tabela `chunks` que a metade 1 gravou.
+O caminho de dados também consulta os schemas `agro` e `trase`, que não têm embeddings.
 
 ---
 
 ## 4. Metade 1 (offline): como as leis viram um índice pesquisável
 
-Comandos envolvidos (em ordem):
+Esta metade roda só na instalação, ou quando uma lei é adicionada ou alterada. Os comandos, rodados de `backend/`
+e nesta ordem, são:
 
 ```bash
 python scripts/remove_revoked.py            # limpa os HTML
@@ -108,6 +108,11 @@ python -m src.cli init-vector-db            # cria tabelas e índices no Postgre
 python -m src.cli ingest-laws               # divide, vetoriza e grava
 python -m src.cli vector-stats              # confere documentos e chunks
 ```
+
+> [!NOTE]
+> O [src/cli.py](../../backend/src/cli.py) não é usado para conversar com o sistema; para isso existe a interface
+> web. Ele continua sendo o único jeito de rodar as tarefas de preparação acima, além de `build-db` (carrega os
+> dados do Trase) e `create-readonly-user` (cria o usuário somente leitura do SQL gerado pelo LLM).
 
 ### 4.1 Limpeza: tirar o texto revogado
 
@@ -167,7 +172,7 @@ a) 80% (oitenta por cento), no imóvel situado em área de florestas;
 
 O cabeçalho ajuda duas vezes: o embedding "sabe" de que lei e capítulo o texto é, e o LLM recebe o contexto junto.
 
-**Regras de tamanho** (constantes em [src/ingest_laws.py](../../backend/src/ingest_laws.py#L19-L24)):
+**Regras de tamanho** (constantes em [src/ingest_laws.py](../../backend/src/ingest_laws.py#L20-L24)):
 
 | Situação | O que acontece |
 |---|---|
@@ -246,70 +251,129 @@ pela metade.
 
 ## 5. Metade 2 (online): a viagem de uma pergunta
 
-### 5.1 Os caminhos de entrada
+### 5.1 Resumo em 4 passos
 
-O backend ([src/web.py](../../backend/src/web.py), FastAPI) tem dois endpoints de conversa, e o `/api/ask` tem vários "modos".
-Todos usam a mesma base de leis, mas montam o fluxo de jeitos diferentes:
+Toda pergunta passa pelos mesmos quatro passos:
+
+```mermaid
+flowchart LR
+    A["1. Escolher<br/>o caminho"] --> B["2. Tentar<br/>um atalho"] --> C["3. Buscar<br/>as fontes"] --> D["4. Gerar a resposta<br/>com citações"]
+```
+
+1. **Escolher o caminho:** a pergunta é sobre leis ou sobre dados?
+2. **Tentar um atalho:** se a mesma pergunta já foi respondida, devolve a resposta salva e para aqui.
+3. **Buscar as fontes:** trechos de lei (busca híbrida, seção 6) e/ou números (SQL).
+4. **Gerar a resposta:** o LLM escreve usando só essas fontes e cita cada uma.
+
+As subseções abaixo detalham cada passo.
+
+### 5.2 Passo 1: escolher o caminho
+
+O frontend pergunta ao backend: "esta pergunta é sobre o quê?". Só existem dois caminhos no chat:
 
 ```mermaid
 flowchart TD
-    U["Usuário digita no frontend"] --> D{"detectAskMode()<br/>frontend/src/api/ambianceClient.ts"}
-    D -->|"termos de lei e nenhum termo de dados"| L["POST /api/ask<br/>mode = laws"]
-    D -->|"caso contrário"| G["POST /api/ask<br/>mode = agro"]
-
-    L --> C1{"Cache / replay?"}
-    G --> C1
-    C1 -->|"sim"| HIT["Devolve resposta salva"]
-    C1 -->|"não, mode=laws"| RA["rag.answer()<br/>RAG clássico só de leis"]
-    C1 -->|"não, mode=agro"| AG["agro_chat.ask_agro()<br/>agente Postgres/PostGIS + leis + mapa"]
-    C1 -->|"não, mode=agent (padrão da API)"| AS["agent.ask()<br/>agente Trase + leis"]
-
-    CH["POST /api/chat"] --> PIPE["pipeline.chat.handle_message()<br/>monitor de entrada → orquestrador →<br/>agent.ask / dashboard → monitor de saída"]
+    P["Pergunta do usuário"] --> Q{"É sobre o quê?"}
+    Q -->|"o que a lei diz"| L["Caminho LEIS<br/>(mode = laws)"]
+    Q -->|"dados ou conceito geral"| G["Caminho AGRO<br/>(mode = agro)"]
 ```
 
-| Caminho | Função principal | Quem usa | O que faz com as leis |
+| A pergunta é... | Exemplo | Caminho | Quem responde |
 |---|---|---|---|
-| `/api/ask` `mode=laws` | [`rag.answer`](../../backend/src/rag.py#L401-L488) | frontend, quando a pergunta é só jurídica | RAG clássico: recupera, monta o contexto, chama o LLM uma vez |
-| `/api/ask` `mode=agro` | [`agro_chat.ask_agro`](../../backend/src/agro_chat.py#L1048-L1514) | frontend (padrão para perguntas com dados) | Agente com até 4 turnos; a ferramenta `search_laws` faz uma busca híbrida simples |
-| `/api/ask` `mode=agent` | [`agent.ask`](../../backend/src/agent.py#L847-L969) | API/CLI (`python -m src.cli ask`) | Agente com até 10 turnos; `search_laws` usa a recuperação completa (multi-consulta + RRF) |
-| `/api/chat` | [`pipeline.chat.handle_message`](../../backend/src/pipeline/chat.py#L145-L539) | Studio de dashboards | Monitores + orquestrador; delega perguntas ao `agent.ask` |
+| sobre o que a lei diz | "Qual a multa por desmatar reserva legal?" | **leis** | [`rag.answer`](../../backend/src/rag.py#L425-L516): o RAG clássico |
+| sobre dados | "Quais municípios mais desmataram em 2022?" | **agro** | [`agro_chat.ask_agro`](../../backend/src/agro_chat.py): um agente que consulta SQL, leis e mapa |
+| sobre dados e lei | "Quanto desmatou no Pará e qual a multa?" | **agro** | o mesmo agente, que recebe os trechos de lei já buscados |
+| um conceito geral | "O que é o PRODES?" | **agro** | o mesmo agente, respondendo só em texto |
 
-**Como o front escolhe o modo** (`detectAskMode`): se a pergunta tem termos jurídicos (`lei`, `artigo`,
-`código florestal`, `reserva legal`, `multa`, `decreto`...) e **nenhum** termo de dados (`soja`, `rebanho`,
-`desmatamento`, `município`, `ranking`...), vai para `laws`. Caso contrário, vai para `agro`. Se o usuário ativar
-só o plugin "leis", o modo é `laws`.
+**Quem decide** é o roteador [src/ask_router.py](../../backend/src/ask_router.py), chamado pelo endpoint
+`POST /api/ask/route`. Ele tenta, nesta ordem:
 
-### 5.2 Atalhos antes de gastar tokens
+1. **Regra:** a pergunta pede mapa, gráfico ou dashboard? Então é **agro**, com globo. Não custa nada. Se ela
+   também precisa de lei, o `/api/ask` descobre depois, perguntando ao LLM só isso (`classify_needs`).
+2. **LLM:** uma chamada curta responde duas perguntas de sim ou não: `needs_law` (precisa do que a lei diz?) e
+   `needs_data` (precisa de dados?). Só lei vai para **leis**; o resto vai para **agro**, e o globo abre quando
+   precisa de dados. Se houver uma pergunta anterior, ela vai junto, para entender continuações como "e em 2022?".
+3. **Plano B:** se o LLM falhar ou demorar mais de 8 s, vale uma regra por palavras-chave. Tem palavra de lei
+   (`lei`, `artigo`, `multa`, `reserva legal`...) e nenhuma palavra de dados (`soja`, `município`, `ranking`...)?
+   Então é **leis**. Senão, é **agro**, sem lei buscada antes (o agro ainda pode chamar `search_laws`).
 
-Em [`api_ask`](../../backend/src/web.py#L890-L1117), antes de chamar qualquer LLM:
+Se o usuário ativar só o plugin "leis", o caminho é sempre **leis**.
 
-1. **Sessão por cookie** HttpOnly (`ambiance_sid`) e checagem de CSRF.
-2. **Replay** (`ASK_REPLAY`): devolve respostas gravadas em `data/respostas_gravadas/`, útil para testar a
-   interface sem custo.
-3. **Cache em memória**: a chave é modo + domínio + k + thinking + pergunta normalizada + contexto do mapa +
-   histórico. Um acerto devolve `cached_response: true` e `seconds: 0`.
-4. **Atalho de mapa** (`direct_map_answer`, só no modo `agro`): pedidos simples de visualização são resolvidos
-   sem LLM.
+> [!NOTE]
+> O roteador devolve `agent` (`laws` ou `agro`), `needs_law`, `needs_data` e `visual` (mergulhar no globo). No
+> modo agro, o front repassa `needs_law` ao `/api/ask`; com ele, o agro recebe os trechos de lei antes do primeiro
+> turno. O campo antigo `route` (`laws`, `answer` ou `map`) continua só por compatibilidade.
 
-### 5.3 Roteamento por domínio (backend)
+### 5.3 Passo 2: atalhos
 
-Arquivo: [src/soy/routing.py](../../backend/src/soy/routing.py) (função [`route_question`](../../backend/src/soy/routing.py#L12-L107))
+Antes de gastar tokens, o sistema procura uma resposta pronta. Se achar, devolve na hora:
 
-É um classificador **determinístico** (sem LLM), feito de listas de palavras-chave aplicadas ao texto sem acentos
-e em minúsculas:
+| Atalho | Onde | Quando funciona |
+|---|---|---|
+| **Resposta da landing** | navegador (`sessionStorage`) | A landing já respondeu essa mesma pergunta há menos de 5 minutos |
+| **Replay** | `data/respostas_gravadas/` | Modo de teste ligado (`ASK_REPLAY`): reaproveita respostas gravadas, sem custo |
+| **Cache** | memória do servidor | Mesma pergunta, mesmo modo e mesmo histórico de antes |
+| **Atalho de mapa** | [`direct_map_answer`](../../backend/src/agro_chat.py#L484-L584) | Caminho agro, pedido simples de visualização ("mostre o mapa de soja"): resolvido sem LLM |
 
-| Tem termos de lei? | Tem soja/carne? | Domínio | Recuperação sugerida |
+Esses passos ficam em [`api_ask`](../../backend/src/web.py#L866-L1137), que antes também confere a sessão (cookie
+`ambiance_sid`) e o CSRF.
+
+### 5.4 Passos 3 e 4: buscar e responder
+
+Aqui os dois caminhos se separam de verdade.
+
+**Caminho leis: busca uma vez, responde uma vez.** O código sempre faz a busca, e o LLM só escreve.
+
+```mermaid
+flowchart LR
+    A["Pergunta"] --> B["Busca híbrida<br/>nas leis"] --> C["6 trechos<br/>[1] a [6]"] --> D["LLM escreve<br/>citando [n]"]
+```
+
+**Caminho agro: o LLM decide o que buscar.** Ele trabalha num loop de até 4 rodadas. Em cada rodada, escolhe uma
+ferramenta (SQL, busca nas leis, mapa...), recebe o resultado e decide se precisa de mais alguma coisa.
+
+```mermaid
+flowchart LR
+    A["Pergunta"] --> B["LLM escolhe<br/>uma ferramenta"] --> C["Ferramenta roda<br/>(SQL, leis, mapa)"] --> D{"Precisa<br/>de mais?"}
+    D -->|"sim"| B
+    D -->|"não"| E["LLM escreve<br/>citando [D1], [L1]"]
+```
+
+O resto do documento detalha essas peças: a busca híbrida (seção 6), os ajustes antes e depois da busca
+(seção 7), a geração (seção 8) e o agente (seção 9).
+
+### 5.5 Outros caminhos (fora do chat principal)
+
+O chat do frontend usa só os caminhos **leis** e **agro**. A API tem mais três, usados em outros lugares:
+
+| Caminho | Função | Quem usa | Diferença |
 |---|---|---|---|
-| sim | sim | `mixed` | `hybrid` |
-| sim | não | `law` | `document` |
-| não | soja **e** carne | `mixed` | `structured` |
-| não | só soja | `soy` | `document` (se conceitual), `structured` (se quantitativa) ou `hybrid` |
-| não | só carne | `beef` | `structured` |
-| não | não | `auto` | `hybrid` |
+| `/api/ask` `mode=agent` | [`agent.ask`](../../backend/src/agent.py#L847-L969) | Requisições à API que não informam o modo (é o padrão) | Agente de até 10 rodadas, com a busca nas leis mais completa (seção 9) |
+| `/api/ask` `mode=map` | [`map_chat.ask_map`](../../backend/src/map_chat.py#L111-L145) | Mapa de fluxos da soja | Se a pergunta tiver uma parte jurídica, chama o `rag.answer` e anexa um "Contexto documental" |
+| `/api/chat` | [`pipeline.chat.handle_message`](../../backend/src/pipeline/chat.py#L145-L539) | Studio de dashboards | Passa por monitores de entrada e saída e delega a pergunta ao `agent.ask` |
 
-O domínio serve de **dica**. No `rag.answer` ele escolhe o *system prompt*; no `agent.ask` vira uma linha de
-"Roteamento" no prompt e, se for `mixed`, ativa o **Agente Decompositor** (seção 9.2). O agente nunca perde
-ferramentas por causa do roteamento.
+### 5.6 Uma dica extra: o domínio
+
+Depois de escolhido o caminho, uma segunda classificação, bem mais simples, marca o **assunto** da pergunta. É feita
+por [`soy.routing.route_question`](../../backend/src/soy/routing.py#L12-L107), só com palavras-chave e sem LLM. Não
+confunda com o roteador do passo 1: aquele escolhe o caminho, este só dá uma dica dentro do caminho.
+
+| Tem termos de lei? | Fala de soja ou carne? | Domínio |
+|---|---|---|
+| sim | sim | `mixed` |
+| sim | não | `law` |
+| não | soja **e** carne | `mixed` |
+| não | só soja | `soy` |
+| não | só carne | `beef` |
+| não | não | `auto` |
+
+Para que serve:
+
+- no `rag.answer`, escolhe o *system prompt* (leis, soja, carne ou misto);
+- no `agent.ask`, vira uma linha de "Roteamento" no prompt. Se for `mixed`, ativa o **Agente Decompositor**
+  (seção 9.2), que separa a parte de dados da parte jurídica.
+
+O domínio nunca tira ferramentas do agente.
 
 ---
 
@@ -423,20 +487,41 @@ O SQL inteiro (semântico, lexical, fusão e JOIN com os metadados) roda **numa 
 
 A função [`rag.retrieve`](../../backend/src/rag.py#L331-L386) envolve a busca híbrida com três técnicas.
 
+Como ler o diagrama: em cada caixa, a linha em **negrito** diz **o que a etapa faz**, e a linha em `código` é **a
+função que faz isso**. Os losangos são decisões. O losango sem função é só um `if` dentro do próprio `retrieve`.
+
 ```mermaid
 flowchart TD
-    Q["Pergunta"] --> M{"Pergunta mista?<br/>split_mixed_question"}
-    M -->|"sim (dados + lei)"| X["extract_legal_subqueries<br/>1 a N subconsultas jurídicas limpas"]
-    X --> RM["retrieve_multi<br/>1 hybrid_search por subconsulta"]
-    RM --> F["fuse_chunk_lists<br/>RRF multi-consulta + máx. 2 partes por artigo"]
-    M -->|"não (só lei)"| DQ["decompose_legal_query<br/>comparações, várias perguntas, 'tanto...quanto'"]
-    DQ -->|"1 consulta"| H1["hybrid_search"]
-    DQ -->|"várias"| HN["hybrid_search por parte<br/>+ intercalação round-robin<br/>+ diversidade de normas"]
-    H1 --> S["_expand_siblings<br/>recompõe artigos divididos"]
+    Q["Pergunta"] --> M{"<b>A pergunta mistura<br/>dados e lei?</b><br/><code>split_mixed_question()</code>"}
+
+    M -->|"sim"| X["<b>Separa só a parte jurídica e<br/>gera de 1 a N subconsultas limpas</b><br/><code>extract_legal_subqueries()</code>"]
+    X --> RM["<b>Faz uma busca híbrida<br/>para cada subconsulta</b><br/><code>retrieve_multi()</code>"]
+    RM --> F["<b>Junta as listas com RRF<br/>(máx. 2 partes por artigo)</b><br/><code>fuse_chunk_lists()</code>"]
+
+    M -->|"não"| DQ["<b>Quebra comparações e<br/>perguntas múltiplas</b><br/><code>decompose_legal_query()</code>"]
+    DQ --> V{"<b>Virou mais de<br/>uma consulta?</b>"}
+    V -->|"não"| H1["<b>Faz uma busca híbrida</b><br/><code>hybrid_search()</code>"]
+    V -->|"sim"| HN["<b>Faz uma busca por parte e<br/>intercala os resultados</b><br/><code>_interleave_candidates()</code>"]
+    H1 --> S["<b>Completa artigos divididos<br/>com o caput e as partes vizinhas</b><br/><code>_expand_siblings()</code>"]
     HN --> S
-    F --> OUT["Top-k chunks (padrão k = 6)"]
+
+    F --> OUT["Top-k trechos (k = 6)"]
     S --> OUT
 ```
+
+| Etapa | O que acontece | Função | Detalhes |
+|---|---|---|---|
+| Detectar pergunta mista | Verifica se a pergunta tem uma parte de dados e uma parte jurídica | `split_mixed_question` | 7.1 |
+| Gerar subconsultas jurídicas | Tira termos da cadeia produtiva, resolve "nesse bioma" e acrescenta expansões fixas | `extract_legal_subqueries` | 7.1 |
+| Buscar por subconsulta | Uma busca híbrida (seção 6) para cada subconsulta | `retrieve_multi` → `hybrid_search` | 7.2 |
+| Fundir as listas | RRF entre as listas; no máximo 2 partes do mesmo artigo | `fuse_chunk_lists` | 7.2 |
+| Decompor pergunta jurídica | "Diferença entre X e Y", "pergunta 1? e pergunta 2?", "tanto X quanto Y" | `decompose_legal_query` | 7.1 |
+| Intercalar resultados | Pega o 1º de cada lista, depois o 2º... e põe o melhor trecho de cada norma na frente | `_interleave_candidates`, `_diversify_subquery_laws` | 7.2 |
+| Completar artigos divididos | Se achou só a parte 3/5 de um artigo, traz o caput e as partes vizinhas | `_expand_siblings` | 7.3 |
+
+> [!NOTE]
+> O caminho da pergunta mista não passa por `_expand_siblings`. Nele, se a busca achar só uma parte de um artigo
+> dividido, o LLM recebe só essa parte, sem o caput.
 
 ### 7.1 Decomposição de perguntas
 
@@ -517,6 +602,15 @@ Pergunta: Qual o percentual de reserva legal na Amazônia?
 
 No agente (seção 9), o atributo é `rotulo="L1"` em vez de `indice="1"`, e o LLM cita `[L1]`.
 
+**Continuação de conversa.** O `rag.answer` recebe o `history` enviado pelo front e usa as **2 últimas trocas**
+([`_recent_turns`](../../backend/src/rag.py#L401-L411), com a pergunta cortada em 600 caracteres e a resposta em 1.200):
+
+- **Na busca:** uma pergunta curta como "e no Cerrado?" não acha nada sozinha. Por isso a consulta enviada a
+  `retrieve` é a pergunta anterior + a atual. A pergunta atual, sozinha, é a que vai para o LLM.
+- **No prompt:** antes de `<documentos>`, entra um bloco "Conversa anterior (use só para entender a pergunta atual;
+  cite apenas os trechos abaixo)", montado por [`_conversation_block`](../../backend/src/rag.py#L414-L422). O
+  histórico ajuda a entender a pergunta, mas não pode servir de fonte de citação.
+
 ### 8.2 O system prompt jurídico
 
 Definido em [`LAW_SYSTEM_PROMPT`](../../backend/src/rag.py#L22-L49). As regras principais:
@@ -586,7 +680,7 @@ sequenceDiagram
     A-->>U: resposta + tool_calls + law_sources
 ```
 
-**Ferramentas disponíveis** (definidas em [src/agent.py](../../backend/src/agent.py#L169-L406)):
+**Ferramentas disponíveis** (definidas em [src/agent.py](../../backend/src/agent.py#L170-L407)):
 
 | Grupo | Ferramentas | Banco |
 |---|---|---|
@@ -598,12 +692,12 @@ sequenceDiagram
 ### 9.2 O Agente Decompositor (perguntas mistas)
 
 Quando o domínio é `mixed`, antes do loop o sistema faz **uma chamada extra** ao LLM com a ferramenta forçada
-`create_retrieval_plan` ([`decompose_question`](../../backend/src/agent.py#L612-L641)). Ela devolve até 6 subconsultas
+`create_retrieval_plan` ([`decompose_question`](../../backend/src/agent.py#L613-L642)). Ela devolve até 6 subconsultas
 classificadas em `soy_data`, `beef_data` ou `legislation`. A regra principal do prompt: a subconsulta jurídica
 **não pode** conter empresas, volumes, anos de safra nem termos da cadeia, para não poluir os embeddings.
 
-O plano passa por [`validate_retrieval_plan`](../../backend/src/agent.py#L532-L609) (remove duplicatas e itens inválidos e
-completa o lado que faltar). Se o LLM falhar, entra [`build_fallback_plan`](../../backend/src/agent.py#L480-L529), feito de
+O plano passa por [`validate_retrieval_plan`](../../backend/src/agent.py#L533-L610) (remove duplicatas e itens inválidos e
+completa o lado que faltar). Se o LLM falhar, entra [`build_fallback_plan`](../../backend/src/agent.py#L481-L530), feito de
 regras e sem LLM. As subconsultas jurídicas ficam guardadas na sessão e são **injetadas na primeira chamada de
 `search_laws`**.
 
@@ -634,13 +728,16 @@ para **não tentar de novo** e responder sem as leis, avisando o usuário.
 
 ### 9.5 O agente "agro" (frontend)
 
-[`ask_agro`](../../backend/src/agro_chat.py#L1048-L1514) segue a mesma ideia com outro conjunto de ferramentas:
+[`ask_agro`](../../backend/src/agro_chat.py) segue a mesma ideia com outro conjunto de ferramentas:
+as consultas prontas do Trase da tabela acima (carne bovina, soja e `find_entity`, sem `run_sql`/`run_soy_sql`),
 `query_agro_sql` (Postgres/PostGIS, schemas `agro` e `gold`), `search_laws`, `set_map_view` (MapSpec para o mapa
 deck.gl), `set_temporal_view` (linha do tempo) e `generate_report`. Diferenças importantes:
 
 - **até 4 turnos**, com *prompt caching* no system prompt e nas ferramentas;
-- o `search_laws` daqui chama [`_run_law_search`](../../backend/src/agro_chat.py#L221-L226), que é **uma única**
-  `hybrid_search` com a query do LLM (sem multi-consulta nem partes irmãs);
+- o `search_laws` daqui chama `_run_law_search`, que usa o mesmo `rag.retrieve` do caminho de leis (separação
+  da parte jurídica de perguntas mistas, decomposição e partes irmãs);
+- com `needs_law`, os trechos de lei são buscados **antes** do primeiro turno e entram na mensagem do usuário já
+  numerados `[L1]`, `[L2]`…; o modelo só chama `search_laws` se faltar algo;
 - se o loop acabar sem texto, há uma **síntese de reserva** (nova chamada só com as evidências) e, em último caso,
   um resumo calculado em código (`used_fallback_answer = true`);
 - depois da resposta, o sistema monta o mapa, o dashboard e as "views" disponíveis a partir das evidências.
@@ -723,33 +820,43 @@ deck.gl), `set_temporal_view` (linha do tempo) e `generate_report`. Diferenças 
 
 ## 13. Como inspecionar e depurar cada etapa
 
-```bash
-# Quantos documentos e chunks estão indexados, e com qual modelo
-python -m src.cli vector-stats
-
-# Só a recuperação, sem LLM: veja score, semantic_rank e keyword_rank de cada trecho
-python -m src.cli search "percentual de reserva legal na Amazônia" --limit 6
-python -m src.cli search "percentual de reserva legal na Amazônia" --mode semantic
-
-# RAG clássico só de leis, mostrando o contexto enviado ao LLM
-python -m src.cli ask "O que é reserva legal?" --laws-only --show-context
-
-# Agente completo (dados + leis)
-python -m src.cli ask "Quais grupos exportaram mais soja em 2022 e o que a lei exige de reserva legal no Cerrado?"
-```
-
-No Python, para ver cada peça isolada:
+Para ver cada peça isolada, abra um Python dentro de `backend/` (com o Postgres no ar) e chame as funções
+diretamente:
 
 ```python
+from src import vector_store
+from src.embeddings import embed_query
 from src.fts_query import extract_terms, extract_legal_subqueries, split_mixed_question
-from src.rag import decompose_legal_query, retrieve
+from src.rag import answer, build_context, decompose_legal_query, retrieve
 
+# Quantos documentos e chunks estão indexados, e com qual modelo
+vector_store.stats()
+
+# Só a busca híbrida, sem LLM: veja score, semantic_rank e keyword_rank de cada trecho
+pergunta = "percentual de reserva legal na Amazônia"
+for c in vector_store.hybrid_search(pergunta, embed_query(pergunta), limit=6):
+    print(c["title"], c["metadata"].get("artigo"), round(c["score"], 4), c["semantic_rank"], c["keyword_rank"])
+
+# Só o canal semântico, para comparar
+vector_store.semantic_search(embed_query(pergunta), 6)
+
+# Etapas antes da busca
 extract_terms("Qual a multa por desmatar reserva legal segundo o Decreto 6.514/2008?")
 split_mixed_question("Quanto a soja exportou do Cerrado em 2022 e o que a lei exige nesse bioma?")
 extract_legal_subqueries("Qual a multa por desmatar em reserva legal?")
 decompose_legal_query("Qual a diferença entre APP e reserva legal?")
-[(c["title"], c["metadata"]["artigo"], round(c["score"], 4)) for c in retrieve("O que é reserva legal?")]
+
+# Recuperação completa (decomposição + partes irmãs) e o contexto exato que vai para o LLM
+trechos = retrieve("O que é reserva legal?")
+print(build_context(trechos))
+
+# RAG clássico de ponta a ponta (chama o LLM)
+r = answer("O que é reserva legal?")
+print(r.text)
 ```
+
+Para ver o fluxo completo como o usuário vê, use a interface web. Depois, abra o trace da requisição no painel
+`/admin` ou no Langfuse (seção 11.2): cada etapa aparece ali, com tokens e tempo.
 
 Avaliação sistemática da recuperação jurídica: [eval/legal_eval.py](../../backend/eval/legal_eval.py) e
 [eval/diagnostico_busca.py](../../backend/eval/diagnostico_busca.py), com rodadas salvas em `eval/resultados/rag_juridico/`.
@@ -760,19 +867,26 @@ Avaliação sistemática da recuperação jurídica: [eval/legal_eval.py](../../
 
 Pontos que valem atenção ao estudar ou evoluir o código:
 
-1. **Três implementações de `search_laws` com profundidades diferentes.**
-   - `rag.answer` → `retrieve` completo (decomposição + intercalação + partes irmãs);
+1. **Duas implementações de `search_laws` com profundidades diferentes.**
+   - `rag.answer` e `agro_chat.ask_agro` (os dois caminhos do frontend) → `retrieve` completo (decomposição +
+     intercalação + partes irmãs);
    - `agent.ask` → `retrieve_multi` (subconsultas + expansões + RRF multi-consulta + regiões descobertas), **sem**
-     a expansão de partes irmãs;
-   - `agro_chat.ask_agro` (o caminho padrão do frontend para perguntas com dados) → **uma** `hybrid_search` simples.
+     a expansão de partes irmãs.
 
-   Uma mesma pergunta jurídica pode, portanto, trazer trechos diferentes conforme o modo.
+   Uma mesma pergunta jurídica pode, portanto, trazer trechos diferentes conforme o modo. O `map_chat.ask_map`
+   não tem implementação própria: ele reaproveita o `rag.answer` inteiro.
 2. **Peso lexical baixo (0,02).** Na prática, a busca é "semântica com desempate lexical". Um chunk que só aparece
    no canal lexical dificilmente entra no top-k. É uma escolha calibrada; vale reavaliar se o modelo de embedding
    mudar.
-3. **Documentação antiga cita `multilingual-e5-small` (384d).** O padrão atual do código e do `.env.example` é
-   `BAAI/bge-m3` (1024d). O código aceita os dois (os prefixos E5 são aplicados automaticamente), mas o banco
-   precisa ser recriado ao trocar.
+3. **Troca de modelo de embedding.** O padrão é `BAAI/bge-m3` (1024d). Modelos E5 (`multilingual-e5-small`, 384d,
+   e `-large`) continuam aceitos, com os prefixos aplicados automaticamente, e foram comparados nas rodadas de
+   `eval/resultados/rag_juridico/`. Ao trocar, o banco precisa ser recriado (`init-vector-db --reset` +
+   `ingest-laws --force`).
+6. **Dois roteadores com o mesmo nome de função.** [`ask_router.route_question`](../../backend/src/ask_router.py)
+   escolhe o **agente** da requisição (`laws` / `agro`), se precisa de lei e se abre o globo, e usa LLM, com uma
+   regra como plano B.
+   [`soy.routing.route_question`](../../backend/src/soy/routing.py) escolhe o **domínio** dentro do modo (`law`,
+   `soy`, `beef`, `mixed`, `auto`) e é só regra. Eles ficam em camadas diferentes e não se substituem.
 4. **Acentos no FTS.** Sem `unaccent`, "Amazonia" ≠ "Amazônia" no canal lexical.
 5. **Expansões canônicas são regras fixas** (art. 12, art. 51, art. 29...). Elas melhoram perguntas frequentes, mas
    precisam de manutenção se novas normas forem indexadas.
@@ -791,14 +905,17 @@ Pontos que valem atenção ao estudar ou evoluir o código:
 | Esquema vetorial | [sql/schema.sql](../../backend/sql/schema.sql) | tabelas `documents`, `chunks`, índices HNSW e GIN |
 | Armazenamento e busca | [src/vector_store.py](../../backend/src/vector_store.py) | `upsert_document`, `semantic_search`, `hybrid_search`, `fuse_chunk_lists`, `get_article_siblings` |
 | Consulta lexical e decomposição | [src/fts_query.py](../../backend/src/fts_query.py) | `extract_terms`, `weight_terms`, `split_mixed_question`, `extract_legal_subqueries` |
-| Roteamento | [src/soy/routing.py](../../backend/src/soy/routing.py) | `route_question` |
+| Roteamento do agente | [src/ask_router.py](../../backend/src/ask_router.py) | `route_question`, `classify_needs`, `fallback_route` (endpoint `/api/ask/route`) |
+| Roteamento do domínio | [src/soy/routing.py](../../backend/src/soy/routing.py) | `route_question` |
 | RAG clássico | [src/rag.py](../../backend/src/rag.py) | `retrieve`, `retrieve_multi`, `build_context`, `answer` |
 | Agente de dados + leis | [src/agent.py](../../backend/src/agent.py) | `ask`, `decompose_question`, `_Session.run`, `_Session._search_laws` |
 | Agente agro (frontend) | [src/agro_chat.py](../../backend/src/agro_chat.py) | `ask_agro`, `_run_law_search`, `direct_map_answer` |
+| Mapa de fluxos da soja | [src/map_chat.py](../../backend/src/map_chat.py) | `ask_map`, `_add_legal_context` |
 | Pipeline de chat | [src/pipeline/chat.py](../../backend/src/pipeline/chat.py) | `handle_message` |
 | Orquestrador e monitores | [src/pipeline/orchestrator.py](../../backend/src/pipeline/orchestrator.py), [src/pipeline/monitor.py](../../backend/src/pipeline/monitor.py) | `classify_intent`, `InputMonitor`, `OutputMonitor` |
 | API web | [src/web.py](../../backend/src/web.py) | `api_ask`, `api_chat`, `_run_agent_response` |
 | SQL seguro | [src/database.py](../../backend/src/database.py), [src/agro_db.py](../../backend/src/agro_db.py) | `run_readonly_sql` |
 | Observabilidade | [src/llm_tracker.py](../../backend/src/llm_tracker.py), [src/pipeline/traces.py](../../backend/src/pipeline/traces.py) | `TrackedClient`, `llm_span`, `record_trace_step` |
-| Front: escolha do modo | [frontend/src/api/ambianceClient.ts](../../frontend/src/api/ambianceClient.ts) | `detectAskMode`, `askPipeline` |
-| CLI | [src/cli.py](../../backend/src/cli.py) | `init-vector-db`, `ingest-laws`, `search`, `ask` |
+| Front: escolha do modo | [frontend/src/api/ambianceClient.ts](../../frontend/src/api/ambianceClient.ts) | `resolveAskMode`, `askPipeline` |
+| Landing | [frontend/public/js/landing-ask.js](../../frontend/public/js/landing-ask.js) | `routeQuestion`, prefetch da resposta |
+| Preparação (linha de comando) | [src/cli.py](../../backend/src/cli.py) | `init-vector-db`, `ingest-laws`, `vector-stats` |

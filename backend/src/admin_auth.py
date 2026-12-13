@@ -26,34 +26,19 @@ ADMIN_SESSION_TTL_SECONDS = 8 * 3600  # 8 horas
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_SECONDS = 15 * 60  # 15 minutos
 
-# Senha padrão usada quando a máquina não configurou ADMIN_PASSWORD_HASH no .env,
-# para o /admin funcionar em qualquer computador da equipe. Troque em produção.
-DEFAULT_ADMIN_PASSWORD = "admin123"
-_DEFAULT_HASH: str | None = None
 _PROCESS_SECRET = secrets.token_hex(32)  # sem ADMIN_SECRET: sessões valem até reiniciar o servidor
-_WARNED_DEFAULTS = False
-
-
-def _warn_defaults_once() -> None:
-    global _WARNED_DEFAULTS
-    if not _WARNED_DEFAULTS:
-        _WARNED_DEFAULTS = True
-        logger.warning(
-            "Admin sem ADMIN_PASSWORD_HASH/ADMIN_SECRET no .env: usando a senha padrão. "
-            "Configure-os antes de publicar o site."
-        )
+_WARNED_NO_PASSWORD = False
 
 
 def get_admin_password_hash() -> str:
-    """Hash bcrypt do .env; sem ele, o da senha padrão."""
-    global _DEFAULT_HASH
+    """Hash bcrypt do .env. Não existe senha padrão: sem ele, ninguém entra no admin."""
+    global _WARNED_NO_PASSWORD
     configured = os.environ.get("ADMIN_PASSWORD_HASH", "").strip()
-    if configured:
-        return configured
-    _warn_defaults_once()
-    if _DEFAULT_HASH is None:
-        _DEFAULT_HASH = bcrypt.hashpw(DEFAULT_ADMIN_PASSWORD.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-    return _DEFAULT_HASH
+    if not configured and not _WARNED_NO_PASSWORD:
+        _WARNED_NO_PASSWORD = True
+        logger.warning("Admin sem ADMIN_PASSWORD_HASH no .env: login fechado. "
+                       "Rode: python scripts/definir_senha_admin.py")
+    return configured
 
 
 def get_admin_secret() -> str:

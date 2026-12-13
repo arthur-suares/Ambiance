@@ -24,6 +24,7 @@ import time
 from datetime import datetime
 from importlib import metadata
 from pathlib import Path
+from types import SimpleNamespace
 
 from eval import judge
 from eval.metrics import (KS, chunk_key, find_in_table, find_value, find_value_with_unit, first_positions, gold_sets,
@@ -88,7 +89,60 @@ def retrieval_metrics(item: dict) -> dict | None:
 
 # ----------------------------------------------------------------------------- etapa 2
 
-_LAW_RANGE = re.compile(r"L(\d+)-L(\d+)")
+_LAW_RANGE = re.compile(r"L(\d+)(?:-|\.\.)L(\d+)")
+
+
+def _chain_of(name: str, call_input: dict) -> str:
+    """Cadeia de um resultado de dados. No SQL livre do agro (`query_agro_sql`), pela consulta: soja se ela
+    menciona soja, senão carne bovina (as perguntas da avaliação são só dessas duas cadeias)."""
+    if name.startswith("soy_") or name == "run_soy_sql":
+        return "soja"
+    if name == "query_agro_sql" and "soja" in str(call_input.get("sql", "")).lower():
+        return "soja"
+    return "carne bovina"
+
+
+def _table_csv(table: dict) -> str:
+    """Tabela do agro (colunas + linhas) no formato CSV das saídas de ferramenta, para a checagem de valores."""
+    import csv
+    import io
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(table["columns"])
+    for row in table["rows"]:
+        writer.writerow(["" if row.get(c) is None else row.get(c) for c in table["columns"]])
+    return f"{buf.getvalue().strip()}\n({len(table['rows'])} linhas)"
+
+
+def agro_answer(res: dict, law_hits: list[dict] | None = None) -> SimpleNamespace:
+    """Resposta do agente agro no formato que a avaliação já lia do agente antigo (tool_calls com rótulo, nome,
+    argumentos e saída; law_sources; tokens). A saída do SQL livre é a tabela inteira em CSV, para a checagem de
+    valores achar o número na linha e na coluna certas. `law_hits` são os trechos inteiros, na ordem [L1], [L2]...
+    (o agro só devolve um resumo de cada um)."""
+    from src.agent import ToolCall
+    sql_tables = {t["label"]: t for t in res.get("tables") or []}
+    calls = []
+    for c in res.get("tool_calls") or []:
+        output = c.get("result") or c.get("output") or ""
+        if c["name"] == "query_agro_sql" and c.get("ok") and c.get("label") in sql_tables:
+            output = _table_csv(sql_tables[c["label"]])
+        calls.append(ToolCall(label=(c.get("label") or "").replace("..", "-"), name=c["name"],
+                              input=c.get("input") or {}, ok=bool(c.get("ok")), output=output,
+                              rows=c.get("rows"), seconds=c.get("seconds") or 0.0))
+    sources = res.get("sources") or []
+    if law_hits is not None and len(law_hits) == len(sources):
+        law_sources = list(law_hits)
+    else:
+        law_sources = [{"title": s["title"], "content": s.get("excerpt") or "",
+                        "metadata": {"artigo": s.get("artigo"), "parte": s.get("parte"), "partes": s.get("partes")},
+                        "url": s.get("url"), "score": s.get("score"), "semantic_rank": s.get("semantic_rank"),
+                        "keyword_rank": s.get("keyword_rank")} for s in sources]
+    cached = int(res.get("cache_read_tokens") or 0)
+    return SimpleNamespace(
+        text=res.get("answer") or "", tool_calls=calls, law_sources=law_sources, stop_reason=res.get("stop_reason"),
+        input_tokens=int(res.get("input_tokens") or 0) + cached + int(res.get("cache_creation_tokens") or 0),
+        output_tokens=int(res.get("output_tokens") or 0), cached_input_tokens=cached,
+        question_type=res.get("domain"), subqueries=None)
 
 
 def context_items(answer, essenciais: set, todos: set) -> list[dict]:
@@ -114,7 +168,7 @@ def context_items(answer, essenciais: set, todos: set) -> list[dict]:
             cid, k = f"{call.label or call.name}#{k}", k + 1
         used.add(cid)
         # o juiz precisa saber de qual cadeia é cada resultado (o SQL sozinho não diz isso a ele)
-        cadeia = "soja" if call.name.startswith("soy_") or call.name == "run_soy_sql" else "carne bovina"
+        cadeia = _chain_of(call.name, call.input)
         items.append({"id": cid, "tipo": "dados" if call.label.startswith("D") else "outro",
                       "descricao": f"dados da cadeia da {cadeia} – {call.name}: {tool_call_summary(call)}"[:400],
                       "texto": call.output, "chamada": tool_call_summary(call), "ok": call.ok,
@@ -122,12 +176,48 @@ def context_items(answer, essenciais: set, todos: set) -> list[dict]:
     return items
 
 
+def laws_answer(res) -> SimpleNamespace:
+    """Resposta do caminho só de leis (src/rag.answer) no mesmo formato: uma busca, trechos [L1]..[Ln]."""
+    from src.agent import ToolCall
+    n = len(res.sources)
+    calls = [ToolCall(label=f"L1-L{n}" if n else "search_laws", name="search_laws", input={"query": res.question},
+                      ok=bool(n), output=res.question, rows=n)]
+    return SimpleNamespace(text=res.text, tool_calls=calls, law_sources=list(res.sources), stop_reason=res.stop_reason,
+                           input_tokens=res.input_tokens, output_tokens=res.output_tokens, cached_input_tokens=0,
+                           question_type=res.domain, subqueries=None)
+
+
 def run_agent(item: dict) -> tuple[dict, list[dict]]:
-    from src.agent import ask
+    """Roda o caminho que o site usaria para a pergunta: o roteador (src/ask_router.route_question) manda o que é
+    só lei para o RAG de leis (src/rag.answer) e o resto para o agente agro, com `needs_law` dele."""
+    from src import agro_chat
+    from src.ask_router import route_question
+    from src.rag import answer as rag_answer
     from src.rag import resolve_domain
-    domain = resolve_domain(item["pergunta"], "auto")
+    route = route_question(item["pergunta"])
     start = time.perf_counter()
-    answer = ask(item["pergunta"], k_laws=K_LAWS, domain=domain)
+    if route["agent"] == "laws":
+        domain = resolve_domain(item["pergunta"], "auto")
+        domain = domain if domain in ("law", "beef", "soy", "mixed") else "law"
+        answer = laws_answer(rag_answer(item["pergunta"], k=K_LAWS, domain=domain))
+        domain = f"leis ({domain})"
+    else:
+        # o agro devolve só um resumo de cada trecho de lei; a avaliação precisa do texto inteiro
+        full_hits: list[dict] = []
+        search = agro_chat._run_law_search
+
+        def keep_hits(query: str, k: int) -> list[dict]:
+            hits = search(query, k)
+            full_hits.extend(hits)
+            return hits
+
+        agro_chat._run_law_search = keep_hits
+        try:
+            res = agro_chat.ask_agro(item["pergunta"], k_laws=K_LAWS, needs_law=bool(route.get("needs_law")))
+        finally:
+            agro_chat._run_law_search = search
+        answer = agro_answer(res, full_hits)
+        domain = f"agro (needs_law={bool(route.get('needs_law'))})"
     seconds = round(time.perf_counter() - start, 2)
     essenciais, todos = gold_sets(item) if item["artigos"] else (set(), set())
     calls = [{"rotulo": c.label, "ferramenta": c.name, "argumentos": c.input, "ok": c.ok, "linhas": c.rows,
@@ -254,11 +344,13 @@ def _version(pkg: str) -> str | None:
 
 
 def run_config(items: list[dict], use_judge: bool) -> dict:
-    from src.agent import MAX_TURNS
+    from src.agro_chat import MAX_TURNS
     from src.vector_store import RRF_K
     return {
         "data": datetime.now().isoformat(timespec="seconds"),
         "perguntas": [i["id"] for i in items],
+        "agente": "o caminho do site: roteador (src/ask_router.route_question) -> só lei vai para src/rag.answer; "
+                  "o resto, para o agente agro (src/agro_chat.ask_agro) com o needs_law do roteador",
         "modelo_agente": LLM_MODEL,
         "modelo_juiz": JUDGE_MODEL if use_judge else None,
         "temperatura": "padrão da API (o código não envia temperatura)",
@@ -352,8 +444,9 @@ def main() -> None:
                 text=bool(args.refazer_texto), values=bool(args.refazer_checagem))
         return
 
-    from src.database import ensure_database
-    ensure_database()
+    from src.database import is_available
+    if not is_available():
+        raise SystemExit("Schema trase indisponível no Postgres: suba o banco e rode `python -m src.cli build-db`.")
 
     items = load_tests(args.ids.split(",") if args.ids else None, args.limit)
     if not items:

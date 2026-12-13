@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
   Layers,
   Lightbulb,
+  LoaderCircle,
   Map as MapIcon,
   MapPin,
   Mic,
@@ -33,10 +34,16 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { generateFullDashboard, transcribeVoice } from "../../api/ambianceClient";
+import {
+  chatTablesContext,
+  generateFullDashboard,
+  transcribeVoice,
+  type DashboardProgress,
+} from "../../api/ambianceClient";
 import { formatHa, formatPct, formatSignedHa } from "../../data/analytics";
 import { useWorkspace } from "../../state/useWorkspaceStore";
-import type { ThinkingStep, WorkspaceWindow } from "../../types";
+import type { PipelineTable, ThinkingStep, WorkspaceWindow } from "../../types";
+import { DashboardProgressBar } from "../ui/DashboardProgressBar";
 import {
   createSpeechController,
   isBrowserSpeechRecognitionSupported,
@@ -455,6 +462,8 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [liveInterim, setLiveInterim] = useState("");
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  // Mensagem cujo áudio foi pedido e ainda não começou a tocar.
+  const [speechLoadingId, setSpeechLoadingId] = useState<string | null>(null);
   const [voiceProvider, setVoiceProvider] = useState<SpeechProvider | null>(null);
   const [reactiveBobLevel, setReactiveBobLevel] = useState(0);
   const [activePlugins, setActivePlugins] = useState<string[]>([]);
@@ -462,6 +471,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
   const [highlightIdx, setHighlightIdx] = useState(0);
   const [generatingUrl, setGeneratingUrl] = useState<Record<string, string>>({});
   const [generatingLoadingId, setGeneratingLoadingId] = useState<string | null>(null);
+  const [generatingProgress, setGeneratingProgress] = useState<DashboardProgress | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const audioLevelRef = useRef<number>(0);
@@ -666,16 +676,19 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
     setDepthMenuOpen(false);
   };
 
-  const handleGenerateFullDashboard = async (msgId: string, questionText: string) => {
+  const handleGenerateFullDashboard = async (msgId: string, questionText: string, tables?: PipelineTable[]) => {
     setGeneratingLoadingId(msgId);
+    setGeneratingProgress(null);
     try {
-      const res = await generateFullDashboard(questionText);
+      // As tabelas da resposta vão junto: o backend monta o painel com elas sem consultar de novo.
+      const res = await generateFullDashboard(questionText, chatTablesContext(tables), setGeneratingProgress);
       setGeneratingUrl((prev) => ({ ...prev, [msgId]: res.url }));
       window.open(res.url, "_blank", "noopener");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Erro ao gerar painel completo.");
     } finally {
       setGeneratingLoadingId(null);
+      setGeneratingProgress(null);
     }
   };
 
@@ -685,24 +698,37 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
       window.clearTimeout(continuousTimerRef.current);
       continuousTimerRef.current = null;
     }
-    if (speakingMsgId === msgId) {
+    if (speakingMsgId === msgId || speechLoadingId === msgId) {
       speechCtrlRef.current.stop();
       setSpeakingMsgId(null);
+      setSpeechLoadingId(null);
       return;
     }
-    await speechCtrlRef.current.speak(text, {
-      preferBackend: pipelineHealth.tts,
-      onProvider: (prov) => setVoiceProvider(prov),
-      onAudioFrame: handleAudioFrame,
-      onStart: () => setSpeakingMsgId(msgId),
-      onEnd: () => {
-        setSpeakingMsgId((cur) => (cur === msgId ? null : cur));
-      },
-      onError: (errMsg) => {
-        setSpeakingMsgId(null);
-        showToast(errMsg);
-      },
-    });
+    // Até o áudio começar (a voz do servidor leva alguns segundos), o botão mostra o carregamento.
+    setSpeechLoadingId(msgId);
+    const clearLoading = () => setSpeechLoadingId((cur) => (cur === msgId ? null : cur));
+    try {
+      await speechCtrlRef.current.speak(text, {
+        preferBackend: pipelineHealth.tts,
+        onProvider: (prov) => setVoiceProvider(prov),
+        onAudioFrame: handleAudioFrame,
+        onPlaying: () => {
+          clearLoading();
+          setSpeakingMsgId(msgId);
+        },
+        onEnd: () => {
+          clearLoading();
+          setSpeakingMsgId((cur) => (cur === msgId ? null : cur));
+        },
+        onError: (errMsg) => {
+          clearLoading();
+          setSpeakingMsgId(null);
+          showToast(errMsg);
+        },
+      });
+    } finally {
+      clearLoading();
+    }
   };
 
   useEffect(() => {
@@ -1676,6 +1702,69 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                     </div>
                   )}
 
+                  <div className="cgpt-msg-meta-row">
+                    {msg.isDemo && <span className="demo-pill">Demonstração</span>}
+                    {msg.thinkingUsed && (
+                      <span className="cgpt-meta-tag">
+                        <Brain size={11} aria-hidden="true" /> Profundo
+                      </span>
+                    )}
+                    {typeof msg.seconds === "number" && msg.seconds > 0 && (
+                      <span className="cgpt-meta-tag">{msg.seconds}s</span>
+                    )}
+                    {hasPanelData && msg.isLive && pipelineHealth.online && pipelineHealth.analytics && (
+                      <button
+                        type="button"
+                        className="cgpt-meta-btn"
+                        disabled={generatingLoadingId === msg.id}
+                        onClick={() =>
+                          void handleGenerateFullDashboard(msg.id, prevUserMsg || msg.text, msg.tables)
+                        }
+                      >
+                        {generatingLoadingId === msg.id ? (
+                          <LoaderCircle size={12} className="cgpt-meta-spinner" aria-hidden="true" />
+                        ) : (
+                          <ExternalLink size={12} aria-hidden="true" />
+                        )}
+                        <span>
+                          {generatingLoadingId === msg.id
+                            ? generatingProgress
+                              ? `Gerando… ${generatingProgress.step}/${generatingProgress.total}`
+                              : "Gerando…"
+                            : generatingUrl[msg.id]
+                              ? "Abrir painel completo"
+                              : "Painel completo (IA)"}
+                        </span>
+                      </button>
+                    )}
+                    {canSpeak && (
+                      <button
+                        type="button"
+                        className={`cgpt-meta-btn ${speakingMsgId === msg.id ? "is-speaking" : ""}`}
+                        onClick={() => void handleSpeak(msg.id, msg.text)}
+                        aria-pressed={speakingMsgId === msg.id}
+                        aria-busy={speechLoadingId === msg.id}
+                        title={speechLoadingId === msg.id ? "Clique para cancelar" : undefined}
+                      >
+                        {speechLoadingId === msg.id ? (
+                          <LoaderCircle size={12} className="cgpt-meta-spinner" aria-hidden="true" />
+                        ) : (
+                          <Volume2 size={12} aria-hidden="true" />
+                        )}
+                        <span>
+                          {speechLoadingId === msg.id
+                            ? "Carregando voz…"
+                            : speakingMsgId === msg.id
+                              ? "Parar áudio"
+                              : "Ouvir"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                  {generatingLoadingId === msg.id && (
+                    <DashboardProgressBar progress={generatingProgress} />
+                  )}
+
                   {sourceBadges.length > 0 && (
                     <div className="chat-sources-strip" aria-label="Fontes consultadas">
                       {sourceBadges.map((src) => (
@@ -1696,48 +1785,6 @@ export const ChatModule: React.FC<ChatModuleProps> = ({ win }) => {
                       ))}
                     </div>
                   )}
-
-                  <div className="cgpt-msg-meta-row">
-                    {msg.isDemo && <span className="demo-pill">Demonstração</span>}
-                    {msg.thinkingUsed && (
-                      <span className="cgpt-meta-tag">
-                        <Brain size={11} aria-hidden="true" /> Profundo
-                      </span>
-                    )}
-                    {typeof msg.seconds === "number" && msg.seconds > 0 && (
-                      <span className="cgpt-meta-tag">{msg.seconds}s</span>
-                    )}
-                    {hasPanelData && msg.isLive && pipelineHealth.online && pipelineHealth.analytics && (
-                      <button
-                        type="button"
-                        className="cgpt-meta-btn"
-                        disabled={generatingLoadingId === msg.id}
-                        onClick={() =>
-                          void handleGenerateFullDashboard(msg.id, prevUserMsg || msg.text)
-                        }
-                      >
-                        <ExternalLink size={12} aria-hidden="true" />
-                        <span>
-                          {generatingLoadingId === msg.id
-                            ? "Gerando…"
-                            : generatingUrl[msg.id]
-                              ? "Abrir painel HTML"
-                              : "Painel HTML"}
-                        </span>
-                      </button>
-                    )}
-                    {canSpeak && (
-                      <button
-                        type="button"
-                        className={`cgpt-meta-btn ${speakingMsgId === msg.id ? "is-speaking" : ""}`}
-                        onClick={() => void handleSpeak(msg.id, msg.text)}
-                        aria-pressed={speakingMsgId === msg.id}
-                      >
-                        <Volume2 size={12} aria-hidden="true" />
-                        <span>{speakingMsgId === msg.id ? "Parar áudio" : "Ouvir"}</span>
-                      </button>
-                    )}
-                  </div>
                 </div>
               )}
             </div>

@@ -1,0 +1,263 @@
+{
+ "mode": "agro",
+ "question": "quanto desmatou no Pará e qual a multa?",
+ "history": [
+  "me mostre o dashboard de desmatamento no acre",
+  "me mostre o desmatamento no acre para eu acompanhar",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa"
+ ],
+ "response": {
+  "answer": "No Pará, o desmatamento anual medido pelo MapBiomas foi de cerca de 260 mil hectares em 2025 e 393 mil hectares em 2024 [D1] — bem abaixo do pico recente de 769 mil hectares em 2021. Enviei ao mapa a camada de desmatamento por município paraense (2023, recorte de 617 mil ha) [D1].\n\nQuanto à multa: desmatar a corte raso, fora da reserva legal, sem autorização, gera multa de R$ 1.000,00 por hectare ou fração [L2]. Aplicada ao total de 2025 (~260 mil ha), isso equivaleria a aproximadamente R$ 260 milhões — lembrando que é apenas um cálculo ilustrativo, pois a multa depende da situação de cada imóvel e não incide automaticamente sobre todo desmatamento detectado.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "quanto desmatou no Pará e qual a multa?",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Desmatamento anual total no Pará (MapBiomas)",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "ha",
+     "source": "MapBiomas Coleção 11 [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "desmatamento_ha"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Desmatamento anual total no Pará (MapBiomas)",
+     "columns": [
+      "ano",
+      "desmatamento_ha"
+     ],
+     "rows": [
+      {
+       "ano": 2026,
+       "desmatamento_ha": null
+      },
+      {
+       "ano": 2025,
+       "desmatamento_ha": 259999.13377748986
+      },
+      {
+       "ano": 2024,
+       "desmatamento_ha": 392542.8635880057
+      },
+      {
+       "ano": 2023,
+       "desmatamento_ha": 617399.9409813541
+      },
+      {
+       "ano": 2022,
+       "desmatamento_ha": 719468.1943118277
+      },
+      {
+       "ano": 2021,
+       "desmatamento_ha": 768957.925628359
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false,
+     "source": "MapBiomas Coleção 11"
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "mixed",
+  "stop_reason": "end_turn",
+  "input_tokens": 2143,
+  "output_tokens": 432,
+  "cache_read_tokens": 11392,
+  "cache_creation_tokens": 0,
+  "total_tokens": 13967,
+  "llm_calls": 2,
+  "llm_trace_id": "bff682e245ee",
+  "tool_calls": [
+   {
+    "label": "L1..L6",
+    "name": "search_laws",
+    "summary": "Quais municípios do Pará tiveram mais desmatamento em 2023 segundo o MapBiomas? Mostre no mapa. quanto desmatou no Pará e qual a multa?",
+    "ok": true,
+    "rows": 6,
+    "seconds": 11.78,
+    "output": "Quais municípios do Pará tiveram mais desmatamento em 2023 segundo o MapBiomas? Mostre no mapa. quanto desmatou no Pará e qual a multa?"
+   },
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Desmatamento anual total no Pará (MapBiomas)",
+    "ok": true,
+    "rows": 6,
+    "seconds": 0.03,
+    "output": "SELECT ano, SUM(mapbiomas_desmatamento_ha) AS desmatamento_ha FROM gold.mv_territorio_municipal_ano WHERE uf = 'PA' GROUP BY ano ORDER BY ano DESC LIMIT 6;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Desmatamento anual total no Pará (MapBiomas)",
+    "columns": [
+     "ano",
+     "desmatamento_ha"
+    ],
+    "rows": [
+     {
+      "ano": 2026,
+      "desmatamento_ha": null
+     },
+     {
+      "ano": 2025,
+      "desmatamento_ha": 259999.13377748986
+     },
+     {
+      "ano": 2024,
+      "desmatamento_ha": 392542.8635880057
+     },
+     {
+      "ano": 2023,
+      "desmatamento_ha": 617399.9409813541
+     },
+     {
+      "ano": 2022,
+      "desmatamento_ha": 719468.1943118277
+     },
+     {
+      "ano": 2021,
+      "desmatamento_ha": 768957.925628359
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false,
+    "source": "MapBiomas Coleção 11"
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Desmatamento no Pará por município",
+   "metric": "mapbiomas_desmatamento_ha",
+   "year": 2023,
+   "uf": "PA"
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Desmatamento no Pará por município",
+    "what_you_see": "Mapa interativo de PA (2023) com municípios coloridos pelo indicador escolhido.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Desmatamento anual total no Pará (MapBiomas)",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Desmatamento anual total no Pará (MapBiomas).",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "laws",
+    "label": "Ler trechos da lei (6)",
+    "summary": "Decreto nº 11.687/2023 – Prevenção e controle de desmatamento no Bioma Amazônia e Municípios Prioritários, Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente, Lei nº 12.651/2012 – Código Florestal",
+    "what_you_see": "6 trecho(s) da legislação ambiental federal citados na resposta (Decreto nº 11.687/2023 – Prevenção e controle de desmatamento no Bioma Amazônia e Municípios Prioritários, Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente, Lei nº 12.651/2012 – Código Florestal).",
+    "what_you_receive": "Texto original dos artigos consultados e link direto para o documento oficial."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "quanto desmatou no Pará e qual a multa?"
+   }
+  ],
+  "sources": [
+   {
+    "label": "L1",
+    "title": "Decreto nº 11.687/2023 – Prevenção e controle de desmatamento no Bioma Amazônia e Municípios Prioritários",
+    "artigo": "2",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 11.687/2023 – Prevenção e controle de desmatamento no Bioma Amazônia e Municípios Prioritários\nArt. 2º Para fins do disposto no art. 1º, o Ministro de Estado do Meio Ambiente e Mudança do Clima editará anualmente ato com lista de Municípios localizados no Bioma Amazônia, os quais são considerados prioritários para as ações de prevenção, monitoramento, controle e redução de desmatamentos e degradação florestal.\nParágrafo único. A lista de que trata o caput será elaborada de acordo com o histórico de desmatamento e degradação florestal verificado pelo Instituto Nacional de Pesquisas E",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/decreto/d11687.htm",
+    "score": 0.016716023268112112,
+    "semantic_rank": 1,
+    "keyword_rank": 2
+   },
+   {
+    "label": "L2",
+    "title": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente",
+    "artigo": "52",
+    "parte": 1,
+    "partes": 1,
+    "excerpt": "Decreto nº 6.514/2008 – Infrações e sanções administrativas ao meio ambiente\nCAPÍTULO I – DAS INFRAÇÕES E SANÇÕES ADMINISTRATIVAS AO MEIO AMBIENTE > SEÇÃO III – DAS INFRAÇÕES ADMINISTRATIVAS COMETIDAS CONTRA O MEIO AMBIENTE > SUBSEÇÃO II – DAS INFRAÇÕES CONTRA A FLORA\nArt. 52. Desmatar, a corte raso, florestas ou demais formações nativas, fora da reserva legal, sem autorização da autoridade competente:\nMulta de R$ 1.000,00 (mil reais) por hectare ou fração. (Redação dada pelo Decreto nº 6.686, de 2008).",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2008/decreto/d6514.htm",
+    "score": 0.016691950085637387,
+    "semantic_rank": 1,
+    "keyword_rank": 7
+   },
+   {
+    "label": "L3",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 1,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nI - Amazônia Legal: os Estados do Acre, Pará, Amazonas, Roraima, Rondônia, Amapá e Mato Grosso e as regiões situadas ao norte do paralelo 13º S, dos Estados de Tocantins e Goiás, e ao oeste do meridiano de 44º W, do Estado do Maranhão;\nII - Área de Preservação Permanente - APP: área protegida, coberta ou não por vegetação nativa, com a função ambiental de preservar os recursos hídricos, a paisagem, a estabilidade geológica e a biodiversidade, facilitar o fluxo gênico de faun",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.014705882352941176,
+    "semantic_rank": 8,
+    "keyword_rank": null
+   },
+   {
+    "label": "L4",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 2,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nIII - Reserva Legal: área localizada no interior de uma propriedade ou posse rural, delimitada nos termos do art. 12, com a função de assegurar o uso econômico de modo sustentável dos recursos naturais do imóvel rural, auxiliar a conservação e a reabilitação dos processos ecológicos e promover a conservação da biodiversidade, bem como o abrigo e a proteção de fauna silvestre e da flora nativa;\nIV - área rural consolidada: área de imóvel rural com ocupação antrópica preexiste",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.014705882352941176,
+    "semantic_rank": null,
+    "keyword_rank": null
+   },
+   {
+    "label": "L5",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 3,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nVI - uso alternativo do solo: substituição de vegetação nativa e formações sucessoras por outras coberturas do solo, como atividades agropecuárias, industriais, de geração e transmissão de energia, de mineração e de transporte, assentamentos urbanos ou outras formas de ocupação humana;\nVII - manejo sustentável: administração da vegetação natural para a obtenção de benefícios econômicos, sociais e ambientais, respeitando-se os mecanismos de sustentação do ecossistema objeto d",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.014705882352941176,
+    "semantic_rank": null,
+    "keyword_rank": null
+   },
+   {
+    "label": "L6",
+    "title": "Lei nº 12.651/2012 – Código Florestal",
+    "artigo": "3",
+    "parte": 4,
+    "partes": 17,
+    "excerpt": "Lei nº 12.651/2012 – Código Florestal\nCAPÍTULO I – DISPOSIÇÕES GERAIS\nArt. 3º Para os efeitos desta Lei, entende-se por:\nb) as obras de infraestrutura destinadas às concessões e aos serviços públicos de transporte, sistema viário, inclusive aquele necessário aos parcelamentos de solo urbano aprovados pelos Municípios, saneamento, energia, telecomunicações, radiodifusão, bem como mineração, exceto, neste último caso, a extração de areia, argila, saibro e cascalho; (Vide ADC Nº 42) (Vide ADIN Nº 4.903)\nc) atividades e obras de defesa civil;\nd) atividades que comprovadamente proporcionem melhoria",
+    "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12651.htm",
+    "score": 0.014705882352941176,
+    "semantic_rank": null,
+    "keyword_rank": null
+   }
+  ],
+  "used_fallback_answer": false,
+  "seconds": 15.4,
+  "estimated_cost_usd": 0.000431
+ }
+}

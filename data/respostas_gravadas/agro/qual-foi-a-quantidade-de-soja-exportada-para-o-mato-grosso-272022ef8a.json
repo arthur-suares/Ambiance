@@ -1,0 +1,623 @@
+{
+ "mode": "agro",
+ "question": "Qual foi a quantidade de soja exportada para o Mato Grosso",
+ "history": [
+  "me mostre o desmatamento no acre para eu acompanhar",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa",
+  "quanto desmatou no para e qual a multa"
+ ],
+ "response": {
+  "answer": "O Mato Grosso exportou, em grão de soja (código 1201):\n\n- **2022:** 23,7 milhões de toneladas (US$ 13,7 bi)\n- **2023:** 26,1 milhões de t (US$ 13,8 bi)\n- **2024:** 22,8 milhões de t (US$ 9,9 bi)\n- **2025:** 30,2 milhões de t (US$ 12,0 bi) [D2]\n\nObservação: na base Comex Stat, a UF corresponde ao domicílio fiscal do exportador, e os dados cobrem apenas 2022–2025. O mapa do Canvas foi atualizado para o Mato Grosso.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Qual foi a quantidade de soja exportada para o Mato Grosso",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "line",
+     "title": "Exportação de soja nos municípios do Mato Grosso por ano",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "t",
+     "source": "MDIC Comex Stat [D1]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "soja_t"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    },
+    {
+     "id": "result-chart-D2",
+     "kind": "line",
+     "title": "Exportação de soja do Mato Grosso por ano (base Comex)",
+     "subtitle": "",
+     "dataset_id": "D2",
+     "unit": "t",
+     "source": "MDIC Comex Stat [D2]",
+     "span": 2,
+     "x": "ano",
+     "y": [
+      "soja_t"
+     ],
+     "color": null,
+     "sort_by": "ano",
+     "ascending": true,
+     "top_n": null,
+     "markers": true
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Exportação de soja nos municípios do Mato Grosso por ano",
+     "columns": [
+      "ano",
+      "soja_t",
+      "soja_fob_usd"
+     ],
+     "rows": [
+      {
+       "ano": 1987,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1988,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1989,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1990,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1991,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1992,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1993,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1994,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1995,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1996,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1997,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1998,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 1999,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2000,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2001,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2002,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2003,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2004,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2005,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2006,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2007,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2008,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2009,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2010,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2011,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2012,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2013,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2014,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2015,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2016,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2017,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2018,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2019,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2020,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2021,
+       "soja_t": null,
+       "soja_fob_usd": null
+      },
+      {
+       "ano": 2022,
+       "soja_t": 30273871.41199999,
+       "soja_fob_usd": 17616064474.0
+      },
+      {
+       "ano": 2023,
+       "soja_t": 33135737.229000002,
+       "soja_fob_usd": 17642477001.0
+      },
+      {
+       "ano": 2024,
+       "soja_t": 30244539.071,
+       "soja_fob_usd": 13123600194.0
+      },
+      {
+       "ano": 2025,
+       "soja_t": 38277197.566000015,
+       "soja_fob_usd": 14955595542.0
+      },
+      {
+       "ano": 2026,
+       "soja_t": null,
+       "soja_fob_usd": null
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false,
+     "source": "MDIC Comex Stat"
+    },
+    {
+     "label": "D2",
+     "purpose": "Exportação de soja do Mato Grosso por ano (base Comex)",
+     "columns": [
+      "ano",
+      "soja_t",
+      "fob_usd"
+     ],
+     "rows": [
+      {
+       "ano": 2022,
+       "soja_t": 23661736.413,
+       "fob_usd": 13743761340.0
+      },
+      {
+       "ano": 2023,
+       "soja_t": 26089375.963,
+       "fob_usd": 13753721008.0
+      },
+      {
+       "ano": 2024,
+       "soja_t": 22791833.307,
+       "fob_usd": 9879091329.0
+      },
+      {
+       "ano": 2025,
+       "soja_t": 30154854.176,
+       "fob_usd": 11968940348.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false,
+     "source": "MDIC Comex Stat"
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 10624,
+  "output_tokens": 552,
+  "cache_read_tokens": 5256,
+  "cache_creation_tokens": 0,
+  "total_tokens": 16432,
+  "llm_calls": 3,
+  "llm_trace_id": "1887f950df8d",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Exportação de soja nos municípios do Mato Grosso por ano",
+    "ok": true,
+    "rows": 40,
+    "seconds": 0.05,
+    "output": "SELECT ano, SUM(comex_soja_t) AS soja_t, SUM(comex_soja_fob_usd) AS soja_fob_usd\nFROM gold.mv_territorio_municipal_ano\nWHERE uf = 'MT'\nGROUP BY ano\nORDER BY ano;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Exportação de soja do Mato Grosso por ano (base Comex)",
+    "ok": true,
+    "rows": 4,
+    "seconds": 0.1,
+    "output": "SELECT ano, SUM(kg_liquido)/1000 AS soja_t, SUM(valor_fob_usd) AS fob_usd\nFROM agro.fato_comex_exportacoes\nWHERE uf = 'MT' AND sh4 = '1201'\nGROUP BY ano ORDER BY ano;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Exportação de soja nos municípios do Mato Grosso por ano",
+    "columns": [
+     "ano",
+     "soja_t",
+     "soja_fob_usd"
+    ],
+    "rows": [
+     {
+      "ano": 1987,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1988,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1989,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1990,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1991,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1992,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1993,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1994,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1995,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1996,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1997,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1998,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 1999,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2000,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2001,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2002,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2003,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2004,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2005,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2006,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2007,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2008,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2009,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2010,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2011,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2012,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2013,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2014,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2015,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2016,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2017,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2018,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2019,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2020,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2021,
+      "soja_t": null,
+      "soja_fob_usd": null
+     },
+     {
+      "ano": 2022,
+      "soja_t": 30273871.41199999,
+      "soja_fob_usd": 17616064474.0
+     },
+     {
+      "ano": 2023,
+      "soja_t": 33135737.229000002,
+      "soja_fob_usd": 17642477001.0
+     },
+     {
+      "ano": 2024,
+      "soja_t": 30244539.071,
+      "soja_fob_usd": 13123600194.0
+     },
+     {
+      "ano": 2025,
+      "soja_t": 38277197.566000015,
+      "soja_fob_usd": 14955595542.0
+     },
+     {
+      "ano": 2026,
+      "soja_t": null,
+      "soja_fob_usd": null
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false,
+    "source": "MDIC Comex Stat"
+   },
+   {
+    "label": "D2",
+    "purpose": "Exportação de soja do Mato Grosso por ano (base Comex)",
+    "columns": [
+     "ano",
+     "soja_t",
+     "fob_usd"
+    ],
+    "rows": [
+     {
+      "ano": 2022,
+      "soja_t": 23661736.413,
+      "fob_usd": 13743761340.0
+     },
+     {
+      "ano": 2023,
+      "soja_t": 26089375.963,
+      "fob_usd": 13753721008.0
+     },
+     {
+      "ano": 2024,
+      "soja_t": 22791833.307,
+      "fob_usd": 9879091329.0
+     },
+     {
+      "ano": 2025,
+      "soja_t": 30154854.176,
+      "fob_usd": 11968940348.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false,
+    "source": "MDIC Comex Stat"
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Exportação de soja no Mato Grosso",
+   "year": 2025,
+   "uf": "MT"
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Exportação de soja no Mato Grosso",
+    "what_you_see": "Mapa interativo de MT (2025) com o recorte solicitado.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (2)",
+    "summary": "Exportação de soja nos municípios do Mato Grosso por ano; Exportação de soja do Mato Grosso por ano (base Comex)",
+    "what_you_see": "2 tabela(s) com os números exatos usados na resposta: Exportação de soja nos municípios do Mato Grosso por ano; Exportação de soja do Mato Grosso por ano (base Comex).",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Qual foi a quantidade de soja exportada para o Mato Grosso"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 4.8,
+  "estimated_cost_usd": 0.000973
+ }
+}

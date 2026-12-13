@@ -8,6 +8,7 @@ import type {
   MethodologyResponse,
   MunicipalitySearchHit,
   PipelineHealth,
+  PipelineTable,
   RecentFiresResponse,
   SatelliteComparisonResponse,
   TemporalResponse,
@@ -368,25 +369,26 @@ export async function fetchTerritorySummary(
   }
 }
 
-const LAW_TERMS = /\b(lei|leis|artigo|artigos|c[oó]digo florestal|app|reserva legal|car|embargo|ibama|icmbio|multa|infra[cç][aã]o|crime ambiental|decreto|resolu[cç][aã]o|conama|constitui[cç][aã]o|legisla[cç][aã]o|prodes|jur[ií]dic|norma)\b/i;
-const DATA_TERMS = /\b(soja|bovino|bovinos|rebanho|gado|abate|desmatamento|deter|emiss[oõ]es|seeg|exporta[cç]|trase|comex|hectare|ha|tonelada|munic[ií]pio|ranking|s[eé]rie|produ[cç][aã]o|sorriso|mato grosso|par[aá]|mapbiomas|foco|focos|queimada)\b/i;
-
-export function detectAskMode(question: string): "laws" | "agro" {
-  return LAW_TERMS.test(question) && !DATA_TERMS.test(question) ? "laws" : "agro";
-}
+/** Resposta de POST /api/ask/route (src/ask_router.py). `route` é obsoleto. */
+type AskRoute = {
+  agent?: "laws" | "agro";
+  needs_law?: boolean | null;
+  visual?: boolean;
+};
 
 /**
  * Decide o modo pelo roteador do backend (src/ask_router.py, o mesmo da landing).
- * "laws" -> base de leis; "answer" (conceito) e "map" (dados) -> agente agro.
- * Se o roteador falhar ou demorar, usa a regra por palavras-chave (detectAskMode).
+ * Devolve o agente ("laws" ou "agro") e, quando o roteador souber, se a pergunta precisa de lei
+ * (o agro recebe os trechos de lei buscados antes). Se o roteador falhar ou demorar, vai para o
+ * agro sem `needsLaw`: o agro responde dados e leis, e o backend decide o `needs_law` sozinho.
  */
 export async function resolveAskMode(
   question: string,
   previousQuestion?: string,
   signal?: AbortSignal,
-): Promise<"laws" | "agro"> {
+): Promise<{ mode: "laws" | "agro"; needsLaw?: boolean }> {
   try {
-    const res = await jsonFetch<{ route?: string }>(
+    const res = await jsonFetch<AskRoute>(
       "/api/ask/route",
       {
         method: "POST",
@@ -396,12 +398,14 @@ export async function resolveAskMode(
       },
       8000,
     );
-    if (res?.route === "laws") return "laws";
-    if (res?.route === "answer" || res?.route === "map") return "agro";
+    if (res?.agent === "laws") return { mode: "laws" };
+    if (res?.agent === "agro") {
+      return typeof res.needs_law === "boolean" ? { mode: "agro", needsLaw: res.needs_law } : { mode: "agro" };
+    }
   } catch {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
   }
-  return detectAskMode(question);
+  return { mode: "agro" };
 }
 
 // A landing processa a pergunta antes do mergulho e deixa a resposta aqui (public/js/landing-ask.js).
@@ -437,9 +441,10 @@ export async function askPipeline(
 ): Promise<AskPipelineResponse> {
   const prefetched = body.thinking ? null : takePrefetchedAnswer(body.question, body.history);
   if (prefetched) return prefetched;
-  const mode =
-    body.mode ??
-    (await resolveAskMode(body.routeText ?? body.question, body.history?.at(-1)?.question, signal));
+  // Modo escolhido por plugin vai sem `needs_law`: o backend pergunta ao roteador se precisa.
+  const { mode, needsLaw } = body.mode
+    ? { mode: body.mode, needsLaw: undefined }
+    : await resolveAskMode(body.routeText ?? body.question, body.history?.at(-1)?.question, signal);
   return jsonFetch<AskPipelineResponse>(
     "/api/ask",
     {
@@ -449,6 +454,7 @@ export async function askPipeline(
       body: JSON.stringify({
         question: body.question,
         mode,
+        needs_law: mode === "agro" ? needsLaw : undefined,
         thinking: Boolean(body.thinking),
         k: 6,
         history: body.history ?? [],
@@ -459,19 +465,92 @@ export async function askPipeline(
   );
 }
 
-export function generateFullDashboard(
+/** Etapa atual da geração do painel completo (GET /api/dashboard/status/<job_id>). */
+export interface DashboardProgress {
+  step: number;
+  total: number;
+  text: string;
+}
+
+interface DashboardJobStatus extends Partial<DashboardProgress> {
+  status: "running" | "done" | "error";
+  job_id?: string;
+  url?: string;
+  title?: string;
+  domain?: string;
+  seconds?: number;
+  cached?: boolean;
+  error?: string;
+}
+
+export interface FullDashboardResult {
+  url: string;
+  title: string;
+  domain: string;
+  seconds: number;
+  cached: boolean;
+}
+
+const DASHBOARD_POLL_MS = 1500;
+const DASHBOARD_MAX_WAIT_MS = 10 * 60 * 1000;
+
+/** Tabelas da resposta do chat no formato que o backend reaproveita (até 200 linhas cada). */
+export function chatTablesContext(tables?: PipelineTable[]): Record<string, unknown> | undefined {
+  const usable = (tables ?? []).filter((t) => t.rows?.length > 0 && t.columns?.length > 0);
+  if (usable.length === 0) return undefined;
+  return {
+    tables: usable.slice(0, 8).map((t) => ({
+      label: t.label,
+      purpose: t.purpose,
+      source: t.source,
+      unit: t.unit,
+      columns: t.columns,
+      rows: t.rows.slice(0, 200),
+    })),
+  };
+}
+
+/**
+ * Pede o painel completo e acompanha a geração até o fim.
+ * O backend responde na hora com um job_id; `onProgress` recebe cada etapa ("3 de 5 · Montando o visual").
+ */
+export async function generateFullDashboard(
   question: string,
   context?: Record<string, unknown>,
-): Promise<{ url: string; title: string; domain: string; seconds: number; cached: boolean }> {
-  return jsonFetch(
+  onProgress?: (progress: DashboardProgress) => void,
+): Promise<FullDashboardResult> {
+  let status = await jsonFetch<DashboardJobStatus>(
     "/api/dashboard",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, context }),
+      body: JSON.stringify({ question, context, async: true }),
     },
-    180000,
+    30000,
   );
+  const deadline = Date.now() + DASHBOARD_MAX_WAIT_MS;
+  while (status.status === "running") {
+    if (status.step && status.total && status.text) {
+      onProgress?.({ step: status.step, total: status.total, text: status.text });
+    }
+    if (Date.now() > deadline) throw new Error("O painel está demorando demais. Tente de novo em instantes.");
+    await new Promise((resolve) => window.setTimeout(resolve, DASHBOARD_POLL_MS));
+    status = await jsonFetch<DashboardJobStatus>(
+      `/api/dashboard/status/${encodeURIComponent(status.job_id ?? "")}`,
+      undefined,
+      15000,
+    );
+  }
+  if (status.status === "error" || !status.url) {
+    throw new Error(status.error || "Erro ao gerar o painel completo.");
+  }
+  return {
+    url: status.url,
+    title: status.title ?? "",
+    domain: status.domain ?? "",
+    seconds: status.seconds ?? 0,
+    cached: Boolean(status.cached),
+  };
 }
 
 export function fetchSatelliteComparison(

@@ -1,0 +1,16 @@
+{
+  "perguntas": 63,
+  "repeat": 2,
+  "sistemas": {
+    "llm_atual": {
+      "acerto_ambas": 1.0,
+      "acerto_lei": 1.0,
+      "acerto_dados": 1.0,
+      "erros_api": 0,
+      "instaveis": 0,
+      "latencia_mediana_s": 1.04,
+      "latencia_p90_s": 1.45,
+      "custo_por_1000_usd": 0.0673
+    }
+  }
+}

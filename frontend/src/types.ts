@@ -445,6 +445,8 @@ export interface AskPipelineResponse {
     highlight_codes?: string[];
     show_flows?: boolean;
     flow_product?: "soja" | "bovinos";
+    /** Ano das rotas quando o `year` do mapa passa do último ano da Trase. */
+    flow_year?: number;
     show_deter?: boolean;
     deter_year?: number;
     deter_mode?: "points" | "hex";

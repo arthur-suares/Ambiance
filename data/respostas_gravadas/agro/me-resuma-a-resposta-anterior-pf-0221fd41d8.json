@@ -1,0 +1,36 @@
+{
+ "mode": "agro",
+ "question": "me resuma a resposta anterior pf",
+ "history": [
+  "para quais paises vai a carne bovina exportada do para? mostre as rotas no mapa",
+  "consegue repetir para mim quais os paises de forma rapida e direta",
+  "agora me mostre em tabela simples",
+  "para quais paises vai a carne bovina exportada do para? mostre as rotas no mapa"
+ ],
+ "response": {
+  "answer": "Não tenho registro da resposta anterior nesta conversa — o histórico disponível começa só com o contexto atual do Canvas (Pará, 2023, volume de bovinos da Trase com fluxos de exportação).\n\nSe você me disser sobre qual pergunta/tema era, eu refaço o resumo na hora. Ou, se preferir, posso já resumir o que esse recorte do Pará mostra:\n\n- **UF:** Pará (PA) · **Ano:** 2023\n- **Métrica:** volume de bovinos exportados (Trase), em toneladas\n- **Camada ativa:** fluxos internacionais de bovinos (arcos de exportação)\n\nMe diga o tema anterior (ex.: desmatamento, rebanho, emissões, frigoríficos) que eu resumo direto.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 78,
+  "output_tokens": 182,
+  "cache_read_tokens": 4864,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5124,
+  "llm_calls": 1,
+  "llm_trace_id": "e34d642b4bba",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 1.7,
+  "estimated_cost_usd": 0.000125
+ }
+}

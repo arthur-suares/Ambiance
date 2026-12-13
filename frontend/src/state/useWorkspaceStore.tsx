@@ -125,7 +125,6 @@ export interface WorkspaceState {
   selectionStudioOpen: boolean;
   selectionStudioInitialTab: "dashboard" | "report";
   activeReport: GeneratedReportPayload | null;
-  tutorialsOpen: boolean;
   /** Modo foco: com o botão pressionado, clicar no mapa foca num estado e depois num município. */
   focusMode: boolean;
   /** Lugar em foco no modo foco (para o resumo na legenda). */
@@ -575,6 +574,8 @@ interface WorkspaceActions {
       thinking?: boolean;
       attachments?: Array<{ id: string; name: string; size: number; textContext?: string }>;
       skipHistory?: boolean;
+      /** Abre um chat novo em vez de continuar o da frente (pergunta vinda da landing). */
+      newChat?: boolean;
     },
   ) => void;
   refreshChatMessage: (chatId: string, messageId: string, question: string) => void;
@@ -646,8 +647,6 @@ interface WorkspaceActions {
   importHistoryJson: (
     rawText: string,
   ) => Promise<{ ok: boolean; error?: string; added?: number; skipped?: number }>;
-  openTutorials: () => void;
-  closeTutorials: () => void;
   showToast: (msg: string) => void;
   toggleSelectionTool: (force?: boolean) => void;
   setSelectionGranularity: (granularity: SelectionToolGranularity) => void;
@@ -789,7 +788,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     selectionStudioOpen: false,
     selectionStudioInitialTab: "dashboard",
     activeReport: null,
-    tutorialsOpen: false,
     focusMode: false,
     focusPlace: null,
   }));
@@ -1891,7 +1889,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         void loadFlowsLayer({
           enabled: true,
           product: spec.flow_product ?? "soja",
-          year: spec.year ?? 2022,
+          // flow_year: o mapa está num ano que a Trase ainda não cobre; as rotas usam o último dela.
+          year: spec.flow_year ?? spec.year ?? 2022,
           uf,
           origin: code,
           bioma,
@@ -1940,7 +1939,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Abre uma pergunta salva (do painel Histórico ou de uma pergunta repetida) no chat e no mapa.
   const openSavedItemInWorkspace = useCallback(
-    (item: HistoryItem, opts?: { targetChatId?: string; closeDrawer?: boolean; addRecent?: boolean }) => {
+    (item: HistoryItem, opts?: { targetChatId?: string; closeDrawer?: boolean; addRecent?: boolean; newChat?: boolean }) => {
       const now = new Date().toISOString();
       restoredPipelineConfigRef.current = null;
       const userMsg: ChatMessage = { id: makeId("msg-u"), role: "user", text: item.question, createdAt: now };
@@ -1977,7 +1976,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         );
         const target = opts?.targetChatId
           ? prev.windows.find((w) => w.id === opts.targetChatId)
-          : [...prev.windows].filter((w) => w.type === "chat").sort((a, b) => b.zIndex - a.zIndex)[0];
+          : opts?.newChat
+            ? undefined
+            : [...prev.windows].filter((w) => w.type === "chat").sort((a, b) => b.zIndex - a.zIndex)[0];
         const chatId = target ? target.id : makeId("win-chat");
         const titleSuffix = label ? ` · ${label.split(",")[0]}` : "";
         let windows = [...prev.windows];
@@ -2006,7 +2007,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             id: chatId,
             type: "chat",
             title: `Chat ${count + 1}${titleSuffix}`,
-            freeRect: getDefaultWindowRect("chat", count, toolbarOffset),
+            freeRect: getDefaultWindowRect("chat", opts?.newChat ? 0 : count, toolbarOffset),
             gridOrder: windows.length,
             zIndex: z,
             pinned: false,
@@ -2062,7 +2063,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 }
               : prev.latestPipelineEvidence,
           cameraCommand,
-          windows,
+          // Chat novo: os anteriores saem da tela e ficam no histórico.
+          windows: opts?.newChat ? showOnlyChat(windows, chatId) : windows,
           activeMobileModuleId: chatId,
           isDirty: true,
           recents: opts?.addRecent
@@ -2182,6 +2184,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         thinking?: boolean;
         attachments?: Array<{ id: string; name: string; size: number; textContext?: string }>;
         skipHistory?: boolean;
+        newChat?: boolean;
       },
     ) => {
       const trimmed = question.trim();
@@ -2213,7 +2216,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
         const matched = findRecentHistoryMatch(historyItemsRef.current, trimmed, HISTORY_SHORTCUT_DAYS);
         if (matched) {
-          openSavedItemInWorkspace({ ...matched, question: trimmed }, { targetChatId, addRecent: true });
+          openSavedItemInWorkspace(
+            { ...matched, question: trimmed },
+            { targetChatId, addRecent: true, newChat: options?.newChat },
+          );
           return;
         }
       }
@@ -2252,9 +2258,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       const existingTarget = targetChatId
         ? stateRef.current.windows.find((w) => w.id === targetChatId)
-        : [...stateRef.current.windows]
-            .filter((w) => w.type === "chat")
-            .sort((a, b) => b.zIndex - a.zIndex)[0];
+        : options?.newChat
+          ? undefined
+          : [...stateRef.current.windows]
+              .filter((w) => w.type === "chat")
+              .sort((a, b) => b.zIndex - a.zIndex)[0];
       const resolvedChatId = existingTarget ? existingTarget.id : makeId("win-chat");
 
       const prevAbort = activeAbortControllersRef.current.get(resolvedChatId);
@@ -2384,7 +2392,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             id: resolvedChatId,
             type: "chat",
             title: `Chat ${existingChats.length + 1}${isSoyEvolutionQuery || !shouldUseLivePipeline ? ` · ${territory.name}` : ""}`,
-            freeRect: getDefaultWindowRect("chat", updatedWindows.filter((w) => w.type === "chat").length, toolbarOffset),
+            // Chat novo no lugar do primeiro (canto direito): os anteriores saem da tela.
+            freeRect: getDefaultWindowRect("chat", options?.newChat ? 0 : existingChats.length, toolbarOffset),
             gridOrder: updatedWindows.length,
             zIndex: z,
             pinned: false,
@@ -4193,21 +4202,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, []);
 
-  const openTutorials = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      activeDrawer: null,
-      tutorialsOpen: true,
-    }));
-  }, []);
-
-  const closeTutorials = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      tutorialsOpen: false,
-    }));
-  }, []);
-
   const value = useMemo(
     () => ({
       ...state,
@@ -4281,8 +4275,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       clearAllHistory,
       exportHistoryJson,
       importHistoryJson,
-      openTutorials,
-      closeTutorials,
       showToast,
       toggleSelectionTool,
       setSelectionGranularity,
@@ -4370,8 +4362,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       clearAllHistory,
       exportHistoryJson,
       importHistoryJson,
-      openTutorials,
-      closeTutorials,
       showToast,
       toggleSelectionTool,
       setSelectionGranularity,

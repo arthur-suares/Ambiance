@@ -250,6 +250,9 @@ export const MapControls: React.FC = () => {
       (facilities.enabled && facilities.data?.returned),
   );
 
+  // Enquanto o Bob pensa, a visualização anterior fica escondida no mapa (MapCanvas); a legenda dela também.
+  const answerPending = windows.some((w) => w.chat?.messages[w.chat.messages.length - 1]?.pending);
+
   const evolutionWindowOpen = Boolean(
     evolution && windows.some((w) => w.id === evolution.windowId && !w.minimized),
   );
@@ -259,7 +262,7 @@ export const MapControls: React.FC = () => {
 
   return (
     <>
-      {showTemporalLegend && evolution && temporalFrame && (
+      {!answerPending && showTemporalLegend && evolution && temporalFrame && (
         <aside
           ref={legendDrag.containerRef}
           className={`map-legend ${hasLeftWindow ? "map-legend--avoid-left" : ""} ${legendDrag.isDragging ? "is-dragging" : ""} ${legendCollapsed ? "is-collapsed" : ""}`}
@@ -339,7 +342,7 @@ export const MapControls: React.FC = () => {
           )}
         </aside>
       )}
-      {hasAnyLegendBlock && !temporalFrame && (
+      {!answerPending && hasAnyLegendBlock && !temporalFrame && (
         <aside
           ref={legendDrag.containerRef}
           className={`map-legend ${hasLeftWindow ? "map-legend--avoid-left" : ""} ${legendDrag.isDragging ? "is-dragging" : ""} ${legendCollapsed ? "is-collapsed" : ""}`}

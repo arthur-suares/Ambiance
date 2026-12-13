@@ -26,6 +26,7 @@
     <script src="js/maquete.js" type="module"></script>
     <script src="js/landing-ask.js" type="module"></script>
     <script src="js/landing-tests.js" type="module"></script>
+    <script src="js/prefetch-globo.js" type="module"></script>
 </head>
 <body class="landing-page">
     <div class="globe-loader" id="globe-loader" role="status" aria-live="polite">
@@ -62,6 +63,9 @@
                 <form class="hero-ask" id="hero-ask" role="search" autocomplete="off">
                     <label class="visually-hidden" for="hero-ask-input">Faça uma pergunta</label>
                     <textarea id="hero-ask-input" name="q" rows="1" maxlength="600" required placeholder="Pergunte sobre um município, uma cadeia ou uma lei…"></textarea>
+                    <button type="button" class="hero-ask-mic" id="hero-ask-mic" aria-label="Perguntar por voz" aria-pressed="false" title="Perguntar por voz" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+                    </button>
                     <button type="submit" class="hero-ask-submit" aria-label="Enviar pergunta">
                         <span class="hero-ask-submit-sign" aria-hidden="true">
                             <svg viewBox="0 0 512 512" focusable="false"><path d="M377.9 105.9L500.7 228.7c7.2 7.2 11.3 17.1 11.3 27.3s-4.1 20.1-11.3 27.3L377.9 406.1c-6.4 6.4-15 9.9-24 9.9c-18.7 0-33.9-15.2-33.9-33.9l0-62.1-128 0c-17.7 0-32-14.3-32-32l0-64c0-17.7 14.3-32 32-32l128 0 0-62.1c0-18.7 15.2-33.9 33.9-33.9c9 0 17.6 3.6 24 9.9zM160 96L96 96c-17.7 0-32 14.3-32 32l0 256c0 17.7 14.3 32 32 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c-53 0-96-43-96-96L0 128C0 75 43 32 96 32l64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32z"/></svg>
@@ -178,10 +182,10 @@
 
                 <div class="mq-corner-copy">
                     <h2 id="maquete-title">Uma ilha vasta,<br>da mata ao mar.</h2>
-                    <p>Explore áreas separadas por quilômetros em 1ª pessoa a pé ou a cavalo com o Bob, atravesse o rio, visite a vila rural, o porto e os 6 minigames 3D.</p>
+                    <p>Siga as trilhas com o Bob, atravesse o rio e jogue seis missões entre a floresta, a fazenda e o porto.</p>
                     <div class="mq-intro-actions">
                         <button type="button" class="mq-intro-explore-btn" id="maquete-intro-explore-btn">
-                            <span aria-hidden="true">🎮</span> Jogar em tela cheia (1ª pessoa)
+                            <span aria-hidden="true">🎮</span> Explorar a ilha
                         </button>
                         <button type="button" class="mq-intro-tour-btn" id="maquete-intro-tour-btn">
                             <span aria-hidden="true">▶</span> Tour guiado (01 → 06)

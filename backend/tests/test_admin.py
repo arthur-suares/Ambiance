@@ -99,17 +99,32 @@ def test_admin_closed_when_disabled(monkeypatch):
     assert _call_handler("POST", "/admin/login", body={"password": "qualquer"})["status"] == 404
 
 
-def test_admin_works_without_env_using_default_password(monkeypatch):
+def test_admin_without_password_hash_refuses_every_login(monkeypatch):
     monkeypatch.delenv("ADMIN_PASSWORD_HASH", raising=False)
     monkeypatch.delenv("ADMIN_SECRET", raising=False)
     monkeypatch.delenv("ADMIN_DISABLED", raising=False)
     admin_auth.reset_rate_limiter()
     assert _call_handler("GET", "/admin")["status"] == 302
     assert _call_handler("GET", "/api/admin/stats")["status"] == 404
-    assert _call_handler("POST", "/api/admin/login", body={"password": "errada"})["status"] == 401
-    ok = _call_handler("POST", "/api/admin/login", body={"password": admin_auth.DEFAULT_ADMIN_PASSWORD})
-    assert ok["status"] == 200
+    res = _call_handler("POST", "/api/admin/login", body={"password": "qualquer"})
+    assert res["status"] == 503
+    assert "set-cookie" not in res["headers"]
     admin_auth.reset_rate_limiter()
+
+
+def test_definir_senha_admin_grava_hash_sem_apagar_o_env(tmp_path):
+    from scripts.definir_senha_admin import gravar
+
+    env = tmp_path / ".env"
+    env.write_text("OUTRA=1\nADMIN_PASSWORD_HASH='antigo'\n", encoding="utf-8")
+    gravar(env, "senha-de-teste-123")
+    linhas = dict(l.split("=", 1) for l in env.read_text(encoding="utf-8").splitlines())
+    assert linhas["OUTRA"] == "1"
+    assert bcrypt.checkpw(b"senha-de-teste-123", linhas["ADMIN_PASSWORD_HASH"].strip("'").encode())
+    segredo = linhas["ADMIN_SECRET"]
+    assert len(segredo) >= 64
+    gravar(env, "outra-senha-456")  # trocar a senha mantém o segredo
+    assert f"ADMIN_SECRET={segredo}" in env.read_text(encoding="utf-8")
 
 
 def test_unauthenticated_redirects_pages_and_returns_404_on_apis(admin_env):

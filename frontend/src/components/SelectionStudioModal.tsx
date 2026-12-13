@@ -19,7 +19,9 @@ import {
   askPipeline,
   fetchTerritorySummary,
   generateFullDashboard,
+  type DashboardProgress,
 } from "../api/ambianceClient";
+import { DashboardProgressBar } from "./ui/DashboardProgressBar";
 import { useDraggable } from "../hooks/useDraggable";
 import { useWorkspace } from "../state/useWorkspaceStore";
 import type { TerritorySummaryResponse } from "../types";
@@ -222,6 +224,7 @@ export const SelectionStudioModal: React.FC = () => {
   const [markdownDirty, setMarkdownDirty] = useState<boolean>(false);
   const [enrichingAi, setEnrichingAi] = useState<boolean>(false);
   const [generatingHtmlDash, setGeneratingHtmlDash] = useState<boolean>(false);
+  const [htmlDashProgress, setHtmlDashProgress] = useState<DashboardProgress | null>(null);
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
   const modalDrag = useDraggable<HTMLElement>(selectionStudioOpen ? "open" : "closed");
 
@@ -430,6 +433,7 @@ export const SelectionStudioModal: React.FC = () => {
   const handleGenerateHtmlDashboard = async () => {
     if (!summary) return;
     setGeneratingHtmlDash(true);
+    setHtmlDashProgress(null);
     try {
       const res = await generateFullDashboard(
         `Gere um painel analítico completo para ${summary.scope_label} (${startYear}–${endYear}) com foco em ${metricMeta.label}`,
@@ -444,12 +448,14 @@ export const SelectionStudioModal: React.FC = () => {
           end_year: endYear,
           metric: selectedMetric,
         },
+        setHtmlDashProgress,
       );
       window.open(res.url, "_blank", "noopener");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Erro ao gerar painel HTML completo.");
+      showToast(err instanceof Error ? err.message : "Erro ao gerar o painel completo.");
     } finally {
       setGeneratingHtmlDash(false);
+      setHtmlDashProgress(null);
     }
   };
 
@@ -675,10 +681,11 @@ export const SelectionStudioModal: React.FC = () => {
                         onClick={() => void handleGenerateHtmlDashboard()}
                       >
                         <ExternalLink size={14} aria-hidden="true" />
-                        <span>{generatingHtmlDash ? "Gerando painel…" : "Painel HTML completo (IA)"}</span>
+                        <span>{generatingHtmlDash ? "Gerando painel…" : "Painel completo (IA)"}</span>
                       </button>
                     )}
                   </div>
+                  {generatingHtmlDash && <DashboardProgressBar progress={htmlDashProgress} />}
                 </div>
 
                 <div className="dash-table-wrap">

@@ -6,7 +6,9 @@ analíticos (`create_plan`), coordenar `run_data_agent`, `propose_dashboard_spec
 `edit_dashboard_spec` e `review_dashboard`, e renderizar o HTML final.
 
 Fluxo:
-1. `generate_dashboard`: fluxo autônomo (usado pela CLI `python -m src.cli dashboard "..."`).
+1. `generate_dashboard`: fluxo autônomo (CLI `python -m src.cli dashboard "..."` e `POST /api/dashboard`).
+   Se o contexto trouxer as tabelas já consultadas pelo chat, usa-as e pula plano + agente de dados;
+   `progress` recebe cada etapa (`DASHBOARD_STAGES`) para a barra de progresso do frontend.
 2. `build_dashboard_from_store`: fluxo integrado ao pipeline de sessão (`ResultStore`),
    reaproveitando `[D1..Dn]` já salvos no chat (`use_previous_results=True`) e suportando
    edição incremental da `DashboardSpec` atual (`edit=True`).
@@ -389,6 +391,42 @@ def _parse_common_base(raw) -> dict:
     return out
 
 
+# Etapas mostradas ao usuário enquanto o painel é gerado (web: GET /api/dashboard/status/<id>).
+DASHBOARD_STAGES = ("understanding", "data", "design", "review", "finish")
+
+
+def _report_progress(progress, stage: str, text: str) -> None:
+    """Avisa a etapa atual a quem acompanha a geração. Falha no aviso nunca derruba o painel."""
+    if progress is None:
+        return
+    try:
+        progress({
+            "stage": stage,
+            "step": DASHBOARD_STAGES.index(stage) + 1,
+            "total": len(DASHBOARD_STAGES),
+            "text": text,
+        })
+    except Exception:  # pragma: no cover - aviso é acessório
+        logger.debug("falha ao avisar progresso do painel", exc_info=True)
+
+
+def _reusable_chat_datasets(question: str, chat_context: dict | None) -> list:
+    """Datasets da resposta do chat que servem para o painel, ou [] para consultar do zero.
+
+    Como em `build_dashboard_from_store`: só reaproveita se os dados tiverem a dimensão pedida
+    (ex.: pediu por município e o chat só trouxe por empresa -> consulta de novo).
+    """
+    if not chat_context:
+        return []
+    from src.dashboard.chat_context import chat_tables_as_datasets
+
+    datasets = chat_tables_as_datasets(chat_context)
+    dim = detect_dimension(question)
+    if datasets and dim is not None and not any(columns_cover(d.df.columns, dim) for d in datasets):
+        return []
+    return datasets
+
+
 def generate_dashboard(
     question: str,
     *,
@@ -396,23 +434,45 @@ def generate_dashboard(
     output_path: Path | str | None = None,
     save: bool = True,
     chat_context: dict | None = None,
+    progress=None,
 ) -> DashboardRunResult:
-    """Executa o fluxo completo entre Orquestrador, Dados, Dashboard e Revisor."""
+    """Executa o fluxo completo entre Orquestrador, Dados, Dashboard e Revisor.
+
+    Se `chat_context` trouxer as tabelas já consultadas pelo chat, elas viram os datasets do
+    painel e o plano + agente de dados são pulados. `progress`, se dado, recebe um dict
+    `{stage, step, total, text}` no começo de cada etapa.
+    """
     start = time.perf_counter()
+    _report_progress(progress, "understanding", "Entendendo o pedido")
     resolved_domain = resolve_domain(question, domain)
 
     chart, c_in, c_out = interpret_chart(question)
     law_only = resolved_domain == "law"
+    reused = [] if law_only else _reusable_chat_datasets(question, chat_context)
     if law_only:
         plan = OrchestratorPlan(question=question, domain="law", dashboard_goal=LAW_PANEL_TITLE,
                                 requested_chart=chart)
         total_in, total_out = c_in, c_out
         datasets = []
         data_res = None
+    elif reused:
+        _report_progress(progress, "data", "Reaproveitando os dados da resposta")
+        dim = detect_dimension(question)
+        plan = OrchestratorPlan(
+            question=question,
+            domain=resolved_domain,
+            dashboard_goal=question,
+            requested_chart=chart,
+            requested_dimension=dim.key if dim is not None else None,
+        )
+        total_in, total_out = c_in, c_out
+        datasets = list(reused)
+        data_res = None
     else:
         plan = create_plan(question, resolved_domain, chart, chat_context=chat_context)
         total_in = plan.input_tokens + c_in
         total_out = plan.output_tokens + c_out
+        _report_progress(progress, "data", "Buscando os dados")
         data_res = run_data_agent(question, plan)
         total_in += data_res.input_tokens
         total_out += data_res.output_tokens
@@ -434,12 +494,18 @@ def generate_dashboard(
     else:
         from src.llm_tracker import llm_stage
 
+        _report_progress(progress, "design", "Montando o visual")
         with llm_stage("dashboard.orchestrator.propose_spec"):
             spec, d_in, d_out = propose_dashboard_spec(question, plan, datasets, chat_context=chat_context)
         total_in += d_in
         total_out += d_out
 
         for attempt in range(MAX_REVISIONS + 1):
+            _report_progress(
+                progress, "review",
+                "Revisando o painel" if revisions_used == 0
+                else f"Revisando a correção {revisions_used} de {MAX_REVISIONS}",
+            )
             auto_repair_spec(spec, datasets)
             review = review_dashboard(question, spec, datasets, requested=plan.requested_chart,
                                       dimension=plan.requested_dimension, enforce_structure=True)
@@ -452,6 +518,7 @@ def generate_dashboard(
 
             if attempt < MAX_REVISIONS:
                 revisions_used += 1
+                _report_progress(progress, "review", f"Corrigindo o painel ({revisions_used} de {MAX_REVISIONS})")
                 with llm_stage(f"dashboard.orchestrator.revise_{revisions_used}"):
                     spec, r_in, r_out = revise_dashboard_spec(
                         question, plan, datasets, spec, review, chat_context=chat_context
@@ -466,9 +533,11 @@ def generate_dashboard(
         ensure_dados_charts_included(spec, datasets, chat_context, domain=resolved_domain)
 
     if law_only or resolved_domain == "mixed":  # G3: leis -> agente de leis; misto -> os dois
+        _report_progress(progress, "finish", "Buscando a base legal")
         l_in, l_out = _attach_law_part(spec, question, datasets, 1)
         total_in += l_in
         total_out += l_out
+    _report_progress(progress, "finish", "Finalizando o painel")
     declare_bases(spec, datasets)  # A4: bases diferentes -> cada widget diz a base que usou
     _finish_dimension(spec, plan, question, datasets)
     _finish_chart_choice(spec, plan, datasets)

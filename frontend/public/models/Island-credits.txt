@@ -1,0 +1,14 @@
+Stork.glb
+Three.js example model (ROME)
+https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Stork.glb
+
+water.jpg
+Three.js ocean water normals (waternormals.jpg)
+https://github.com/mrdoob/three.js/blob/dev/examples/textures/waternormals.jpg
+
+Three.js project license
+https://github.com/mrdoob/three.js/blob/dev/LICENSE
+
+explorer-motion.json
+Idle, walk and run motion retargeted to Explorer from the Mixamo Xbot rig
+https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Xbot.glb

@@ -27,6 +27,19 @@ const CHOROPLETH_MAX_HEIGHT = 45000;
 const SELECTION_HEIGHT = 9000;
 const HIGHLIGHT_HEIGHT = 12000;
 const EXTRUSION_LAYERS = ["choropleth-extrusion", "highlight-extrusion", "selection-extrusion"];
+// Camadas planas da resposta, escondidas enquanto o Bob pensa (as colunas já descem durante a onda).
+// A seleção feita pela pessoa não entra: ela continua à vista.
+const ANSWER_FLAT_LAYERS = [
+  "choropleth-fill",
+  "choropleth-line",
+  "highlight-fill",
+  "highlight-line",
+  "measurement-fill",
+  "measurement-line",
+  "mapbiomas-raster-layer",
+];
+// Únicas camadas do deck.gl que continuam à vista durante o carregamento (o satélite decorativo).
+const SATELLITE_LAYER_IDS = new Set(["orbiting-satellite", "orbiting-satellite-trail"]);
 
 // Transição 2D ⇄ 3D: a altura das extrusões acompanha a inclinação da câmera (0 no plano, cheia
 // a partir de ~40°). Cada município tem um pequeno atraso próprio, tirado do código IBGE, para
@@ -269,6 +282,23 @@ const LOADER_MIN_MS = 2500;
 // prontas (raster) do Carto pedem chave; o estilo vetorial é livre e é o que o Explorar usa.
 const POSITRON_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 
+// O estilo é pedido assim que este módulo carrega, em paralelo com a criação do mapa, e não só
+// depois do "load" dele: uma ida à rede a menos antes da névoa da chegada poder sair.
+let positronStyle: Promise<maplibregl.StyleSpecification | null> | null = null;
+function fetchPositronStyle(): Promise<maplibregl.StyleSpecification | null> {
+  if (!positronStyle) {
+    positronStyle = fetch(POSITRON_STYLE)
+      .then((res) => (res.ok ? (res.json() as Promise<maplibregl.StyleSpecification>) : null))
+      .catch(() => null);
+    // Falhou: a próxima montagem do mapa tenta de novo.
+    positronStyle.then((style) => {
+      if (!style) positronStyle = null;
+    });
+  }
+  return positronStyle;
+}
+if (typeof window !== "undefined") void fetchPositronStyle();
+
 function localizeTextFieldExpr(expr: unknown): unknown {
   if (!Array.isArray(expr)) return expr;
   if (expr.length === 2 && expr[0] === "get" && expr[1] === "name:en") {
@@ -312,9 +342,10 @@ async function addLightBasemap(
   map: maplibregl.Map,
   ids: { base: string[]; labels: string[] },
 ): Promise<void> {
-  const res = await fetch(POSITRON_STYLE);
-  if (!res.ok) return;
-  const style = (await res.json()) as maplibregl.StyleSpecification;
+  const fetched = await fetchPositronStyle();
+  if (!fetched) return;
+  // Cópia: as camadas são recoloridas e o mesmo objeto serve a uma nova montagem do mapa.
+  const style = structuredClone(fetched);
   if (typeof style.glyphs === "string") map.setGlyphs(style.glyphs);
   if (typeof style.sprite === "string") map.setSprite(style.sprite);
   for (const [id, source] of Object.entries(style.sources)) {
@@ -1803,12 +1834,16 @@ export const MapCanvas: React.FC = () => {
 
     // Avisa a chegada vinda da landing (LandingHandoff) quando o mapa já está desenhado.
     // Não dá para esperar só o "idle": com a onda de carregamento animando, o mapa nunca fica
-    // parado e as nuvens ficavam na tela até o tempo limite. Basta os tiles estarem carregados.
+    // parado e as nuvens ficavam na tela até o tempo limite. Basta os tiles estarem carregados,
+    // ou ANNOUNCE_TILES_MAX_MS depois do mapa de fundo: os tiles que faltam aparecem enquanto a névoa some.
+    const ANNOUNCE_TILES_MAX_MS = 700;
     const announceDrawn = () => {
       let fired = false;
+      const cap = window.setTimeout(() => fire(), ANNOUNCE_TILES_MAX_MS);
       const fire = () => {
         if (fired) return;
         fired = true;
+        window.clearTimeout(cap);
         map.off("render", onRender);
         map.off("idle", fire);
         (window as Window & { __ambianceMapDrawn?: boolean }).__ambianceMapDrawn = true;
@@ -2485,6 +2520,33 @@ export const MapCanvas: React.FC = () => {
     );
     updateFocusLine(map);
   }, [focusMode, focusTarget, mapReady]);
+
+  // Enquanto o Bob pensa, a visualização da resposta anterior fica escondida (só oculta, sem
+  // apagar os dados). Quando a resposta chega, aparece a visualização nova; se a resposta não
+  // trouxe nenhuma, a anterior volta como estava. As colunas do 3D já descem durante a onda (syncLift).
+  useEffect(() => {
+    const map = mapRef.current;
+    const overlay = overlayRef.current;
+    if (!map || !mapReady) return;
+    const hidden = loaderBusy;
+    const apply = () => {
+      for (const id of ANSWER_FLAT_LAYERS) {
+        if (!map.getLayer(id)) continue;
+        const want = hidden ? "none" : "visible";
+        if (map.getLayoutProperty(id, "visibility") !== want) map.setLayoutProperty(id, "visibility", want);
+      }
+    };
+    apply();
+    overlay?.setProps({
+      layerFilter: hidden ? ({ layer }: { layer: { id: string } }) => SATELLITE_LAYER_IDS.has(layer.id) : null,
+    } as never);
+    if (!hidden) return;
+    // Uma camada recriada durante o carregamento (o raster do MapBiomas, por exemplo) nasce visível.
+    map.on("styledata", apply);
+    return () => {
+      map.off("styledata", apply);
+    };
+  }, [loaderBusy, mapReady]);
 
   // Liga o carregamento quando uma pergunta fica pendente e desliga quando a resposta chega,
   // respeitando o tempo mínimo. (As nuvens ficam só na entrada vinda da landing: LandingHandoff.)

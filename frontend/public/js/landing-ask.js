@@ -1,19 +1,13 @@
-// Pergunta feita na landing. Antes de qualquer transição, /api/ask/route classifica a pergunta:
-// - "laws":   legislação -> conversa com o Bob aqui mesmo, no hero (modo laws).
-// - "answer": conceitual/geral, sem consulta a dados -> mesma conversa, modo agro.
-//             Se a resposta vier com mapa/gráfico/tabela, a mensagem oferece "Ver no mapa".
-// - "map":    dados, território ou cadeias -> o mergulho leva ao globo, que recebe a pergunta por
-//             ?q=, consulta o /api/ask e mostra o carregamento no próprio mapa.
+// Pergunta feita na landing. Antes de qualquer transição, /api/ask/route (src/ask_router.py) decide:
+// - agent "laws":            legislação -> conversa com o Bob aqui mesmo, no hero (modo laws).
+// - agent "agro", sem visual: conceitual/geral -> mesma conversa, modo agro.
+//                            Se a resposta vier com mapa/gráfico/tabela, a mensagem oferece "Ver no mapa".
+// - agent "agro", visual:    dados, território ou cadeias -> o mergulho leva ao globo, que recebe a pergunta
+//                            por ?q=, consulta o /api/ask e mostra o carregamento no próprio mapa.
+// `needs_law` vai junto para o /api/ask no modo agro: o agro recebe os trechos de lei buscados antes.
 // Na conversa, cada pergunta seguinte passa pelo mesmo roteador: se pedir dados, mergulha.
-// Se o roteador falhar, vale a regra por palavras-chave abaixo (a mesma do globo:
-// frontend/src/api/ambianceClient.ts → detectAskMode).
+// Se o roteador falhar, a pergunta vai para o globo (o agro responde dados e leis).
 // O Bob é o mesmo do globo: js/bob-engine.js, gerado de frontend (npm run sync:landing-bob).
-
-const LAW_TERMS = /\b(lei|leis|artigo|artigos|c[oó]digo florestal|app|reserva legal|car|embargo|ibama|icmbio|multa|infra[cç][aã]o|crime ambiental|decreto|resolu[cç][aã]o|conama|constitui[cç][aã]o|legisla[cç][aã]o|prodes|jur[ií]dic|norma)\b/i;
-const DATA_TERMS = /\b(soja|bovino|bovinos|rebanho|gado|abate|desmatamento|deter|emiss[oõ]es|seeg|exporta[cç]|trase|comex|hectare|ha|tonelada|munic[ií]pio|ranking|s[eé]rie|produ[cç][aã]o|sorriso|mato grosso|par[aá]|mapbiomas|foco|focos|queimada)\b/i;
-
-const detectAskMode = (question) =>
-    LAW_TERMS.test(question) && !DATA_TERMS.test(question) ? "laws" : "agro";
 
 // Mesma chave que o globo lê em frontend/src/api/ambianceClient.ts (takePrefetchedAnswer).
 const PREFETCH_KEY = "ambiance:prefetch";
@@ -277,7 +271,7 @@ const fillError = (msg, error) => {
     )}</p>`;
 };
 
-const askInChat = async (question, mode, msg) => {
+const askInChat = async (question, mode, msg, needsLaw) => {
     pending?.abort();
     const controller = new AbortController();
     pending = controller;
@@ -295,7 +289,13 @@ const askInChat = async (question, mode, msg) => {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question, mode, k: 6, history: turns.slice(-HISTORY_TURNS) }),
+            body: JSON.stringify({
+                question,
+                mode,
+                needs_law: mode === "agro" && typeof needsLaw === "boolean" ? needsLaw : undefined,
+                k: 6,
+                history: turns.slice(-HISTORY_TURNS),
+            }),
             signal: controller.signal,
         });
         const data = await response.json().catch(() => ({}));
@@ -395,7 +395,11 @@ const diveIntoGlobe = (question) => {
     (window.ambianceDive || ((url) => window.location.assign(url)))(href);
 };
 
-// Pergunta ao backend para onde a pergunta vai; sem resposta a tempo, usa a regra local.
+// Pergunta ao backend para onde a pergunta vai: { agent, visual, needsLaw }.
+// Sem resposta a tempo, vai para o globo sem needsLaw (o agro responde dados e leis, e o backend
+// decide sozinho se busca lei antes).
+const GLOBE_FALLBACK = { agent: "agro", visual: true, needsLaw: undefined };
+
 const routeQuestion = async (question, previousQuestion) => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), ROUTE_TIMEOUT_MS);
@@ -408,13 +412,19 @@ const routeQuestion = async (question, previousQuestion) => {
             signal: controller.signal,
         });
         const data = await response.json().catch(() => ({}));
-        if (response.ok && ["laws", "answer", "map"].includes(data.route)) return data.route;
+        if (response.ok && ["laws", "agro"].includes(data.agent)) {
+            return {
+                agent: data.agent,
+                visual: Boolean(data.visual),
+                needsLaw: typeof data.needs_law === "boolean" ? data.needs_law : undefined,
+            };
+        }
     } catch {
-        // cai na regra local
+        // vai para o globo
     } finally {
         window.clearTimeout(timer);
     }
-    return detectAskMode(question) === "laws" ? "laws" : "map";
+    return GLOBE_FALLBACK;
 };
 
 const clearInput = () => {
@@ -435,14 +445,14 @@ const askFromHero = async (question) => {
         form?.classList.remove("is-routing");
     }
     // O aviso some junto com o resto do hero (sem sumir antes e fazer tudo pular).
-    if (route === "map" || !openChat()) {
-        if (route === "map") diveIntoGlobe(question);
+    if (route.visual || !openChat()) {
+        if (route.visual) diveIntoGlobe(question);
         else setStatus("");
         return;
     }
     clearInput();
     appendUserMessage(question);
-    await askInChat(question, route === "laws" ? "laws" : "agro", appendPendingMessage(WAIT_LINES.laws[0]));
+    await askInChat(question, route.agent, appendPendingMessage(WAIT_LINES.laws[0]), route.needsLaw);
 };
 
 // Pergunta seguinte, com a conversa aberta: aparece na hora e o roteador decide o destino.
@@ -453,13 +463,13 @@ const askFollowUp = async (question) => {
     setBob("thinking", "Entendendo a pergunta…");
     const route = await routeQuestion(question, turns.at(-1)?.question);
     if (!chatOpen) return;
-    if (route === "map") {
+    if (route.visual) {
         setPendingLabel(msg, "Essa pede dados: abrindo no mapa…");
         setBob("working", "Abrindo no mapa…");
         window.setTimeout(() => diveIntoGlobe(question), 450);
         return;
     }
-    await askInChat(question, route === "laws" ? "laws" : "agro", msg);
+    await askInChat(question, route.agent, msg, route.needsLaw);
 };
 
 const submitQuestion = async (question) => {
@@ -495,9 +505,119 @@ input?.addEventListener("keydown", (event) => {
 });
 resizeInput();
 
+// ---------------------------------------------------------------- Voz
+// Mesmo reconhecimento do chat do globo (src/utils/voiceEngine.ts), em modo ditado: o texto aparece
+// no campo enquanto a pessoa fala e nada é enviado sozinho. A escuta para ao clicar de novo no
+// microfone, ao enviar (botão ou Enter) ou após SILENCE_MS sem fala.
+// Sem suporte no navegador (ex.: Firefox), o botão continua escondido.
+const micButton = document.querySelector("#hero-ask-mic");
+const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SILENCE_MS = 15000;
+const MIC_ERRORS = {
+    "not-allowed": "Permissão do microfone negada no navegador.",
+    "service-not-allowed": "Reconhecimento de fala bloqueado no navegador.",
+    "audio-capture": "Nenhum microfone encontrado.",
+    network: "Falha de rede no reconhecimento de fala.",
+};
+let recognition = null;
+let listening = false;
+let silenceTimer = 0;
+
+const setListening = (on) => {
+    listening = on;
+    micButton?.classList.toggle("is-listening", on);
+    micButton?.setAttribute("aria-pressed", String(on));
+    const label = on ? "Parar de ouvir" : "Perguntar por voz";
+    micButton?.setAttribute("aria-label", label);
+    micButton?.setAttribute("title", label);
+};
+
+// abort: descarta o que ainda não chegou (ao enviar, o campo não muda mais depois do envio).
+const stopListening = (abort = false) => {
+    if (!listening) return;
+    window.clearTimeout(silenceTimer);
+    setListening(false);
+    const rec = recognition;
+    recognition = null;
+    try {
+        if (abort) rec?.abort();
+        else rec?.stop();
+    } catch {
+        // já parado
+    }
+};
+
+const armSilenceTimer = () => {
+    window.clearTimeout(silenceTimer);
+    silenceTimer = window.setTimeout(() => stopListening(), SILENCE_MS);
+};
+
+const startListening = () => {
+    if (!SpeechRecognitionCtor || !input || processing || busy) return;
+    // O ditado continua o que já estava escrito no campo.
+    const prefix = input.value.trim();
+    let done = ""; // texto das sessões anteriores (o navegador encerra sozinho após alguns segundos de silêncio)
+
+    const startSession = () => {
+        const rec = new SpeechRecognitionCtor();
+        rec.lang = "pt-BR";
+        rec.interimResults = true;
+        rec.continuous = true;
+        rec.maxAlternatives = 1;
+        let session = "";
+
+        rec.onresult = (event) => {
+            if (recognition !== rec) return;
+            session = Array.from(event.results, (res) => res[0]?.transcript || "").join(" ").replace(/\s+/g, " ").trim();
+            input.value = [prefix, done, session].filter(Boolean).join(" ");
+            resizeInput();
+            armSilenceTimer();
+        };
+        rec.onerror = (event) => {
+            if (recognition !== rec) return;
+            const message = MIC_ERRORS[event.error];
+            if (!message) return; // "no-speech" e "aborted": quem decide parar é o timer de silêncio
+            setStatus(message, true);
+            stopListening(true);
+        };
+        rec.onend = () => {
+            if (recognition !== rec) return;
+            // Ainda dentro dos 15 s: o navegador parou por conta própria, então a escuta recomeça.
+            done = [done, session].filter(Boolean).join(" ");
+            try {
+                startSession();
+            } catch {
+                stopListening(true);
+            }
+        };
+
+        rec.start();
+        recognition = rec;
+    };
+
+    try {
+        startSession();
+    } catch {
+        setStatus("Não foi possível iniciar o microfone.", true);
+        return;
+    }
+    setListening(true);
+    setStatus("");
+    armSilenceTimer();
+    input.focus();
+};
+
+if (micButton && SpeechRecognitionCtor) {
+    micButton.hidden = false;
+    micButton.addEventListener("click", () => (listening ? stopListening() : startListening()));
+    // Enviar (botão ou Enter) com o microfone aberto: para de ouvir e envia o que está no campo.
+    form?.addEventListener("submit", () => stopListening(true), { capture: true });
+}
+
 document.querySelectorAll("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {
         if (!input) return;
+        stopListening(true);
         input.value = button.getAttribute("data-example") || "";
         submitQuestion(input.value);
     });

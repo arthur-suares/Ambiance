@@ -93,6 +93,55 @@ def normalize_chat_context(raw: Any) -> dict[str, list[dict[str, Any]]]:
     return {"charts": charts_out, "tables": tables_out}
 
 
+# Só reaproveita tabelas vindas de consulta: "D*" (SQL do agente do chat) e "T*" (série temporal).
+# As "M*" são tabelas em markdown escritas pelo LLM no texto da resposta: não servem de dado.
+_REUSABLE_TABLE_RE = re.compile(r"^[DT]\d+$")
+_MAX_REUSED_TABLES = 8
+_MAX_REUSED_ROWS = 200
+_MAX_REUSED_COLUMNS = 30
+
+
+def chat_tables_as_datasets(raw_context: Any) -> list[DatasetResult]:
+    """Converte as tabelas da resposta do chat (enviadas em `context.tables`) em datasets do painel.
+
+    Permite montar o Painel completo com os mesmos dados que o chat já consultou, sem planejar
+    nem rodar o agente de dados de novo. Tabelas sem linhas, sem coluna numérica ou de origem
+    não confiável são ignoradas; lista vazia = não há o que reaproveitar.
+    """
+    if not isinstance(raw_context, dict):
+        return []
+    datasets: list[DatasetResult] = []
+    seen: set[str] = set()
+    for item in (raw_context.get("tables") or [])[:_MAX_REUSED_TABLES]:
+        if not isinstance(item, dict):
+            continue
+        label = str(item.get("label") or "").strip().upper()
+        if not _REUSABLE_TABLE_RE.fullmatch(label) or label in seen:
+            continue
+        cols = [str(c).strip() for c in (item.get("columns") or [])[:_MAX_REUSED_COLUMNS] if str(c).strip()]
+        rows = item.get("rows") if isinstance(item.get("rows"), list) else []
+        rows = [r for r in rows[:_MAX_REUSED_ROWS] if isinstance(r, dict)]
+        if not cols or not rows:
+            continue
+        df = pd.DataFrame(rows, columns=cols)
+        if df.empty or not any(pd.api.types.is_numeric_dtype(df[c]) for c in df.columns):
+            continue
+        purpose = str(item.get("purpose") or "").strip()[:200] or f"Tabela {label} da resposta"
+        # Sem fonte informada, não atribui a nenhuma base (antes dizia "Trase" até para alertas do INPE).
+        source = str(item.get("source") or "").strip()[:200] or "Base do projeto (consulta feita no chat)"
+        seen.add(label)
+        datasets.append(DatasetResult(
+            dataset_id=label,
+            database="postgresql",
+            source_label=source,
+            tool_name="chat_context_table",
+            query_summary=purpose,
+            df=df,
+            purpose=purpose,
+        ))
+    return datasets
+
+
 def format_chat_context_prompt(raw_context: Any) -> str:
     """Formata o contexto da aba Dados para os prompts do Orquestrador e do Agente de Dashboard."""
     ctx = normalize_chat_context(raw_context)

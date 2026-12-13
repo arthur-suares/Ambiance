@@ -298,7 +298,8 @@ O formato entendido fica no plano (`OrchestratorPlan.requested_chart`) e segue p
 Agente de Dados, o gerador e o revisor, que confere se o pedido foi atendido.
 
 - **Nunca recusa.** Formato que ainda não existe vira o mais próximo, com um aviso de uma frase
-  ("Ainda não faço mapa, então mostrei em barras."). Quando o tipo passa a existir em
+  ("O painel ainda não tem gráfico de radar; os números aparecem em barras."; para mapa, o aviso
+  aponta o botão "Ver no mapa" do app). Quando o tipo passa a existir em
   `ALLOWED_WIDGET_KINDS`, o aviso some sozinho.
 - **Não engana.** Pizza de série de anos vira linha; pizza de percentuais, médias, intensidades,
   exposição de 5 anos somada entre anos ou com valores negativos vira barras. Cada troca gera um aviso.
