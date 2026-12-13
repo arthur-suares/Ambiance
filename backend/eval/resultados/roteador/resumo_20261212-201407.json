@@ -1,0 +1,26 @@
+{
+  "perguntas": 63,
+  "repeat": 1,
+  "sistemas": {
+    "palavras_atual": {
+      "acerto_ambas": 0.603,
+      "acerto_lei": 0.825,
+      "acerto_dados": 0.714,
+      "erros_api": 0,
+      "instaveis": null,
+      "latencia_mediana_s": null,
+      "latencia_p90_s": null,
+      "custo_por_1000_usd": null
+    },
+    "palavras_corrigida": {
+      "acerto_ambas": 0.651,
+      "acerto_lei": 0.841,
+      "acerto_dados": 0.762,
+      "erros_api": 0,
+      "instaveis": null,
+      "latencia_mediana_s": null,
+      "latencia_p90_s": null,
+      "custo_por_1000_usd": null
+    }
+  }
+}

@@ -505,9 +505,119 @@ input?.addEventListener("keydown", (event) => {
 });
 resizeInput();
 
+// ---------------------------------------------------------------- Voz
+// Mesmo reconhecimento do chat do globo (src/utils/voiceEngine.ts), em modo ditado: o texto aparece
+// no campo enquanto a pessoa fala e nada é enviado sozinho. A escuta para ao clicar de novo no
+// microfone, ao enviar (botão ou Enter) ou após SILENCE_MS sem fala.
+// Sem suporte no navegador (ex.: Firefox), o botão continua escondido.
+const micButton = document.querySelector("#hero-ask-mic");
+const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SILENCE_MS = 15000;
+const MIC_ERRORS = {
+    "not-allowed": "Permissão do microfone negada no navegador.",
+    "service-not-allowed": "Reconhecimento de fala bloqueado no navegador.",
+    "audio-capture": "Nenhum microfone encontrado.",
+    network: "Falha de rede no reconhecimento de fala.",
+};
+let recognition = null;
+let listening = false;
+let silenceTimer = 0;
+
+const setListening = (on) => {
+    listening = on;
+    micButton?.classList.toggle("is-listening", on);
+    micButton?.setAttribute("aria-pressed", String(on));
+    const label = on ? "Parar de ouvir" : "Perguntar por voz";
+    micButton?.setAttribute("aria-label", label);
+    micButton?.setAttribute("title", label);
+};
+
+// abort: descarta o que ainda não chegou (ao enviar, o campo não muda mais depois do envio).
+const stopListening = (abort = false) => {
+    if (!listening) return;
+    window.clearTimeout(silenceTimer);
+    setListening(false);
+    const rec = recognition;
+    recognition = null;
+    try {
+        if (abort) rec?.abort();
+        else rec?.stop();
+    } catch {
+        // já parado
+    }
+};
+
+const armSilenceTimer = () => {
+    window.clearTimeout(silenceTimer);
+    silenceTimer = window.setTimeout(() => stopListening(), SILENCE_MS);
+};
+
+const startListening = () => {
+    if (!SpeechRecognitionCtor || !input || processing || busy) return;
+    // O ditado continua o que já estava escrito no campo.
+    const prefix = input.value.trim();
+    let done = ""; // texto das sessões anteriores (o navegador encerra sozinho após alguns segundos de silêncio)
+
+    const startSession = () => {
+        const rec = new SpeechRecognitionCtor();
+        rec.lang = "pt-BR";
+        rec.interimResults = true;
+        rec.continuous = true;
+        rec.maxAlternatives = 1;
+        let session = "";
+
+        rec.onresult = (event) => {
+            if (recognition !== rec) return;
+            session = Array.from(event.results, (res) => res[0]?.transcript || "").join(" ").replace(/\s+/g, " ").trim();
+            input.value = [prefix, done, session].filter(Boolean).join(" ");
+            resizeInput();
+            armSilenceTimer();
+        };
+        rec.onerror = (event) => {
+            if (recognition !== rec) return;
+            const message = MIC_ERRORS[event.error];
+            if (!message) return; // "no-speech" e "aborted": quem decide parar é o timer de silêncio
+            setStatus(message, true);
+            stopListening(true);
+        };
+        rec.onend = () => {
+            if (recognition !== rec) return;
+            // Ainda dentro dos 15 s: o navegador parou por conta própria, então a escuta recomeça.
+            done = [done, session].filter(Boolean).join(" ");
+            try {
+                startSession();
+            } catch {
+                stopListening(true);
+            }
+        };
+
+        rec.start();
+        recognition = rec;
+    };
+
+    try {
+        startSession();
+    } catch {
+        setStatus("Não foi possível iniciar o microfone.", true);
+        return;
+    }
+    setListening(true);
+    setStatus("");
+    armSilenceTimer();
+    input.focus();
+};
+
+if (micButton && SpeechRecognitionCtor) {
+    micButton.hidden = false;
+    micButton.addEventListener("click", () => (listening ? stopListening() : startListening()));
+    // Enviar (botão ou Enter) com o microfone aberto: para de ouvir e envia o que está no campo.
+    form?.addEventListener("submit", () => stopListening(true), { capture: true });
+}
+
 document.querySelectorAll("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {
         if (!input) return;
+        stopListening(true);
         input.value = button.getAttribute("data-example") || "";
         submitQuestion(input.value);
     });

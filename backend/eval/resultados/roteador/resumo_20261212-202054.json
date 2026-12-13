@@ -1,0 +1,46 @@
+{
+  "perguntas": 63,
+  "repeat": 2,
+  "sistemas": {
+    "llm_atual": {
+      "acerto_ambas": 1.0,
+      "acerto_lei": 1.0,
+      "acerto_dados": 1.0,
+      "erros_api": 0,
+      "instaveis": 0,
+      "latencia_mediana_s": 1.2,
+      "latencia_p90_s": 1.65,
+      "custo_por_1000_usd": 0.0567
+    },
+    "llm_haiku": {
+      "acerto_ambas": 0.984,
+      "acerto_lei": 0.984,
+      "acerto_dados": 1.0,
+      "erros_api": 0,
+      "instaveis": 0,
+      "latencia_mediana_s": 1.0,
+      "latencia_p90_s": 1.14,
+      "custo_por_1000_usd": 0.1411
+    },
+    "jev": {
+      "acerto_ambas": 0.952,
+      "acerto_lei": 0.96,
+      "acerto_dados": 0.984,
+      "erros_api": 0,
+      "instaveis": 3,
+      "latencia_mediana_s": 0.38,
+      "latencia_p90_s": 0.42,
+      "custo_por_1000_usd": 0.0294
+    },
+    "luna": {
+      "acerto_ambas": 0.968,
+      "acerto_lei": 0.968,
+      "acerto_dados": 1.0,
+      "erros_api": 0,
+      "instaveis": 0,
+      "latencia_mediana_s": 0.48,
+      "latencia_p90_s": 0.58,
+      "custo_por_1000_usd": 0.065
+    }
+  }
+}

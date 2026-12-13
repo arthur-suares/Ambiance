@@ -28,9 +28,11 @@ from __future__ import annotations
 import argparse
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
 import contextvars
 import json
 import logging
+import os
 from pathlib import Path
 import re
 import threading
@@ -446,10 +448,30 @@ class _SecurityAndTraceMiddleware:
 # Aplicação FastAPI
 # ---------------------------------------------------------------------------
 
+def _preload_embedding_model() -> None:
+    """Carrega o bge-m3 na memória para a primeira busca de lei não esperar o carregamento."""
+    try:
+        from src.embeddings import get_model
+
+        get_model()
+        logger.info("Modelo de embeddings carregado na inicialização.")
+    except Exception as exc:  # noqa: BLE001 - sem o modelo, ele é carregado na primeira busca
+        logger.warning("Não foi possível carregar o modelo de embeddings na inicialização: %s", exc)
+
+
+@contextlib.asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    # Em segundo plano, para o servidor já atender enquanto o modelo carrega. EMBEDDING_PRELOAD=0 desliga.
+    if os.getenv("EMBEDDING_PRELOAD", "1").strip().lower() not in {"0", "false", "off", "no"}:
+        threading.Thread(target=_preload_embedding_model, name="embedding-preload", daemon=True).start()
+    yield
+
+
 app = FastAPI(
     title="Ambiance / Trase RAG API",
     description="Plataforma analítica, geoespacial, jurídica e multimodal para cadeias agroambientais.",
     version="2.0.0",
+    lifespan=_lifespan,
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)

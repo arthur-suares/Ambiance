@@ -8,6 +8,7 @@ Usar o prefixo errado piora a recuperação de forma silenciosa.
 """
 
 from functools import lru_cache
+import os
 
 import numpy as np
 
@@ -24,7 +25,14 @@ def _is_e5() -> bool:
 def get_model():
     from sentence_transformers import SentenceTransformer
 
-    model = SentenceTransformer(EMBEDDING_MODEL)
+    # Usa a cópia já baixada sem consultar o Hugging Face; só baixa se ainda não houver cópia local.
+    # Os pesos do bge-m3 vêm em .bin, e sem esta variável o transformers abre uma thread que procura
+    # no site uma versão convertida para .safetensors, mesmo com local_files_only.
+    os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
+    try:
+        model = SentenceTransformer(EMBEDDING_MODEL, local_files_only=True)
+    except OSError:
+        model = SentenceTransformer(EMBEDDING_MODEL)
     get_dim = getattr(model, "get_embedding_dimension", None) or model.get_sentence_embedding_dimension
     dim = get_dim()
     if dim != EMBEDDING_DIM:

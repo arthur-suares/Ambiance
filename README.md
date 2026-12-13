@@ -49,10 +49,12 @@ O caminho de uma pergunta, da tela até a resposta. Os bancos consultados aqui j
 
 ```mermaid
 flowchart TB
-    Q["Pergunta<br/>(texto ou voz)"] --> RT{"Roteador<br/>leis ou dados?"}
-    RT -->|leis| LH["Busca híbrida<br/>nas leis"]
+    Q["Pergunta<br/>(texto ou voz)"] --> RT{"Roteador<br/>precisa de lei?<br/>precisa de dados?"}
+    RT -->|só lei| LH["Busca híbrida<br/>nas leis"]
     LH --> LG["LLM responde<br/>citando os artigos"]
-    RT -->|dados| AG["Agente de dados<br/>SQL + leis + mapa"]
+    RT -->|"lei e dados"| PF["Busca híbrida nas leis<br/>(trechos [L1], [L2]...)"]
+    PF --> AG
+    RT -->|"só dados ou conceito"| AG["Agente agro<br/>SQL + leis + mapa"]
     LG --> OUT["Resposta com citações<br/>+ mapa e painel rápido"]
     AG --> OUT
     OUT -.->|"opcional: botão Painel completo (IA)"| D1
@@ -220,6 +222,7 @@ Cada chunk guarda nos metadados o número do artigo, a parte (`parte`/`partes`) 
 - As rodadas de avaliação jurídica em [eval/resultados/rag_juridico/](backend/eval/resultados/rag_juridico/) comparam e5-small, e5-large e bge-m3.
 - Vetores normalizados (`normalize_embeddings=True`): a similaridade de cosseno vira produto interno.
 - Ao carregar o modelo, a dimensão real é comparada com `EMBEDDING_DIM`; se divergirem, o programa para antes de gravar qualquer coisa.
+- O modelo é lido da cópia já baixada no cache do Hugging Face, sem consultar o site; só é baixado se ainda não houver cópia. O servidor web o carrega ao ligar, em segundo plano (`EMBEDDING_PRELOAD`, [seção 12](#12-configuração-env)), e ele fica na memória enquanto o servidor estiver ligado.
 
 ### 3.5 Banco vetorial: PostgreSQL + pgvector
 
@@ -658,6 +661,7 @@ Na primeira execução, o modelo de embedding é baixado do Hugging Face.
 | `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DATABASE` | `localhost`, `5433`, `rag`, —, `trase_rag` | Conexão com o Postgres |
 | `PG_READONLY_USER`, `PG_READONLY_PASSWORD` | `agro_reader`, — | Usuário sem privilégios que executa o SQL do LLM (`create-readonly-user`) |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM` | `BAAI/bge-m3`, `1024` | Modelo de embedding (a dimensão precisa bater) |
+| `EMBEDDING_PRELOAD` | `1` | O servidor web carrega o modelo de embedding ao ligar, em segundo plano, para a primeira busca de lei não esperar. `0` deixa o carregamento para a primeira busca |
 | `FTS_CONFIG` | `portuguese` | Configuração do full-text do Postgres |
 | `OPENROUTER_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | —, `https://openrouter.ai/api`, `anthropic/claude-haiku-5.5` | LLM |
 | `GEMINI_API_KEY`, `VOICE_PROVIDER`, `VOICE_MODEL`, `VOICE_MAX_SECONDS`, `VOICE_RECORD_DIR` | —, `gemini`, `gemini-3.5-flash-lite`, `60`, — | Entrada multimodal por voz (`src/voice.py`) e modo de gravação para avaliação |
