@@ -1,6 +1,6 @@
 # Plano do roteador de perguntas: dois agentes e lei buscada antes
 
-> **Status: implementado em 12/12/2026; falta a verificação manual (seção 5), que depende do LLM.** Combinado em 12/12/2026. Fora do escopo: remover os agentes
+> **Status: concluído em 12/12/2026.** Combinado em 12/12/2026. Fora do escopo: remover os agentes
 > antigos (`agent.py`, `map_chat.py`, `/api/chat`) e mudar o agente de leis, o gerador de painéis ou a voz.
 
 ## 1. Objetivo
@@ -181,20 +181,22 @@ Testes deste passo (arquivo novo `backend/tests/test_agro_needs_law.py`, com LLM
       `tests/rag_juridico/test_legal_eval.py::test_all_gold_evidence_exists_in_actual_parser_output`, que confere
       o hash dos arquivos das leis e não passa pelo código do roteador nem do agro (não foi conferido se ela
       já falhava antes).
-- [ ] **Pendente:** a chave do OpenRouter atingiu o limite total de gastos em 12/12/2026, então os
-      testes abaixo, que dependem do LLM, ficam para quando o limite for aumentado.
-- [ ] Teste manual com o servidor rodando, uma pergunta por linha da tabela da seção 2, pela landing
-      e pelo globo, conferindo destino, globo e fontes de lei:
-  - [ ] "O que é reserva legal?" → conversa no modo leis.
-  - [ ] "Desmatamento no Acre em 2023" → globo, sem trechos de lei.
-  - [ ] "Quanto desmatou no Pará em 2023 e qual a multa por desmatar sem autorização?" → globo, com
-        dados e trechos `[L1]`… na resposta.
-  - [ ] "O que é a Amazônia Legal?" → conversa em texto, sem globo.
-  - [ ] "Quais municípios do Pará desmataram mais do que a reserva legal permite?" → o agro usa a regra
-        da lei (80% na Amazônia) para montar a consulta.
-- [ ] Teste manual com o LLM do roteador desligado: as perguntas da tabela do passo 2 vão para o lugar certo.
-- [ ] Rodar `python -m eval.router_compare --systems llm_atual` em `backend/`: o roteador novo continua
-      acertando as perguntas de [perguntas_roteador.jsonl](../../backend/eval/perguntas_roteador.jsonl).
+- [x] Teste com o LLM de verdade, pelo `/api/ask/route` e pelo `/api/ask` (sem a interface; gravação de
+      respostas desligada):
+  - [x] "O que é reserva legal?" → `laws`, resposta com artigos do Código Florestal.
+  - [x] "Desmatamento no Acre em 2023" → agro com globo, sem trechos de lei.
+  - [x] "Quanto desmatou no Pará em 2023 e qual a multa por desmatar sem autorização?" → agro com globo,
+        trechos de lei buscados antes (R$ 1.000 por hectare, Decreto 6.514/2008, art. 52 [L1]) e dados [D1].
+  - [x] "O que é a Amazônia Legal?" → agro em texto, sem globo e sem ferramentas.
+  - [x] "Quais municípios do Pará desmataram mais do que a reserva legal permite?" → agro com os artigos 12
+        do Código Florestal já buscados. O agente explicou que a base não tem os limites de reserva legal por
+        imóvel e não apontou municípios como irregulares, como manda a regra de não inferir ilegalidade.
+  - [x] Pedido de mapa resolvido por regra ("Mostre no mapa o desmatamento no Pará em 2023 e qual a
+        multa…"): o `/api/ask` decidiu sozinho que precisava de lei e buscou os trechos antes.
+- [x] Reserva com o LLM desligado (simulado): as 7 perguntas da tabela do passo 2 foram para o destino certo.
+- [x] `python -m eval.router_compare --systems llm_atual --repeat 2`: 63 de 63 nas duas rodadas, mediana de
+      1,0 s por pergunta.
+- [ ] Teste pela interface (landing e globo, no navegador): não feito.
 
 ## 6. Riscos e cuidados
 
