@@ -369,25 +369,26 @@ export async function fetchTerritorySummary(
   }
 }
 
-const LAW_TERMS = /\b(lei|leis|artigo|artigos|c[oó]digo florestal|app|reserva legal|car|embargo|ibama|icmbio|multa|infra[cç][aã]o|crime ambiental|decreto|resolu[cç][aã]o|conama|constitui[cç][aã]o|legisla[cç][aã]o|prodes|jur[ií]dic|norma)\b/i;
-const DATA_TERMS = /\b(soja|bovino|bovinos|rebanho|gado|abate|desmatamento|deter|emiss[oõ]es|seeg|exporta[cç]|trase|comex|hectare|ha|tonelada|munic[ií]pio|ranking|s[eé]rie|produ[cç][aã]o|sorriso|mato grosso|par[aá]|mapbiomas|foco|focos|queimada)\b/i;
-
-export function detectAskMode(question: string): "laws" | "agro" {
-  return LAW_TERMS.test(question) && !DATA_TERMS.test(question) ? "laws" : "agro";
-}
+/** Resposta de POST /api/ask/route (src/ask_router.py). `route` é obsoleto. */
+type AskRoute = {
+  agent?: "laws" | "agro";
+  needs_law?: boolean | null;
+  visual?: boolean;
+};
 
 /**
  * Decide o modo pelo roteador do backend (src/ask_router.py, o mesmo da landing).
- * "laws" -> base de leis; "answer" (conceito) e "map" (dados) -> agente agro.
- * Se o roteador falhar ou demorar, usa a regra por palavras-chave (detectAskMode).
+ * Devolve o agente ("laws" ou "agro") e, quando o roteador souber, se a pergunta precisa de lei
+ * (o agro recebe os trechos de lei buscados antes). Se o roteador falhar ou demorar, vai para o
+ * agro sem `needsLaw`: o agro responde dados e leis, e o backend decide o `needs_law` sozinho.
  */
 export async function resolveAskMode(
   question: string,
   previousQuestion?: string,
   signal?: AbortSignal,
-): Promise<"laws" | "agro"> {
+): Promise<{ mode: "laws" | "agro"; needsLaw?: boolean }> {
   try {
-    const res = await jsonFetch<{ route?: string }>(
+    const res = await jsonFetch<AskRoute>(
       "/api/ask/route",
       {
         method: "POST",
@@ -397,12 +398,14 @@ export async function resolveAskMode(
       },
       8000,
     );
-    if (res?.route === "laws") return "laws";
-    if (res?.route === "answer" || res?.route === "map") return "agro";
+    if (res?.agent === "laws") return { mode: "laws" };
+    if (res?.agent === "agro") {
+      return typeof res.needs_law === "boolean" ? { mode: "agro", needsLaw: res.needs_law } : { mode: "agro" };
+    }
   } catch {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
   }
-  return detectAskMode(question);
+  return { mode: "agro" };
 }
 
 // A landing processa a pergunta antes do mergulho e deixa a resposta aqui (public/js/landing-ask.js).
@@ -438,9 +441,10 @@ export async function askPipeline(
 ): Promise<AskPipelineResponse> {
   const prefetched = body.thinking ? null : takePrefetchedAnswer(body.question, body.history);
   if (prefetched) return prefetched;
-  const mode =
-    body.mode ??
-    (await resolveAskMode(body.routeText ?? body.question, body.history?.at(-1)?.question, signal));
+  // Modo escolhido por plugin vai sem `needs_law`: o backend pergunta ao roteador se precisa.
+  const { mode, needsLaw } = body.mode
+    ? { mode: body.mode, needsLaw: undefined }
+    : await resolveAskMode(body.routeText ?? body.question, body.history?.at(-1)?.question, signal);
   return jsonFetch<AskPipelineResponse>(
     "/api/ask",
     {
@@ -450,6 +454,7 @@ export async function askPipeline(
       body: JSON.stringify({
         question: body.question,
         mode,
+        needs_law: mode === "agro" ? needsLaw : undefined,
         thinking: Boolean(body.thinking),
         k: 6,
         history: body.history ?? [],
