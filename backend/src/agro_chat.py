@@ -10,7 +10,13 @@ from math import isfinite
 from numbers import Real
 from typing import Any
 
-from src.agro_db import CHOROPLETH_METRICS, get_territories_summary, run_readonly_sql, search_municipalities
+from src.agro_db import (
+    CHOROPLETH_METRICS,
+    get_territories_summary,
+    latest_flow_year,
+    run_readonly_sql,
+    search_municipalities,
+)
 from src.config import LLM_EXTRA_PARAMS, LLM_MAX_TOKENS, LLM_MODEL
 from src.report_builder import build_markdown_report
 from src.slaughter_ranking import answer_slaughter_ranking, parse_slaughter_ranking
@@ -709,6 +715,69 @@ def _fallback_map_spec(question: str, discovered_codes: list[str]) -> dict[str, 
     return spec
 
 
+_PRODUCT_LABELS = {"soja": "soja", "bovinos": "carne bovina"}
+
+_FLOWS_WORDS = re.compile(r" (?:arcos?|rotas?|fluxos?|destinos?) ")
+
+
+def _ensure_requested_flows(
+    question: str, map_spec: dict[str, Any], view_context: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Pedido de arcos/rotas/fluxo ("agora me mostre isso com os arcos") sem rotas no mapa final.
+
+    Num pedido de continuação o modelo às vezes só repete estado e ano (as rotas já pareciam
+    ligadas na tela) e o globo desligava os arcos. Liga as rotas; o produto vem da pergunta,
+    da tela atual ou do indicador do mapa. Sem mapa, parte do que está na tela.
+    """
+    q = _fold(question)
+    if not _FLOWS_WORDS.search(q) or map_spec.get("show_flows"):
+        return map_spec
+    vc = view_context if isinstance(view_context, dict) else {}
+    # "Isso com os arcos": o que está na tela continua (sem `metric`, o globo apagaria os municípios).
+    for key in ("metric", "year", "uf", "bioma"):
+        if vc.get(key) and not map_spec.get(key):
+            map_spec[key] = vc[key]
+    metric = str(map_spec.get("metric") or vc.get("metric") or "")
+    if " soja " in q:
+        product = "soja"
+    elif any(w in q for w in (" carne ", " bovin", " gado ")):
+        product = "bovinos"
+    elif vc.get("flow_product") in ("soja", "bovinos"):
+        product = vc["flow_product"]
+    elif "bovin" in metric:
+        product = "bovinos"
+    else:
+        product = "soja"
+    map_spec["show_flows"] = True
+    map_spec.setdefault("flow_product", product)
+    return map_spec
+
+
+def _adapt_flow_year(map_spec: dict[str, Any] | None) -> str | None:
+    """Rotas pedidas num ano que a Trase ainda não cobre: usa o último ano dela.
+
+    O mapa pode estar em 2025 (exportações do Comex), mas as rotas vão só até o último ano da
+    Trase. Grava esse ano em `flow_year` (o globo desenha as rotas com ele e mantém os municípios
+    no ano do mapa) e devolve o aviso a dar ao usuário; None quando não há o que ajustar.
+    """
+    if not map_spec or not map_spec.get("show_flows"):
+        return None
+    product = map_spec.get("flow_product") or "soja"
+    year = map_spec.get("year")
+    if not isinstance(year, int):
+        return None
+    latest = latest_flow_year(product)
+    if latest is None or year <= latest:
+        map_spec.pop("flow_year", None)
+        return None
+    map_spec["flow_year"] = latest
+    label = _PRODUCT_LABELS.get(product, product)
+    return (
+        f"As rotas de exportação de {label} (Trase) só vão até {latest}, então os arcos mostram {latest}, "
+        f"o ano mais recente que temos; os municípios continuam com os dados de {year}."
+    )
+
+
 def _asks_to_show(question: str) -> bool:
     """"Mostre/exiba/visualize X" pede para ver no globo, mesmo sem a palavra "mapa"."""
     return bool(re.search(r" (?:mostr|exib|visualiz)[a-z]* ", _fold(question)))
@@ -774,7 +843,11 @@ def _evaluate_views(
             if map_spec.get("show_deter"):
                 layers.append(f"alertas recentes de desmatamento por satélite ({'colunas em 3D' if map_spec.get('deter_mode') == 'hex' else 'pontos no mapa'})")
             if map_spec.get("show_flows"):
-                layers.append(f"rotas de exportação de {map_spec.get('flow_product') or 'produção rural'} para outros países")
+                flow_year = map_spec.get("flow_year")
+                layers.append(
+                    f"rotas de exportação de {map_spec.get('flow_product') or 'produção rural'} para outros países"
+                    + (f" (rotas de {flow_year}, o ano mais recente da Trase)" if flow_year else "")
+                )
             if map_spec.get("show_recent_fires"):
                 layers.append("focos de fogo detectados por satélite")
             if map_spec.get("show_facilities"):
@@ -1491,8 +1564,13 @@ def ask_agro(
                             if str(c).strip().isdigit() and len(str(c).strip()) == 7
                         ][:25]
                     map_spec.update(spec)
-                    sp.set_output(spec)
-                tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": "MapSpec atualizado no Canvas."})
+                    flow_note = _adapt_flow_year(map_spec)
+                    sp.set_output({**spec, **({"flow_year": map_spec["flow_year"]} if flow_note else {})})
+                map_result = "MapSpec atualizado no Canvas."
+                if flow_note:
+                    # O modelo conta ao usuário que as rotas são de outro ano, em vez de só dizer "pronto".
+                    map_result += f" Atenção, avise o usuário na resposta: {flow_note}"
+                tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": map_result})
 
             elif name == "generate_report":
                 with llm_span("tool:generate_report", input_data=inp) as sp:
@@ -1628,6 +1706,8 @@ def ask_agro(
                 for key in settings:
                     if key in guess:
                         map_spec.setdefault(key, guess[key])
+    if not law_sources_only(law_sources, tables, temporal):
+        map_spec = _ensure_requested_flows(question, map_spec or {}, view_context)
 
     if not tables and final_text:
         tables = extract_markdown_tables(final_text)
@@ -1683,6 +1763,11 @@ def ask_agro(
             if temporal:
                 available_views.append({"key": "data", "label": "Conferir dados", "summary": "Série temporal e recorte"})
             final_charts = []
+
+    # Vale também para o mapa montado sem a ferramenta (reserva) e para quando o modelo não avisou.
+    flow_note = _adapt_flow_year(final_map)
+    if flow_note and final_map and str(final_map["flow_year"]) not in (final_text or ""):
+        final_text = f"{final_text.rstrip()}\n\n{flow_note}" if final_text else flow_note
 
     if report_payload:
         available_views.append({

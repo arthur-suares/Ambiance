@@ -1889,7 +1889,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         void loadFlowsLayer({
           enabled: true,
           product: spec.flow_product ?? "soja",
-          year: spec.year ?? 2022,
+          // flow_year: o mapa está num ano que a Trase ainda não cobre; as rotas usam o último dela.
+          year: spec.flow_year ?? spec.year ?? 2022,
           uf,
           origin: code,
           bioma,

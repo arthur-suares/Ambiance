@@ -282,6 +282,23 @@ const LOADER_MIN_MS = 2500;
 // prontas (raster) do Carto pedem chave; o estilo vetorial é livre e é o que o Explorar usa.
 const POSITRON_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 
+// O estilo é pedido assim que este módulo carrega, em paralelo com a criação do mapa, e não só
+// depois do "load" dele: uma ida à rede a menos antes da névoa da chegada poder sair.
+let positronStyle: Promise<maplibregl.StyleSpecification | null> | null = null;
+function fetchPositronStyle(): Promise<maplibregl.StyleSpecification | null> {
+  if (!positronStyle) {
+    positronStyle = fetch(POSITRON_STYLE)
+      .then((res) => (res.ok ? (res.json() as Promise<maplibregl.StyleSpecification>) : null))
+      .catch(() => null);
+    // Falhou: a próxima montagem do mapa tenta de novo.
+    positronStyle.then((style) => {
+      if (!style) positronStyle = null;
+    });
+  }
+  return positronStyle;
+}
+if (typeof window !== "undefined") void fetchPositronStyle();
+
 function localizeTextFieldExpr(expr: unknown): unknown {
   if (!Array.isArray(expr)) return expr;
   if (expr.length === 2 && expr[0] === "get" && expr[1] === "name:en") {
@@ -325,9 +342,10 @@ async function addLightBasemap(
   map: maplibregl.Map,
   ids: { base: string[]; labels: string[] },
 ): Promise<void> {
-  const res = await fetch(POSITRON_STYLE);
-  if (!res.ok) return;
-  const style = (await res.json()) as maplibregl.StyleSpecification;
+  const fetched = await fetchPositronStyle();
+  if (!fetched) return;
+  // Cópia: as camadas são recoloridas e o mesmo objeto serve a uma nova montagem do mapa.
+  const style = structuredClone(fetched);
   if (typeof style.glyphs === "string") map.setGlyphs(style.glyphs);
   if (typeof style.sprite === "string") map.setSprite(style.sprite);
   for (const [id, source] of Object.entries(style.sources)) {
