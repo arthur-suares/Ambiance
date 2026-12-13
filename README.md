@@ -50,13 +50,12 @@ O caminho de uma pergunta, da tela até a resposta. Os bancos consultados aqui j
 ```mermaid
 flowchart TB
     Q["Pergunta<br/>(texto ou voz)"] --> RT{"Roteador<br/>precisa de lei?<br/>precisa de dados?"}
-    RT -->|só lei| LH["Busca híbrida<br/>nas leis"]
-    LH --> LG["LLM responde<br/>citando os artigos"]
-    RT -->|"lei e dados"| PF["Busca híbrida nas leis<br/>(trechos [L1], [L2]...)"]
-    PF --> AG
+    RT -->|precisa de lei| LH["Busca híbrida<br/>nas leis"]
+    LH -->|só lei| LG["LLM responde<br/>citando os artigos"]
+    LH -->|"lei e dados:<br/>trechos [L1], [L2]..."| AG
     RT -->|"só dados ou conceito"| AG["Agente agro<br/>SQL + leis + mapa"]
-    LG --> OUT["Resposta com citações<br/>+ mapa e painel rápido"]
-    AG --> OUT
+    LG --> OL["Resposta citando<br/>os artigos"]
+    AG --> OUT["Resposta com citações<br/>+ mapa e painel rápido"]
     OUT -.->|"opcional: botão Painel completo (IA)"| D1
 
     subgraph AD["Agente de Dashboard"]
@@ -70,14 +69,14 @@ flowchart TB
 Em resumo:
 
 1. **Entrada**: o usuário pergunta por texto ou por voz. A voz é transcrita (Gemini, com fallback via OpenRouter) e segue como texto ([seção 13](#13-entrada-multimodal-por-voz)).
-2. **Roteamento**: o roteador ([src/ask_router.py](backend/src/ask_router.py)) pergunta ao LLM se a pergunta precisa de lei e se precisa de dados. Só lei vai para o agente de leis; o resto vai para o agente agro, que recebe os trechos de lei já buscados quando a pergunta também precisa de lei. Pedido explícito de mapa ou gráfico é resolvido por regra, e, se o LLM falhar, palavras-chave fazem uma separação simples. Um segundo classificador, só por palavras-chave, marca o assunto (soja, carne bovina, leis ou misto) e vira uma dica para o agente ([seção 5](#5-atendimento-2-roteamento-da-pergunta)).
+2. **Roteamento**: o roteador ([src/ask_router.py](backend/src/ask_router.py)) pergunta ao LLM se a pergunta precisa de lei e se precisa de dados. Só lei vai para o agente de leis; o resto vai para o agente agro, que recebe os trechos de lei já buscados (pela mesma busca do caminho de leis, sem a resposta escrita por ele) quando a pergunta também precisa de lei. Pedido explícito de mapa ou gráfico é resolvido por regra, e, se o LLM falhar, palavras-chave fazem uma separação simples. Um segundo classificador, só por palavras-chave, marca o assunto (soja, carne bovina, leis ou misto) e vira uma dica para o agente ([seção 5](#5-atendimento-2-roteamento-da-pergunta)).
 3. **Atalhos**: se a mesma pergunta já foi respondida (cache ou respostas gravadas) ou é um pedido simples de mapa, a resposta sai sem chamar o LLM.
 4. **Busca**: trechos de lei vêm da **busca híbrida**, que junta a busca por significado (embeddings) e a busca por palavras (full-text) e funde as duas listas por RRF. Números vêm de **SQL**: consultas prontas ou um SELECT gerado pelo LLM, executado só para leitura ([seção 4](#4-atendimento-1-recuperação)).
 5. **Agentes**:
    - no caminho **leis**, não há agente: o código busca uma vez e o LLM só escreve;
    - no caminho **dados**, um agente (LLM com ferramentas) decide em cada rodada o que consultar (SQL, leis, mapa) até ter o suficiente;
    - no **painel completo**, trabalha o **Agente de Dashboard** (passo 7).
-6. **Resposta**: o texto cita cada número (`[D1]`, `[D2]`...) e cada trecho de lei (`[L1]`, `[L2]`...). Junto podem vir mapa, linha do tempo, painel e leitura em voz. O fluxo interno detalhado está em [docs/arquitetura/FLUXO_INTERNO_RAG.md](docs/arquitetura/FLUXO_INTERNO_RAG.md).
+6. **Resposta**: o texto cita cada número (`[D1]`, `[D2]`...) e cada trecho de lei (`[L1]`, `[L2]`...). O caminho só lei termina aí: devolve o texto e os trechos citados, sem mapa nem painel. No caminho do agente agro, junto podem vir mapa, linha do tempo e painel rápido, e só dele sai o botão **Painel completo (IA)**. Nos dois caminhos a resposta pode ser lida em voz. O fluxo interno detalhado está em [docs/arquitetura/FLUXO_INTERNO_RAG.md](docs/arquitetura/FLUXO_INTERNO_RAG.md).
 7. **Painel completo (opcional)**: depois de uma resposta com dados, o usuário pode pedir um painel mais elaborado. Ele usa o botão **"Painel completo (IA)"**, que aparece abaixo da resposta no chat, ou o botão de mesmo nome no Studio da seleção, aberto pelo botão "Dashboard" da barra de seleção do mapa. Quem atende é o **Agente de Dashboard** ([src/dashboard/](backend/src/dashboard/)), que usa os mesmos bancos do fluxo normal:
    - reaproveita as tabelas que o chat já consultou (as de SQL e da série temporal), sem planejar nem consultar de novo. Só quando elas não existem, ou não têm a dimensão pedida (ex.: pediu por município e o chat trouxe por empresa), planeja os recortes e busca os dados por SQL em várias rodadas;
    - monta os gráficos como uma descrição em JSON, que o código desenha com Plotly;
