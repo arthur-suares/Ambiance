@@ -281,25 +281,28 @@ flowchart TD
 | A pergunta é... | Exemplo | Caminho | Quem responde |
 |---|---|---|---|
 | sobre o que a lei diz | "Qual a multa por desmatar reserva legal?" | **leis** | [`rag.answer`](../../backend/src/rag.py#L425-L516): o RAG clássico |
-| sobre dados | "Quais municípios mais desmataram em 2022?" | **agro** | [`agro_chat.ask_agro`](../../backend/src/agro_chat.py#L1187-L1659): um agente que consulta SQL, leis e mapa |
+| sobre dados | "Quais municípios mais desmataram em 2022?" | **agro** | [`agro_chat.ask_agro`](../../backend/src/agro_chat.py): um agente que consulta SQL, leis e mapa |
+| sobre dados e lei | "Quanto desmatou no Pará e qual a multa?" | **agro** | o mesmo agente, que recebe os trechos de lei já buscados |
 | um conceito geral | "O que é o PRODES?" | **agro** | o mesmo agente, respondendo só em texto |
 
 **Quem decide** é o roteador [src/ask_router.py](../../backend/src/ask_router.py), chamado pelo endpoint
 `POST /api/ask/route`. Ele tenta, nesta ordem:
 
-1. **Regra:** a pergunta pede mapa, gráfico ou dashboard? Então é **agro**. Não custa nada.
-2. **LLM:** uma chamada curta classifica a pergunta. Se houver uma pergunta anterior, ela vai junto, para entender
-   continuações como "e em 2022?".
+1. **Regra:** a pergunta pede mapa, gráfico ou dashboard? Então é **agro**, com globo. Não custa nada. Se ela
+   também precisa de lei, o `/api/ask` descobre depois, perguntando ao LLM só isso (`classify_needs`).
+2. **LLM:** uma chamada curta responde duas perguntas de sim ou não: `needs_law` (precisa do que a lei diz?) e
+   `needs_data` (precisa de dados?). Só lei vai para **leis**; o resto vai para **agro**, e o globo abre quando
+   precisa de dados. Se houver uma pergunta anterior, ela vai junto, para entender continuações como "e em 2022?".
 3. **Plano B:** se o LLM falhar ou demorar mais de 8 s, vale uma regra por palavras-chave. Tem palavra de lei
    (`lei`, `artigo`, `multa`, `reserva legal`...) e nenhuma palavra de dados (`soja`, `município`, `ranking`...)?
-   Então é **leis**. Senão, é **agro**.
+   Então é **leis**. Senão, é **agro**, sem lei buscada antes (o agro ainda pode chamar `search_laws`).
 
 Se o usuário ativar só o plugin "leis", o caminho é sempre **leis**.
 
 > [!NOTE]
-> Por dentro, o roteador devolve três rótulos: `laws`, `answer` (conceito) e `map` (dados). `answer` e `map` vão
-> os dois para o caminho agro. A diferença só importa na landing: com `map`, a tela mergulha no globo; com
-> `answer`, a resposta aparece no próprio painel.
+> O roteador devolve `agent` (`laws` ou `agro`), `needs_law`, `needs_data` e `visual` (mergulhar no globo). No
+> modo agro, o front repassa `needs_law` ao `/api/ask`; com ele, o agro recebe os trechos de lei antes do primeiro
+> turno. O campo antigo `route` (`laws`, `answer` ou `map`) continua só por compatibilidade.
 
 ### 5.3 Passo 2: atalhos
 
@@ -725,13 +728,15 @@ para **não tentar de novo** e responder sem as leis, avisando o usuário.
 
 ### 9.5 O agente "agro" (frontend)
 
-[`ask_agro`](../../backend/src/agro_chat.py#L1187-L1659) segue a mesma ideia com outro conjunto de ferramentas:
+[`ask_agro`](../../backend/src/agro_chat.py) segue a mesma ideia com outro conjunto de ferramentas:
 `query_agro_sql` (Postgres/PostGIS, schemas `agro` e `gold`), `search_laws`, `set_map_view` (MapSpec para o mapa
 deck.gl), `set_temporal_view` (linha do tempo) e `generate_report`. Diferenças importantes:
 
 - **até 4 turnos**, com *prompt caching* no system prompt e nas ferramentas;
-- o `search_laws` daqui chama [`_run_law_search`](../../backend/src/agro_chat.py#L221-L226), que é **uma única**
-  `hybrid_search` com a query do LLM (sem multi-consulta nem partes irmãs);
+- o `search_laws` daqui chama `_run_law_search`, que usa o mesmo `rag.retrieve` do caminho de leis (separação
+  da parte jurídica de perguntas mistas, decomposição e partes irmãs);
+- com `needs_law`, os trechos de lei são buscados **antes** do primeiro turno e entram na mensagem do usuário já
+  numerados `[L1]`, `[L2]`…; o modelo só chama `search_laws` se faltar algo;
 - se o loop acabar sem texto, há uma **síntese de reserva** (nova chamada só com as evidências) e, em último caso,
   um resumo calculado em código (`used_fallback_answer = true`);
 - depois da resposta, o sistema monta o mapa, o dashboard e as "views" disponíveis a partir das evidências.
@@ -861,11 +866,11 @@ Avaliação sistemática da recuperação jurídica: [eval/legal_eval.py](../../
 
 Pontos que valem atenção ao estudar ou evoluir o código:
 
-1. **Três implementações de `search_laws` com profundidades diferentes.**
-   - `rag.answer` → `retrieve` completo (decomposição + intercalação + partes irmãs);
+1. **Duas implementações de `search_laws` com profundidades diferentes.**
+   - `rag.answer` e `agro_chat.ask_agro` (os dois caminhos do frontend) → `retrieve` completo (decomposição +
+     intercalação + partes irmãs);
    - `agent.ask` → `retrieve_multi` (subconsultas + expansões + RRF multi-consulta + regiões descobertas), **sem**
-     a expansão de partes irmãs;
-   - `agro_chat.ask_agro` (o caminho padrão do frontend para perguntas com dados) → **uma** `hybrid_search` simples.
+     a expansão de partes irmãs.
 
    Uma mesma pergunta jurídica pode, portanto, trazer trechos diferentes conforme o modo. O `map_chat.ask_map`
    não tem implementação própria: ele reaproveita o `rag.answer` inteiro.
@@ -877,7 +882,8 @@ Pontos que valem atenção ao estudar ou evoluir o código:
    `eval/resultados/rag_juridico/`. Ao trocar, o banco precisa ser recriado (`init-vector-db --reset` +
    `ingest-laws --force`).
 6. **Dois roteadores com o mesmo nome de função.** [`ask_router.route_question`](../../backend/src/ask_router.py)
-   escolhe o **modo** da requisição (`laws` / `answer` / `map`) e usa LLM, com uma regra como plano B.
+   escolhe o **agente** da requisição (`laws` / `agro`), se precisa de lei e se abre o globo, e usa LLM, com uma
+   regra como plano B.
    [`soy.routing.route_question`](../../backend/src/soy/routing.py) escolhe o **domínio** dentro do modo (`law`,
    `soy`, `beef`, `mixed`, `auto`) e é só regra. Eles ficam em camadas diferentes e não se substituem.
 4. **Acentos no FTS.** Sem `unaccent`, "Amazonia" ≠ "Amazônia" no canal lexical.
@@ -898,7 +904,7 @@ Pontos que valem atenção ao estudar ou evoluir o código:
 | Esquema vetorial | [sql/schema.sql](../../backend/sql/schema.sql) | tabelas `documents`, `chunks`, índices HNSW e GIN |
 | Armazenamento e busca | [src/vector_store.py](../../backend/src/vector_store.py) | `upsert_document`, `semantic_search`, `hybrid_search`, `fuse_chunk_lists`, `get_article_siblings` |
 | Consulta lexical e decomposição | [src/fts_query.py](../../backend/src/fts_query.py) | `extract_terms`, `weight_terms`, `split_mixed_question`, `extract_legal_subqueries` |
-| Roteamento do modo | [src/ask_router.py](../../backend/src/ask_router.py) | `route_question`, `legacy_route` (endpoint `/api/ask/route`) |
+| Roteamento do agente | [src/ask_router.py](../../backend/src/ask_router.py) | `route_question`, `classify_needs`, `fallback_route` (endpoint `/api/ask/route`) |
 | Roteamento do domínio | [src/soy/routing.py](../../backend/src/soy/routing.py) | `route_question` |
 | RAG clássico | [src/rag.py](../../backend/src/rag.py) | `retrieve`, `retrieve_multi`, `build_context`, `answer` |
 | Agente de dados + leis | [src/agent.py](../../backend/src/agent.py) | `ask`, `decompose_question`, `_Session.run`, `_Session._search_laws` |
@@ -909,6 +915,6 @@ Pontos que valem atenção ao estudar ou evoluir o código:
 | API web | [src/web.py](../../backend/src/web.py) | `api_ask`, `api_chat`, `_run_agent_response` |
 | SQL seguro | [src/database.py](../../backend/src/database.py), [src/agro_db.py](../../backend/src/agro_db.py) | `run_readonly_sql` |
 | Observabilidade | [src/llm_tracker.py](../../backend/src/llm_tracker.py), [src/pipeline/traces.py](../../backend/src/pipeline/traces.py) | `TrackedClient`, `llm_span`, `record_trace_step` |
-| Front: escolha do modo | [frontend/src/api/ambianceClient.ts](../../frontend/src/api/ambianceClient.ts) | `resolveAskMode`, `detectAskMode`, `askPipeline` |
+| Front: escolha do modo | [frontend/src/api/ambianceClient.ts](../../frontend/src/api/ambianceClient.ts) | `resolveAskMode`, `askPipeline` |
 | Landing | [frontend/public/js/landing-ask.js](../../frontend/public/js/landing-ask.js) | `routeQuestion`, prefetch da resposta |
 | Preparação (linha de comando) | [src/cli.py](../../backend/src/cli.py) | `init-vector-db`, `ingest-laws`, `vector-stats` |

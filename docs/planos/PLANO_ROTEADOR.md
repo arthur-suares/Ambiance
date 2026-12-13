@@ -1,6 +1,6 @@
 # Plano do roteador de perguntas: dois agentes e lei buscada antes
 
-> **Status: em execução.** Combinado em 12/12/2026. Fora do escopo: remover os agentes
+> **Status: implementado em 12/12/2026; falta a verificação manual (seção 5), que depende do LLM.** Combinado em 12/12/2026. Fora do escopo: remover os agentes
 > antigos (`agent.py`, `map_chat.py`, `/api/chat`) e mudar o agente de leis, o gerador de painéis ou a voz.
 
 ## 1. Objetivo
@@ -68,31 +68,31 @@ passo; o build do front (`npm run build` em `frontend/`) roda depois do passo 4.
 
 ### Passo 1. Roteador ([backend/src/ask_router.py](../../backend/src/ask_router.py))
 
-- [ ] Trocar `ROUTER_SCHEMA` para `needs_law` (boolean), `needs_data` (boolean) e `reason`.
-- [ ] Reescrever `ROUTER_PROMPT` para as duas perguntas usando o prompt já testado em
+- [x] Trocar `ROUTER_SCHEMA` para `needs_law` (boolean), `needs_data` (boolean) e `reason`.
+- [x] Reescrever `ROUTER_PROMPT` para as duas perguntas usando o prompt já testado em
       [eval/router_compare.py](../../backend/eval/router_compare.py) (`LLM_PROMPT`), que acertou as 63
       perguntas do teste da seção 7.
-- [ ] Criar uma função pura `_decide(needs_law, needs_data)` que devolve `agent`, `visual` e `route`
+- [x] Criar uma função pura `_decide(needs_law, needs_data)` que devolve `agent`, `visual` e `route`
       conforme a tabela da seção 2.
-- [ ] Expor `classify_needs(question, previous)`, que chama o LLM (com cache) e devolve `needs_law` e
+- [x] Expor `classify_needs(question, previous)`, que chama o LLM (com cache) e devolve `needs_law` e
       `needs_data`. O `/api/ask` usa essa função quando precisa só do `needs_law`.
-- [ ] `route_question()` passa a devolver o formato da seção 3. Manter o `lru_cache` e o comportamento de
+- [x] `route_question()` passa a devolver o formato da seção 3. Manter o `lru_cache` e o comportamento de
       não guardar em cache as falhas do LLM.
-- [ ] Corrigir as palavras-chave da reserva (`_LAW_TERMS` e `_DATA_TERMS`):
-  - [ ] **Pará:** remover `para` solto. Reconhecer `pará` com acento, procurado no texto antes de tirar os
+- [x] Corrigir as palavras-chave da reserva (`_LAW_TERMS` e `_DATA_TERMS`):
+  - [x] **Pará:** remover `para` solto. Reconhecer `pará` com acento, procurado no texto antes de tirar os
         acentos, ou `para` sem acento só depois de `no`, `do`, `ao`, `em` ou `estado do`.
-  - [ ] **Hectare:** remover `ha` solto. Reconhecer `ha` só depois de um número (`500 ha`, `1.200 ha`).
-  - [ ] **PRODES:** mover de `_LAW_TERMS` para `_DATA_TERMS`, porque é um levantamento do INPE.
-- [ ] Substituir `legacy_route()` pela reserva da seção 2: só lei → `laws`; o resto → `agro` com globo
+  - [x] **Hectare:** remover `ha` solto. Reconhecer `ha` só depois de um número (`500 ha`, `1.200 ha`).
+  - [x] **PRODES:** mover de `_LAW_TERMS` para `_DATA_TERMS`, porque é um levantamento do INPE.
+- [x] Substituir `legacy_route()` pela reserva da seção 2: só lei → `laws`; o resto → `agro` com globo
       e `needs_law = false`.
-- [ ] Atualizar a docstring do módulo.
+- [x] Atualizar a docstring do módulo.
 
 ### Passo 2. Testes do roteador ([backend/tests/test_ask_router.py](../../backend/tests/test_ask_router.py))
 
-- [ ] Adaptar os 8 testes atuais ao formato novo.
-- [ ] Um teste por linha da tabela da seção 2, com o LLM simulado.
-- [ ] Teste da regra visual: pedido de mapa não chama o LLM e liga `visual`.
-- [ ] Testes das palavras-chave da reserva (LLM simulado como fora do ar):
+- [x] Adaptar os 8 testes atuais ao formato novo.
+- [x] Um teste por linha da tabela da seção 2, com o LLM simulado.
+- [x] Teste da regra visual: pedido de mapa não chama o LLM e liga `visual`.
+- [x] Testes das palavras-chave da reserva (LLM simulado como fora do ar):
 
 | Pergunta | Lei? | Dados? | Destino |
 |---|:-:|:-:|---|
@@ -104,81 +104,85 @@ passo; o build do front (`npm run build` em `frontend/`) roda depois do passo 4.
 | "dados do PRODES no Acre" | não | sim | agro |
 | "Olá" | não | não | agro |
 
-- [ ] Na reserva, o agro sempre recebe `needs_law = false`.
-- [ ] Teste de compatibilidade: `route` derivado corretamente nos quatro casos.
-- [ ] Teste do endpoint `/api/ask/route` com os campos novos.
+- [x] Na reserva, o agro sempre recebe `needs_law = false`.
+- [x] Teste de compatibilidade: `route` derivado corretamente nos quatro casos.
+- [x] Teste do endpoint `/api/ask/route` com os campos novos.
 
 ### Passo 3. Agente agro com lei buscada antes ([backend/src/agro_chat.py](../../backend/src/agro_chat.py) e [backend/src/web.py](../../backend/src/web.py))
 
-- [ ] `ask_agro()` ganha o parâmetro `needs_law: bool = False`.
-- [ ] Quando `needs_law` for verdadeiro, antes do primeiro turno do modelo:
-  - [ ] Buscar com `rag.retrieve(consulta, k=k_laws)`. A consulta leva a pergunta anterior junto quando
+- [x] `ask_agro()` ganha o parâmetro `needs_law: bool = False`.
+- [x] Quando `needs_law` for verdadeiro, antes do primeiro turno do modelo:
+  - [x] Buscar com `rag.retrieve(consulta, k=k_laws)`. A consulta leva a pergunta anterior junto quando
         houver histórico, como já faz `rag.answer` ([rag.py:436-437](../../backend/src/rag.py#L436-L437)).
-  - [ ] Colocar os trechos no contexto do agro, numerados `[L1]`, `[L2]`… no formato que os resultados
+  - [x] Colocar os trechos no contexto do agro, numerados `[L1]`, `[L2]`… no formato que os resultados
         de `search_laws` já usam, com a instrução de citar essas fontes.
-  - [ ] Registrar os trechos nas fontes da resposta (o mesmo caminho do painel "Ler trechos da lei",
+  - [x] Registrar os trechos nas fontes da resposta (o mesmo caminho do painel "Ler trechos da lei",
         [agro_chat.py:786](../../backend/src/agro_chat.py#L786)) e marcar que já houve busca de lei.
-  - [ ] Registrar a busca no trace com `llm_span("retrieve-documents", ...)`, como a ferramenta já faz.
-  - [ ] Se a busca falhar (base fora do ar), seguir sem os trechos e registrar o aviso. A resposta de
+  - [x] Registrar a busca no trace com `llm_span("retrieve-documents", ...)`, como a ferramenta já faz.
+  - [x] Se a busca falhar (base fora do ar), seguir sem os trechos e registrar o aviso. A resposta de
         dados não pode quebrar por causa da lei.
-- [ ] `_run_law_search()` ([agro_chat.py:238](../../backend/src/agro_chat.py#L238)) passa a usar
+- [x] `_run_law_search()` ([agro_chat.py:238](../../backend/src/agro_chat.py#L238)) passa a usar
       `rag.retrieve` no lugar de `hybrid_search`. Ajustar o formato do retorno se for preciso.
-- [ ] Caminho de série temporal ([agro_chat.py:1259-1267](../../backend/src/agro_chat.py#L1259-L1267)):
+- [x] Caminho de série temporal ([agro_chat.py:1259-1267](../../backend/src/agro_chat.py#L1259-L1267)):
       com a lei já buscada, não oferecer `search_laws`. Remover `_LAW_HINT_RE`, que deixa de ser usado.
-- [ ] Em `/api/ask`, modo `agro` ([web.py:1067](../../backend/src/web.py#L1067)):
-  - [ ] Aceitar `needs_law` opcional no corpo.
-  - [ ] Quando ele não vier, o backend decide sozinho chamando `classify_needs(question, pergunta_anterior)`.
+- [x] Em `/api/ask`, modo `agro` ([web.py:1067](../../backend/src/web.py#L1067)):
+  - [x] Aceitar `needs_law` opcional no corpo.
+  - [x] Quando ele não vier, o backend decide sozinho chamando `classify_needs(question, pergunta_anterior)`.
         A chamada sai do cache quando o front já consultou o roteador antes. Se o LLM falhar, usa
         `needs_law = false`.
-  - [ ] Repassar o valor para `ask_agro()`.
-- [ ] Conferir que as respostas gravadas (`ask_replay`) e o pré-carregamento da landing continuam
+  - [x] Repassar o valor para `ask_agro()`.
+- [x] Conferir que as respostas gravadas (`ask_replay`) e o pré-carregamento da landing continuam
       funcionando: a chave delas é modo + pergunta, e isso não muda.
 
 Testes deste passo (arquivo novo `backend/tests/test_agro_needs_law.py`, com LLM e busca simulados):
 
-- [ ] Com `needs_law = true`, os trechos chegam na primeira mensagem ao modelo e aparecem nas fontes.
-- [ ] Com `needs_law = false`, nenhuma busca de lei é feita antes.
-- [ ] Busca de lei com erro: a resposta sai mesmo assim, com aviso.
-- [ ] Com histórico, a consulta de lei inclui a pergunta anterior.
-- [ ] `/api/ask` sem `needs_law` chama o roteador; com `needs_law`, não chama.
-- [ ] `search_laws` chamado pelo modelo usa `rag.retrieve`.
+- [x] Com `needs_law = true`, os trechos chegam na primeira mensagem ao modelo e aparecem nas fontes.
+- [x] Com `needs_law = false`, nenhuma busca de lei é feita antes.
+- [x] Busca de lei com erro: a resposta sai mesmo assim, com aviso.
+- [x] Com histórico, a consulta de lei inclui a pergunta anterior.
+- [x] `/api/ask` sem `needs_law` chama o roteador; com `needs_law`, não chama.
+- [x] `search_laws` chamado pelo modelo usa `rag.retrieve`.
 
 ### Passo 4. Front
 
 [frontend/src/api/ambianceClient.ts](../../frontend/src/api/ambianceClient.ts):
 
-- [ ] Remover `LAW_TERMS`, `DATA_TERMS` e `detectAskMode`.
-- [ ] `resolveAskMode()` passa a devolver `{ mode, needsLaw }` a partir de `agent` e `needs_law`. Se a API
+- [x] Remover `LAW_TERMS`, `DATA_TERMS` e `detectAskMode`.
+- [x] `resolveAskMode()` passa a devolver `{ mode, needsLaw }` a partir de `agent` e `needs_law`. Se a API
       falhar, devolve `{ mode: "agro" }` sem `needsLaw`, e o backend decide.
-- [ ] `askPipeline()` envia `needs_law` quando souber. Quando o modo vier explícito por plugin
+- [x] `askPipeline()` envia `needs_law` quando souber. Quando o modo vier explícito por plugin
       ([useWorkspaceStore.tsx:2565](../../frontend/src/state/useWorkspaceStore.tsx#L2565)), não envia,
       e o backend decide.
 
 [frontend/public/js/landing-ask.js](../../frontend/public/js/landing-ask.js):
 
-- [ ] Remover `LAW_TERMS`, `DATA_TERMS` e `detectAskMode`, e atualizar o comentário do topo.
-- [ ] `routeQuestion()` passa a devolver `{ agent, visual, needsLaw }`.
-- [ ] `visual` decide o mergulho no globo. Senão, abre a conversa no modo `agent`.
-- [ ] `askInChat()` envia `needs_law` quando o modo for `agro`.
-- [ ] Se a API falhar, ir para o globo, como já acontece hoje na maior parte dos casos.
+- [x] Remover `LAW_TERMS`, `DATA_TERMS` e `detectAskMode`, e atualizar o comentário do topo.
+- [x] `routeQuestion()` passa a devolver `{ agent, visual, needsLaw }`.
+- [x] `visual` decide o mergulho no globo. Senão, abre a conversa no modo `agent`.
+- [x] `askInChat()` envia `needs_law` quando o modo for `agro`.
+- [x] Se a API falhar, ir para o globo, como já acontece hoje na maior parte dos casos.
 
-- [ ] `npm run build` e `npm run lint:security` sem erros.
+- [x] `npm run build` e `npm run lint:security` sem erros.
 
 ### Passo 5. Documentação
 
-- [ ] [README.md](../../README.md): a [linha 71](../../README.md#L71) (roteamento), a seção 5 (roteamento
+- [x] [README.md](../../README.md): a [linha 71](../../README.md#L71) (roteamento), a seção 5 (roteamento
       da pergunta), a descrição de `POST /api/ask/route` ([linha 410](../../README.md#L410)) e o campo
       `needs_law` de `POST /api/ask`.
-- [ ] [docs/arquitetura/FLUXO_INTERNO_RAG.md](../arquitetura/FLUXO_INTERNO_RAG.md): onde descreve o
+- [x] [docs/arquitetura/FLUXO_INTERNO_RAG.md](../arquitetura/FLUXO_INTERNO_RAG.md): onde descreve o
       roteamento e a busca de lei do agro.
-- [ ] [frontend/public/pipeline.html](../../frontend/public/pipeline.html): conferir o passo do roteador
+- [x] [frontend/public/pipeline.html](../../frontend/public/pipeline.html): conferir o passo do roteador
       ([linha 771](../../frontend/public/pipeline.html#L771)).
-- [ ] Marcar este plano como concluído, com a data.
+- [x] Marcar este plano como concluído, com a data.
 
 ## 5. Verificação final
 
-- [ ] `pytest` completo em `backend/` passando. Falhas que já existiam antes da mudança ficam
-      registradas aqui, separadas.
+- [x] `pytest` completo em `backend/`: 855 passaram, 3 pulados, 1 falhou. A falha é
+      `tests/rag_juridico/test_legal_eval.py::test_all_gold_evidence_exists_in_actual_parser_output`, que confere
+      o hash dos arquivos das leis e não passa pelo código do roteador nem do agro (não foi conferido se ela
+      já falhava antes).
+- [ ] **Pendente:** a chave do OpenRouter atingiu o limite total de gastos em 12/12/2026, então os
+      testes abaixo, que dependem do LLM, ficam para quando o limite for aumentado.
 - [ ] Teste manual com o servidor rodando, uma pergunta por linha da tabela da seção 2, pela landing
       e pelo globo, conferindo destino, globo e fontes de lei:
   - [ ] "O que é reserva legal?" → conversa no modo leis.

@@ -68,7 +68,7 @@ flowchart TB
 Em resumo:
 
 1. **Entrada**: o usuário pergunta por texto ou por voz. A voz é transcrita (Gemini, com fallback via OpenRouter) e segue como texto ([seção 13](#13-entrada-multimodal-por-voz)).
-2. **Roteamento**: o roteador ([src/ask_router.py](backend/src/ask_router.py)) decide se a pergunta é sobre o que a lei diz ou sobre dados. Primeiro tenta uma regra (pedido de mapa ou gráfico vai para dados), depois uma chamada curta ao LLM e, se ela falhar, palavras-chave. Um segundo classificador, só por palavras-chave, marca o assunto (soja, carne bovina, leis ou misto) e vira uma dica para o agente ([seção 5](#5-atendimento-2-roteamento-da-pergunta)).
+2. **Roteamento**: o roteador ([src/ask_router.py](backend/src/ask_router.py)) pergunta ao LLM se a pergunta precisa de lei e se precisa de dados. Só lei vai para o agente de leis; o resto vai para o agente agro, que recebe os trechos de lei já buscados quando a pergunta também precisa de lei. Pedido explícito de mapa ou gráfico é resolvido por regra, e, se o LLM falhar, palavras-chave fazem uma separação simples. Um segundo classificador, só por palavras-chave, marca o assunto (soja, carne bovina, leis ou misto) e vira uma dica para o agente ([seção 5](#5-atendimento-2-roteamento-da-pergunta)).
 3. **Atalhos**: se a mesma pergunta já foi respondida (cache ou respostas gravadas) ou é um pedido simples de mapa, a resposta sai sem chamar o LLM.
 4. **Busca**: trechos de lei vêm da **busca híbrida**, que junta a busca por significado (embeddings) e a busca por palavras (full-text) e funde as duas listas por RRF. Números vêm de **SQL**: consultas prontas ou um SELECT gerado pelo LLM, executado só para leitura ([seção 4](#4-atendimento-1-recuperação)).
 5. **Agentes**:
@@ -285,6 +285,26 @@ Para números, a "recuperação" é uma consulta SQL. O agente tem três caminho
 
 ## 5. Atendimento 2: roteamento da pergunta
 
+### 5.1 Qual agente responde ([src/ask_router.py](backend/src/ask_router.py))
+
+O roteador faz ao LLM duas perguntas de sim ou não, `needs_law` (a resposta depende do que a lei diz?) e `needs_data` (depende de consultar dados?), e deriva o resto:
+
+| needs_law | needs_data | Agente | Globo | Exemplo |
+|:-:|:-:|---|:-:|---|
+| sim | não | leis ([src/rag.py](backend/src/rag.py)) | não | "O que é reserva legal?" |
+| não | sim | agro ([src/agro_chat.py](backend/src/agro_chat.py)) | sim | "Desmatamento no Acre em 2023" |
+| sim | sim | agro, com os trechos de lei buscados antes | sim | "Quanto desmatou no Pará e qual a multa?" |
+| não | não | agro, resposta em texto | não | "O que é a Amazônia Legal?" |
+
+- **Lei buscada antes:** com `needs_law`, o agro recebe os trechos já numerados `[L1]`, `[L2]`… antes do primeiro turno, com a mesma busca do agente de leis (`rag.retrieve`). Ele ainda pode chamar `search_laws` para buscar mais. Se a busca falhar, a resposta de dados sai sem os trechos.
+- **Pedido explícito de mapa ou gráfico:** resolvido por regra, sem LLM. Vai para o agro com globo, e o `/api/ask` pergunta ao LLM só o `needs_law`.
+- **LLM fora do ar:** palavras-chave fazem uma separação simples. Palavra de lei sem palavra de dados vai para o agente de leis; o resto vai para o agro, que responde dados e leis.
+- **O front não classifica a pergunta**: a landing e o globo seguem a resposta de `POST /api/ask/route`.
+
+A escolha de um LLM no lugar de um classificador, e a comparação feita, estão em [docs/planos/PLANO_ROTEADOR.md](docs/planos/PLANO_ROTEADOR.md). Para conferir o roteador depois de mudar o prompt ou o modelo: `python -m eval.router_compare --systems llm_atual` em `backend/`, com as perguntas rotuladas de [eval/perguntas_roteador.jsonl](backend/eval/perguntas_roteador.jsonl).
+
+### 5.2 Dica de domínio para o agente da Trase ([src/soy/routing.py](backend/src/soy/routing.py))
+
 [src/soy/routing.py](backend/src/soy/routing.py) classifica a pergunta por palavras-chave em um domínio:
 
 | Domínio | Quando |
@@ -406,8 +426,8 @@ python -m eval.pipeline_intents                 # avalia as 20 intenções do or
   - **Edição incremental de painel (`dashboard_edit`)**: após gerar um painel na sessão, comandos como *"troque o gráfico de barras por linha"*, *"remova a tabela do dashboard"* ou *"adicione um KPI de FOB"* atualizam a `DashboardSpec` atual mantendo os demais componentes intactos (buscando dados novos apenas quando necessário).
   - **Pedidos vagos e mapas**: pedidos genéricos sem recorte (*"faz um dashboard"*, *"um gráfico"*) devolvem opções concretas de esclarecimento antes de gerar; pedidos de mapa (`map_edit`) informam que o Agente de Mapa ainda não está disponível nesta versão.
 - **`GET /dashboards/<nome>.html`**: serve exclusivamente arquivos HTML gerados dentro de `DASHBOARD_OUTPUT_DIR` (`outputs/dashboards/`), validando nome (`^[A-Za-z0-9_\-]+\.html$`) e caminho real (bloqueando `..`, codificações `%`, subpastas e links simbólicos externos com `404`). Na página web, o painel aparece abaixo da resposta em um `<iframe>` acompanhado do link **"Abrir painel"**.
-- **`POST /api/ask`**: endpoint legado sem estado de sessão (`{"question", "k", "mode": "agent"|"laws", "domain"}`), mantido sem alterações para compatibilidade.
-- **`POST /api/ask/route`**: decide, antes da transição da landing, se a pergunta vai para leis, resposta em texto ou mapa ([src/ask_router.py](backend/src/ask_router.py)).
+- **`POST /api/ask`**: endpoint sem estado de sessão (`{"question", "k", "mode": "agro"|"laws"|"agent"|"map", "domain", "history", "needs_law"}`). O front usa `agro` e `laws`. No modo `agro`, `needs_law` (opcional) faz o agente receber os trechos de lei buscados antes; quando ele não vem, o backend pergunta ao roteador.
+- **`POST /api/ask/route`**: recebe `{"question", "previous_question"}` e devolve `{"agent": "laws"|"agro", "needs_law", "needs_data", "visual", "decided_by", "reason", "route"}` ([src/ask_router.py](backend/src/ask_router.py)). `needs_law` vem `null` quando o pedido explícito de mapa foi resolvido por regra. `route` (`laws`, `answer` ou `map`) é obsoleto e continua só por compatibilidade.
 - **`POST /api/dashboard`**: gera um painel completo com o Agente de Dashboard (planejamento → dados e leis → montagem do visual ⇄ revisão, com até 2 correções). É o que chama o botão "Painel completo (IA)", tanto no chat quanto no Studio da seleção. O chat manda junto as tabelas da resposta em `context.tables`, para o painel reaproveitá-las. Com `"async": true`, responde na hora com um `job_id`.
 - **`GET /api/dashboard/status/<job_id>`**: etapa atual de um painel pedido com `async` (`202` em andamento, com `step`, `total` e `text`; `200` pronto, com `url`, ou com erro).
 - **`GET /api/session/history`, `POST /api/session/reset`**: histórico e reinício da sessão de chat.
@@ -554,7 +574,7 @@ Rag-trace-dataset/
 │   │   ├── recent_fires.py          # focos de queimada recentes (INPE)
 │   │   ├── slaughter_ranking.py     # ranking de abate bovino por UF (IBGE)
 │   │   ├── satellite.py, temporal.py, methodology.py  # camadas de satélite, séries temporais, metodologia
-│   │   ├── ask_router.py            # roteamento da pergunta da landing (leis, texto ou mapa)
+│   │   ├── ask_router.py            # roteador: agente (leis ou agro), lei buscada antes e globo
 │   │   ├── ask_replay.py            # respostas gravadas (ASK_REPLAY) para testes e demos
 │   │   ├── voice.py                 # entrada por voz e leitura da resposta (seção 13)
 │   │   ├── session_store.py         # sessões de chat

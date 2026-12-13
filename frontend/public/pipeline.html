@@ -787,11 +787,11 @@
             bobLine: "Antes de sair mudando de tela, nosso roteador inteligente dá uma espiadinha na pergunta. Como você pediu números do Pará, ele já manda abrir o mapa interativo!",
             summary: "Decide automaticamente entre responder na hora (lei/conceito) ou abrir o mapa interativo.",
             why: "Evita carregar o mapa 3D pesado quando você só quer tirar uma dúvida rápida sobre legislação.",
-            techFile: "src/ask_router.py (route_question)",
-            toolsUsed: ["Regex visual", "LLM estruturado + cache", "Fallback local"],
+            techFile: "src/ask_router.py (route_question: precisa de lei? precisa de dados?)",
+            toolsUsed: ["Regex visual", "LLM estruturado + cache", "Palavras-chave no servidor"],
             input: "Texto da pergunta enviada na Landing",
             output: "Destino escolhido: Plataforma de Mapa (/globo/)",
-            fallback: "Se a IA de roteamento falhar, palavras-chave locais fazem a triagem."
+            fallback: "Se a IA de roteamento falhar, palavras-chave no servidor fazem uma triagem simples; se o servidor não responder, a pergunta vai para o mapa."
           },
           {
             short: "3. Banco Analítico",
