@@ -414,15 +414,33 @@ def _format_view_context(view_context: dict[str, Any] | None) -> str:
     return "[Contexto atual do Canvas/mapa: " + "; ".join(parts) + "]\n\n"
 
 
+_HISTORY_MAX_MESSAGES = 6  # as últimas 3 trocas
+
+
+def _history_messages(history: list[Any]) -> list[tuple[Any, Any]]:
+    """Converte o histórico em (papel, texto).
+
+    O front e o agente de leis mandam as trocas como {"question", "answer"}; também aceita
+    {"role", "content"}. Troca sem resposta (pergunta que falhou) fica de fora.
+    """
+    out: list[tuple[Any, Any]] = []
+    for item in history:
+        if not isinstance(item, dict):
+            continue
+        if "question" in item or "answer" in item:
+            question, answer = item.get("question"), item.get("answer")
+            if isinstance(question, str) and question.strip() and isinstance(answer, str) and answer.strip():
+                out += [("user", question), ("assistant", answer)]
+            continue
+        out.append((item.get("role"), item.get("content")))
+    return out[-_HISTORY_MAX_MESSAGES:]
+
+
 def _sanitize_history(history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     if not isinstance(history, list):
         return []
     cleaned: list[dict[str, Any]] = []
-    for item in history[-6:]:
-        if not isinstance(item, dict):
-            continue
-        role = item.get("role")
-        content = item.get("content")
+    for role, content in _history_messages(history):
         if role not in ("user", "assistant") or not isinstance(content, str):
             continue
         text = content.strip()[:1500]
