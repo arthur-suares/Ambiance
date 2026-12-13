@@ -1,0 +1,36 @@
+{
+ "mode": "agro",
+ "question": "consegue repetir a conclusao para mim ?",
+ "history": [
+  "qual foi a quantidade de soja exportada para o mato grosso",
+  "quais municipios do para tiveram mais alertas de desmatamento em 2024",
+  "mostre no mapa os alertas de desmatamento em mato grosso em 2025 em hexagonos 3d",
+  "mostre no mapa os alertas de desmatamento em mato grosso em 2025 em hexagonos 3d"
+ ],
+ "response": {
+  "answer": "Não tenho como repetir: nesta conversa ainda não existe uma conclusão anterior para recuperar — esta é a primeira mensagem que recebo. O Canvas está apenas com o recorte atual (Mato Grosso, alertas de satélite do INPE em hexágonos, 2025).\n\nMe diga qual foi o tema da conclusão (ex.: rebanho bovino, soja, desmatamento, emissões, exportações ou legislação) que eu refaço a análise e trago a conclusão de novo.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 67,
+  "output_tokens": 117,
+  "cache_read_tokens": 4864,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5048,
+  "llm_calls": 1,
+  "llm_trace_id": "4eea11b6f810",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 1.2,
+  "estimated_cost_usd": 0.000106
+ }
+}

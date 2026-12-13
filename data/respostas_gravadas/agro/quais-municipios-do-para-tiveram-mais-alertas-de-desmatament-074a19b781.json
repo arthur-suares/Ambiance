@@ -1,0 +1,391 @@
+{
+ "mode": "agro",
+ "question": "Quais municípios do Pará tiveram mais alertas de desmatamento em 2024?",
+ "history": [
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa",
+  "quais municipios do para tiveram mais desmatamento em 2023 segundo o mapbiomas? mostre no mapa",
+  "quanto desmatou no para e qual a multa",
+  "qual foi a quantidade de soja exportada para o mato grosso"
+ ],
+ "response": {
+  "answer": "Em 2024, os municípios do Pará com maior área sob alertas de desmatamento (alertas de satélite do INPE) foram [D1]:\n\n1. **São Félix do Xingu** — 6.188 km² (7.215 alertas)\n2. **Altamira** — 3.051 km² (4.319)\n3. **Novo Progresso** — 2.847 km² (2.830)\n4. **Ourilândia do Norte** — 2.011 km² (1.573)\n5. **Cumaru do Norte** — 1.785 km² (1.358)\n\nEnviei ao mapa a camada de área de alertas de desmatamento por município do Pará em 2024.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "Quais municípios do Pará tiveram mais alertas de desmatamento em 2024?",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D1",
+     "kind": "bar",
+     "title": "Ranking de municípios do Pará por área de alertas de desmatamento (DETER) em 2024",
+     "subtitle": "",
+     "dataset_id": "D1",
+     "unit": "km²",
+     "source": "INPE TerraBrasilis DETER [D1]",
+     "span": 2,
+     "x": "municipio",
+     "y": [
+      "area_alertas_km2"
+     ],
+     "color": null,
+     "sort_by": "area_alertas_km2",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Ranking de municípios do Pará por área de alertas de desmatamento (DETER) em 2024",
+     "columns": [
+      "codigo_municipio_ibge",
+      "municipio",
+      "uf",
+      "bioma_predominante",
+      "area_alertas_km2",
+      "n_alertas"
+     ],
+     "rows": [
+      {
+       "codigo_municipio_ibge": "1507300",
+       "municipio": "São Félix do Xingu",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 6188.347564279862,
+       "n_alertas": 7215.0
+      },
+      {
+       "codigo_municipio_ibge": "1500602",
+       "municipio": "Altamira",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 3051.1258380663003,
+       "n_alertas": 4319.0
+      },
+      {
+       "codigo_municipio_ibge": "1505031",
+       "municipio": "Novo Progresso",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 2846.6172857021497,
+       "n_alertas": 2830.0
+      },
+      {
+       "codigo_municipio_ibge": "1505437",
+       "municipio": "Ourilândia do Norte",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 2010.9572618686302,
+       "n_alertas": 1573.0
+      },
+      {
+       "codigo_municipio_ibge": "1502764",
+       "municipio": "Cumaru do Norte",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 1784.8073441482927,
+       "n_alertas": 1358.0
+      },
+      {
+       "codigo_municipio_ibge": "1503606",
+       "municipio": "Itaituba",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 1526.8167342416195,
+       "n_alertas": 2057.0
+      },
+      {
+       "codigo_municipio_ibge": "1506807",
+       "municipio": "Santarém",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 1087.5923780777225,
+       "n_alertas": 1203.0
+      },
+      {
+       "codigo_municipio_ibge": "1505536",
+       "municipio": "Parauapebas",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 863.049898697225,
+       "n_alertas": 370.0
+      },
+      {
+       "codigo_municipio_ibge": "1503754",
+       "municipio": "Jacareacanga",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 747.181553022042,
+       "n_alertas": 1031.0
+      },
+      {
+       "codigo_municipio_ibge": "1506708",
+       "municipio": "Santana do Araguaia",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 612.405041643389,
+       "n_alertas": 704.0
+      },
+      {
+       "codigo_municipio_ibge": "1508159",
+       "municipio": "Uruará",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 563.6412807128335,
+       "n_alertas": 896.0
+      },
+      {
+       "codigo_municipio_ibge": "1500347",
+       "municipio": "Água Azul do Norte",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 454.3100769140202,
+       "n_alertas": 258.0
+      },
+      {
+       "codigo_municipio_ibge": "1505809",
+       "municipio": "Portel",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 453.7937938627911,
+       "n_alertas": 884.0
+      },
+      {
+       "codigo_municipio_ibge": "1504703",
+       "municipio": "Moju",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 431.9903384064554,
+       "n_alertas": 743.0
+      },
+      {
+       "codigo_municipio_ibge": "1506005",
+       "municipio": "Prainha",
+       "uf": "PA",
+       "bioma_predominante": "Amazônia",
+       "area_alertas_km2": 422.5275979147215,
+       "n_alertas": 744.0
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false,
+     "source": "INPE TerraBrasilis DETER"
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 10698,
+  "output_tokens": 501,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 11199,
+  "llm_calls": 2,
+  "llm_trace_id": "336d8fe0bd66",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Ranking de municípios do Pará por área de alertas de desmatamento (DETER) em 2024",
+    "ok": true,
+    "rows": 15,
+    "seconds": 0.04,
+    "output": "SELECT codigo_municipio_ibge, municipio, uf, bioma_predominante,\n       SUM(inpe_deter_area_km2) AS area_alertas_km2,\n       SUM(inpe_deter_alertas) AS n_alertas\nFROM gold.mv_territorio_municipal_ano\nWHERE ano = 2024 AND uf = 'PA'\nGROUP BY codigo_municipio_ibge, municipio, uf, bioma_predominante\nHAVING SUM(inpe_deter_area_km2) > 0\nORDER BY area_alertas_km2 DESC\nLIMIT 15;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Ranking de municípios do Pará por área de alertas de desmatamento (DETER) em 2024",
+    "columns": [
+     "codigo_municipio_ibge",
+     "municipio",
+     "uf",
+     "bioma_predominante",
+     "area_alertas_km2",
+     "n_alertas"
+    ],
+    "rows": [
+     {
+      "codigo_municipio_ibge": "1507300",
+      "municipio": "São Félix do Xingu",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 6188.347564279862,
+      "n_alertas": 7215.0
+     },
+     {
+      "codigo_municipio_ibge": "1500602",
+      "municipio": "Altamira",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 3051.1258380663003,
+      "n_alertas": 4319.0
+     },
+     {
+      "codigo_municipio_ibge": "1505031",
+      "municipio": "Novo Progresso",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 2846.6172857021497,
+      "n_alertas": 2830.0
+     },
+     {
+      "codigo_municipio_ibge": "1505437",
+      "municipio": "Ourilândia do Norte",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 2010.9572618686302,
+      "n_alertas": 1573.0
+     },
+     {
+      "codigo_municipio_ibge": "1502764",
+      "municipio": "Cumaru do Norte",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 1784.8073441482927,
+      "n_alertas": 1358.0
+     },
+     {
+      "codigo_municipio_ibge": "1503606",
+      "municipio": "Itaituba",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 1526.8167342416195,
+      "n_alertas": 2057.0
+     },
+     {
+      "codigo_municipio_ibge": "1506807",
+      "municipio": "Santarém",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 1087.5923780777225,
+      "n_alertas": 1203.0
+     },
+     {
+      "codigo_municipio_ibge": "1505536",
+      "municipio": "Parauapebas",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 863.049898697225,
+      "n_alertas": 370.0
+     },
+     {
+      "codigo_municipio_ibge": "1503754",
+      "municipio": "Jacareacanga",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 747.181553022042,
+      "n_alertas": 1031.0
+     },
+     {
+      "codigo_municipio_ibge": "1506708",
+      "municipio": "Santana do Araguaia",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 612.405041643389,
+      "n_alertas": 704.0
+     },
+     {
+      "codigo_municipio_ibge": "1508159",
+      "municipio": "Uruará",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 563.6412807128335,
+      "n_alertas": 896.0
+     },
+     {
+      "codigo_municipio_ibge": "1500347",
+      "municipio": "Água Azul do Norte",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 454.3100769140202,
+      "n_alertas": 258.0
+     },
+     {
+      "codigo_municipio_ibge": "1505809",
+      "municipio": "Portel",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 453.7937938627911,
+      "n_alertas": 884.0
+     },
+     {
+      "codigo_municipio_ibge": "1504703",
+      "municipio": "Moju",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 431.9903384064554,
+      "n_alertas": 743.0
+     },
+     {
+      "codigo_municipio_ibge": "1506005",
+      "municipio": "Prainha",
+      "uf": "PA",
+      "bioma_predominante": "Amazônia",
+      "area_alertas_km2": 422.5275979147215,
+      "n_alertas": 744.0
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false,
+    "source": "INPE TerraBrasilis DETER"
+   }
+  ],
+  "charts": [],
+  "map_spec": {
+   "title": "Alertas de desmatamento no Pará em 2024 (por município)",
+   "year": 2024,
+   "uf": "PA",
+   "highlight_codes": [
+    "1507300",
+    "1500602",
+    "1505031",
+    "1505437",
+    "1502764",
+    "1503606",
+    "1506807",
+    "1505536",
+    "1503754",
+    "1506708",
+    "1508159",
+    "1500347",
+    "1505809",
+    "1504703",
+    "1506005"
+   ]
+  },
+  "available_views": [
+   {
+    "key": "map",
+    "label": "Ver no mapa",
+    "summary": "Alertas de desmatamento no Pará em 2024 (por município)",
+    "what_you_see": "Mapa interativo de PA (2024) com o recorte solicitado e 15 município(s) em destaque.",
+    "what_you_receive": "Visão em 2D ou 3D, imagem de satélite, nota explicando os limites dos dados e resumo completo ao clicar em qualquer município."
+   },
+   {
+    "key": "data",
+    "label": "Ver resultados (1)",
+    "summary": "Ranking de municípios do Pará por área de alertas de desmatamento (DETER) em 2024",
+    "what_you_see": "1 tabela(s) com os números exatos usados na resposta: Ranking de municípios do Pará por área de alertas de desmatamento (DETER) em 2024.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "Quais municípios do Pará tiveram mais alertas de desmatamento em 2024?"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 3.3,
+  "estimated_cost_usd": 0.000889
+ }
+}

@@ -1,0 +1,1309 @@
+{
+ "mode": "agro",
+ "question": "consegue repetir para mim quais os paises de forma rapida e direta?",
+ "history": [
+  "mostre no mapa os alertas de desmatamento em mato grosso em 2025 em hexagonos 3d",
+  "mostre no mapa os alertas de desmatamento em mato grosso em 2025 em hexagonos 3d",
+  "consegue repetir a conclusao para mim",
+  "para quais paises vai a carne bovina exportada do para? mostre as rotas no mapa"
+ ],
+ "response": {
+  "answer": "**Carne bovina do Pará em 2023 — principais destinos (fluxos Trase) [D3]:**\n\n1. **China** — 114.860 t (US$ 454 mi)\n2. **Israel** — 13.654 t (US$ 54 mi)\n3. **Hong Kong** — 5.624 t (US$ 21 mi)\n4. **Emirados Árabes Unidos** — 3.269 t\n5. **Arábia Saudita** — 2.245 t\n6. **Singapura** — 1.976 t\n7. **Líbia** — 1.664 t\n8. **Egito** — 1.642 t\n9. **Rússia** — 1.405 t\n10. **Peru** — 934 t\n\nA China concentra ~75% do volume. Observação: existe parcela sem município rastreado (UNKNOWN) na base Trase, então os valores são um recorte do total exportado.",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": {
+   "title": "consegue repetir para mim quais os paises de forma rapida e direta?",
+   "scope": "",
+   "widgets": [
+    {
+     "id": "result-chart-D3",
+     "kind": "bar",
+     "title": "Ranking de países de destino da carne bovina exportada pelo Pará em 2023 (estado em maiúsculas)",
+     "subtitle": "",
+     "dataset_id": "D3",
+     "unit": "t",
+     "source": "Trase [D3]",
+     "span": 2,
+     "x": "pais_destino",
+     "y": [
+      "volume_t"
+     ],
+     "color": null,
+     "sort_by": "volume_t",
+     "ascending": false,
+     "top_n": 15,
+     "orientation": "h",
+     "barmode": "group"
+    }
+   ],
+   "tables": [
+    {
+     "label": "D1",
+     "purpose": "Ranking de países de destino da carne bovina exportada pelo Pará em 2023",
+     "columns": [
+      "pais_destino",
+      "volume_t",
+      "valor_usd"
+     ],
+     "rows": [],
+     "row_limit": 100,
+     "at_limit": false,
+     "source": "Trase"
+    },
+    {
+     "label": "D2",
+     "purpose": "Verificar valores de estado_producao e ano disponíveis nos fluxos de bovinos",
+     "columns": [
+      "ano",
+      "estado_producao",
+      "n"
+     ],
+     "rows": [
+      {
+       "ano": 2011,
+       "estado_producao": "ACRE",
+       "n": 3
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "AMAZONAS",
+       "n": 3
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "BAHIA",
+       "n": 54
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "ESPIRITO SANTO",
+       "n": 513
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "GOIAS",
+       "n": 7592
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "MARANHAO",
+       "n": 239
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "MATO GROSSO",
+       "n": 9560
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "MATO GROSSO DO SUL",
+       "n": 4087
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "MINAS GERAIS",
+       "n": 6257
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "PARA",
+       "n": 1998
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "PARANA",
+       "n": 1979
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "RIO DE JANEIRO",
+       "n": 92
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "RIO GRANDE DO SUL",
+       "n": 5484
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "RONDONIA",
+       "n": 1361
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "SANTA CATARINA",
+       "n": 2139
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "SAO PAULO",
+       "n": 31404
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "TOCANTINS",
+       "n": 1532
+      },
+      {
+       "ano": 2011,
+       "estado_producao": "UNKNOWN STATE",
+       "n": 1866
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "AMAZONAS",
+       "n": 4
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "BAHIA",
+       "n": 80
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "ESPIRITO SANTO",
+       "n": 538
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "GOIAS",
+       "n": 9244
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "MARANHAO",
+       "n": 210
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "MATO GROSSO",
+       "n": 12603
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "MATO GROSSO DO SUL",
+       "n": 5278
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "MINAS GERAIS",
+       "n": 6901
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "PARA",
+       "n": 3242
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "PARANA",
+       "n": 2392
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "RIO DE JANEIRO",
+       "n": 128
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "RIO GRANDE DO SUL",
+       "n": 6045
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "RONDONIA",
+       "n": 1703
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "SANTA CATARINA",
+       "n": 3269
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "SAO PAULO",
+       "n": 32857
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "TOCANTINS",
+       "n": 1628
+      },
+      {
+       "ano": 2012,
+       "estado_producao": "UNKNOWN STATE",
+       "n": 2056
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "ACRE",
+       "n": 6
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "AMAZONAS",
+       "n": 4
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "BAHIA",
+       "n": 166
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "ESPIRITO SANTO",
+       "n": 474
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "GOIAS",
+       "n": 11786
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "MARANHAO",
+       "n": 249
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "MATO GROSSO",
+       "n": 15423
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "MATO GROSSO DO SUL",
+       "n": 6684
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "MINAS GERAIS",
+       "n": 6918
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "PARA",
+       "n": 3693
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "PARANA",
+       "n": 2241
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "RIO DE JANEIRO",
+       "n": 122
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "RIO GRANDE DO SUL",
+       "n": 5381
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "RONDONIA",
+       "n": 2261
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "SANTA CATARINA",
+       "n": 2797
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "SAO PAULO",
+       "n": 34626
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "TOCANTINS",
+       "n": 1866
+      },
+      {
+       "ano": 2013,
+       "estado_producao": "UNKNOWN STATE",
+       "n": 2398
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "AMAZONAS",
+       "n": 7
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "BAHIA",
+       "n": 122
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "DISTRITO FEDERAL",
+       "n": 1
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "ESPIRITO SANTO",
+       "n": 335
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "GOIAS",
+       "n": 13207
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "MARANHAO",
+       "n": 288
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "MATO GROSSO",
+       "n": 15868
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "MATO GROSSO DO SUL",
+       "n": 6794
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "MINAS GERAIS",
+       "n": 8101
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "PARA",
+       "n": 3316
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "PARANA",
+       "n": 3437
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "RIO DE JANEIRO",
+       "n": 119
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "RIO GRANDE DO SUL",
+       "n": 6128
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "RONDONIA",
+       "n": 2811
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "SANTA CATARINA",
+       "n": 2315
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "SAO PAULO",
+       "n": 34668
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "TOCANTINS",
+       "n": 1901
+      },
+      {
+       "ano": 2014,
+       "estado_producao": "UNKNOWN STATE",
+       "n": 2431
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "AMAZONAS",
+       "n": 9
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "BAHIA",
+       "n": 303
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "ESPIRITO SANTO",
+       "n": 394
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "GOIAS",
+       "n": 12303
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "MARANHAO",
+       "n": 449
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "MATO GROSSO",
+       "n": 16756
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "MATO GROSSO DO SUL",
+       "n": 9520
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "MINAS GERAIS",
+       "n": 10026
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "PARA",
+       "n": 4662
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "PARANA",
+       "n": 2846
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "PERNAMBUCO",
+       "n": 1
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "RIO DE JANEIRO",
+       "n": 131
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "RIO GRANDE DO SUL",
+       "n": 6473
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "RONDONIA",
+       "n": 3873
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "SANTA CATARINA",
+       "n": 588
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "SAO PAULO",
+       "n": 32536
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "TOCANTINS",
+       "n": 2173
+      },
+      {
+       "ano": 2015,
+       "estado_producao": "UNKNOWN STATE",
+       "n": 2955
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "ACRE",
+       "n": 49
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "AMAZONAS",
+       "n": 6
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "BAHIA",
+       "n": 162
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "ESPIRITO SANTO",
+       "n": 511
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "GOIAS",
+       "n": 11504
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "MARANHAO",
+       "n": 410
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "MATO GROSSO",
+       "n": 14277
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "MATO GROSSO DO SUL",
+       "n": 7560
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "MINAS GERAIS",
+       "n": 9289
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "PARA",
+       "n": 4706
+      },
+      {
+       "ano": 2016,
+       "estado_producao": "PARANA",
+       "n": 3194
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": true,
+     "source": "Trase"
+    },
+    {
+     "label": "D3",
+     "purpose": "Ranking de países de destino da carne bovina exportada pelo Pará em 2023 (estado em maiúsculas)",
+     "columns": [
+      "pais_destino",
+      "volume_t",
+      "valor_usd"
+     ],
+     "rows": [
+      {
+       "pais_destino": "CHINA (MAINLAND)",
+       "volume_t": 114859.9657575226,
+       "valor_usd": 453913276.8195439
+      },
+      {
+       "pais_destino": "ISRAEL",
+       "volume_t": 13653.662453452067,
+       "valor_usd": 54291643.66170682
+      },
+      {
+       "pais_destino": "CHINA (HONG KONG)",
+       "volume_t": 5623.877791852688,
+       "valor_usd": 21371458.170513675
+      },
+      {
+       "pais_destino": "UNITED ARAB EMIRATES",
+       "volume_t": 3268.924601860765,
+       "valor_usd": 13244382.88410849
+      },
+      {
+       "pais_destino": "SAUDI ARABIA",
+       "volume_t": 2244.877267797417,
+       "valor_usd": 8960718.914042765
+      },
+      {
+       "pais_destino": "SINGAPORE",
+       "volume_t": 1976.0554628877085,
+       "valor_usd": 7986509.450939677
+      },
+      {
+       "pais_destino": "LIBYA",
+       "volume_t": 1663.9919998687117,
+       "valor_usd": 6575903.590780631
+      },
+      {
+       "pais_destino": "EGYPT",
+       "volume_t": 1642.366160119483,
+       "valor_usd": 6437349.449196427
+      },
+      {
+       "pais_destino": "RUSSIAN FEDERATION",
+       "volume_t": 1404.9730513613772,
+       "valor_usd": 5509062.256769592
+      },
+      {
+       "pais_destino": "PERU",
+       "volume_t": 934.1684404616831,
+       "valor_usd": 3503164.170985941
+      },
+      {
+       "pais_destino": "COTE D'IVOIRE",
+       "volume_t": 859.6175672942583,
+       "valor_usd": 2544103.6022594604
+      },
+      {
+       "pais_destino": "CANADA",
+       "volume_t": 710.9186232234568,
+       "valor_usd": 2795023.70919811
+      }
+     ],
+     "row_limit": 100,
+     "at_limit": false,
+     "source": "Trase"
+    }
+   ],
+   "summary": [],
+   "method_url": "/metodologia#indicadores"
+  },
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 1652,
+  "output_tokens": 707,
+  "cache_read_tokens": 20224,
+  "cache_creation_tokens": 0,
+  "total_tokens": 22583,
+  "llm_calls": 4,
+  "llm_trace_id": "dc9d3a55ed43",
+  "tool_calls": [
+   {
+    "label": "D1",
+    "name": "query_agro_sql",
+    "summary": "Ranking de países de destino da carne bovina exportada pelo Pará em 2023",
+    "ok": true,
+    "rows": 0,
+    "seconds": 0.05,
+    "output": "SELECT pais_destino, SUM(volume_t) AS volume_t, SUM(valor_usd) AS valor_usd\nFROM gold.mv_rede_fluxos\nWHERE produto = 'bovinos' AND ano = 2023 AND estado_producao = 'Pará'\nGROUP BY pais_destino\nORDER BY volume_t DESC\nLIMIT 12;"
+   },
+   {
+    "label": "D2",
+    "name": "query_agro_sql",
+    "summary": "Verificar valores de estado_producao e ano disponíveis nos fluxos de bovinos",
+    "ok": true,
+    "rows": 100,
+    "seconds": 0.12,
+    "output": "SELECT ano, estado_producao, COUNT(*) AS n\nFROM gold.mv_rede_fluxos\nWHERE produto = 'bovinos'\nGROUP BY ano, estado_producao\nORDER BY ano, estado_producao;"
+   },
+   {
+    "label": "D3",
+    "name": "query_agro_sql",
+    "summary": "Ranking de países de destino da carne bovina exportada pelo Pará em 2023 (estado em maiúsculas)",
+    "ok": true,
+    "rows": 12,
+    "seconds": 0.04,
+    "output": "SELECT pais_destino, SUM(volume_t) AS volume_t, SUM(valor_usd) AS valor_usd\nFROM gold.mv_rede_fluxos\nWHERE produto = 'bovinos' AND ano = 2023 AND estado_producao = 'PARA'\nGROUP BY pais_destino\nORDER BY volume_t DESC\nLIMIT 12;"
+   }
+  ],
+  "tables": [
+   {
+    "label": "D1",
+    "purpose": "Ranking de países de destino da carne bovina exportada pelo Pará em 2023",
+    "columns": [
+     "pais_destino",
+     "volume_t",
+     "valor_usd"
+    ],
+    "rows": [],
+    "row_limit": 100,
+    "at_limit": false,
+    "source": "Trase"
+   },
+   {
+    "label": "D2",
+    "purpose": "Verificar valores de estado_producao e ano disponíveis nos fluxos de bovinos",
+    "columns": [
+     "ano",
+     "estado_producao",
+     "n"
+    ],
+    "rows": [
+     {
+      "ano": 2011,
+      "estado_producao": "ACRE",
+      "n": 3
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "AMAZONAS",
+      "n": 3
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "BAHIA",
+      "n": 54
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "ESPIRITO SANTO",
+      "n": 513
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "GOIAS",
+      "n": 7592
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "MARANHAO",
+      "n": 239
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "MATO GROSSO",
+      "n": 9560
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "MATO GROSSO DO SUL",
+      "n": 4087
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "MINAS GERAIS",
+      "n": 6257
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "PARA",
+      "n": 1998
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "PARANA",
+      "n": 1979
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "RIO DE JANEIRO",
+      "n": 92
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "RIO GRANDE DO SUL",
+      "n": 5484
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "RONDONIA",
+      "n": 1361
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "SANTA CATARINA",
+      "n": 2139
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "SAO PAULO",
+      "n": 31404
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "TOCANTINS",
+      "n": 1532
+     },
+     {
+      "ano": 2011,
+      "estado_producao": "UNKNOWN STATE",
+      "n": 1866
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "AMAZONAS",
+      "n": 4
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "BAHIA",
+      "n": 80
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "ESPIRITO SANTO",
+      "n": 538
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "GOIAS",
+      "n": 9244
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "MARANHAO",
+      "n": 210
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "MATO GROSSO",
+      "n": 12603
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "MATO GROSSO DO SUL",
+      "n": 5278
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "MINAS GERAIS",
+      "n": 6901
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "PARA",
+      "n": 3242
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "PARANA",
+      "n": 2392
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "RIO DE JANEIRO",
+      "n": 128
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "RIO GRANDE DO SUL",
+      "n": 6045
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "RONDONIA",
+      "n": 1703
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "SANTA CATARINA",
+      "n": 3269
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "SAO PAULO",
+      "n": 32857
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "TOCANTINS",
+      "n": 1628
+     },
+     {
+      "ano": 2012,
+      "estado_producao": "UNKNOWN STATE",
+      "n": 2056
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "ACRE",
+      "n": 6
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "AMAZONAS",
+      "n": 4
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "BAHIA",
+      "n": 166
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "ESPIRITO SANTO",
+      "n": 474
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "GOIAS",
+      "n": 11786
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "MARANHAO",
+      "n": 249
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "MATO GROSSO",
+      "n": 15423
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "MATO GROSSO DO SUL",
+      "n": 6684
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "MINAS GERAIS",
+      "n": 6918
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "PARA",
+      "n": 3693
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "PARANA",
+      "n": 2241
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "RIO DE JANEIRO",
+      "n": 122
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "RIO GRANDE DO SUL",
+      "n": 5381
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "RONDONIA",
+      "n": 2261
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "SANTA CATARINA",
+      "n": 2797
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "SAO PAULO",
+      "n": 34626
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "TOCANTINS",
+      "n": 1866
+     },
+     {
+      "ano": 2013,
+      "estado_producao": "UNKNOWN STATE",
+      "n": 2398
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "AMAZONAS",
+      "n": 7
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "BAHIA",
+      "n": 122
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "DISTRITO FEDERAL",
+      "n": 1
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "ESPIRITO SANTO",
+      "n": 335
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "GOIAS",
+      "n": 13207
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "MARANHAO",
+      "n": 288
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "MATO GROSSO",
+      "n": 15868
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "MATO GROSSO DO SUL",
+      "n": 6794
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "MINAS GERAIS",
+      "n": 8101
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "PARA",
+      "n": 3316
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "PARANA",
+      "n": 3437
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "RIO DE JANEIRO",
+      "n": 119
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "RIO GRANDE DO SUL",
+      "n": 6128
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "RONDONIA",
+      "n": 2811
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "SANTA CATARINA",
+      "n": 2315
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "SAO PAULO",
+      "n": 34668
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "TOCANTINS",
+      "n": 1901
+     },
+     {
+      "ano": 2014,
+      "estado_producao": "UNKNOWN STATE",
+      "n": 2431
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "AMAZONAS",
+      "n": 9
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "BAHIA",
+      "n": 303
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "ESPIRITO SANTO",
+      "n": 394
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "GOIAS",
+      "n": 12303
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "MARANHAO",
+      "n": 449
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "MATO GROSSO",
+      "n": 16756
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "MATO GROSSO DO SUL",
+      "n": 9520
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "MINAS GERAIS",
+      "n": 10026
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "PARA",
+      "n": 4662
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "PARANA",
+      "n": 2846
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "PERNAMBUCO",
+      "n": 1
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "RIO DE JANEIRO",
+      "n": 131
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "RIO GRANDE DO SUL",
+      "n": 6473
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "RONDONIA",
+      "n": 3873
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "SANTA CATARINA",
+      "n": 588
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "SAO PAULO",
+      "n": 32536
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "TOCANTINS",
+      "n": 2173
+     },
+     {
+      "ano": 2015,
+      "estado_producao": "UNKNOWN STATE",
+      "n": 2955
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "ACRE",
+      "n": 49
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "AMAZONAS",
+      "n": 6
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "BAHIA",
+      "n": 162
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "ESPIRITO SANTO",
+      "n": 511
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "GOIAS",
+      "n": 11504
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "MARANHAO",
+      "n": 410
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "MATO GROSSO",
+      "n": 14277
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "MATO GROSSO DO SUL",
+      "n": 7560
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "MINAS GERAIS",
+      "n": 9289
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "PARA",
+      "n": 4706
+     },
+     {
+      "ano": 2016,
+      "estado_producao": "PARANA",
+      "n": 3194
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": true,
+    "source": "Trase"
+   },
+   {
+    "label": "D3",
+    "purpose": "Ranking de países de destino da carne bovina exportada pelo Pará em 2023 (estado em maiúsculas)",
+    "columns": [
+     "pais_destino",
+     "volume_t",
+     "valor_usd"
+    ],
+    "rows": [
+     {
+      "pais_destino": "CHINA (MAINLAND)",
+      "volume_t": 114859.9657575226,
+      "valor_usd": 453913276.8195439
+     },
+     {
+      "pais_destino": "ISRAEL",
+      "volume_t": 13653.662453452067,
+      "valor_usd": 54291643.66170682
+     },
+     {
+      "pais_destino": "CHINA (HONG KONG)",
+      "volume_t": 5623.877791852688,
+      "valor_usd": 21371458.170513675
+     },
+     {
+      "pais_destino": "UNITED ARAB EMIRATES",
+      "volume_t": 3268.924601860765,
+      "valor_usd": 13244382.88410849
+     },
+     {
+      "pais_destino": "SAUDI ARABIA",
+      "volume_t": 2244.877267797417,
+      "valor_usd": 8960718.914042765
+     },
+     {
+      "pais_destino": "SINGAPORE",
+      "volume_t": 1976.0554628877085,
+      "valor_usd": 7986509.450939677
+     },
+     {
+      "pais_destino": "LIBYA",
+      "volume_t": 1663.9919998687117,
+      "valor_usd": 6575903.590780631
+     },
+     {
+      "pais_destino": "EGYPT",
+      "volume_t": 1642.366160119483,
+      "valor_usd": 6437349.449196427
+     },
+     {
+      "pais_destino": "RUSSIAN FEDERATION",
+      "volume_t": 1404.9730513613772,
+      "valor_usd": 5509062.256769592
+     },
+     {
+      "pais_destino": "PERU",
+      "volume_t": 934.1684404616831,
+      "valor_usd": 3503164.170985941
+     },
+     {
+      "pais_destino": "COTE D'IVOIRE",
+      "volume_t": 859.6175672942583,
+      "valor_usd": 2544103.6022594604
+     },
+     {
+      "pais_destino": "CANADA",
+      "volume_t": 710.9186232234568,
+      "valor_usd": 2795023.70919811
+     }
+    ],
+    "row_limit": 100,
+    "at_limit": false,
+    "source": "Trase"
+   }
+  ],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [
+   {
+    "key": "data",
+    "label": "Ver resultados (3)",
+    "summary": "Ranking de países de destino da carne bovina exportada pelo Pará em 2023; Verificar valores de estado_producao e ano disponíveis nos fluxos de bovinos",
+    "what_you_see": "3 tabela(s) com os números exatos usados na resposta: Ranking de países de destino da carne bovina exportada pelo Pará em 2023; Verificar valores de estado_producao e ano disponíveis nos fluxos de bovinos.",
+    "what_you_receive": "Dados completos para conferência e botão para baixar a planilha pronta para Excel."
+   },
+   {
+    "key": "dashboard",
+    "label": "Abrir dashboard",
+    "summary": "consegue repetir para mim quais os paises de forma rapida e direta?"
+   }
+  ],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 5.8,
+  "estimated_cost_usd": 0.000596
+ }
+}

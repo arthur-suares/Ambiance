@@ -1,5 +1,5 @@
 import React from "react";
-import { Clock3, FolderKanban, History, Map as MapIcon, PlayCircle } from "lucide-react";
+import { Clock3, FolderKanban, History, Map as MapIcon } from "lucide-react";
 import { useWorkspace } from "../state/useWorkspaceStore";
 import type { DrawerTab } from "../types";
 
@@ -11,7 +11,7 @@ const ITEMS: Array<{ id: Exclude<DrawerTab, null>; label: string; Icon: React.FC
 ];
 
 export const LeftRail: React.FC = () => {
-  const { activeDrawer, setActiveDrawer, openTutorials, tutorialsOpen } = useWorkspace();
+  const { activeDrawer, setActiveDrawer } = useWorkspace();
 
   return (
     <nav className="left-rail" aria-label="Navegação principal">
@@ -45,20 +45,6 @@ export const LeftRail: React.FC = () => {
             </button>
           );
         })}
-      </div>
-
-      <div className="rail-footer">
-        <button
-          type="button"
-          className={`rail-btn ${tutorialsOpen ? "is-active" : ""}`}
-          onClick={openTutorials}
-          title="Tutoriais animados em vídeo"
-        >
-          <span className="rail-icon" aria-hidden="true">
-            <PlayCircle size={20} />
-          </span>
-          <span className="rail-label">Tutoriais</span>
-        </button>
       </div>
     </nav>
   );

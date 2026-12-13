@@ -125,7 +125,6 @@ export interface WorkspaceState {
   selectionStudioOpen: boolean;
   selectionStudioInitialTab: "dashboard" | "report";
   activeReport: GeneratedReportPayload | null;
-  tutorialsOpen: boolean;
   /** Modo foco: com o botão pressionado, clicar no mapa foca num estado e depois num município. */
   focusMode: boolean;
   /** Lugar em foco no modo foco (para o resumo na legenda). */
@@ -648,8 +647,6 @@ interface WorkspaceActions {
   importHistoryJson: (
     rawText: string,
   ) => Promise<{ ok: boolean; error?: string; added?: number; skipped?: number }>;
-  openTutorials: () => void;
-  closeTutorials: () => void;
   showToast: (msg: string) => void;
   toggleSelectionTool: (force?: boolean) => void;
   setSelectionGranularity: (granularity: SelectionToolGranularity) => void;
@@ -791,7 +788,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     selectionStudioOpen: false,
     selectionStudioInitialTab: "dashboard",
     activeReport: null,
-    tutorialsOpen: false,
     focusMode: false,
     focusPlace: null,
   }));
@@ -4205,21 +4201,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, []);
 
-  const openTutorials = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      activeDrawer: null,
-      tutorialsOpen: true,
-    }));
-  }, []);
-
-  const closeTutorials = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      tutorialsOpen: false,
-    }));
-  }, []);
-
   const value = useMemo(
     () => ({
       ...state,
@@ -4293,8 +4274,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       clearAllHistory,
       exportHistoryJson,
       importHistoryJson,
-      openTutorials,
-      closeTutorials,
       showToast,
       toggleSelectionTool,
       setSelectionGranularity,
@@ -4382,8 +4361,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       clearAllHistory,
       exportHistoryJson,
       importHistoryJson,
-      openTutorials,
-      closeTutorials,
       showToast,
       toggleSelectionTool,
       setSelectionGranularity,

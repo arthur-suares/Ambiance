@@ -1,0 +1,36 @@
+{
+ "mode": "agro",
+ "question": "era sobre essa mesmo",
+ "history": [
+  "consegue repetir para mim quais os paises de forma rapida e direta",
+  "agora me mostre em tabela simples",
+  "para quais paises vai a carne bovina exportada do para? mostre as rotas no mapa",
+  "me resuma a resposta anterior pf"
+ ],
+ "response": {
+  "answer": "Entendi — mantendo o recorte atual do Canvas: **Pará, 2023, volume rastreado de bovinos (Trase), com fluxos de exportação**.\n\nO que está na tela: mapa municipal do Pará colorido pelo volume de bovinos rastreado em 2023, com os arcos de fluxo comercial saindo dos municípios produtores em direção aos portos e países de destino. A fonte é a Trase [D1], que rastreia parte do volume — há sempre uma parcela sem município identificado (\"UNKNOWN\"), então os totais municipais são um piso, não o total exportado.\n\nQuer que eu detalhe os números (volume por município, portos e destinos) ou ajuste algo — outro ano, só um município, ou trocar para 3D?",
+  "thinking": false,
+  "thinking_steps": [],
+  "temporal": null,
+  "dashboard": null,
+  "report": null,
+  "domain": "agro",
+  "stop_reason": "end_turn",
+  "input_tokens": 4939,
+  "output_tokens": 187,
+  "cache_read_tokens": 0,
+  "cache_creation_tokens": 0,
+  "total_tokens": 5126,
+  "llm_calls": 1,
+  "llm_trace_id": "19253fdbaabd",
+  "tool_calls": [],
+  "tables": [],
+  "charts": [],
+  "map_spec": null,
+  "available_views": [],
+  "sources": [],
+  "used_fallback_answer": false,
+  "seconds": 1.8,
+  "estimated_cost_usd": 0.000398
+ }
+}

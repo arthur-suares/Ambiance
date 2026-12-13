@@ -9,7 +9,6 @@ import { SelectionStudioModal } from "./components/SelectionStudioModal";
 import { SelectionToolbar } from "./components/SelectionToolbar";
 import { SideDrawer } from "./components/SideDrawer";
 import { ToolDock } from "./components/ToolDock";
-import { TutorialsModal } from "./components/TutorialsModal";
 import { FloatingWindow } from "./components/workbench/FloatingWindow";
 import { GridWorkspace } from "./components/workbench/GridWorkspace";
 import { MinimizedTray } from "./components/workbench/MinimizedTray";
@@ -93,7 +92,6 @@ const WorkspaceShell: React.FC = () => {
 
       <SelectionStudioModal />
 
-      <TutorialsModal />
 
       {toastMessage && (
         <div className="toast-banner" role="status" aria-live="polite">
