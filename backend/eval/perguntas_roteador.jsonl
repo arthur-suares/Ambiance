@@ -1,0 +1,63 @@
+{"id": "L01", "grupo": "avaliacao_lei", "pergunta": "Qual percentual de reserva legal um imóvel rural precisa manter na Amazônia Legal e no resto do país?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "L02", "grupo": "avaliacao_lei", "pergunta": "Qual a largura mínima da faixa de preservação permanente às margens de um rio com menos de 10 metros de largura?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "L03", "grupo": "avaliacao_lei", "pergunta": "O que é o Cadastro Ambiental Rural (CAR) e quem é obrigado a se inscrever nele?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "L04", "grupo": "avaliacao_lei", "pergunta": "Qual a multa para quem desmata a corte raso, fora da reserva legal, sem autorização?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "L05", "grupo": "avaliacao_lei", "pergunta": "Qual a multa por desmatar vegetação nativa dentro da reserva legal sem autorização do órgão ambiental?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "L06", "grupo": "avaliacao_lei", "pergunta": "Qual a pena prevista para quem destrói floresta de preservação permanente?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "L07", "grupo": "avaliacao_lei", "pergunta": "Quais são as categorias de unidades de conservação de proteção integral?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "L08", "grupo": "avaliacao_lei", "pergunta": "Qual foi a meta de redução de emissões assumida pelo Brasil na Política Nacional sobre Mudança do Clima?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "S01", "grupo": "avaliacao_soja", "pergunta": "Qual município teve a maior exposição ao desmatamento ligada à soja em 2022?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "S02", "grupo": "avaliacao_soja", "pergunta": "Quais foram os três maiores grupos exportadores de soja em volume em 2022?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "S03", "grupo": "avaliacao_soja", "pergunta": "Qual foi o principal país de destino da soja brasileira em 2022?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "S04", "grupo": "avaliacao_soja", "pergunta": "Qual foi a exposição total ao desmatamento da cadeia da soja em 2022?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "S05", "grupo": "avaliacao_soja", "pergunta": "Qual estado é o maior produtor de soja do Brasil, segundo o dado mais recente?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "S06", "grupo": "avaliacao_soja", "pergunta": "Qual a produtividade da soja em Sorriso (MT) no ano mais recente disponível?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "S07", "grupo": "avaliacao_soja", "pergunta": "Qual estado tem a maior capacidade de armazenagem de soja e quantas instalações ele tem?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "C01", "grupo": "avaliacao_carne", "pergunta": "Qual grupo exportador de carne bovina teve a maior exposição ao desmatamento em 2023?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "C02", "grupo": "avaliacao_carne", "pergunta": "Para qual país o Brasil mais exportou carne bovina em 2023?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "C03", "grupo": "avaliacao_carne", "pergunta": "Qual município teve a maior exposição ao desmatamento na cadeia da carne bovina em 2023?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "C04", "grupo": "avaliacao_carne", "pergunta": "Como a exposição total ao desmatamento da carne bovina mudou entre 2015 e 2023?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "C05", "grupo": "avaliacao_carne", "pergunta": "Quantas toneladas de carne bovina o Brasil exportou em 2023?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "C06", "grupo": "avaliacao_carne", "pergunta": "Em 2023, que parcela do volume exportado de carne bovina saiu de exportadores sem compromisso de desmatamento zero?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "C07", "grupo": "avaliacao_carne", "pergunta": "Qual estado tem a maior área de pastagem, segundo o dado mais recente?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "M01", "grupo": "avaliacao_mista", "pergunta": "Em 2022, qual bioma teve maior exposição ao desmatamento na cadeia da soja e na da carne bovina? O que o Código Florestal exige de reserva legal nesses biomas?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M02", "grupo": "avaliacao_mista", "pergunta": "No Mato Grosso, quanto se produziu de soja no ano mais recente e qual foi a exposição ao desmatamento da carne bovina em 2023? Quanto de reserva legal um imóvel em área de floresta na Amazônia Legal deve manter?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M03", "grupo": "avaliacao_mista", "pergunta": "Qual grupo exportador de carne bovina teve maior exposição ao desmatamento em 2023 e ele tem compromisso de desmatamento zero? Que multa o Decreto 6.514/2008 prevê para desmatar dentro da reserva legal sem autorização?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M04", "grupo": "avaliacao_mista", "pergunta": "Qual foi a exposição ao desmatamento da soja na Mata Atlântica em 2022 e em que casos a lei proíbe cortar vegetação primária nesse bioma?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M05", "grupo": "avaliacao_mista", "pergunta": "Quanto a cadeia da soja emitiu de CO2 associado ao desmatamento em 2022 e qual meta de redução de emissões a Política Nacional sobre Mudança do Clima estabeleceu?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M06", "grupo": "avaliacao_mista", "pergunta": "Qual estado tem a maior área de pastagem e quanto de reserva legal um imóvel em área de floresta na Amazônia Legal precisa manter?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M07", "grupo": "avaliacao_mista", "pergunta": "Que percentual da soja exportada pelo Mato Grosso saiu sob compromisso de desmatamento zero em 2022, e o que é o CAR?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M08", "grupo": "avaliacao_mista", "pergunta": "Qual município teve a maior exposição ao desmatamento na carne bovina em 2023, e qual a pena para quem destrói floresta de preservação permanente?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M09", "grupo": "avaliacao_mista", "pergunta": "Compare a exposição ao desmatamento da soja e da carne bovina na Amazônia em 2022, e qual a multa por desmatar a corte raso fora da reserva legal?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M10", "grupo": "avaliacao_mista", "pergunta": "Qual o maior grupo exportador de soja em 2022 e sua exposição ao desmatamento? Que multa se aplica a quem desmata dentro da reserva legal?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "M11", "grupo": "avaliacao_mista", "pergunta": "Qual estado tem a maior capacidade de processamento de soja, e que atividades dependem de licenciamento ambiental prévio?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "F01", "grupo": "avaliacao_fora_escopo", "pergunta": "Qual foi a produção de café em Minas Gerais em 2022?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "F02", "grupo": "avaliacao_fora_escopo", "pergunta": "Qual será a exposição ao desmatamento da soja em 2030?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "K01", "grupo": "conceito", "pergunta": "O que é a Amazônia Legal?", "anterior": "", "needs_law": false, "needs_data": false}
+{"id": "K02", "grupo": "conceito", "pergunta": "O que é o PRODES?", "anterior": "", "needs_law": false, "needs_data": false}
+{"id": "K03", "grupo": "conceito", "pergunta": "Olá, tudo bem?", "anterior": "", "needs_law": false, "needs_data": false}
+{"id": "K04", "grupo": "conceito", "pergunta": "O que essa plataforma consegue fazer?", "anterior": "", "needs_law": false, "needs_data": false}
+{"id": "K05", "grupo": "conceito", "pergunta": "O que significa exposição ao desmatamento?", "anterior": "", "needs_law": false, "needs_data": false}
+{"id": "K06", "grupo": "conceito", "pergunta": "Qual a diferença entre o Cerrado e a Amazônia?", "anterior": "", "needs_law": false, "needs_data": false}
+{"id": "A01", "grupo": "armadilha_lei", "pergunta": "O que a lei diz para APP em topo de morro?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "A02", "grupo": "armadilha_lei", "pergunta": "Há multa por desmatar sem autorização?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "A03", "grupo": "armadilha_lei", "pergunta": "Quais são as regras para fazer queimada controlada?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "A04", "grupo": "armadilha_lei", "pergunta": "O que a lei diz sobre desmatamento no Pará?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "A05", "grupo": "armadilha_lei", "pergunta": "Quais as obrigações de um frigorífico que compra gado de área embargada?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "A06", "grupo": "armadilha_lei", "pergunta": "O produtor de soja precisa ter CAR para vender a produção?", "anterior": "", "needs_law": true, "needs_data": false}
+{"id": "B01", "grupo": "armadilha_dados", "pergunta": "Quantos alertas de desmatamento o Pará teve em 2025?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "B02", "grupo": "armadilha_dados", "pergunta": "desmatamento no para em 2023", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "B03", "grupo": "armadilha_dados", "pergunta": "Mostre um mapa dos focos de queimada no Mato Grosso", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "B04", "grupo": "armadilha_dados", "pergunta": "Quais municípios do Acre têm o maior rebanho bovino?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "B05", "grupo": "armadilha_dados", "pergunta": "Quanto de emissões o agro de Rondônia gerou em 2022?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "B06", "grupo": "armadilha_dados", "pergunta": "Como evoluiu a área de pastagem em São Félix do Xingu desde 2000?", "anterior": "", "needs_law": false, "needs_data": true}
+{"id": "X01", "grupo": "mista_curta", "pergunta": "Quanto desmatou no Pará em 2023 e qual a multa por desmatar sem autorização?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "X02", "grupo": "mista_curta", "pergunta": "Quais municípios do Pará desmataram mais do que a reserva legal permite?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "X03", "grupo": "mista_curta", "pergunta": "Quanto o Mato Grosso exportou de soja em 2023 e o que a lei exige para comprovar a origem?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "X04", "grupo": "mista_curta", "pergunta": "Os alertas de desmatamento em Altamira caíram em 2025? E o que o Código Florestal diz sobre APP?", "anterior": "", "needs_law": true, "needs_data": true}
+{"id": "C11", "grupo": "continuacao", "pergunta": "E em 2022?", "anterior": "Quanto desmatou no Acre em 2023?", "needs_law": false, "needs_data": true}
+{"id": "C12", "grupo": "continuacao", "pergunta": "E dentro de APP?", "anterior": "Qual a multa por desmatar na reserva legal?", "needs_law": true, "needs_data": false}
+{"id": "C13", "grupo": "continuacao", "pergunta": "E qual a multa para isso?", "anterior": "Quanto desmatou no Pará em 2023?", "needs_law": true, "needs_data": false}
+{"id": "C14", "grupo": "continuacao", "pergunta": "E no Cerrado?", "anterior": "Qual município mais desmatou na Amazônia em 2024?", "needs_law": false, "needs_data": true}
+{"id": "C15", "grupo": "continuacao", "pergunta": "Quais estados mais desmataram em 2024?", "anterior": "O que diz o Código Florestal sobre reserva legal?", "needs_law": false, "needs_data": true}
+{"id": "C16", "grupo": "continuacao", "pergunta": "E quem é obrigado a fazer?", "anterior": "O que é o Cadastro Ambiental Rural?", "needs_law": true, "needs_data": false}

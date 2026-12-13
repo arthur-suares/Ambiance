@@ -903,7 +903,7 @@ def _run_agent_response(
 
 @app.post("/api/ask/route", tags=["Chat & Dashboards"])
 def api_ask_route(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Response:
-    """Decide, antes da transição da landing, se a pergunta vai para leis, resposta em texto ou mapa."""
+    """Decide o agente (leis ou agro), se a pergunta precisa de lei e se a tela mergulha no globo."""
     csrf_err = _csrf_error_response(request)
     if csrf_err is not None:
         return csrf_err
