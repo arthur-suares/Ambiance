@@ -901,6 +901,21 @@ def _run_agent_response(
     return _json_response(200, payload, extra_headers=extra_headers)
 
 
+def _resolve_needs_law(body: dict, question: str) -> bool:
+    """`needs_law` do corpo, se o front mandou; senão o backend pergunta ao roteador (com cache).
+    Se o LLM falhar, segue sem lei buscada antes: o agro ainda pode chamar `search_laws`."""
+    given = body.get("needs_law")
+    if isinstance(given, bool):
+        return given
+    from src.ask_router import classify_needs
+    from src.rag import _recent_turns
+
+    history = body.get("history") if isinstance(body.get("history"), list) else None
+    turns = _recent_turns(history, limit=1)
+    needs = classify_needs(question, turns[-1][0] if turns else None)
+    return bool(needs and needs["needs_law"])
+
+
 @app.post("/api/ask/route", tags=["Chat & Dashboards"])
 def api_ask_route(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Response:
     """Decide o agente (leis ou agro), se a pergunta precisa de lei e se a tela mergulha no globo."""
@@ -1081,6 +1096,7 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
                     view_context=body.get("view_context"),
                     history=body.get("history"),
                     thinking=thinking,
+                    needs_law=_resolve_needs_law(body, question),
                 )
             result["seconds"] = round(time.perf_counter() - start, 1)
             set_trace_io(

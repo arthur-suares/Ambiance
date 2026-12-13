@@ -17,6 +17,22 @@ def _sem_llm_na_classificacao_de_grafico(monkeypatch):
     monkeypatch.setattr(chart_intent_mod, "call_structured_llm", _bloqueado)
 
 
+@pytest.fixture(autouse=True)
+def _sem_llm_no_roteador(monkeypatch):
+    """O /api/ask no modo agro pergunta ao roteador se precisa de lei (src/ask_router.classify_needs).
+    Nos testes, essa chamada nunca vai à rede: falha, e o agro segue sem lei buscada antes.
+    tests/test_ask_router.py devolve a função original para testá-la."""
+    import src.ask_router as router_mod
+
+    def _bloqueado(_question, _previous=""):
+        raise RuntimeError("LLM desativado nos testes")
+
+    router_mod._classify_llm_cached.cache_clear()
+    monkeypatch.setattr(router_mod, "_classify_llm", _bloqueado)
+    yield
+    router_mod._classify_llm_cached.cache_clear()
+
+
 @pytest.fixture
 def pg_schema(monkeypatch):
     """Schema temporário no PostgreSQL no lugar do schema trase.

@@ -18,11 +18,6 @@ from src.temporal import METRICS, get_temporal
 
 MAX_TURNS = 4
 logger = logging.getLogger(__name__)
-_LAW_HINT_RE = re.compile(
-    r"\b(lei|leis|c[oó]digo|florestal|reserva\s+legal|app|car|pra|embargo|crime|licenciamento|"
-    r"obriga[cç][aã]o|obriga[cç][oõ]es|art\.?|artigo|norma|decreto|resolu[cç][aã]o)\b",
-    re.I,
-)
 
 # Fonte de cada tabela consultada, pelo nome da tabela ou pelo prefixo da coluna no SQL.
 _SQL_SOURCES: tuple[tuple[re.Pattern[str], str], ...] = (
@@ -236,11 +231,30 @@ def _format_table_for_llm(cols: list[str], rows: list[dict[str, Any]], label: st
 
 
 def _run_law_search(query: str, k: int) -> list[dict[str, Any]]:
-    from src.embeddings import embed_query
-    from src.vector_store import hybrid_search
+    """Mesma busca do agente de leis (src/rag.py): separa a parte jurídica de perguntas mistas,
+    divide comparações entre leis e traz os trechos vizinhos do mesmo artigo."""
+    from src.rag import retrieve
 
-    q_emb = embed_query(query)
-    return hybrid_search(query, q_emb, limit=k)
+    return retrieve(query, k=k)
+
+
+def _law_search_query(question: str, history: list[dict[str, Any]] | None) -> str:
+    """Consulta da busca de lei antes do agente: continuação curta leva a pergunta anterior junto,
+    como em `rag.answer`."""
+    from src.rag import _recent_turns
+
+    turns = _recent_turns(history, limit=1)
+    return f"{turns[-1][0]} {question}" if turns else question
+
+
+def _format_law_hits(hits: list[dict[str, Any]], law_sources: list[dict[str, Any]]) -> list[str]:
+    """Numera os trechos como [L1], [L2]... (continuando de `law_sources`) e os acrescenta às fontes."""
+    chunks_txt = []
+    for h in hits:
+        law_sources.append(h)
+        art = h["metadata"].get("artigo", "")
+        chunks_txt.append(f"[L{len(law_sources)}] {h['title']} (art. {art})\n{h['content']}")
+    return chunks_txt
 
 
 _UF_NAMES = {
@@ -1207,7 +1221,10 @@ def ask_agro(
     view_context: dict[str, Any] | None = None,
     history: list[dict[str, Any]] | None = None,
     thinking: bool = False,
+    needs_law: bool = False,
 ) -> dict[str, Any]:
+    """Agente agro. Com `needs_law`, os trechos de lei são buscados antes do primeiro turno e entram na
+    mensagem do usuário já numerados [L1]...; o modelo ainda pode chamar `search_laws` para buscar mais."""
     slaughter = parse_slaughter_ranking(question)
     if slaughter is not None:
         return answer_slaughter_ranking(*slaughter)
@@ -1237,7 +1254,35 @@ def ask_agro(
     temporal = None
     report_payload: dict[str, Any] | None = None
     native_thoughts: list[str] = []
-    used_law_search = False
+
+    if needs_law:
+        law_q = _law_search_query(question, history)
+        t0 = time.perf_counter()
+        with llm_span("retrieve-documents", input_data={"query": law_q, "k": k_laws, "prefetch": True}) as sp:
+            try:
+                chunks_txt = _format_law_hits(_run_law_search(law_q, k=k_laws), law_sources)
+                tool_calls_log.append({
+                    "label": f"L1..L{len(law_sources)}", "name": "search_laws", "summary": law_q,
+                    "ok": True, "rows": len(chunks_txt), "seconds": round(time.perf_counter() - t0, 2),
+                    "output": law_q,
+                })
+                sp.set_output({"hits": len(chunks_txt), "laws": [h["title"] for h in law_sources[:6]]})
+                if chunks_txt:
+                    messages[-1]["content"] = (
+                        "[Trechos de lei já buscados para esta pergunta. Use-os na parte jurídica e cite como "
+                        "[L1], [L2]...; só chame search_laws se faltar algo.]\n\n"
+                        + "\n\n".join(chunks_txt)
+                        + "\n\n[Pergunta]\n"
+                        + user_content
+                    )
+            except Exception as exc:  # a resposta de dados não pode quebrar por causa da lei
+                logger.warning("Busca de lei antes do agente agro falhou: %s", exc)
+                tool_calls_log.append({
+                    "label": "L", "name": "search_laws", "summary": law_q,
+                    "ok": False, "rows": 0, "seconds": round(time.perf_counter() - t0, 2),
+                    "output": str(exc),
+                })
+                sp.set_output({"error": str(exc)})
 
     in_tokens = 0
     out_tokens = 0
@@ -1258,11 +1303,8 @@ def ask_agro(
 
     for turn_idx in range(1, MAX_TURNS + 1):
         if temporal is not None:
-            turn_tools = (
-                [t for t in TOOLS if t["name"] == "search_laws"]
-                if (not used_law_search and _LAW_HINT_RE.search(question))
-                else []
-            )
+            # Série temporal já carregada: a lei, quando a pergunta precisa, já veio buscada antes.
+            turn_tools = []
         else:
             turn_tools = TOOLS
 
@@ -1360,17 +1402,11 @@ def ask_agro(
                 tool_results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out_txt})
 
             elif name == "search_laws":
-                used_law_search = True
                 q = str(inp.get("query", question))
                 with llm_span("retrieve-documents", input_data={"query": q, "k": k_laws}) as sp:
                     try:
                         hits = _run_law_search(q, k=k_laws)
-                        chunks_txt = []
-                        for h in hits:
-                            law_sources.append(h)
-                            idx_l = len(law_sources)
-                            art = h["metadata"].get("artigo", "")
-                            chunks_txt.append(f"[L{idx_l}] {h['title']} (art. {art})\n{h['content']}")
+                        chunks_txt = _format_law_hits(hits, law_sources)
                         out_txt = "\n\n".join(chunks_txt) if chunks_txt else "Nenhum trecho jurídico encontrado."
                         tool_calls_log.append({
                             "label": f"L1..L{len(law_sources)}", "name": name, "summary": q,
@@ -1588,7 +1624,7 @@ def ask_agro(
             "partes": s["metadata"].get("partes"),
             "excerpt": (s.get("content") or "")[:600],
             "url": s["url"],
-            "score": float(s["score"]),
+            "score": float(s.get("score") or 0.0),
             "semantic_rank": s.get("semantic_rank"),
             "keyword_rank": s.get("keyword_rank"),
         }

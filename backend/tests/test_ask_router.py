@@ -6,9 +6,12 @@ import pytest
 
 import src.ask_router as router
 
+_CLASSIFY_LLM = router._classify_llm  # guardada antes do bloqueio do conftest
+
 
 @pytest.fixture(autouse=True)
-def _clear_cache():
+def _clear_cache(monkeypatch):
+    monkeypatch.setattr(router, "_classify_llm", _CLASSIFY_LLM)
     router._classify_llm_cached.cache_clear()
     yield
     router._classify_llm_cached.cache_clear()
