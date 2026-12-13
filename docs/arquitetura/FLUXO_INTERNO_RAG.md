@@ -729,6 +729,7 @@ para **não tentar de novo** e responder sem as leis, avisando o usuário.
 ### 9.5 O agente "agro" (frontend)
 
 [`ask_agro`](../../backend/src/agro_chat.py) segue a mesma ideia com outro conjunto de ferramentas:
+as consultas prontas do Trase da tabela acima (carne bovina, soja e `find_entity`, sem `run_sql`/`run_soy_sql`),
 `query_agro_sql` (Postgres/PostGIS, schemas `agro` e `gold`), `search_laws`, `set_map_view` (MapSpec para o mapa
 deck.gl), `set_temporal_view` (linha do tempo) e `generate_report`. Diferenças importantes:
 

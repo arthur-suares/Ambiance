@@ -6,7 +6,7 @@ O sistema de RAG (soja, carne bovina e leis ambientais) precisa de uma avaliaç�
 ## Decisões (alinhadas com o usuário)
 - **Hit Rate@k, Recall@k, MRR: só nas leis** (perguntas de lei + parte de lei das mistas → 16 perguntas). Em soja/carne bovina a recuperação é SQL, sem lista ranqueada; lá a recuperação é medida por Context Precision/Recall e por um indicador auxiliar "valor recuperado" (o número do gabarito apareceu no resultado de alguma ferramenta?).
 - **Onde medir as métricas de ranking:** chamando a busca híbrida direto (`src/rag.py:retrieve`) com a **pergunta original** e k = 1, 3, 5, 10. Determinístico e reprodutível.
-- **Faithfulness, Context Precision, Context Recall:** no fluxo completo do agente (`src/agent.py:ask`), nas 20 perguntas.
+- **Faithfulness, Context Precision, Context Recall:** no fluxo completo, nas 20 perguntas. Até a rodada v11, o fluxo era o agente `src/agent.py:ask`. A partir da v12 (2026-12-13), é o caminho do site: o roteador (`src/ask_router.py:route_question`) manda o que é só lei para `src/rag.py:answer`, e o resto vai para o agente agro (`src/agro_chat.py:ask_agro`), que usa as mesmas consultas prontas do Trase. Rodadas de antes e depois da v12 medem agentes diferentes. A Context Precision das mistas também não é comparável, porque o agro busca a lei antes dos dados e o contexto chega ao juiz em outra ordem.
 - **Juiz:** implementação própria seguindo as definições do RAGAS, usando o cliente já existente (`src/rag.py:get_client`) e **o mesmo modelo do sistema (claude-haiku-5.5)**. O viés de autoavaliação entra como limitação no relatório.
 - **ROUGE-L e BLEU** (semelhança de texto entre a resposta do agente e uma referência), nas 20 perguntas:
   - **Duas referências, com papéis separados (decidido em 2026-11-13):**

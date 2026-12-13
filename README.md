@@ -116,6 +116,8 @@ flowchart TB
 
 ## 2. Preparação 1: dados tabulares
 
+As fontes tabulares ficam no schema `agro` ([sql/agro_schema.sql](backend/sql/agro_schema.sql)), uma tabela por fonte: IBGE PAM, PPM e abate (`fato_ibge_*`), MapBiomas (`fato_mapbiomas_cobertura`, `fato_mapbiomas_desmatamento`), INPE DETER (`fato_inpe_deter`), Trase (`fato_trase_fluxos`), SEEG (`fato_seeg_emissoes`), Comex Stat (`fato_comex_exportacoes`) e as instalações com inspeção SIF (`dim_instalacoes_sif`, `dim_instalacoes`). Todas usam a mesma chave, código IBGE do município + ano, ligada a `dim_municipios` (nome, UF, bioma e geometria); é ela que permite cruzar fontes no mesmo município. `dim_fontes` cataloga cada fonte com órgão, URL, versão, período, grão e limitações. Sobre o `agro` há dois schemas derivados: `gold`, com views materializadas que juntam as fontes para o mapa e o agente agro ([sql/gold_views.sql](backend/sql/gold_views.sql)), e `trase`, descrito a seguir, usado pelas ferramentas do agente da Trase.
+
 ### 2.1 Schema `trase` no PostgreSQL
 
 A decisão de concentrar tudo no PostgreSQL está em [docs/adr/0001-consolidar-dados-no-postgres.md](docs/adr/0001-consolidar-dados-no-postgres.md).
@@ -328,6 +330,8 @@ O roteamento **não restringe** o agente: ele vira uma dica no prompt de sistema
 ## 6. Atendimento 3: agente e geração da resposta
 
 ### 6.1 O agente ([src/agent.py](backend/src/agent.py))
+
+As consultas prontas descritas aqui (carne bovina, soja e `find_entity`) são compartilhadas: o **agente agro** do site ([src/agro_chat.py](backend/src/agro_chat.py)) as recebe ao lado do `query_agro_sql`, com uma seção do prompt que manda preferi-las para as cadeias do Trase, e o agente de dados do painel completo também as usa. O loop de `agent.ask` descrito nesta seção continua servindo a CLI (`python -m src.cli ask`) e o `/api/chat`; a avaliação (`eval/run_eval.py`) roda o caminho do site (roteador → leis ou agro).
 
 O LLM é chamado pela API Messages da Anthropic através do **OpenRouter** (endpoint compatível; modelo padrão `anthropic/claude-haiku-5.5`, configurável em `LLM_MODEL`).
 

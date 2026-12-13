@@ -169,7 +169,7 @@ METRIC_FAMILIES = {
     "instalacoes": {"sim": ("facilities", "instalac"), "nao": ("processing", "capacity")},
 }
 _TERRITORIAL_TOOLS = {"territorial_metric", "soy_territorial_metric"}
-_FREE_SQL_TOOLS = {"run_sql", "run_soy_sql"}
+_FREE_SQL_TOOLS = {"run_sql", "run_soy_sql", "query_agro_sql"}
 _YEAR_COLUMNS = {"year", "ano"}
 _YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
 _TOOL_IN_DESCRIPTION = re.compile(r"[–-] (\w+):")
