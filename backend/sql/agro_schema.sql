@@ -227,6 +227,11 @@ CREATE INDEX IF NOT EXISTS idx_trase_prod_ano_uf
     ON agro.fato_trase_fluxos (produto, ano, estado_producao);
 CREATE INDEX IF NOT EXISTS idx_trase_prod_ano_pais
     ON agro.fato_trase_fluxos (produto, ano, pais_destino_trase_id);
+-- Acha o ano mais recente com exposição sem ler a tabela inteira (queries.latest_year).
+-- Num banco pequeno (Azure B1ms/B2s com cache frio) essa leitura passava de 20 s.
+CREATE INDEX IF NOT EXISTS idx_trase_ano_com_exposicao
+    ON agro.fato_trase_fluxos (produto, ano)
+    WHERE desmatamento_exposicao_5_anos_ha > 0;
 CREATE INDEX IF NOT EXISTS idx_trase_prod_ano_exp
     ON agro.fato_trase_fluxos (produto, ano, grupo_exportador);
 

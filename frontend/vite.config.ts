@@ -227,5 +227,7 @@ export default defineConfig({
     port: 5175,
     strictPort: true,
     proxy: proxyConfig,
+    // Em produção (Azure), o endereço público do site; vários separados por vírgula.
+    allowedHosts: (process.env.AMBIANCE_ALLOWED_HOSTS || "").split(",").map((h) => h.trim()).filter(Boolean),
   },
 });
