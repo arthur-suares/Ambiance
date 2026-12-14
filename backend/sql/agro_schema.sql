@@ -229,6 +229,10 @@ CREATE INDEX IF NOT EXISTS idx_trase_prod_ano_pais
     ON agro.fato_trase_fluxos (produto, ano, pais_destino_trase_id);
 -- Acha o ano mais recente com exposição sem ler a tabela inteira (queries.latest_year).
 -- Num banco pequeno (Azure B1ms/B2s com cache frio) essa leitura passava de 20 s.
+-- As views trase.supply_chain e trase.soy_supply_chain expõem `ano::integer AS year`; sem um índice
+-- nessa mesma expressão, todo filtro `year = ...` lia a tabela inteira (~2 GB, 17-22 s com cache frio na Azure).
+CREATE INDEX IF NOT EXISTS idx_trase_prod_ano_int
+    ON agro.fato_trase_fluxos (produto, (ano::integer));
 CREATE INDEX IF NOT EXISTS idx_trase_ano_com_exposicao
     ON agro.fato_trase_fluxos (produto, ano)
     WHERE desmatamento_exposicao_5_anos_ha > 0;
