@@ -514,15 +514,34 @@ def serve_dashboard_file(filename: str, request: Request) -> Response:
 # ---------------------------------------------------------------------------
 
 
-@app.get("/api/health", tags=["Saúde & Observabilidade"])
-def api_health() -> Response:
+# Cada checagem de banco abre uma conexão nova. Com muitas visitas juntas (QR code numa sala),
+# o /api/health sozinho passaria do limite de conexões do Postgres; 30 s de cache resolvem.
+_HEALTH_DB_TTL_S = 30.0
+_HEALTH_DB_LOCK = threading.Lock()
+_HEALTH_DB_CACHE: tuple[float, bool, bool] | None = None
+
+
+def _health_db_flags() -> tuple[bool, bool]:
+    global _HEALTH_DB_CACHE
     from src.agro_db import agro_available
 
+    with _HEALTH_DB_LOCK:
+        cached = _HEALTH_DB_CACHE
+        if cached is not None and time.monotonic() - cached[0] < _HEALTH_DB_TTL_S:
+            return cached[1], cached[2]
+        flags = (_analytics_available(), agro_available())
+        _HEALTH_DB_CACHE = (time.monotonic(), *flags)
+        return flags
+
+
+@app.get("/api/health", tags=["Saúde & Observabilidade"])
+def api_health() -> Response:
+    analytics_ok, agro_ok = _health_db_flags()
     return _json_response(200, {
         "ok": True,
-        "analytics_available": _analytics_available(),
+        "analytics_available": analytics_ok,
         "map_chat_available": _map_chat_available(),
-        "agro_postgres_available": agro_available(),
+        "agro_postgres_available": agro_ok,
         "voice_available": voice_available(),
         "tts_available": tts_available(),
         "voice_max_seconds": config_mod.VOICE_MAX_SECONDS,

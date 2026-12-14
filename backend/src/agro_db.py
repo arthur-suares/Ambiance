@@ -9,6 +9,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from decimal import Decimal
 import json
+import threading
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -199,7 +201,36 @@ def agro_available() -> bool:
         return False
 
 
+# Os metadados só mudam quando o banco é recarregado, mas custam ~7 consultas pesadas.
+# Sem cache, cada visita refazia tudo: com ~35 pessoas abrindo o site juntas, o banco
+# estourava o statement_timeout e parte delas recebia erro 500.
+_META_TTL_S = 3600.0
+_META_LOCK = threading.Lock()
+_META_CACHE: tuple[float, dict[str, Any]] | None = None
+
+
+def clear_meta_cache() -> None:
+    global _META_CACHE
+    with _META_LOCK:
+        _META_CACHE = None
+
+
 def get_meta() -> dict[str, Any]:
+    """Metadados do mapa, calculados uma vez por hora; quem chega durante o cálculo espera por ele."""
+    global _META_CACHE
+    cached = _META_CACHE
+    if cached is not None and time.monotonic() - cached[0] < _META_TTL_S:
+        return cached[1]
+    with _META_LOCK:
+        cached = _META_CACHE
+        if cached is not None and time.monotonic() - cached[0] < _META_TTL_S:
+            return cached[1]
+        meta = _compute_meta()
+        _META_CACHE = (time.monotonic(), meta)
+        return meta
+
+
+def _compute_meta() -> dict[str, Any]:
     with readonly_conn() as con:
         with con.cursor() as cur:
             cur.execute("SELECT DISTINCT uf FROM agro.dim_municipios ORDER BY uf")
