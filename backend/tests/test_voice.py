@@ -458,6 +458,32 @@ def test_tts_fallback_pelo_env_sem_chave_gemini(monkeypatch):
     assert "[L1]" not in captured["body"]["input"]
 
 
+def test_tts_primario_openrouter_nao_espera_gemini(monkeypatch):
+    """Com VOICE_TTS_PRIMARY=openrouter o Gemini nem é chamado (ele chegou a levar 40 s por áudio)."""
+    monkeypatch.setattr(config_mod, "VOICE_TTS_PRIMARY", "openrouter")
+    monkeypatch.setattr(config_mod, "OPENROUTER_API_KEY", "k")
+    monkeypatch.setattr(config_mod, "GEMINI_API_KEY", "g")
+    monkeypatch.setattr(config_mod, "VOICE_TTS_FALLBACK_PROVIDER", "edge")
+    kokoro = _FakeTts(b"ID3kokoro", name="openrouter")
+    edge = _FakeTts(b"ID3edge", name="edge")
+    chamados = []
+
+    def _fake_get(name=None):
+        chamados.append(name)
+        return {"openrouter": kokoro, "edge": edge}[name]
+
+    monkeypatch.setattr(voice_mod, "get_voice_provider", _fake_get)
+    monkeypatch.setattr(voice_mod, "provider_has_credentials", lambda name: name in {"openrouter", "edge", "gemini"})
+    fala = voice_mod.sintetizar_fala("Olá.")
+    assert fala.audio == b"ID3kokoro" and fala.fallback_motivo is None
+    assert "gemini" not in chamados and edge.calls == []
+    assert kokoro.calls[0][1:] == (config_mod.VOICE_TTS_FALLBACK_MODEL, config_mod.VOICE_TTS_FALLBACK_VOICE)
+
+    kokoro.response = VoiceProviderError("HTTP 500")
+    fala = voice_mod.sintetizar_fala("Olá.")
+    assert fala.audio == b"ID3edge" and "HTTP 500" in (fala.fallback_motivo or "")
+
+
 def test_limpeza_nao_deixa_pontuacao_duplicada():
     md = "Título\nCerca de 12,4 mil hectares [D1].\nManter 80% de Reserva Legal [L1, art. 12].\nO CAR é obrigatório"
     assert voice_mod.limpar_texto_para_fala(md) == (

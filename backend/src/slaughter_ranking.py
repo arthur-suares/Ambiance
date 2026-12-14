@@ -16,7 +16,7 @@ CAVEAT = "Peso de carcaças de bovinos abatidos sob inspeção, atribuído à UF
 _MEASURE = r"(?:abate (?:de bovinos|bovino)|peso (?:das|de) carcacas(?: bovinas)?|producao de carne bovina)"
 _PLACE = r"(?: do brasil| no brasil| por (?:uf|estado))?"
 _PERIOD = r"(?: (?:em|de|no ano de) (?P<year>(?:19|20)\d{2}))?"
-_PREFIX = r"(?:(?:quero saber|mostre(?: me)?(?: no (?:mapa|grafico))?|mostre o (?:mapa|grafico) de|qual e|quais sao) )*"
+_PREFIX = r"(?:(?:quero saber|mostre(?: me)?(?: no (?:mapa|grafico))?|mostre o (?:mapa|grafico) de|me mostra|qual e|qual|quais sao) )*"
 _INTENTS = (
     re.compile(_PREFIX + r"(?:o )?(?:ranking|grafico|top(?: (?P<limit>[1-9]\d?))?) (?:dos? estados )?(?:do |de |por |em )?"
                + _MEASURE + _PLACE + _PERIOD),
@@ -32,7 +32,9 @@ def parse_slaughter_ranking(question: str) -> tuple[int | None, int] | None:
         match = pattern.fullmatch(folded)
         if match:
             year, limit = match.group("year", "limit")
-            return int(year) if year else None, min(int(limit), 27) if limit else 3
+            # "Ranking ... por UF/estado" sem número pede a lista de estados (botão da página inicial).
+            default = 10 if re.search(r" por (?:uf|estado)\b", folded) else 3
+            return int(year) if year else None, min(int(limit), 27) if limit else default
     return None
 
 

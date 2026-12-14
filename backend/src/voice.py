@@ -792,7 +792,8 @@ def audio_mime_type(data: bytes) -> str:
 
 def tts_available() -> bool:
     """Indica se há ao menos um provedor de leitura em voz (Gemini ou fallback) com credencial."""
-    return provider_has_credentials("gemini") or provider_has_credentials(config_mod.VOICE_TTS_FALLBACK_PROVIDER)
+    return (provider_has_credentials("gemini") or provider_has_credentials(config_mod.VOICE_TTS_FALLBACK_PROVIDER)
+            or provider_has_credentials(config_mod.VOICE_TTS_PRIMARY))
 
 
 def _sintetizar(provider: Any, texto: str, model: str, voice: str) -> FalaGerada:
@@ -829,6 +830,16 @@ def sintetizar_fala(
     effective_fb_name = (getattr(fallback_provider, "name", None) or fb_name or "").strip().lower()
     fb_model = "edge-neural-tts" if effective_fb_name == "edge" else config_mod.VOICE_TTS_FALLBACK_MODEL
     fb_voice = config_mod.VOICE_TTS_EDGE_VOICE if effective_fb_name == "edge" else config_mod.VOICE_TTS_FALLBACK_VOICE
+
+    primary_name = (config_mod.VOICE_TTS_PRIMARY or "gemini").strip().lower()
+    if provider is None and primary_name != "gemini" and provider_has_credentials(primary_name):
+        provider = get_voice_provider(primary_name)
+        if primary_name == "edge":
+            active_model, active_voice = "edge-neural-tts", config_mod.VOICE_TTS_EDGE_VOICE
+        else:
+            active_model, active_voice = config_mod.VOICE_TTS_FALLBACK_MODEL, config_mod.VOICE_TTS_FALLBACK_VOICE
+        if effective_fb_name == primary_name:
+            fallback_provider = None
 
     if provider is None:
         try:

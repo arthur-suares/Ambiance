@@ -130,6 +130,7 @@ function mapbiomasPlugin(): Plugin {
       server.middlewares.use(middleware);
     },
     configurePreviewServer(server) {
+      server.middlewares.use(cacheMiddleware());
       server.middlewares.use(middleware);
     },
   };
@@ -164,6 +165,33 @@ function pagesMiddleware() {
     }
     const target = PAGE_REWRITES[path];
     if (target) req.url = target + query;
+    next();
+  };
+}
+
+// Só em produção (`vite preview`): o sirv responde "no-cache" para tudo, então a cada página o navegador
+// reconferia ~70 arquivos (texturas 4096 px, modelos 3D). Arquivos com hash em /assets nunca mudam;
+// imagens e modelos mudam raramente; JS/CSS sem hash ficam 1 h para uma versão nova chegar logo.
+function cachePolicy(path: string): string | null {
+  if (PROXY_PATHS.some((prefix) => path === prefix || path.startsWith(prefix + "/"))) return null;
+  if (path.startsWith("/assets/")) return "public, max-age=31536000, immutable";
+  if (/^\/(img|models|fonts)\//.test(path) || /\.(png|jpe?g|webp|glb|gltf|svg|ico|woff2?)$/.test(path)) {
+    return "public, max-age=86400";
+  }
+  if (/\.(js|css|json)$/.test(path)) return "public, max-age=3600";
+  return null;
+}
+
+function cacheMiddleware() {
+  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const raw = req.url ?? "/";
+    const policy = cachePolicy(raw.split("?")[0]);
+    if (policy) {
+      const setHeader = res.setHeader.bind(res);
+      res.setHeader = ((name: string, value: number | string | readonly string[]) =>
+        setHeader(name, name.toLowerCase() === "cache-control" ? policy : value)) as typeof res.setHeader;
+      setHeader("Cache-Control", policy);
+    }
     next();
   };
 }

@@ -5,6 +5,8 @@ from src import agro_chat, slaughter_ranking
 
 @pytest.mark.parametrize(("question", "expected"), [
     ("Ranking do abate bovino em 2025", (2025, 3)),
+    ("Qual o ranking de abate bovino por UF?", (None, 10)),
+    ("Me mostra o ranking de abate bovino por estado em 2024", (2024, 10)),
     ("Mostre o gráfico do abate bovino em 2010", (2010, 3)),
     ("Mostre no mapa o top 5 de produção de carne bovina no Brasil em 2025", (2025, 5)),
     ("Quais são os top 3 estados produtores de carne bovina do Brasil?", (None, 3)),

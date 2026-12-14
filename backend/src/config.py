@@ -127,6 +127,9 @@ VOICE_FALLBACK_TIMEOUT = float(os.getenv("VOICE_FALLBACK_TIMEOUT", "30"))
 VOICE_TTS_TIMEOUT = float(os.getenv("VOICE_TTS_TIMEOUT", "15"))
 VOICE_TTS_TIMEOUT_PER_1000_CHARS = float(os.getenv("VOICE_TTS_TIMEOUT_PER_1000_CHARS", "30"))
 VOICE_TTS_FALLBACK_PROVIDER = os.getenv("VOICE_TTS_FALLBACK_PROVIDER", "edge").strip().lower()
+# Provedor principal da leitura em voz: gemini (padrão), openrouter ou edge. O Gemini TTS (preview) chegou a levar
+# 40 s por áudio; com openrouter/edge como principal a resposta começa a tocar em poucos segundos.
+VOICE_TTS_PRIMARY = os.getenv("VOICE_TTS_PRIMARY", "gemini").strip().lower() or "gemini"
 VOICE_TTS_FALLBACK_MODEL = os.getenv("VOICE_TTS_FALLBACK_MODEL", "hexgrad/kokoro-82m").strip() or "hexgrad/kokoro-82m"
 VOICE_TTS_FALLBACK_VOICE = os.getenv("VOICE_TTS_FALLBACK_VOICE", "pf_dora").strip() or "pf_dora"
 VOICE_TTS_FALLBACK_TIMEOUT = float(os.getenv("VOICE_TTS_FALLBACK_TIMEOUT", "30"))

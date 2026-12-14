@@ -250,8 +250,11 @@ def resolve_dashboard_path(raw_request_path: str, base_dir: Path | None = None) 
 
 _ASK_CACHE_LOCK = threading.Lock()
 _ASK_CACHE: OrderedDict[str, tuple[float, dict]] = OrderedDict()
-_ASK_CACHE_TTL_SECONDS = 900.0
-_ASK_CACHE_MAX_ITEMS = 32
+# Respostas iguais (mesma pergunta, modo, histórico e estado do mapa) saem da memória, sem IA.
+# 6 h por padrão: quem apresenta ensaia as perguntas antes e, na hora, elas aparecem na hora.
+# Os dados do banco não mudam entre deploys; reiniciar o site limpa o cache.
+_ASK_CACHE_TTL_SECONDS = float(os.getenv("ASK_CACHE_TTL_SECONDS", "21600"))
+_ASK_CACHE_MAX_ITEMS = int(os.getenv("ASK_CACHE_MAX_ITEMS", "200"))
 
 
 def _ask_cache_get(key: str) -> dict | None:
@@ -455,6 +458,12 @@ def _preload_embedding_model() -> None:
 
         get_model()
         logger.info("Modelo de embeddings carregado na inicialização.")
+        # Uma busca de teste aquece o PyTorch e traz as leis do banco para a memória: sem isso a
+        # primeira pergunta de lei depois de um reinício levava ~40 s (as seguintes, ~6 s).
+        from src.rag import retrieve
+
+        retrieve("percentual de reserva legal na Amazônia", k=3, decompose=False)
+        logger.info("Busca de leis aquecida na inicialização.")
     except Exception as exc:  # noqa: BLE001 - sem o modelo, ele é carregado na primeira busca
         logger.warning("Não foi possível carregar o modelo de embeddings na inicialização: %s", exc)
 
@@ -1152,7 +1161,7 @@ def api_ask(request: Request, raw_body: bytes = Depends(_read_raw_body)) -> Resp
                     "has_map_spec": bool(result.get("map_spec")),
                 }
             )
-            if cache_key and not result.get("error"):
+            if cache_key and not result.get("error") and not result.get("used_fallback_answer"):
                 _ask_cache_set(cache_key, result)
             if replay_on:
                 ask_replay.save(mode, question, body.get("history"), result)

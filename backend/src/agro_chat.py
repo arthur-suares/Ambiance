@@ -84,6 +84,9 @@ Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça 
   tipos**, não "desmatamento": nunca chame esse total de desmatamento. Em rankings ou totais do DETER, separe por tipo
   com `classname` (ao menos desmatamento, degradação e queimada); se a pergunta for só sobre desmatamento, filtre as
   classes de desmatamento dos três biomas com `(classname ILIKE 'desmatamento%' OR classname ILIKE 'supress%')`.
+- `agro.fato_ibge_abate_bovino_uf_trimestre` (`uf_ibge`, `uf`, `uf_nome`, `ano`, `trimestre` 1–4, `carcacas_kg`, `animais_abatidos`):
+  abate de bovinos sob inspeção por UF onde o animal foi abatido (IBGE/SIDRA 1092, 1997–2026). Para totais anuais some os
+  4 trimestres e só compare UFs com os 4 trimestres preenchidos (NULL = dado sigiloso). É a fonte para "abate", "animais abatidos" e "produção de carne".
 - `agro.dim_municipios` (`codigo_municipio_ibge`, `municipio`, `municipio_norm`, `uf`, `uf_nome`, `regiao`, `bioma_predominante`, `area_km2`).
 - `agro.dim_fontes` (catálogo de fontes, cobertura temporal e limitações).
 
