@@ -53,7 +53,7 @@ CHOROPLETH_METRICS: dict[str, dict[str, str]] = {
         "source": "INPE TerraBrasilis DETER",
         "product": "",
         "palette": "purples",
-        "caveat": "Soma das áreas dos registros de alerta do DETER. A taxa oficial anual de desmatamento vem do PRODES.",
+        "caveat": "Soma das áreas de todos os tipos de alerta do DETER (desmatamento, degradação, cicatriz de queimada e mineração), não só desmatamento. A taxa oficial anual de desmatamento vem do PRODES.",
     },
     "ibge_bovinos_rebanho_cab": {
         "label": "Rebanho bovino (IBGE PPM)",

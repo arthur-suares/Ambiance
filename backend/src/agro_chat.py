@@ -76,6 +76,14 @@ Comece a resposta final com uma conclusão em texto, mesmo que o usuário peça 
 - `gold.mv_cobertura_incerteza` (`produto`, `ano`, `estado_producao`, `volume_total_t`, `volume_rastreado_t`, `pct_volume_rastreado`, `exposicao_total_ha`, `exposicao_rastreada_ha`).
 - `agro.fato_inpe_deter` (`bioma` IN ('AMAZONIA','CERRADO','PANTANAL'), `view_date`, `ano`, `mes`, `classname`,
   `codigo_municipio_ibge`, `municipio`, `uf`, `uc`, `area_mun_km2`, `lat`, `lon`). Atualizado até 23/11/2026.
+  **`classname` mistura tipos diferentes de alerta**: desmatamento ('DESMATAMENTO_CR', 'DESMATAMENTO_VEG' e, no Pantanal,
+  'supressão com solo exposto'/'supressão com vegetação'), degradação e corte seletivo ('DEGRADACAO', 'CS_DESORDENADO',
+  'CS_GEOMETRICO', 'CORTE_SELETIVO'), queimada ('CICATRIZ_DE_QUEIMADA', 'cicatriz de queimada') e mineração
+  ('MINERACAO', 'mineração'). Na Amazônia, a área de cicatriz de queimada passa a de desmatamento. Por isso,
+  `inpe_deter_alertas`/`inpe_deter_area_km2` (gold) e a soma de `area_mun_km2` sem filtro são **alertas do INPE de todos os
+  tipos**, não "desmatamento": nunca chame esse total de desmatamento. Em rankings ou totais do DETER, separe por tipo
+  com `classname` (ao menos desmatamento, degradação e queimada); se a pergunta for só sobre desmatamento, filtre as
+  classes de desmatamento dos três biomas com `(classname ILIKE 'desmatamento%' OR classname ILIKE 'supress%')`.
 - `agro.dim_municipios` (`codigo_municipio_ibge`, `municipio`, `municipio_norm`, `uf`, `uf_nome`, `regiao`, `bioma_predominante`, `area_km2`).
 - `agro.dim_fontes` (catálogo de fontes, cobertura temporal e limitações).
 
@@ -605,7 +613,7 @@ def _fold(text: str) -> str:
 _DIRECT_MAP_TOPICS = (
     (r"(?:cobertura e )?uso (?:da terra|do solo)(?: do mapbiomas)?|cobertura (?:do solo|vegetal)(?: do mapbiomas)?|mapbiomas",
      "Uso e cobertura da terra · MapBiomas 30 m", {"mapbiomas_mode": True}),
-    (r"alertas? (?:de desmatamento|do inpe|deter)", "Alertas de desmatamento · INPE", {"show_deter": True}),
+    (r"alertas? (?:de desmatamento|do inpe|deter)", "Alertas de desmatamento, degradação e queimada · INPE", {"show_deter": True}),
     (r"desmatamento(?: anual)?", "Desmatamento anual · MapBiomas", {"metric": "mapbiomas_desmatamento_ha"}),
     (r"focos (?:de fogo|de queimadas)(?: recentes)?", "Focos de fogo recentes · INPE", {"show_recent_fires": True}),
     (r"rotas (?:de exportacao )?(?:da|de) soja", "Rotas de exportação de soja · Trase", {"show_flows": True, "flow_product": "soja"}),
@@ -920,7 +928,7 @@ def _evaluate_views(
         else:
             layers = ["municípios coloridos pelo indicador escolhido"] if map_spec.get("metric") else []
             if map_spec.get("show_deter"):
-                layers.append(f"alertas recentes de desmatamento por satélite ({'colunas em 3D' if map_spec.get('deter_mode') == 'hex' else 'pontos no mapa'})")
+                layers.append(f"alertas de satélite do INPE (desmatamento, degradação e queimada; {'colunas em 3D' if map_spec.get('deter_mode') == 'hex' else 'pontos no mapa'})")
             if map_spec.get("show_flows"):
                 flow_year = map_spec.get("flow_year")
                 layers.append(
