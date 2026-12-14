@@ -15,5 +15,8 @@ data/raw/**
 data/raw.zip
 data/processed
 data/backups
-backend/eval/resultados
+backend/eval/resultados/**
+!backend/eval/resultados/*/
+!backend/eval/resultados/rodada_20_perguntas*/relatorio.md
+!backend/eval/resultados/rodada_20_perguntas*/config.json
 backend/eval/voz/audios
