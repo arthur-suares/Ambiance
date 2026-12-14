@@ -69,3 +69,30 @@ def test_queda_pequena_nao_alerta(tmp_path):
 def test_sem_avaliacao_anterior(tmp_path):
     _run(tmp_path, "v1", "2026-11-01", "1,00")
     assert quality_drift(tmp_path)["status"] == "no_data"
+
+
+def test_evaluation_summary_primeira_e_ultima_rodada(tmp_path):
+    from src.admin_health import evaluation_summary
+
+    def rodada(nome, data, hit, tokens):
+        pasta = tmp_path / nome
+        pasta.mkdir()
+        (pasta / "config.json").write_text('{"data": "%s"}' % data, encoding="utf-8")
+        (pasta / "relatorio.md").write_text(
+            "agente: `a` juiz: `j`\n"
+            f"| Hit@5 | {hit} | 16 |\n| Faithfulness | 0,90 | 20 |\n| Acerto de valores | 0,98 | 18 |\n"
+            f"| Tokens médios por pergunta | {tokens} | 20 |\n",
+            encoding="utf-8",
+        )
+
+    rodada("rodada_20_perguntas", "2026-11-11T10:00:00", "0,62", "5.668")
+    rodada("rodada_20_perguntas_v2", "2026-11-12T10:00:00", "0,80", "6.000")
+    rodada("rodada_20_perguntas_v12", "2026-12-13T10:00:00", "1,00", "19.082")
+
+    r = evaluation_summary(tmp_path)
+    assert r["status"] == "ok" and r["rounds"] == 3
+    assert r["first"]["name"] == "rodada_20_perguntas" and r["last"]["name"] == "rodada_20_perguntas_v12"
+    por_chave = {m["key"]: m for m in r["metrics"]}
+    assert (por_chave["hit5"]["first"], por_chave["hit5"]["last"]) == (0.62, 1.0)
+    assert (por_chave["tokens"]["first"], por_chave["tokens"]["last"]) == (5668.0, 19082.0)
+    assert por_chave["mrr"]["first"] is None

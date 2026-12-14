@@ -2451,3 +2451,14 @@ body.admin-login-body {
 .health-ok em { background: #e3f1e7; color: #1b6b3f; }
 .health-alert em { background: #fbe4e1; color: #a52a1c; }
 .health-no_data em { background: #eef0e9; color: #5d6b61; }
+
+.eval-card { margin-top: 16px; }
+.eval-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.eval-table th, .eval-table td { text-align: left; padding: 8px 6px; border-top: 1px solid #eef0e9; vertical-align: top; }
+.eval-table th { font-size: 0.75rem; color: #5d6b61; font-weight: 600; }
+.eval-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.eval-table td span { display: block; font-size: 0.75rem; color: #5d6b61; }
+.eval-up { color: #2f7a3e; font-weight: 600; }
+.eval-down { color: #b4542a; font-weight: 600; }
+.eval-why { margin: 12px 0 0; padding-left: 18px; font-size: 0.8rem; color: #3d4a41; }
+.eval-why li { margin: 4px 0; }

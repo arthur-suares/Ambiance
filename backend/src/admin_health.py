@@ -146,6 +146,61 @@ def quality_drift(eval_dir: Path | None = None) -> dict[str, Any]:
     return result
 
 
+# Quadro "Avaliação": todas as métricas do relatório, da primeira à última rodada.
+# (chave, nome no relatorio.md, o que mede, se maior é melhor)
+SUMMARY_METRICS = [
+    ("hit5", "Hit@5", "O artigo de lei certo veio entre os 5 primeiros da busca", True),
+    ("mrr", "MRR", "Posição do artigo certo: 1 = em 1º lugar, 0,5 = em 2º", True),
+    ("recall5", "Recall@5", "Quantos dos artigos necessários vieram nos 5 primeiros", True),
+    ("context_recall", "Context Recall", "O que foi buscado continha os fatos da resposta certa (juiz)", True),
+    ("context_precision", "Context Precision", "O que foi buscado era útil e veio primeiro (juiz)", True),
+    ("faithfulness", "Faithfulness", "Afirmações da resposta com base nos dados buscados: mede invenção (juiz)", True),
+    ("values", "Acerto de valores", "O número do gabarito está na resposta, com a unidade", True),
+    ("rouge", "ROUGE-L F1 (ref. longa)", "Palavras em comum, na mesma ordem, com a resposta modelo", True),
+    ("latency", "Latência média (s)", "Segundos da pergunta até a resposta", False),
+    ("tokens", "Tokens médios por pergunta", "Texto lido e escrito pela IA (é o que se paga)", False),
+]
+
+
+def _number(raw: str) -> float:
+    # O relatório usa o formato brasileiro: "5.668" (milhar) e "0,62" (decimal).
+    return float(raw.replace(".", "").replace(",", "."))
+
+
+def _summary_values(folder: Path) -> dict[str, float]:
+    try:
+        report = (folder / "relatorio.md").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    values: dict[str, float] = {}
+    for key, name, _, _ in SUMMARY_METRICS:
+        found = re.search(rf"^\| {re.escape(name)} \| ([\d.,]+) \|", report, re.MULTILINE)
+        if found:
+            values[key] = _number(found.group(1))
+    return values
+
+
+def evaluation_summary(eval_dir: Path | None = None) -> dict[str, Any]:
+    """Primeira × última rodada de avaliação, com todas as métricas do painel."""
+    base = eval_dir or EVAL_DIR
+    runs = [run for folder in base.glob("rodada_20_perguntas*") if (run := _read_run(folder))]
+    runs.sort(key=lambda r: (r["date"], r["name"]))
+    if len(runs) < 2:
+        return {"status": "no_data", "rounds": len(runs), "metrics": []}
+    first, last = runs[0], runs[-1]
+    v_first, v_last = _summary_values(base / first["name"]), _summary_values(base / last["name"])
+    metrics = [
+        {"key": key, "name": name, "what": what, "higher_is_better": better,
+         "first": v_first.get(key), "last": v_last.get(key)}
+        for key, name, what, better in SUMMARY_METRICS
+    ]
+    return {
+        "status": "ok", "rounds": len(runs), "metrics": metrics,
+        "first": {k: first[k] for k in ("name", "date", "agent", "judge")},
+        "last": {k: last[k] for k in ("name", "date", "agent", "judge")},
+    }
+
+
 def load_health(*, now: datetime | None = None) -> dict[str, Any]:
     now_dt = now or datetime.now().astimezone()
     events, traces = admin_stats.load_events_and_traces()
@@ -155,4 +210,5 @@ def load_health(*, now: datetime | None = None) -> dict[str, Any]:
     return {
         "alerts": usage_alerts(records, now=now_dt, balance_usd=credits.get("balance_usd")),
         "quality": quality_drift(),
+        "evaluation": evaluation_summary(),
     }
